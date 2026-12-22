@@ -4,7 +4,7 @@
 
 ## Hooks émis par le moteur
 
-53 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
+54 hooks `dnd5e-combat.*`, relevés sur chaque `Hooks.call` / `Hooks.callAll` du code. **Annulable** : émis par
 `Hooks.call` — un écouteur qui rend `false` arrête la suite. La description est le commentaire placé juste avant la constante
 qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a un) ; les § renvoient au journal.
 
@@ -13,6 +13,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.ammunition` |  | `item, ammoState(item)?.current ?? null` | `adapter/attack/ammo.mjs` | §274 | §274 : sur chaque client, quand la munition retenue d'une arme change (DAS, ou la fenêtre de dnd5e après le jet) : `(item, ammoId)`, l'id de la munition que tirera le prochain jet, ou null. Lecture seule. |
 | `dnd5e-combat.awaiting` |  | `awaitingList()` | `adapter/table/awaiting.mjs` | §381 | §381 : sur chaque client, à chaque changement du tableau des attentes qu'il connaît (une fenêtre de réaction, de choix ou de jet ouverte ou fermée quelque part, une attente oubliée) : `(entries)`, les attentes en cours,… |
 | `dnd5e-combat.awaitingSettings` |  |  | `runtime/table/awaiting.mjs` |  | Un réglage d'affichage a changé, sur ce client (le dessin se refait). |
+| `dnd5e-combat.beforeSearch` |  | `{ actor, token: searcher, waits }` | `runtime/vision/search.mjs` |  | On the searcher's client, once the Search action is used and before its Perception roll (in or out of combat): `({ actor, token, waits })` — `token` the searcher's TokenDocument. A neighbour whose search takes time push… |
 | `dnd5e-combat.claimClick` | oui | `event` | `ui/pointer-mouse.mjs` | §39.3 | §39.3 : sur ce client, à l'appui d'un clic gauche sur le plateau, avant que le moteur ne le traite : `(event)`. Annulable : un module voisin qui réclame le clic (fouiller un coffre, un cadavre, un tas au sol — Darsh Loo… |
 | `dnd5e-combat.climbSystem` |  | `!!on` | `runtime/movement/climb-system.mjs` | §224 | §224 : sur chaque client, quand le MJ bascule l'interrupteur de l'escalade et des chutes (réglage de monde `climbSystem`) : `(enabled)`, booléen. Lecture seule. |
 | `dnd5e-combat.combatEnded` |  | `{ combat, scene, round: combat.round ?? 0, combatants, defeated }` | `runtime/turn/combat-outcome.mjs` | §555 | §555: on the active GM, when a combat that was played (begun) is deleted: `({ combat, scene, round, combatants, defeated })` — `combatants` `[{ combatant, token, actor, defeated }]` (initiative events left out), `defeat… |

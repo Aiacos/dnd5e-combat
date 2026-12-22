@@ -189,3 +189,75 @@ describe("VIS-111 — after a Search the engine tells neighbouring modules: the 
     expect(neighbourIssues({ item: { kind: "dash" }, actor: {} })).toEqual([]);
   });
 });
+
+describe("VIS-112 to VIS-114 — a neighbour makes the Search roll wait", () => {
+  const settle = () => new Promise(r => setTimeout(r, 0)).then(() => new Promise(r => setTimeout(r, 0)));
+  /** A neighbour pushing `waits` on every Search, the hooks still recorded; a scene whose tokens can be looked up. */
+  function setup(...waits) {
+    globalThis.Hooks = { callAll: (hook, data) => { hooks.push({ hook, data }); if ( hook === "dnd5e-combat.beforeSearch" ) data.waits.push(...waits); } };
+    const scene = { tokens: [] };
+    scene.tokens.has = id => scene.tokens.some(t => t.id === id);
+    return { scene, searcher: creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 15 }) };
+  }
+  const searched = () => hooks.filter(h => h.hook === "dnd5e-combat.searched").length;
+  const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+
+  it("the roll waits for every neighbour, then judges the creatures hidden at that moment", async () => {
+    const a = deferred(), b = deferred();
+    const { scene, searcher } = setup(a.promise, b.promise);
+    await searchBy(searcher);
+    a.resolve(true);
+    await settle();
+    expect(searcher.actor.rollSkill).not.toHaveBeenCalled();
+    const late = creature(scene, { dc: 10, isOwner: true });
+    candidates = [candidate(late)];
+    b.resolve();
+    await settle();
+    expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(1);
+    expect(late.actor.effects).toEqual([]);
+    expect(searched()).toBe(1);
+    expect(hooks[0].data).toMatchObject({ actor: searcher.actor, token: searcher });
+  });
+
+  it("interrupted: no roll, nobody found, no searched event", async () => {
+    const { scene, searcher } = setup(Promise.resolve(true), Promise.resolve(false));
+    const hidden = creature(scene, { dc: 5, isOwner: true });
+    candidates = [candidate(hidden)];
+    await searchBy(searcher);
+    await settle();
+    expect(searcher.actor.rollSkill).not.toHaveBeenCalled();
+    expect(hidden.actor.effects).toHaveLength(1);
+    expect(searched()).toBe(0);
+  });
+
+  it("the searcher's token gone during the wait: no roll", async () => {
+    const a = deferred();
+    const { scene, searcher } = setup(a.promise);
+    await searchBy(searcher);
+    scene.tokens.length = 0;
+    a.resolve(true);
+    await settle();
+    expect(searcher.actor.rollSkill).not.toHaveBeenCalled();
+  });
+
+  it("a wait that fails does not lose the Search: the roll is made", async () => {
+    const { searcher } = setup(Promise.reject(new Error("broken neighbour")));
+    await searchBy(searcher);
+    await settle();
+    expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(1);
+  });
+
+  it("a second Search during the wait: told, no second roll; once over, Search works again", async () => {
+    const a = deferred();
+    const { searcher } = setup(a.promise);
+    await searchBy(searcher);
+    await searchBy(searcher);
+    expect(info).toEqual([`Chercher.EnCours ${JSON.stringify({ name: "Searcher" })}`]);
+    a.resolve(true);
+    await settle();
+    expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(1);
+    await searchBy(searcher);
+    await settle();
+    expect(searcher.actor.rollSkill).toHaveBeenCalledTimes(2);
+  });
+});

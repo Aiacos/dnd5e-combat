@@ -816,6 +816,7 @@
   "DND5ECOMBAT.Furtivite.Fin": "{name} is no longer hidden.",
   "DND5ECOMBAT.Action.search.Nom": "Search",
   "DND5ECOMBAT.Action.search.Texte": "Action: you make a Wisdom (Perception) check to find a hidden creature. Each hostile hidden creature you could see is found if your total meets its DC (its Stealth total); once found, it is no longer hidden. Disadvantage if it is in an area Lightly Obscured for you (Dim Light; Darkness with Darkvision); impossible behind a wall, in fog or in darkness you cannot pierce. A creature your senses perceive despite the Invisible condition (Blindsight, Truesight) is found without a roll. (Searching for an object or a clue is up to the GM.)",
+  "DND5ECOMBAT.Chercher.EnCours": "{name} is already searching.",
   "DND5ECOMBAT.Chercher.Trouve": "Found!",
   "DND5ECOMBAT.Chercher.Trouves": "{name} finds: {names}.",
   "DND5ECOMBAT.Chercher.Rien": "{name} finds nothing ({total}).",

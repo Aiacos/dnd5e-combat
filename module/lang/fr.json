@@ -816,6 +816,7 @@
   "DND5ECOMBAT.Furtivite.Fin": "La Furtivité de {name} prend fin.",
   "DND5ECOMBAT.Action.search.Nom": "Chercher",
   "DND5ECOMBAT.Action.search.Texte": "Action : vous faites un test de Sagesse (Perception) pour repérer une créature cachée. Chaque créature cachée hostile que vous pourriez voir est trouvée si votre total atteint son DD (son total de Discrétion) ; trouvée, elle cesse d'être cachée. Désavantage si elle est dans une zone légèrement obscurcie pour vous (lumière faible ; dans le noir avec la vision dans le noir) ; impossible derrière un mur, dans une brume ou dans des ténèbres que vous ne percez pas. Une créature que vos sens perçoivent malgré l'état Invisible (vision aveugle, vision véritable) est trouvée sans jet. (Chercher un objet ou un indice reste au MJ.)",
+  "DND5ECOMBAT.Chercher.EnCours": "{name} cherche déjà.",
   "DND5ECOMBAT.Chercher.Trouve": "Furtivité perdue",
   "DND5ECOMBAT.Chercher.Trouves": "{name} trouve : {names}.",
   "DND5ECOMBAT.Chercher.Rien": "{name} ne trouve rien ({total}).",

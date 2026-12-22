@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-873 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+874 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -152,6 +152,7 @@ la sélection sans rien jouer.
 | `charge-size-limit` |  | §18.8 | Boar's Gore: no charge variant against a Large target (PR #260) |
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
 | `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
+| `chercher-fin-de-barre` |  |  | the roll comes when a neighbour's bar is complete, none when it is interrupted (spec VIS-112 to VIS-114) |
 | `choix-parts-sorts` |  |  | optional bonus damage on save and area spells: one window per cast, Power Surge asked, Empowered Evocation once per cast (Core#358) |
 | `choix-sorts` |  | §401 §715 | choix laissés au lanceur par le texte des sorts (§401) |
 | `choix-type-arme` |  |  | Divine Fury |

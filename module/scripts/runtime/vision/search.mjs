@@ -5,6 +5,7 @@
  *    Sagesse (Perception), au Désavantage si l'une d'elles est en zone légèrement obscurcie pour lui (core/vision/search.mjs) ;
  *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
  *    actif quand elle n'appartient pas à celui qui cherche.
+ * A neighbour may make the roll wait for its own bar (hook `dnd5e-combat.beforeSearch`, VIS-112 to VIS-114): interrupted, no roll.
  * Chercher un objet ou un indice reste au MJ : le test est lancé de toute façon.
  */
 
@@ -46,11 +47,36 @@ async function reveal(token, searcher) {
     { target: token.uuid, searcher: searcher?.uuid ?? null }, { fallback: 0 });
 }
 
+/** The actors whose Search is waiting on this client (UUID): one search at a time (VIS-114). */
+const waiting = new Set();
+
+/**
+ * Lets the neighbours delay the roll (VIS-112). False: interrupted, or the searcher's token is gone (VIS-113).
+ * @param {Actor} actor
+ * @param {TokenDocument} searcher
+ * @returns {Promise<boolean>}
+ */
+async function waitForNeighbours(actor, searcher) {
+  const waits = [];
+  // On the searcher's client, once the Search action is used and before its Perception roll (in or out of combat): `({ actor, token, waits })` — `token` the searcher's TokenDocument. A neighbour whose search takes time pushes a promise into `waits`, synchronously; the roll comes when all have settled. One that resolves to `false` cancels the Search (no roll, no `searched`): the neighbour tells the player why. Each promise must settle.
+  Hooks.callAll(`${MODULE_ID}.beforeSearch`, { actor, token: searcher, waits });
+  if ( !waits.length ) return true;
+  waiting.add(actor.uuid);
+  try {
+    const ended = await Promise.allSettled(waits);
+    for ( const e of ended ) if ( e.status === "rejected" ) log("search: a neighbour's wait failed, the roll is made", e.reason);
+    if ( ended.some(e => e.value === false) ) { log(`search: ${actor.name} interrupted, no roll`); return false; }
+    return searcher.parent?.tokens.has(searcher.id) === true;
+  } finally { waiting.delete(actor.uuid); }
+}
+
 async function onPostUse(activity) {
   if ( basicActionOf(activity.item) !== "search" ) return;
   const actor = activity.actor;
   const searcher = usageTokenOf(activity);
   if ( !actor || !searcher ) return;
+  if ( waiting.has(actor.uuid) ) { ui.notifications.info(loc("Chercher.EnCours", { name: actor.name })); return; }
+  if ( !(await waitForNeighbours(actor, searcher)) ) return;
   const candidates = searchCandidates(searcher);
   const mode = searchRollMode(candidates);
   // §94 : ce que les traits ajoutent à la fouille — un dé (Guetteurs), l'Avantage (Œil vif, une utilisation de l'item s'il en reste).

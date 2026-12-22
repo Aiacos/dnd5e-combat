@@ -427,6 +427,7 @@
     "dnd5e-combat.ammunition",
     "dnd5e-combat.awaiting",
     "dnd5e-combat.awaitingSettings",
+    "dnd5e-combat.beforeSearch",
     "dnd5e-combat.claimClick",
     "dnd5e-combat.climbSystem",
     "dnd5e-combat.combatEnded",
