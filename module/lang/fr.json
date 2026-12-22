@@ -1513,6 +1513,8 @@
   "DND5ECOMBAT.Moine.Carte": "{strike} : {name} en subit l'effet",
   "DND5ECOMBAT.Moine.Etourdissante.Question": "Frappe étourdissante contre {name} ? (1 point de concentration ; {n} restant(s))",
   "DND5ECOMBAT.Moine.Etourdissante.Oui": "Frappe étourdissante",
+  "DND5ECOMBAT.Moine.Elementaire.Question": "Imposer à {name} un jet de sauvegarde de Force ? En cas d'échec, vous pouvez la repousser ou l'attirer.",
+  "DND5ECOMBAT.Moine.Elementaire.Oui": "Sauvegarde de Force",
   "DND5ECOMBAT.Moine.MainOuverte.Question": "Technique de la main ouverte contre {name} :",
   "DND5ECOMBAT.Moine.MainOuverte.addle": "Déstabiliser (pas d'attaque d'opportunité)",
   "DND5ECOMBAT.Moine.MainOuverte.push": "Repousser (4,50 m)",

@@ -95,7 +95,8 @@ export const MONK = Object.freeze({
   "elemental-attunement": {
     attunedStrike: { reach: { value: 10, units: "ft" }, types: ["acid", "cold", "fire", "lightning", "thunder"], save: "vUWH2QBMG6gewncl", move: { value: 10, units: "ft" } },
     endsWhen: { incapacitated: "bearer" },
-    triggers: [{ on: "failedSave", if: { "activity.id": "vUWH2QBMG6gewncl" }, do: [{ type: "move", mode: "push", distance: 10, units: "ft" }] }] },
+    // Its only save: `activity.type`, since dnd5e gives the copy it adds to the feature a new id.
+    triggers: [{ on: "failedSave", if: { "activity.type": "save" }, do: [{ type: "move", mode: "choose", distance: 10, units: "ft" }] }] },
   // Parade (Deflect Attacks, niveau 3) : « quand un jet d'attaque vous touche et que ses dégâts comptent des dégâts contondants,
   // perforants ou tranchants, votre Réaction réduit les dégâts totaux de 1d10 + Dextérité + niveau de Moine » — l'activité « Reduce »
   // (un soin dans les données) donne le montant, qui est retiré des dégâts de l'attaque au lieu de soigner.

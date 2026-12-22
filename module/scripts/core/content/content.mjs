@@ -1316,7 +1316,8 @@
  *   { type: "save", to: "source", activity }             §86, riposte par une sauvegarde (moment isHit) : l'attaquant fait
  *                                                        la sauvegarde de cette activité de l'item, ses effets s'il la
  *                                                        rate (Aura sacrée : Aveuglé)
- *   { type: "move", mode: "push"|"pull", distance, units }   déplacement forcé de la cible (moments hit, failedSave) ;
+ *   { type: "move", mode: "push"|"pull"|"choose", distance, units }   déplacement forcé de la cible (moments hit, failedSave) ;
+ *                                                             `choose` (#172): the author picks push or pull, up to that distance ;
  *                                                        `distance` : un nombre, ou une formule lue sur la source
  *                                                        (« 5 + 5 * @flags.dnd5e.summon.mod », Main puissante) ;
  *                                                        `follow: true` : la source suit la cible (même décalage)

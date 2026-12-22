@@ -22,7 +22,7 @@ export const sizeAtLeast = (size, min) => SIZES.indexOf(SIZES.includes(size) ? s
 /** Les étapes qui ne valent qu'avant un jet d'attaque (moment preAttackRoll). */
 export const ATTACK_STEPS = Object.freeze(["advantage", "disadvantage", "attackBonus"]);
 /** §497 : `random` — dans une direction tirée au dé parmi `directions` (Infestation). */
-export const MOVE_MODES = Object.freeze(["push", "pull", "random"]);
+export const MOVE_MODES = Object.freeze(["push", "pull", "choose", "random"]);   // #172 `choose`: the author picks push or pull, and how far
 /** §497 : les directions d'un déplacement aléatoire, dans l'ordre d'un 1d8 de Confusion (nord, puis dans le sens des aiguilles d'une montre). */
 export const MOVE_DIRECTIONS = Object.freeze(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
 /** §497 : une case d'arrivée bloquée — rester sur place (`stay`), ou aller aussi loin que possible (`stop`, par défaut). */

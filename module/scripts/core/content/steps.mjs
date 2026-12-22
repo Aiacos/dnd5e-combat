@@ -117,7 +117,7 @@ function validateStep(step, at, errors) {
     }
     if ( ("ifBlocked" in step) && !(random && MOVE_IF_BLOCKED.includes(step.ifBlocked)) ) errors.push(`${at}.ifBlocked: ${MOVE_IF_BLOCKED.join(", ")} (with mode "random")`);
     if ( ("minSpeed" in step) && !(random && Number.isFinite(step.minSpeed) && (step.minSpeed > 0)) ) errors.push(`${at}.minSpeed: positive number, in units (with mode "random")`);
-    if ( random && (("upTo" in step) || ("follow" in step)) ) errors.push(`${at}: mode "random" takes neither upTo nor follow`);
+    if ( (random || (step.mode === "choose")) && (("upTo" in step) || ("follow" in step)) ) errors.push(`${at}: mode "${step.mode}" takes neither upTo nor follow`);
   }
   if ( (step.type === "status") && ((typeof step.status !== "string") || !step.status) ) errors.push(`${at}.status: condition required`);
   // §345 : `save` — l'état seulement si la cible rate cette sauvegarde (Tueuse de géants : Force DD 15 ou À terre).
