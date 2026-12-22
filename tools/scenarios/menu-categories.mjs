@@ -4,12 +4,12 @@
  *  1. Another creature's menu, a token in hand: the engine's categories, a line between two, none first, last or doubled; the
  *     neighbour's group in one piece although pushed around others; its entry in the engine's `gm` joins the GM tools; the entry
  *     without a group stays last and draws no line; the lines are not focusable, every entry is;
- *  2. Shift shows the offensive actions: still sound, the calm menu's hint line is last with no line before it;
+ *  2. Shift shows the offensive actions: still sound; on a creature made friendly, the hint line is last with no line before it;
  *  3. the quick-conditions drawer stays the last child, and the Token HUD column the first;
  *  4. a cell: a neighbour without group before the engine's move entries, no line; with a group, one line;
  *  5. a door: open… then the GM's lock, a line between them;
  *  6. `api.ui.tokenMenu` / `groundMenu` / `doorMenu`: the same labels in the same order, with `group`.
- * Restored: the placed door, the selected tokens, the menu, the hooks, the HUD column setting.
+ * Restored: the target's disposition, the placed door, the selected tokens, the menu, the hooks, the HUD column setting.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -89,7 +89,7 @@ export default {
   async run(ctx) {
     await ctx.scene();
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `const A = ${JSON.stringify(args)};\n${code}`, waitMs: 30000 }))?.result;
-    const tokens = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible && !t.actor.statuses.has("dead")).map(t => ({ id: t.id, type: t.actor.type, x: t.center.x, y: t.center.y }));`);
+    const tokens = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible && !t.actor.statuses.has("dead")).map(t => ({ id: t.id, type: t.actor.type, disposition: t.document.disposition, x: t.center.x, y: t.center.y }));`);
     const me = tokens.find(t => t.type === "character") ?? tokens[0];
     const target = tokens.find(t => (t.id !== me?.id) && (t.type === "npc")) ?? tokens.find(t => t.id !== me?.id);
     if ( !me || !target ) throw new Error("the scene needs two tokens");
@@ -120,9 +120,18 @@ export default {
     const kinds = r.menu.map(c => (c.line ? "line" : c.other ?? "entry"));
     ctx.expect(/quick-conditions/.test(kinds.at(-1)), `the quick-conditions drawer stays last (${kinds.at(-1)})`);
     ctx.expect(/hud-column/.test(kinds[0]), `the Token HUD column stays first (${kinds[0]})`);
-    const hint = kinds.indexOf("hint");
-    if ( hint >= 0 ) ctx.expect((kinds[hint - 1] === "entry") && !kinds.slice(hint).includes("entry"), "the Shift hint after every entry, no line before it");
-    else ctx.log("a hostile target: no Shift hint to check");
+    // The hint line is drawn on a creature that is not hostile: the target takes the side of the token in hand.
+    const side = disposition => script(`await canvas.scene.tokens.get(A.id).update({ disposition: A.disposition }); return true;`, { id: target.id, disposition });
+    ctx.restore(() => side(target.disposition));
+    await side(me.disposition);
+    r = await script(READ, { me: me.id, target: target.id, probes });
+    const calm = r.menu.map(c => (c.line ? "line" : c.other ?? "entry"));
+    const hint = calm.indexOf("hint");
+    ctx.expect(hint > 0, `a friendly target: the Shift hint is drawn (${text(r.menu)})`);
+    ctx.expect((calm[hint - 1] === "entry") && !calm.slice(hint).some(k => (k === "entry") || (k === "line")), "the Shift hint after every entry, no line before or after it");
+    ctx.expect(sound(r.menu) && sound(r.shift) && (labels(r.shift).length > labels(r.menu).length), `Shift adds the offensive actions, the lines still sound (${text(r.shift)})`);
+    ctx.expect(text(r.released) === text(r.menu), "friendly target, Shift released: the calm menu again");
+    await side(target.disposition);
 
     // 4. A cell.
     const grid = await ctx.gridSize();

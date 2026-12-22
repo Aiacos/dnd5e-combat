@@ -414,7 +414,7 @@ const nonLethalOffered = () => { try { return game.settings.get(MODULE_ID, NONLE
  */
 function neighbourGroundEntries(token, point) {
   // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
-  // Reserved `group: "create"`: creates something here, shown only while « Create on canvas » is on (MNU-91). Placed before the engine's
+  // Reserved `group: "create"`: creates something here, shown only to a GM whose « Create on canvas » is on, never to a player (MNU-91). Placed before the engine's
   // entries; a listener only pushes (the hook fires several times per right-click).
   return squareEntries(neighbourEntries("groundMenu", { token, point }), createOnCanvasActive());
 }

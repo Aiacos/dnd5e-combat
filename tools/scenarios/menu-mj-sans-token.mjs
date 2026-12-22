@@ -138,11 +138,11 @@ export default {
     await setState(0);
     await pause(300);
     r = await click({ door: true, probe: PROBE, neighbours: true });
-    const viaApi = await ctx.engine("placeMenu", { wallId, probe: PROBE });
+    const viaApi = await ctx.engine("placeMenu", { wallId, probe: PROBE, probeGroup: "create" });
     ctx.expect(JSON.stringify(viaApi.labels) === JSON.stringify(r.labels), `api.ui.doorMenu = the menu (${JSON.stringify(viaApi.labels)} / ${JSON.stringify(r.labels)})`);
     ctx.expect(viaApi.seen.every(s => s.token === null), "the API hook context has token null");
     r = await click({ probe: PROBE, neighbours: true });
-    const ground = await ctx.engine("placeMenu", { x: free.x, y: free.y, probe: PROBE });
+    const ground = await ctx.engine("placeMenu", { x: free.x, y: free.y, probe: PROBE, probeGroup: "create" });
     ctx.expect(JSON.stringify(ground.labels) === JSON.stringify(r.labels), `api.ui.groundMenu = the menu (${JSON.stringify(ground.labels)} / ${JSON.stringify(r.labels)})`);
 
     // 5. Other tool, drag, long press, two tokens.
