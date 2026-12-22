@@ -38,6 +38,7 @@ return true;`;
 
 const STATE = `const t = canvas.scene.tokens.get(args.id), origin = t?.actor?.getFlag("dnd5e", "summon.origin");
 return { scroll: canvas.scene.tokens.get(args.mage).actor.items.get(args.item)?.system.quantity ?? 0, found: !!(origin && fromUuidSync(origin, { strict: false })),
+  copy: Object.keys(t?.flags["dnd5e-combat"]?.summonItem?.system ?? {}).join(), size: JSON.stringify(t?.flags["dnd5e-combat"]?.summonItem ?? "").length,
   object: t?.getFlag("dnd5e-combat", "object") ?? false, tied: !!t?.getFlag("dnd5e-combat", "summonedBy") };`;
 
 export default {
@@ -110,6 +111,7 @@ export default {
       for ( let i = 0; (i < 4) && ((await current()) !== mage.id); i++ ) await turnOf(mage);
       const { token: sphere, state: s } = await read("phbsplFlamingSph", quantity);
       if ( !ctx.expect(!!sphere && (s.scroll === quantity - 1) && (s.found === (quantity === 2)), `${tag}: Flaming Sphere is placed (${JSON.stringify(s)})`) ) { await clear(); continue; }
+      ctx.expect((s.copy === "identifier,level,range,duration,properties") && (s.size < 500), `${tag}: the copy on the token is what the rules read (${s.size} characters)`);
       const labels = (await ctx.engine("menu", { tokenId: sphere.id, targetId: sphere.id }))?.labels ?? [];
       ctx.expect(s.object && s.tied && labels.some(l => /^Dismiss /.test(l)), `1. ${tag}: an object, tied to the concentration, « Dismiss » in its menu (${labels.join(" | ")})`);
       const passed = await turnOf(mage);

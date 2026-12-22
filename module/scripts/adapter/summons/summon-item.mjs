@@ -1,11 +1,12 @@
 /**
  * The item a summoned token comes from: dnd5e notes its uuid on the summoned actor (`flags.dnd5e.summon.origin`). That item may be gone right
  * after the summoning: dnd5e deletes a scroll read to the last one, with the copy of the spell it cast. Such an item is then copied on
- * the token as it is summoned (`flags.dnd5e-combat.summonItem`), and read again from there as an item of its summoner: the object stays
+ * the token as it is summoned (`flags.dnd5e-combat.summonItem`, only the fields the rules read), and read again from there as an item of its summoner: the object stays
  * his to command, within the spell's range, tied to his concentration.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { castItemOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { hasVanillaFlag } from "../table/vanilla-state.mjs";
 
 const KEPT = "summonItem";
@@ -13,13 +14,33 @@ const KEPT = "summonItem";
 /** The items rebuilt from their copy, one per token: `{ actor, item }`. */
 const rebuilt = new WeakMap();
 
-/** Can this item disappear while what it summoned stays? A consumable, the copy of a spell another item casts, an item already gone. */
-const mayVanish = item => (item.type === "consumable") || !!item.getFlag("dnd5e", "cachedFor") || !item.actor?.items.has(item.id);
+/** Does dnd5e delete this item with its last use (consumption.mjs, `uses.autoDestroy`)? */
+const usedUp = item => (item?.type === "consumable") && (item.system.uses?.autoDestroy === true);
 
-/** `dnd5e.preSummonToken`: `config.tokenUpdates` takes the copy to the token about to be created. */
+/** Can this item disappear while what it summoned stays? Used up, the copy of a spell such an item casts, or already gone. */
+const mayVanish = item => usedUp(item) || usedUp(castItemOf(item)) || !item.actor.items.has(item.id);
+
+const amount = ({ value, units }={}) => ({ value: value ?? null, units: units ?? null });
+
+/**
+ * What the rules read of a summoning item, and nothing else — no description, no activity, no effect: a flag reaches every client and every
+ * scene export. The identifier is the one the engine knows the item under; the duration, the one of the activity that summons.
+ */
+function readFields(item, activity) {
+  const duration = activity.duration?.units ? activity.duration : item.system.duration;
+  const concentration = !!(activity.duration?.concentration || item.system.properties?.has?.("concentration"));
+  const own = Object.fromEntries(["summon", "light"].map(key => [key, item.flags?.[MODULE_ID]?.[key]]).filter(([, value]) => value));
+  return { _id: item.id, name: item.name, type: item.type,
+    system: { identifier: identifierOf(item).id, level: item.system.level, range: amount(item.system.range), duration: amount(duration),
+      properties: concentration ? ["concentration"] : [] },
+    ...(Object.keys(own).length ? { flags: { [MODULE_ID]: own } } : {}) };
+}
+
+/** `dnd5e.preSummonToken`: `config.tokenUpdates` takes the copy to the token about to be created. Only for an item with a summon rule. */
 export function keepSummonItem(activity, config) {
   const item = activity?.item;
-  if ( item?.actor && mayVanish(item) ) config.tokenUpdates[`flags.${MODULE_ID}.${KEPT}`] = item.toObject();
+  if ( !item?.actor || !summonRuleOf(item) || !mayVanish(item) ) return;
+  config.tokenUpdates[`flags.${MODULE_ID}.${KEPT}`] = readFields(item, activity);
 }
 
 function keptItemOf(tokenDoc, uuid) {

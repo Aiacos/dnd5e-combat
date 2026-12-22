@@ -7,8 +7,10 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 let keepSummonItem, summonItemOf, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, built;
 const docs = new Map();
 
-const itemData = (over={}) => ({ _id: "spell1", name: "Mage Hand", type: "spell", flags: { dnd5e: { cachedFor: ".Item.scroll.Activity.a" } },
-  system: { identifier: "mage-hand", range: { value: 30, units: "ft" } }, ...over });
+const CACHED = ".Item.scroll0000000000.Activity.cast000000000000";
+const itemData = (over={}) => ({ _id: "spell1", name: "Mage Hand", type: "spell", flags: { dnd5e: { cachedFor: CACHED } },
+  system: { identifier: "mage-hand", level: 0, range: { value: 30, units: "ft", special: "" }, duration: { value: 1, units: "minute" },
+    description: { value: "<p>text</p>" }, activities: { summon: { type: "summon" } }, materials: { value: "text" } }, effects: [{ name: "text" }], ...over });
 class FakeItem {
   constructor(data, { parent }={}) {
     built++;
@@ -20,10 +22,13 @@ class FakeItem {
 }
 
 let actor, scene;
-const summon = item => {
+const kept = (item, activity={}) => {
   const config = { tokenUpdates: {} };
-  keepSummonItem({ item }, config);
-  const token = { id: `obj${scene.tokens.length}`, _stats: { createdTime: scene.tokens.length }, parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: config.tokenUpdates["flags.dnd5e-combat.summonItem"] } },
+  keepSummonItem({ item, ...activity }, config);
+  return config.tokenUpdates["flags.dnd5e-combat.summonItem"];
+};
+const summon = item => {
+  const token = { id: `obj${scene.tokens.length}`, _stats: { createdTime: scene.tokens.length }, parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: kept(item) } },
     _source: { delta: { flags: { dnd5e: { summon: { origin: item.uuid } } } } },
     actor: { getFlag: (scope, key) => ((key === "summon.origin") ? item.uuid : undefined) } };
   scene.tokens.push(token);
@@ -49,7 +54,7 @@ beforeEach(() => {
   docs.clear();
   scene = { tokens: [], grid: { units: "ft" } };
   game.scenes = [scene];
-  actor = { uuid: "Actor.mage", id: "mage", items: new Map([["staff", {}]]) };
+  actor = { uuid: "Actor.mage", id: "mage", items: new Map([["scroll0000000000", { type: "consumable", system: { uses: { autoDestroy: true } } }]]) };
   docs.set(actor.uuid, actor);
   spell = new FakeItem(itemData(), { parent: actor });
   actor.items.set(spell.id, spell);
@@ -141,5 +146,26 @@ describe("two casts of the same spell, by the same caster", () => {
     expect(spellCommandOf(command)?.token).toBe(usual[0]);
     expect(groupTokens(pilotOf(usual[1]))).toEqual(usual);
     expect(groupTokens(pilotOf(usual[1]))).not.toContain(marked);
+  });
+});
+
+describe("what is copied on the token", () => {
+  it("only what the rules read: no text, no activity, no effect", () => {
+    expect(kept(spell)).toEqual({ _id: "spell1", name: "Mage Hand", type: "spell", system: { identifier: "mage-hand", level: 0,
+      range: { value: 30, units: "ft" }, duration: { value: 1, units: "minute" }, properties: [] } });
+  });
+
+  it("the summoning activity's own duration, its concentration, and the item's own rule set by the GM", () => {
+    spell.flags["dnd5e-combat"] = { summon: { initiative: "own" }, other: "text" };
+    const copy = kept(spell, { duration: { value: 1, units: "hour", concentration: true, special: "text" } });
+    expect([copy.system.duration, copy.system.properties, copy.flags]).toEqual([{ value: 1, units: "hour" }, ["concentration"], { "dnd5e-combat": { summon: { initiative: "own" } } }]);
+  });
+
+  it("opposite: nothing without a summon rule, nor when dnd5e keeps the item once used (a wand)", () => {
+    spell.system.identifier = "no-rule-here";
+    expect(kept(spell)).toBeUndefined();
+    spell.system.identifier = "mage-hand";
+    actor.items.get("scroll0000000000").system.uses.autoDestroy = false;
+    expect(kept(spell)).toBeUndefined();
   });
 });
