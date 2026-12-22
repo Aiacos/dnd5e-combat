@@ -654,6 +654,8 @@ function anonymousRule() {
  */
 const veiled = new Set();
 const VEILED_PARTS = ["nameplate", "bars", "effects", "border"];   // le bord : sa couleur dit l'attitude de la créature
+/** Is this token shown on this client without who it is (perceived, not seen, under `anonymousLocated`)? */
+export const identityVeiled = token => veiled.has(token?.id);
 function veil(token, on) {
   if ( on ) {
     veiled.add(token.id);

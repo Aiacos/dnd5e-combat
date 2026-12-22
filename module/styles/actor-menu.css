@@ -58,3 +58,19 @@
 /* #460, MNU-16: the settings window warns against Shift + right-click for the menu. */
 .das-settings__badge.dnd5e-combat-not-recommended { color: var(--das-ko); border-color: var(--das-ko); }
 .das-warning.dnd5e-combat-gesture-warning { margin-top: 4px; font-size: 0.9em; border-color: var(--das-ko); }
+/* MNU-103, MNU-104: the portraits of the elements under the pointer (ui/menu-portraits.mjs), a column laid against the menu's left edge,
+ * on the same dark surface: about six, then it scrolls; the chosen one wears the accent. The line that names it is the menu's first. */
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits {
+  position: absolute; top: -1px; right: calc(100% + 4px); display: flex; flex-direction: column; gap: 4px; padding: 4px;
+  max-height: min(278px, calc(100vh - 8px)); overflow-y: auto; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--das-surface-2, #141210) 96%, transparent);
+  border: 1px solid var(--das-line, #7a6a4f); border-radius: 6px; box-shadow: 0 4px 14px var(--das-shadow, rgba(0, 0, 0, 0.6));
+}
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits button { flex: none; width: 40px; height: 40px; min-height: 0; padding: 2px; gap: 0;
+  justify-content: center; border: 2px solid var(--das-line, #7a6a4f); border-radius: 6px; opacity: 0.75; }
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits button:is(:hover, :focus-visible, [aria-pressed="true"]) { opacity: 1; }
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits button[aria-pressed="true"] { border-color: var(--das-accent, #c8a050); }
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits img { width: 100%; height: 100%; border: none; object-fit: contain; pointer-events: none; }
+.dnd5e-combat-menu .dnd5e-combat-menu-portraits i { width: auto; font-size: 18px; }
+.dnd5e-combat-menu-target { max-width: 260px; margin-bottom: 2px; padding: 3px 10px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: bold; color: var(--das-accent, #c8a050); border-bottom: 1px solid var(--das-line, rgba(200, 160, 80, 0.3)); }

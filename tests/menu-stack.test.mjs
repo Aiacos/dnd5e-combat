@@ -1,0 +1,167 @@
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
+import { nameReadable, orderStack } from "../module/scripts/core/table/menu-stack.mjs";
+
+/** Spec MNU-101 to MNU-107: what lies under the pointer, who may see it, and what a portrait tells. */
+describe("MNU-101: the order of the portraits", () => {
+  const ids = list => list.map(e => e.id);
+  it("the one under the pointer, then elevation, then sort, highest first", () => {
+    const list = [{ id: "floor", elevation: 0, sort: 1 }, { id: "table", elevation: 0, sort: 5 }, { id: "bird", elevation: 30 }];
+    expect(ids(orderStack(list))).toEqual(["bird", "table", "floor"]);
+    expect(ids(orderStack(list, "floor"))).toEqual(["floor", "bird", "table"]);
+  });
+  it("equal elements keep their order", () => {
+    expect(ids(orderStack([{ id: "a" }, { id: "b" }, { id: "c" }], "none"))).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("MNU-105: who reads a name", () => {
+  it("everyone only when Foundry shows it to everyone (hover 30, always 50)", () => {
+    for ( const [mode, readable] of [[0, false], [10, false], [20, false], [30, true], [40, false], [50, true]] ) {
+      expect(nameReadable({ displayName: mode })).toBe(readable);
+      expect(nameReadable({ displayName: mode, owner: true })).toBe(true);
+      expect(nameReadable({ displayName: mode, isGM: true })).toBe(true);
+      expect(nameReadable({ displayName: mode, owner: true, veiled: true })).toBe(false);
+    }
+  });
+});
+
+const on = { portraits: true, column: false, veiled: new Set(), empty: new Set() };
+vi.mock("../module/scripts/ui/actor-menu.mjs", () => ({ menuPortraitsOn: () => on.portraits }));
+vi.mock("../module/scripts/ui/menu-hud-column.mjs", () => ({ hasHudColumn: () => on.column }));
+vi.mock("../module/scripts/ui/perception.mjs", () => ({ identityVeiled: token => on.veiled.has(token.document.id) }));
+vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
+vi.mock("../module/scripts/ui/menu-target.mjs", () => ({
+  tokenTarget: (document, token) => ({ kind: "token", document, token }),
+  doorTarget: (wall, token) => ({ kind: "door", document: wall.document, wall, token }),
+  entriesOf: target => (on.empty.has(target.document.id) ? [] : [{ label: "x" }])
+}));
+
+describe("MNU-101 to MNU-107: what is offered", () => {
+  const kept = Object.fromEntries(["game", "canvas", "CONST", "CONFIG", "PIXI", "foundry"].map(k => [k, globalThis[k]]));
+  let M;
+  let tokens;
+  let doors;
+  const token = (id, extra={}, doc={}) => {
+    const t = { visible: true, renderable: true, interactive: true, x: 0, y: 0, hitArea: { contains: (x, y) => (x >= 0) && (x < 100) && (y >= 0) && (y < 100) }, ...extra };
+    t.document = { id, uuid: `Token.${id}`, name: id, elevation: 0, sort: 0, displayName: 0, texture: { src: `${id}.webp` }, object: t, ...doc };
+    tokens.push(t);
+    return t.document;
+  };
+  const door = (id, { visible=true, type=1, ds=0 }={}) => {
+    const wall = { isDoor: true, document: { id, uuid: `Wall.${id}`, door: type, ds },
+      doorControl: { visible, renderable: true, x: 40, y: 40, hitArea: { contains: (x, y) => (Math.abs(x) < 20) && (Math.abs(y) < 20) } } };
+    doors.push(wall);
+    return wall;
+  };
+  const at = { x: 45, y: 45 };
+  const ids = stack => stack.map(t => t.document.id);
+  const T = (doc, me=null) => ({ kind: "token", document: doc, token: me });
+
+  beforeAll(async () => {
+    globalThis.CONST = { WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
+    globalThis.CONFIG = { Token: { documentClass: { DEFAULT_ICON: "mystery.svg" } } };
+    globalThis.PIXI = { Rectangle: class {} };
+    globalThis.foundry = { helpers: { media: { VideoHelper: { hasVideoExtension: src => src.endsWith(".webm") } } } };
+    M = await import("../module/scripts/ui/menu-stack.mjs");
+  });
+  afterAll(() => { for ( const [k, v] of Object.entries(kept) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
+  beforeEach(() => {
+    tokens = []; doors = [];
+    Object.assign(on, { portraits: true, column: false }); on.veiled.clear(); on.empty.clear();
+    globalThis.game = { user: { isGM: true, can: () => true }, paused: false };
+    globalThis.canvas = { tokens: { controlled: [], quadtree: { getObjects: (_, { collisionTest }) => new Set(tokens.filter(t => collisionTest({ t }))) } },
+      walls: { get doors() { return doors; } } };
+  });
+
+  it("a flyer over a creature over a door: three, the pointed one first; a token elsewhere is not there", () => {
+    const low = token("low"), high = token("high", {}, { elevation: 20 });
+    token("away", { x: 500 });
+    door("d");
+    expect(ids(M.stackOf(at, T(high)))).toEqual(["high", "low", "d"]);
+    expect(ids(M.stackOf(at, T(low)))).toEqual(["low", "high", "d"]);
+  });
+  it("alone, on a square, or with the setting off: nothing", () => {
+    const one = token("one");
+    expect(M.stackOf(at, T(one))).toEqual([]);
+    token("two");
+    expect(M.stackOf(at, { kind: "square", point: at, token: null })).toEqual([]);
+    expect(M.stackOf(at, T(one))).toHaveLength(2);
+    on.portraits = false;
+    expect(M.stackOf(at, T(one))).toEqual([]);
+    expect(M.targetBelow(at, T(one), () => true)).toBeNull();
+  });
+  it("what this user does not see is not counted: alone with it, no portrait at all", () => {
+    game.user.isGM = false;
+    const one = token("one");
+    token("hidden", { visible: false });
+    token("culled", { renderable: false });
+    token("inert", { interactive: false });
+    token("secret", {}, { isSecret: true });
+    door("unseen", { visible: false });
+    door("secretDoor", { type: 2 });
+    expect(M.stackOf(at, T(one, one))).toEqual([]);
+  });
+  it("a door for a player: not without the right, not while paused; the GM keeps it, a secret one too", () => {
+    const one = token("one");
+    door("d");
+    game.user.isGM = false;
+    expect(M.stackOf(at, T(one, one))).toHaveLength(2);
+    game.paused = true;
+    expect(M.stackOf(at, T(one, one))).toEqual([]);
+    game.paused = false;
+    game.user.can = () => false;
+    expect(M.stackOf(at, T(one, one))).toEqual([]);
+    game.user.isGM = true;
+    doors[0].document.door = 2;
+    expect(M.stackOf(at, T(one, one))).toHaveLength(2);
+  });
+  it("several tokens selected: a door's menu lists no token (MNU-70)", () => {
+    token("one");
+    const wall = door("d");
+    canvas.tokens.controlled = [{}, {}];
+    expect(M.stackOf(at, { kind: "door", document: wall.document, wall, token: null })).toEqual([]);
+  });
+  it("nothing to offer: no portrait, unless the Token HUD column has something", () => {
+    const one = token("one");
+    token("mute");
+    on.empty.add("mute");
+    expect(M.stackOf(at, T(one))).toEqual([]);
+    on.column = true;
+    expect(M.stackOf(at, T(one))).toHaveLength(2);
+  });
+  it("the next one below: the first with a menu that this press opens (MNU-106)", () => {
+    const own = token("own", {}, { elevation: 30 });
+    token("mute", {}, { elevation: 20 });
+    token("refused", {}, { elevation: 10 });
+    token("low");
+    on.empty.add("own"); on.empty.add("mute");
+    const below = M.targetBelow(at, T(own, own), t => t.document.id !== "refused");
+    expect(below.document.id).toBe("low");
+    expect(below.token).toBe(own);
+    expect(M.targetBelow(at, T(own, own), () => false)).toBeNull();
+  });
+  it("a token gone or hidden since is no longer offered (MNU-107)", () => {
+    const one = token("one");
+    expect(M.targetOffered(T(one))).toBe(true);
+    one.object.visible = false;
+    expect(M.targetOffered(T(one))).toBe(false);
+    one.object = null;
+    expect(M.targetOffered(T(one))).toBe(false);
+  });
+  it("a portrait is the token's image, an icon for a video, the silhouette for a creature not seen", () => {
+    const one = token("one");
+    expect(M.portraitOf(T(one))).toEqual({ name: "one", img: "one.webp" });
+    const film = token("film", {}, { texture: { src: "film.webm" } });
+    expect(M.portraitOf(T(film))).toEqual({ name: "film", icon: "fa-solid fa-user" });
+    game.user.isGM = false;
+    expect(M.portraitOf(T(one)).name).toBe("Menu.Creature");
+    one.isOwner = true;
+    on.veiled.add("one");
+    expect(M.portraitOf(T(one))).toEqual({ name: "Menu.Creature", img: "mystery.svg" });
+  });
+  it("a locked door looks closed: its portrait does not say it is locked", () => {
+    const icon = ds => M.portraitOf({ kind: "door", document: { ds } }).icon;
+    expect(icon(2)).toBe(icon(0));
+    expect(icon(1)).not.toBe(icon(0));
+  });
+});

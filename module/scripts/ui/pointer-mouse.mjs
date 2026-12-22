@@ -29,6 +29,7 @@ import { closeMenu, menu, openMenu, openTargetMenu } from "./pointer-menu.mjs";
 import { doorEntries, hoveredDoor, stairsEntries } from "./menu-entries-place.mjs";
 import { hasSelfMenu } from "./menu-entries-self.mjs";
 import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
+import { stackOf, targetBelow } from "./menu-stack.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
@@ -194,15 +195,12 @@ export function onPointerDown(event) {
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
-  if ( me && (hover === me) && (event.button === 2) && pressOpensMenu(event, me) && selecting() && ownMenu(me) ) return swallow(event);
+  if ( me && (hover === me) && (event.button === 2) && pressOpensMenu(event, me) && selecting() && clickTarget(event, me) ) return swallow(event);
   // §18.24 : clic droit sur une porte, un token en main — le menu de porte au lieu du verrou du cœur (MJ).
   if ( me && !hover && (event.button === 2) && plain(event) && selecting() && hoveredDoor() ) return swallow(event);
   // #470 (MNU-62): the GM with no token in hand, a plain right-click on a door that has a menu entry — the engine takes the press
   // (the core locks the door at the press), the menu opens at the release. With no entry, the core keeps its quick lock.
-  if ( !me && !hover && gmPlaceClick(event) ) {
-    const door = hoveredDoor();
-    if ( door && doorEntries(null, door).length ) return swallow(event);
-  }
+  if ( !me && !hover && gmPlaceClick(event) && hoveredDoor() && clickTarget(event, null) ) return swallow(event);
   // #470 (MNU-66): the same on a token, none selected (several: Foundry's click) — the engine holds the press and opens its menu at the release of a click.
   if ( !me && hover && gmTokenClick(event, hover) ) {
     down.handless = hover.id;
@@ -256,9 +254,9 @@ export function onPointerUp(event) {
   }
 
   const me = actingToken();
-  if ( !me && !hover && gmPlaceClick(event) ) return openTargetMenu(event, targetUnder(event, null));
+  if ( !me && !hover && gmPlaceClick(event) ) return openAt(event, clickTarget(event, null));
   if ( !me && hover && (start.handless === hover.id) ) {
-    if ( !doubleRightOnToken(hover, null) ) return openTargetMenu(event, tokenTarget(hover, null));
+    if ( !doubleRightOnToken(hover, null) ) return openAt(event, tokenTarget(hover, null));
     closeMenu();
     return hover.sheet?.render(true);
   }
@@ -292,13 +290,33 @@ export function onPointerUp(event) {
   // Issue #460: on a token, its menu opens on the right-click its setting asks for (Shift + right-click on an actor with that
   // gesture, no right-click at all with the middle click); a cell or a door keeps the plain right-click.
   if ( hover ? !pressOpensMenu(start.keys, hover) : !plain(event) ) return;
-  if ( doubleRightOnToken(hover, me) ) {
+  const target = clickTarget(event, me, start.keys);
+  if ( doubleRightOnToken(hover, me, (target?.document !== hover) ? target : null) ) {
     closeMenu();
     return hover.sheet?.render(true);
   }
-  // Its own token: with nothing to offer, or when the core took this click (selection and HUD), no menu.
-  if ( (hover === me) && (!ownMenu(me) || (start.me !== me.id)) ) return;
-  openTargetMenu(event, targetUnder(event, me));
+  if ( (hover === me) && (start.me !== me.id) ) return;   // le cœur a pris ce clic : sélection et HUD
+  openAt(event, target);
+}
+
+/**
+ * What a right-click (or the middle click that opens the menu) is about, or null when it is Foundry's: the element under the pointer;
+ * when that one has no menu — one's own token with nothing to offer, an open door for the GM — the next one below that this press opens
+ * (MNU-106). `keys`: the button and modifier keys of the press.
+ */
+function clickTarget(event, me, keys=event) {
+  const target = targetUnder(event, me);
+  const empty = (target.kind === "token") ? ((target.document === me) && !ownMenu(me))
+    : (target.kind === "door") && !doorEntries(me, target.wall).length;
+  if ( !empty ) return target;
+  const opens = other => (other.kind === "door") ? (plain(keys) && (keys.button === 2))
+    : me ? pressOpensMenu(keys, other.document) : gmTokenClick(keys, other.document);
+  return targetBelow(scenePoint(event), target, opens);
+}
+
+/** Opens the menu of a target, with the portraits of what lies under the same point (MNU-101). */
+function openAt(event, target) {
+  if ( target ) openTargetMenu(event, target, stackOf(scenePoint(event), target));
 }
 
 /** What a right-click is about: the token under the pointer, else the door, else the square; seen by `me` (null: #470, no token in hand). */
@@ -333,7 +351,7 @@ function middleDown(event) {
   if ( !hover || !pressOpensMenu(event, hover) ) return;
   if ( !actingToken() && hover.isOwner ) hover.object?.control({ releaseOthers: true });
   const me = actingToken();
-  if ( !me || ((hover === me) && !ownMenu(me)) ) return;
+  if ( !me || !clickTarget(event, me) ) return;
   down = { x: event.clientX, y: event.clientY, button: 1, at: Date.now(), me: me.id, keys: pressKeys(event) };
   swallow(event);
 }
@@ -343,7 +361,7 @@ function middleUp(event, start) {
   const me = actingToken();
   const hover = hoveredToken();
   if ( !me || (me.id !== start.me) || !hover || !selecting() || !pressOpensMenu(start.keys, hover) ) return;
-  if ( (hover !== me) || ownMenu(me) ) openTargetMenu(event, tokenTarget(hover, me));
+  openAt(event, clickTarget(event, me, start.keys));
 }
 
 /* ---- aperçu du chemin, en combat ---- */
@@ -387,8 +405,9 @@ export function setCursor(kind) {
  */
 const DOUBLE_RIGHT_MS = 400;
 let lastRight = null;
-function doubleRightOnToken(hover, me) {
-  if ( !game.user.isGM || !hover || ((hover === me) && !hasSelfMenu(me)) ) { lastRight = null; return false; }
+function doubleRightOnToken(hover, me, below=null) {
+  // MNU-106: `below`, the menu opens on what lies under this token — the engine took the press, so the core sees no double click.
+  if ( !game.user.isGM || !hover || ((hover === me) && !hasSelfMenu(me) && !below) ) { lastRight = null; return false; }
   const now = Date.now();
   const double = !!lastRight && (lastRight.id === hover.id) && ((now - lastRight.at) <= DOUBLE_RIGHT_MS);
   lastRight = double ? null : { id: hover.id, at: now };

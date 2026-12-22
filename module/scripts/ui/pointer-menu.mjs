@@ -11,6 +11,8 @@ import { offensiveInRed } from "./actor-menu.mjs";
 import { hideHitChance } from "./hitchance.mjs";
 import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
+import { buildPortraits, buildTargetName } from "./menu-portraits.mjs";
+import { targetOffered } from "./menu-stack.mjs";
 import { entriesOf, menuOf, tokenTarget } from "./menu-target.mjs";
 import { actingToken, exclusive } from "./pointer.mjs";
 import { clearPreview, previewMenuAttack, refusalFor } from "./pointer-mouse.mjs";
@@ -23,7 +25,8 @@ import { applyTheme } from "./theme.mjs";
 
 export let menu = null;
 /**
- * What the open menu is about, to rebuild it in place: `{ target, point, hidden, shown }` (ui/menu-target.mjs; `hidden`: §16.44, the
+ * What the open menu is about, to rebuild it in place: `{ target, stack, point, hidden, shown }` (ui/menu-target.mjs; `stack`:
+ * the targets shown as portraits, MNU-101, empty for a single element; `hidden`: §16.44, the
  * offensive actions of a neutral or friendly creature are left out, Shift held **once the menu is open** shows them; `shown`: they
  * are shown now). Null for a menu of plain entries (a flight of stairs, the unarmed choice).
  */
@@ -66,8 +69,9 @@ const tokenOf = target => (target.kind === "token") ? target.document : null;
  * Opens the menu of a target (ui/menu-target.mjs) at the pointer. With nothing to offer, no menu.
  * @param {{ clientX: number, clientY: number }} event
  * @param {object} target
+ * @param {object[]} [stack]  every target under the pointer, `target` included, when there are several (ui/menu-stack.mjs `stackOf`)
  */
-export function openTargetMenu(event, target) {
+export function openTargetMenu(event, target, stack=[]) {
   const about = tokenOf(target);
   // #470: Foundry's HUD may still be open on another token — the menu takes its place, as the core's own right-click would.
   if ( about && !target.token && canvas.hud.token?.rendered ) canvas.hud.token.close();
@@ -76,15 +80,43 @@ export function openTargetMenu(event, target) {
   // MNU-32: a token with no entry still opens its menu for its Token HUD column (Shift + right-click on one's own token).
   if ( !entries.length && !(about && hasHudColumn(about)) ) return;
   clearPreview();
-  menuState = { target, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
+  menuState = { target, stack, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
   drawState(entries);
 }
 
 /** Draws `menuState`; `entries`: its calm entries when already read. */
 function drawState(entries=null) {
-  const { target, point, hidden, shown } = menuState;
+  const { target, stack, point, hidden, shown } = menuState;
   const list = shown ? entriesOf(target, { aggressive: true }) : (entries ?? entriesOf(target));
-  renderMenu(point, (hidden && !shown) ? [...list, shiftHint()] : list, tokenOf(target));
+  renderMenu(point, (hidden && !shown) ? [...list, shiftHint()] : list, tokenOf(target), stack.length ? { stack, target } : null);
+}
+
+/**
+ * MNU-104, MNU-107: a portrait was chosen — the same menu, at the same place and for the same acting token, about another element.
+ * Nothing is selected. What left or hid since the menu opened loses its portrait; the one chosen gone, the menu stays as it is.
+ */
+function retarget(target) {
+  if ( !menu || !menuState ) return;
+  const stack = menuState.stack.filter(t => (t === menuState.target) || targetOffered(t));
+  if ( stack.includes(target) ) {
+    const { entries, hidden } = menuOf(target);
+    menuState = { ...menuState, target, hidden, shown: false };
+    menuState.stack = stack.filter(targetOffered);
+    redraw(entries);
+  }
+  else {
+    menuState.stack = stack;
+    redraw();
+  }
+}
+
+/** Draws the open menu again, in place. */
+function redraw(entries=null) {
+  menu.remove();
+  forgetHudColumn();
+  endMenuPreview();   // l'entrée survolée disparaît avec l'ancien menu
+  if ( menuState.stack.length < 2 ) menuState.stack = [];
+  drawState(entries);
 }
 
 /** §411 : la raison pour laquelle une entrée d'attaque serait refusée (sans chercher de chemin : le survol le montre), ou null. */
@@ -95,10 +127,12 @@ function entryRefusal(entry) {
   catch(err) { console.warn(`${MODULE_ID} | menu refusal`, err); return null; }
 }
 
-function renderMenu(point, entries, about) {
+/** Draws the menu; `about`: the token it is about, or null; `portraits`: `{ stack, target }` when several elements lie under the pointer. */
+function renderMenu(point, entries, about, portraits=null) {
   menu = document.createElement("nav");
   menu.classList.add("dnd5e-combat-menu");
   applyTheme(menu, { onMap: true });   // the suite's theme; a menu on the map stays dark in the light theme
+  if ( portraits ) menu.append(buildTargetName(portraits.target));
   const red = offensiveInRed();
   const arranged = arrangeEntries(entries);
   const separators = separatorsBefore(arranged);
@@ -149,8 +183,9 @@ function renderMenu(point, entries, about) {
     const column = element.querySelector(":scope > .hud-column");
     const outside = column && !element.classList.contains("hud-only");
     const w = element.offsetWidth + (outside ? column.offsetWidth + 4 : 0);
-    const h = Math.max(element.offsetHeight, column?.offsetHeight ?? 0);
-    element.style.left = `${Math.max(4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
+    const strip = element.querySelector(":scope > .dnd5e-combat-menu-portraits");   // MNU-103: on the left, inside the window too
+    const h = Math.max(element.offsetHeight, column?.offsetHeight ?? 0, strip?.offsetHeight ?? 0);
+    element.style.left = `${Math.max(strip ? strip.offsetWidth + 8 : 4, Math.min(point.clientX, window.innerWidth - w - 4))}px`;
     element.style.top = `${Math.max(4, Math.min(point.clientY, window.innerHeight - h - 4))}px`;
   };
   // GM, on a token: the quick-conditions drawer (cover, favourite conditions) under the entries.
@@ -160,8 +195,10 @@ function renderMenu(point, entries, about) {
   const column = about ? buildHudColumn(about, { close: closeMenu }) : null;
   if ( column ) menu.prepend(column);
   // The column alone (no entry, no drawer): the menu is just the column, without an empty box beside it.
-  if ( column && !entries.length && !drawer ) menu.classList.add("hud-only");
+  if ( column && !entries.length && !drawer && !portraits ) menu.classList.add("hud-only");
+  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, retarget));
   document.body.append(menu);
+  menu.querySelector('.dnd5e-combat-menu-portraits [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   place();
 }
 
@@ -261,8 +298,6 @@ export function onMenuShift(event) {
   if ( event.target?.closest?.(".dnd5e-combat-menu input") ) return;   // #460: Shift typed in a field of the HUD column (« +5 »)
   const shown = event.type === "keydown";
   if ( shown === menuState.shown ) return;
-  menu.remove();
-  endMenuPreview();   // l'entrée survolée disparaît avec l'ancien menu
   menuState.shown = shown;
-  drawState();
+  redraw();
 }

@@ -34,8 +34,9 @@ export const CORE_ADVANCED = Object.freeze([
   // Mouse and targeting
   "targetingMode", "fastAttack", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner", "closeSheetOnUse",
   "coverPreview", "attackLine", "attackLineMelee", "attackLineCurve", "attackLinePulse",
-  // Context menu (#460): the switch of the Token HUD column stays simple, the choice of its controls is advanced (defaults chosen)
-  ...offeredControls().map(c => c.setting), "createOnCanvasButton",
+  // Context menu (#460): the switch of the Token HUD column stays simple, the choice of its controls is advanced (defaults chosen); the
+  // portraits of stacked elements (MNU-108) are on by default, their switch is fine tuning
+  ...offeredControls().map(c => c.setting), "createOnCanvasButton", "menuPortraits",
   // Chat and feedback
   "chatLight", "chatRows", "chatPurgeMax", "chatPurgeKeep", "syncAnimations", "animationWait", "gmAlertBanner", "gmAlertSeconds",
   "forcedAlerts", "overrideVisibility",

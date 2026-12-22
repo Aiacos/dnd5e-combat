@@ -6,6 +6,7 @@
  * character's or an NPC's token — right-click (default), Shift + right-click, middle click (MNU-10 to MNU-14). The former box
  * `actorMenuShiftOnly` stays registered, hidden, only to carry a ticked box over to Shift + right-click (MNU-15).
  * Setting: `actorMenuOffensiveRed` (user, off by default). On, the offensive entries of a token's menu show in red (MNU-21).
+ * Setting: `menuPortraits` (user, on by default): with several elements under the pointer, one portrait each (ui/menu-stack.mjs, MNU-108).
  * Settings: `actorMenuHud` (user, off by default) and one box per Token HUD control (`HUD_CONTROLS`, ticked or not by default, MNU-30).
  */
 
@@ -20,6 +21,7 @@ export const GESTURE_SETTING = "actorMenuGesture";
 const FORMER_SHIFT_SETTING = "actorMenuShiftOnly";
 export const OFFENSIVE_RED_SETTING = "actorMenuOffensiveRed";
 export const HUD_SETTING = "actorMenuHud";
+export const PORTRAITS_SETTING = "menuPortraits";
 
 let registered = false;
 const userFlag = key => registered && (game.settings.get(MODULE_ID, key) === true);
@@ -31,6 +33,9 @@ export const rightClickToFoundry = () => menuGesture() !== "right";
 
 /** MNU-21: does this user want the offensive entries of a token's menu in red? */
 export const offensiveInRed = () => userFlag(OFFENSIVE_RED_SETTING);
+
+/** MNU-108: does this user want a portrait for each of several elements under the pointer? */
+export const menuPortraitsOn = () => userFlag(PORTRAITS_SETTING);
 
 /** MNU-30: does this user want the Token HUD controls on the right of an actor's menu? */
 export const hudColumnOn = () => userFlag(HUD_SETTING);
@@ -84,7 +89,7 @@ export function registerActorMenu() {
     choices: Object.fromEntries(MENU_GESTURES.map(g => [g, `DND5ECOMBAT.Reglage.${GESTURE_SETTING}.Choix.${g}`]))
   });
   game.settings.register(MODULE_ID, FORMER_SHIFT_SETTING, { scope: "user", config: false, type: Boolean, default: false });
-  const boxes = [[OFFENSIVE_RED_SETTING, false], [HUD_SETTING, false],
+  const boxes = [[PORTRAITS_SETTING, true], [OFFENSIVE_RED_SETTING, false], [HUD_SETTING, false],
     ...offeredControls().map(c => [c.setting, c.byDefault])];
   for ( const [key, byDefault] of boxes ) {
     game.settings.register(MODULE_ID, key, {

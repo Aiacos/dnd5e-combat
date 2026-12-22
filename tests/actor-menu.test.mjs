@@ -79,7 +79,7 @@ describe("issue #460: the Context menu tab (MNU-50)", () => {
     const ids = SETTINGS_TABS.map(t => t.id);
     expect(ids.indexOf("menu")).toBe(ids.indexOf("mouse") + 1);
     const tab = SETTINGS_TABS.find(t => t.id === "menu");
-    expect(tab.keys.slice(0, 3)).toEqual(["actorMenuGesture", "actorMenuOffensiveRed", "actorMenuHud"]);
+    expect(tab.keys.slice(0, 4)).toEqual(["actorMenuGesture", "menuPortraits", "actorMenuOffensiveRed", "actorMenuHud"]);
     expect(tab.keys.slice(-3)).toEqual(["nonLethalMenu", "effectApplierMenu", "debugMenu"]);
     const elsewhere = SETTINGS_TABS.filter(t => t.id !== "menu").flatMap(t => t.keys);
     for ( const key of tab.keys ) expect(elsewhere).not.toContain(key);
