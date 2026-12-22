@@ -1,14 +1,14 @@
 /**
- * Core#172: Monk, Warrior of the Elements — Elemental Attunement (Player's Handbook), "Arène des frappes". Written BEFORE its fix: the
- * expectations are the 2024 rules, so it fails on the current code; each line names one reported point.
+ * Core#172: Monk, Warrior of the Elements — Elemental Attunement (Player's Handbook), "Arène des frappes". Written before its fix, from the
+ * 2024 rules; each line names one reported point. The player's side: issue-172-elemental-attunement-player.mjs.
  * The Frappeur is lent, from the Player's Handbook, the Monk class (level 5), Martial Arts, Monk's Focus, the Monk's Unarmed Strike and
  * Elemental Attunement; the Cible des frappes (Ogre, AC 1, 999 HP) stands 5 or 15 ft away. Parts (`PART=<word>` plays only some):
  *  - baseline: without the attunement, the strike reaches 5 ft and rolls one die of bludgeoning damage;
  *  - activation: 1 Focus Point, the rider activities are there, the feature says it is active (its activity ends it, free);
  *  - reach: the regular Unarmed Strike at 15 ft, alone and during Flurry of Blows; opportunity attack when the target leaves 15 ft;
- *  - damage: an elemental type can be chosen on the regular strike, and one die is rolled whatever the way the feature was activated
- *    (on itself, or dropped on the Unarmed Strike as the chat card invites);
- *  - push: a failed Strength save moves the target 10 ft, both ways of activation;
+ *  - damage: an elemental type can be chosen on the regular strike, one die is rolled; the card no longer invites to drop an item on it
+ *    (dropped on the Unarmed Strike, the enchantment added a second die);
+ *  - hit: the Strength save offered after an elemental type only; failed, push or pull up to 10 ft, or not at all;
  *  - end: not offered again at the start of the turn while active; ended by its own activity at no cost, and by Incapacitated.
  * Restored: lent items, positions, HP, states, combat, the windows' timer.
  */
@@ -35,6 +35,10 @@ const DAMAGE = `return game.messages.contents.filter(m => (m.timestamp >= args.s
 const USE = `const activity = canvas.tokens.get(args.t).actor.items.get(args.f).system.activities.get(args.a);
   const used = await activity.use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }, {});
   return !!used;`;
+/** The last use card of the feature, as the chat log shows it. */
+const CARD = `const m = game.messages.contents.findLast(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === args.f));
+  const html = m ? await m.renderHTML() : null;
+  return { found: !!m, area: !!html?.querySelector("enchantment-application") };`;
 /** What the Core left before the fix: the feature's own profile marked as switched on, an activity added for it. */
 const LEGACY = `const item = canvas.tokens.get(args.t).actor.items.get(args.f); const profile = item.system.activities.get(args.a).effects[0]._id;
   await item.updateEmbeddedDocuments("ActiveEffect", [{ _id: profile, disabled: false, "flags.dnd5e.enchantmentProfile": profile }]);
@@ -104,7 +108,6 @@ export default {
     const state = () => script(STATE, { t: monk.id, f: feature, s: strike, focus });
     // As a click on the sheet: the connector's own use switches off dnd5e's follow-up (`subsequentActions`), which is what enchants the item itself.
     const activate = async () => { await script(USE, { t: monk.id, f: feature, a: ENCHANT }); await pause(2500); return state(); };
-    const dropOnStrike = async () => { await ctx.engine("enchant", { tokenId: monk.id, itemId: feature, activityId: ENCHANT, targetItemId: strike }); await pause(1200); return state(); };
     const strikeActivity = s => s.strike.find(a => (a.type === "attack") && !a.rider);
 
     /** One attack until it hits; the type window is answered with `type` when it offers it. Returns the damage rolls and the types offered. */
@@ -135,6 +138,28 @@ export default {
         return { offered, rolls, critical: r.targets.some(t => t.critical), dice: rolls.reduce((s, x) => s + x.dice, 0), types: [...new Set(rolls.map(x => x.type))] };
       }
       return null;
+    };
+    /** What follows the hit: the save question ("no", or yes with a natural 1), then the move window, answered by its label. */
+    const follow = async answer => {
+      const seen = { question: false, moves: null };
+      const known = [];
+      for ( let quiet = 0; quiet < 5; ) {
+        const w = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1500, details: true }).catch(() => null);
+        const mine = (w?.windows ?? []).filter(d => (d.buttons ?? []).some(b => /Strength saving|Push \(|Pull \(/.test(b.label)));
+        if ( !mine.length ) { quiet++; continue; }
+        quiet = 0;
+        for ( const d of mine ) {
+          known.push(d.id);
+          const labels = d.buttons.map(b => b.label.trim());
+          const isMove = labels.some(l => /^Push \(/.test(l));
+          if ( isMove ) seen.moves = labels; else seen.question = true;
+          if ( !isMove && answer && (answer !== "no") ) await ctx.engine("rigD20", { face: 1, count: 1 });
+          const label = isMove ? answer : ((answer && (answer !== "no")) ? "Strength saving throw" : "No");
+          const b = d.buttons.find(x => x.label.trim() === label) ?? d.buttons.at(-1);
+          await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }).catch(() => {});
+        }
+      }
+      return seen;
     };
     const told = h => (h ? `${h.rolls.map(r => `${r.formula} ${r.type}`).join(" + ")}; types offered: ${h.offered?.join(", ") ?? "none"}` : "no hit");
     /** The failed Strength save of an Elemental Save activity: squares moved by the target. */
@@ -183,25 +208,47 @@ export default {
       const own = s.feature.find(a => a.id === ENCHANT);
       ctx.expect(own?.activation !== "turnStart" && own?.pays === 0, `active: its activity ends it, free (activation ${own?.activation}, ${own?.pays} cost)`);
       const regular = await hit(strike, strikeActivity(s).id);
+      await follow("no");
       ctx.expect(ELEMENTS.every(e => regular?.offered?.includes(e)) && regular.types.join() === "fire" && regular.dice === (regular.critical ? 2 : 1),
         `regular Unarmed Strike: elemental type chosen, one die (${told(regular)})`);
-      if ( attack ) { const h = await hit(feature, attack.id); ctx.expect(h?.types.join() === "fire" && h.dice === (h.critical ? 2 : 1), `Elemental Strike: one die, fire (${told(h)})`); }
+      if ( attack ) { const h = await hit(feature, attack.id); await follow("no"); ctx.expect(h?.types.join() === "fire" && h.dice === (h.critical ? 2 : 1), `Elemental Strike: one die, fire (${told(h)})`); }
       if ( saving ) { const r = await save(feature, saving.id); ctx.expect(r.failed && r.squares === 2, `Elemental Save failed (${r.failed}): moved ${r.squares * 5} ft out of 10`); }
     });
 
-    await part("dropped on the Unarmed Strike: damage and push", async () => {
-      const s = await dropOnStrike();
-      ctx.log(`dropped on the strike: ${JSON.stringify(s)}`);
-      const [attack, saving] = ["attack", "save"].map(type => s.strike.find(a => a.rider && (a.type === type)));
-      if ( attack ) { const h = await hit(strike, attack.id); ctx.expect(h?.types.join() === "fire" && h.dice === (h.critical ? 2 : 1), `dropped, Elemental Strike: one die, fire (${told(h)})`); }
-      else ctx.log("nothing added to the Unarmed Strike");
-      if ( saving ) { const r = await save(strike, saving.id); ctx.expect(r.failed && r.squares === 2, `dropped, Elemental Save failed (${r.failed}): moved ${r.squares * 5} ft out of 10`); }
+    await part("hit: save, push, pull", async () => {
+      const s = await activate();
+      const id = strikeActivity(s).id;
+      for ( const [answer, squares] of [["Push (10 ft)", 2], ["Pull (5 ft)", -1], ["Don't move it", 0]] ) {
+        await place(2);
+        const from = await ctx.position(foe);
+        const h = await hit(strike, id);
+        const f = await follow(answer);
+        const to = await ctx.position(foe);
+        const moved = Math.round((to.x - from.x) / grid);
+        ctx.expect(h?.types.join() === "fire" && f.question && f.moves?.length === 5 && moved === squares, `fire, failed save, "${answer}": moved ${moved * 5} ft (${f.moves?.join(", ") ?? "no window"})`);
+      }
+      await place(1);
+      const plain = await hit(strike, id, "bludgeoning");
+      const f = await follow(null);
+      ctx.expect(plain?.types.join() === "bludgeoning" && !f.question, `its normal type: no save offered (${told(plain)})`);
+      await place(1);
+      await hit(strike, id);
+      const no = await follow("no");
+      ctx.expect(no.question && !no.moves, "fire, save refused: nothing more");
+    });
+
+    await part("card: nothing to drop on it", async () => {
+      await activate();
+      const card = await script(CARD, { f: feature });
+      ctx.expect(card.found && !card.area, `the card of the activation has no drop area (${JSON.stringify(card)})`);
     });
 
     await part("reach, Flurry of Blows, opportunity attack", async () => {
       await activate();
       ctx.expect(!(await beyond(strike, 3)).length, "attuned: the Unarmed Strike reaches 15 ft");
       ctx.expect((await beyond(strike, 4)).length === 1, "attuned: 20 ft is out of reach");
+      const grapple = async squares => { await place(squares); return ctx.engine("rangeCheck", { tokenId: monk.id, itemId: strike, activityType: "save", targetIds: [foe.id] }); };
+      ctx.expect(!(await grapple(3)).length && (await grapple(4)).length === 1, "attuned: Grapple and Shove reach 15 ft, not 20 ft");
       await place(1);
       await ctx.startCombat([monk, foe]);
       if ( !ctx.expect(await toMonk(), "combat: the Monk's turn") ) return;

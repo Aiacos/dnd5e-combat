@@ -3,8 +3,12 @@
  * Unarmed Strikes while it is on (dnd5e deletes it when it ends: runtime/spells/enchant.mjs, runtime/effects/endings.mjs).
  */
 
+import { CONTENT } from "../../content/index.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { lengthIn } from "../movement/units.mjs";
+
+/** Is this item such a feature? True at every automation level: how dnd5e enchants it is not an automation of the Core. */
+export const isAttunement = item => !!item && !!CONTENT[identifierOf(item).id]?.attunedStrike;
 
 /** The attunement of this actor that is on, `{ item, rule }`, or null. */
 export function attunementOf(actor) {

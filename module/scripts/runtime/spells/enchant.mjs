@@ -12,7 +12,7 @@ import { tokenOnViewedScene } from "../../adapter/vision/vision.mjs";
 import { route } from "../router.mjs";
 import { log, loc, logQuiet, notice, viaActiveGM } from "../shared.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
-import { contentOf } from "../../adapter/content/content.mjs";
+import { isAttunement } from "../../adapter/characters/attunement.mjs";
 import { switchOffProfile } from "../effects/endings.mjs";
 
 export const ENCHANT_QUERY = `${MODULE_ID}.enchant`;
@@ -100,7 +100,7 @@ export function registerEnchant() {
     if ( !activity || (activity.item !== item) || !profile || !item.effects?.has?.(profile) ) return;
     // #172: Elemental Attunement — dnd5e places the copy itself (6.1.2): its changes turn the activity into the free "End Attunement". A
     // profile an earlier version switched on in place is switched off first, with the activities it had added.
-    if ( contentOf(item).entry?.attunedStrike ) {
+    if ( isAttunement(item) ) {
       for ( const old of item.effects.filter(e => e.flags?.dnd5e?.enchantmentProfile === e.id) ) switchOffProfile(old).catch(logQuiet);
       return;
     }
