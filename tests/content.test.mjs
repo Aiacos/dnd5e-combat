@@ -1010,6 +1010,8 @@ describe("§295 : repasse terme par terme, lot C1 (corrections déclaratives)", 
   });
   it("cibles consentantes, effet au choix, dégâts retirés", () => {
     expect(CONTENT["enlarge-reduce"].willingFails).toBe(true);
+    expect(CONTENT["polymorph"].willingFails).toBe(true);
+    expect(CONTENT["polymorph"].endsWhen).toEqual({ unaffected: "failedSave" });   // the ending rule is still there
     expect(CONTENT["levitate"].willingFails).toBe(true);
     expect(CONTENT["levitate"].levitate).toBeTruthy();   // l'entrée d'origine n'est pas écrasée
     expect(CONTENT["gaseous-form"].actionEnds).toBeTruthy();

@@ -373,7 +373,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `weaponDamage` | 2 | `piercing-shot`, `seeking-shot` |
 | `weaponFocus` | 3 | `battle-ready`, `martial-training`, `training-in-war-and-song` |
 | `weaponMaterial` | 5 | `booming-blade`, `conjure-barrage`, `conjure-volley`, `steel-wind-strike`, `true-strike` |
-| `willingFails` | 4 | `enlarge-reduce`, `levitate`, `otilukes-resilient-sphere`, `resilient-sphere` |
+| `willingFails` | 5 | `enlarge-reduce`, `levitate`, `otilukes-resilient-sphere`, `polymorph`, `resilient-sphere` |
 | `windward` | 1 | `gust-of-wind` |
 | `wrath` | 2 | `berserker-axe-enchanted`, `sword-of-vengeance-enchanted` |
 | `zoneAffects` | 19 | `brute-spirit`, `cacophonic-shield`, `conjure-barrage`, `conjure-volley`, `conjure-woodland-beings`, `cordon-of-arrows`, … |

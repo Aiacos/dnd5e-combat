@@ -324,9 +324,10 @@ async function spendBonds(caster, partners) {
 }
 
 /**
- * §232 : une sauvegarde qu'une créature consentante peut rater d'office (contenu `willingFails` : Sphère résiliente d'Otiluke, « une
- * créature non consentante doit réussir… »). Pour chaque cible qui n'est pas ennemie du lanceur, le lanceur (son joueur, sinon le MJ)
- * dit si elle consent ; consentante, sa sauvegarde est ratée d'office (`autoFail: "willing"`, sans jet). Sans réponse : non consentante.
+ * §232, #463: a save that a willing creature may fail without rolling (content `willingFails`: Polymorph, Levitate, Enlarge/Reduce,
+ * Otiluke's Resilient Sphere). Failing on purpose is the target's own choice, so each target that is not an enemy of the caster is asked
+ * through its own player; through the GM for a creature without a connected player. Willing: the save fails (`autoFail: "willing"`, no
+ * roll). No answer: unwilling.
  */
 async function askWilling(activity, targets, casterToken) {
   const item = activity?.item;
@@ -337,7 +338,7 @@ async function askWilling(activity, targets, casterToken) {
     const token = await fromUuid(target.token);
     const ask = token?.actor && !target.autoFail && !target.unaffected && !(casterToken && areEnemies(casterToken, token));
     if ( !ask ) { out.push(target); continue; }
-    const answer = await askChoice(caster, { actor: caster.uuid, item: item.name, prompt: loc("Consentant.Question", { name: target.name }),
+    const answer = await askChoice(token.actor, { actor: token.actor.uuid, item: item.name, prompt: loc("Consentant.Question", { name: target.name }),
       options: [{ id: "unwilling", label: loc("Consentant.Non") }, { id: "willing", label: loc("Consentant.Oui") }] });
     const willing = answer?.id === "willing";
     if ( willing ) log(`${target.name}: willing — fails the ${item.name} saving throw without a roll`);
