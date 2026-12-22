@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { auraRecipients, wantedAuraEffects, planAuraChanges } from "../../core/areas/aura.mjs";
 import { withinLeash } from "../../core/summons/summon-source.mjs";
+import { summonItemOf } from "../../adapter/summons/summon-item.mjs";
 import {
   aurasOf, carriedAurasOf, auraValue, auraCopiesOn, createAuraCopy, updateAuraCopy, removeAuraCopy, showAuraIcon, carriesOriginal
 } from "../../adapter/areas/auras.mjs";
@@ -23,10 +24,9 @@ const isInactive = actor => actor.statuses.has("incapacitated") || actor.statuse
  * en exploration, sur une grande scène, c'est du travail pour un bonus qui ne sert qu'aux rares
  * sauvegardes hors combat — que le MJ peut alors compter à la main.
  */
-/** §403 : les tokens de celui qui a invoqué ce token (`flags.dnd5e.summon.origin` : l'item de l'invocateur). */
+/** §403: the tokens of whoever summoned this token; none for a token placed « without DAS » (SUI-83). */
 function summonerTokens(token) {
-  const origin = token.actor?.getFlag?.("dnd5e", "summon")?.origin;
-  const actor = origin ? fromUuidSync(origin, { strict: false })?.actor : null;
+  const actor = summonItemOf(token)?.actor;
   if ( !actor ) return [];
   return (actor.token ? [actor.token] : actor.getActiveTokens(false, true)).map(t => t.uuid);
 }

@@ -247,13 +247,13 @@ export function spellCommandOf(activity) {
  * §502 (B22) : le token d'une invocation de `actor` sur la scène `scene`, vers laquelle tirer (`move { toward: "summon" }`) ou qui tient
  * une empoignade (`grapples.by: "summon"`) : de préférence une invocation de cet item (`flags.dnd5e.summon.origin` = son uuid), sinon
  * n'importe laquelle de l'acteur (la Liane avide d'un monstre est lancée par la copie du sort, l'attaque vient d'un autre item) ; la plus
- * proche de `near` s'il y en a plusieurs. null sans invocation.
+ * proche de `near` s'il y en a plusieurs. null sans invocation. A token placed « without DAS » is never the one (SUI-83).
  */
 export function summonTokenFor(actor, item, scene, near=null) {
   if ( !actor || !scene ) return null;
   const mine = scene.tokens.filter(t => {
     const origin = t.actor?.getFlag?.("dnd5e", "summon.origin");
-    if ( !origin ) return false;
+    if ( !origin || hasVanillaFlag(t) ) return false;
     const from = fromUuidSync(origin, { strict: false });
     return (from?.actor === actor) || (from?.actor?.uuid === actor.uuid) || String(origin).startsWith(`${actor.uuid}.`);
   });

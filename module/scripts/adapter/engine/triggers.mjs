@@ -15,6 +15,7 @@ import { hasReactionAdvantage, takeReactionAdvantage, hasReactionDisadvantage, t
 import { markModifiers } from "../attack/mastery.mjs";
 import { exclusiveWeaponHindrances } from "../../core/attack/attack.mjs";
 import { isVanilla } from "../table/vanilla-state.mjs";
+import { summonItemOfActor } from "../summons/summon-item.mjs";
 import { shownActivityOf, usesHolderOf } from "../turn/uses.mjs";
 import { tidyDice } from "../../core/rolls/formula-tidy.mjs";
 import { spentInCast } from "../spells/once-per-cast.mjs";
@@ -42,12 +43,11 @@ export function declarationsOfItem(item, { all=false }={}) {
 /**
  * Arcana lot 9 (6b): what a summoned creature is, for the rules that name a summon (`reactor`, an aura's `carrier`, `summonZone`,
  * `wardsAtZero.for`) — its summoner (the actor of the item that summoned it, `flags.dnd5e.summon.origin`), whether it is a familiar
- * (`summon.familiar` on that item), and that item's identifier. Null for a creature nobody summoned.
+ * (`summon.familiar` on that item), and that item's identifier. Null for a creature nobody summoned, or placed « without DAS » (SUI-83).
  * @returns {{summoner: Actor, familiar: boolean, identifier: string|null, item: Item}|null}
  */
 export function summonInfoOf(actor) {
-  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
-  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const item = summonItemOfActor(actor);
   const summoner = item?.actor ?? null;
   if ( !summoner || (summoner === actor) ) return null;
   return { summoner, item, familiar: summonRuleOf(item)?.familiar === true, identifier: identifierOf(item).id ?? null };

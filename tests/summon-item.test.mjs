@@ -232,3 +232,42 @@ describe("the copy of a spell, its scroll already deleted", () => {
     expect(kept(spell)?.system.identifier).toBe("mage-hand");
   });
 });
+
+describe("SUI-83: a token placed without DAS is not its summoner's in DAS's rules", () => {
+  const pair = () => {
+    const [marked, usual] = [summon(spell), summon(spell)];
+    marked.flags["dnd5e-combat"].vanilla = true;
+    for ( const t of [marked, usual] ) t.actor.token = t;
+    return [marked, usual];
+  };
+
+  it("nothing is pulled towards it, and it holds no grapple: the usual one is taken, or none", () => {
+    const [marked, usual] = pair();
+    expect(summonTokenFor(actor, spell, scene)).toBe(usual);
+    scene.tokens = [marked];
+    expect(summonTokenFor(actor, spell, scene)).toBeNull();
+  });
+
+  it("Invoke Duplicity cast without DAS gives none of DAS's Advantage; cast as usual, it does", async () => {
+    globalThis.canvas = {};   // no canvas ready: sight unknown, taken as seen
+    const { factsFor } = await import("../module/scripts/adapter/engine/facts.mjs");
+    const [marked, usual] = pair();
+    const targetToken = stand({ id: "goblin", parent: scene, actor: { uuid: "Actor.goblin", items: [], getFlag: () => undefined } }, 0);
+    const near = () => factsFor({ source: actor, target: targetToken.actor, targetToken })["source.summonNearTarget"]({ item: "mage-hand", distance: 5, units: "ft" });
+    for ( const token of [marked, usual] ) stand(token, 100);
+    scene.tokens = [marked];
+    expect(near()).toBe(false);
+    scene.tokens = [marked, usual];
+    expect(near()).toBe(true);
+  });
+
+  it("the rules that ask who summoned a creature: nobody for the marked one", async () => {
+    const { summonerOf } = await import("../module/scripts/adapter/engine/facts.mjs");
+    const { summonInfoOf } = await import("../module/scripts/adapter/engine/triggers.mjs");
+    const [marked, usual] = pair();
+    expect([summonerOf(marked.actor), summonInfoOf(marked.actor)]).toEqual([null, null]);
+    expect([summonerOf(usual.actor), summonInfoOf(usual.actor)?.summoner]).toEqual([actor, actor]);
+    consume(spell);
+    expect([summonerOf(usual.actor), summonInfoOf(usual.actor)?.summoner]).toEqual([actor, actor]);
+  });
+});

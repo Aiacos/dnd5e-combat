@@ -41,6 +41,7 @@ import { attackedMatches } from "../../core/attack/attacked-this-turn.mjs";
 import { attackedDuring } from "../attack/attacked-this-turn.mjs";
 import { dealtTypes, dealtTypeLists } from "../../core/damage/damage-type.mjs";
 import { isFamiliarToken, masterOf } from "../summons/familiar.mjs";
+import { summonItemOf, summonItemOfActor } from "../summons/summon-item.mjs";
 import { stateFacts } from "./facts-turn.mjs";
 import { lordsFacts } from "./facts-f8-b1.mjs";
 
@@ -329,13 +330,13 @@ export function borneItemOf(effect) {
 }
 
 /**
- * Arcana lot 9 (6c): the creature that summoned this actor (dnd5e `flags.dnd5e.summon.origin`: an item of the summoner), or null.
+ * Arcana lot 9 (6c): the creature that summoned this actor (dnd5e `flags.dnd5e.summon.origin`: an item of the summoner), or null;
+ * null too for a creature placed « without DAS » (SUI-83).
  * @param {Actor|null} actor
  * @returns {Actor|null}
  */
 export function summonerOf(actor) {
-  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
-  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const item = summonItemOfActor(actor);
   return (item?.actor && (item.actor !== actor)) ? item.actor : null;
 }
 
@@ -422,10 +423,8 @@ function allyNear(sourceToken, targetToken, range) {
 function summonNear(source, targetToken, { item, distance, units }={}) {
   if ( !source || !targetToken ) return null;
   for ( const token of targetToken.parent.tokens ) {
-    const origin = token.actor?.getFlag("dnd5e", "summon.origin");
-    if ( !origin || token.hidden ) continue;
-    const from = fromUuidSync(origin, { strict: false });
-    if ( (from?.actor?.uuid !== source.uuid) || (item && (identifierOf(from).id !== item)) ) continue;
+    const from = token.hidden ? null : summonItemOf(token);
+    if ( !from || (from.actor?.uuid !== source.uuid) || (item && (identifierOf(from).id !== item)) ) continue;
     if ( within(token, targetToken, { distance, units }) !== true ) continue;
     if ( canSee(targetToken, token) === false ) continue;
     return true;

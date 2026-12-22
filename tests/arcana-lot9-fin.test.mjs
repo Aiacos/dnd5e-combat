@@ -235,7 +235,8 @@ describe("6c facts: a summon's effect counts as its summoner's; summoned by the 
   /** An actor, summoned by `summoner` (through an item of it) when given. */
   function actor(name, summoner=null) {
     const a = { id: name, uuid: `Actor.${name}`, name, appliedEffects: [], effects: [], items: [],
-      getFlag: (scope, key) => ((scope === "dnd5e") && (key === "summon") && summoner) ? { origin: summonItem(summoner).uuid } : undefined };
+      getFlag: (scope, key) => (((scope === "dnd5e") && summoner) ? { summon: { origin: from }, "summon.origin": from }[key] : undefined) };
+    const from = summoner ? summonItem(summoner).uuid : null;
     return a;
   }
   function summonItem(owner) {

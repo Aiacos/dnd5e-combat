@@ -57,6 +57,7 @@ import { magicalUse } from "../../adapter/spells/antimagic.mjs";
 import { rangedBanAround, formLockAround } from "../../adapter/areas/areas.mjs";
 import { formAttemptLock } from "../../adapter/items/form-lock.mjs";
 import { isRangedWeaponAttack } from "../../adapter/attack/cover.mjs";
+import { hasVanillaFlag } from "../../adapter/table/vanilla-state.mjs";
 import { selfTeleportOf, tooBrightFor } from "../movement/teleport.mjs";
 import { windowDisengaged } from "../engine/reactions.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
@@ -1000,7 +1001,7 @@ async function markCommanded(activity) {
   // Par l'id de l'item d'origine : un lanceur non lié (token) a un acteur synthétique, l'origine de l'invocation peut nommer l'acteur du monde.
   for ( const token of canvas?.scene?.tokens ?? [] ) {
     const origin = token.actor?.getFlag("dnd5e", "summon.origin") ?? "";
-    if ( !origin.endsWith(`Item.${item.id}`) ) continue;
+    if ( !origin.endsWith(`Item.${item.id}`) || hasVanillaFlag(token) ) continue;
     if ( token.actor?.isOwner ) await token.actor.setFlag(MODULE_ID, "commanded", round);
     log(`${item.name}: ${token.name} is commanded this round`);
   }

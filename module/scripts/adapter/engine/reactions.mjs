@@ -23,6 +23,7 @@ import { rollerFor } from "../spells/concentration.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
+import { summonItemOfActor } from "../summons/summon-item.mjs";
 import { chosenMeleeAttack } from "./weapon-choice.mjs";
 import { markReactionAdvantage, markReactionDamage, markReactionDisadvantage } from "./marks.mjs";
 import { combatantFor, readBudget, currentTurnKey, losesOnlyOneReaction } from "../turn/turn.mjs";
@@ -549,8 +550,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
 
 /** Arcana lot 9 (6b): was this actor summoned by the actor of that uuid (`flags.dnd5e.summon.origin`: an item of the summoner)? */
 function summonedBy(actor, summonerUuid) {
-  const origin = actor?.getFlag?.("dnd5e", "summon")?.origin;
-  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const item = summonItemOfActor(actor);
   return !!item?.actor && (item.actor.uuid === summonerUuid) && (item.actor !== actor);
 }
 
