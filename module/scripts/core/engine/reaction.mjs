@@ -26,6 +26,16 @@ export function eligibleReactions(declared, window, { reactionAvailable, incapac
 }
 
 /**
+ * Core#465: does playing this reaction leave the Reaction? A `free` declaration (Lucky, Ring of Feather Falling) or step (§489: a
+ * Parry's riposte) does, unless the step names its own cost (Curving Shot: a Bonus Action), which is then the one paid.
+ * @param {{free?: boolean}} declared
+ * @param {{free?: boolean, cost?: string}} step
+ */
+export function costsNoReaction(declared, step) {
+  return (step?.free === true) || ((declared?.free === true) && !step?.cost);
+}
+
+/**
  * §136 : le premier pas d'un chemin qui fait ENTRER dans une allonge (de plus loin à à portée) — l'indice de la position atteinte,
  * ou -1. Une créature qui part déjà à portée n'y entre pas.
  * @param {number[]} distances  La distance à chaque position du chemin, départ compris.

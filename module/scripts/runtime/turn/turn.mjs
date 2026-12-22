@@ -251,7 +251,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const combatant = pilot ? summonerCombatant(pilot) : combatantFor(activity.actor);
   const budget = combatant ? readBudget(combatant) : null;
   const own = combatant ? isOwnTurn(combatant) : true;
-  let request = requestFor(activity, forcedCost, { attackMode });
+  let request = requestFor(activity, forcedCost, { attackMode, linked: !!usageConfig?.cause?.activity });
   if ( pilot ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
   // §16.21 : relance sans emplacement ; §164 : au coût de la règle (Vif carquois : une action Bonus).
   const recastCost = contentOf(activity.item).entry?.recastCost ?? null;
@@ -860,7 +860,7 @@ async function onUsageMessage(message) {
   const declared = basicChoiceOf(activity) ? basicActionOfActivity(activity, message.getFlag(MODULE_ID, "basicChoice"))
     : declaredBasicsOf(activity);
   const request = kind ? null : monkRequest(activity, requestFor(activity, message.getFlag(MODULE_ID, "cost") ?? null,
-    { attackMode: message.getFlag(MODULE_ID, "attackMode") ?? null }), before);
+    { attackMode: message.getFlag(MODULE_ID, "attackMode") ?? null, linked: !!message.system?.cause }), before);
   // §24 : une frappe du Déluge de coups — gratuite, décomptée, et notée sur la carte (Technique de la main ouverte).
   if ( request?.flurry ) {
     const left = Math.max(0, (before.flurry ?? 0) - 1);

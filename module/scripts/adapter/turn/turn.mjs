@@ -24,6 +24,7 @@ import { readUnitFactors, lengthIn } from "../movement/units.mjs";
 import { depthOf, verticalExtent, verticalGap } from "../../core/movement/space.mjs";
 import { climbSpeed } from "../../core/movement/climb.mjs";
 import { multiattackOf, useKeysOf, isMultiattackItem } from "../monsters/multiattack.mjs";
+import { atWillCast } from "../spells/components.mjs";
 import { rangedFeatsOf } from "../effects/conditions.mjs";
 import { pendingMetamagic, distantRange, fixedRange } from "../characters/metamagic.mjs";
 import { helpRangeOf } from "./help-reach.mjs";
@@ -234,8 +235,9 @@ function fleetStepOf(activity) {
  * `attackMode` : le mode d'attaque s'il est connu. `offhand` est le mode de dnd5e pour une arme Légère
  * (data/item/weapon.mjs:188-195 ; les dégâts y perdent déjà le modificateur positif, attack-data.mjs:426) ;
  * Coup double se lit dans les bottes que l'acteur maîtrise pour cette arme (`masteryOptions`, weapon.mjs:331).
+ * `linked`: another activity triggered this use (dnd5e `usageConfig.cause.activity`, kept on the usage card as the string `system.cause`).
  */
-export function requestFor(activity, costOverride=null, { attackMode=null }={}) {
+export function requestFor(activity, costOverride=null, { attackMode=null, linked=false }={}) {
   const item = activity.item;
   const weapon = item?.type === "weapon";
   const offhand = weapon && (attackMode?.endsWith("offhand") === true);
@@ -245,7 +247,10 @@ export function requestFor(activity, costOverride=null, { attackMode=null }={}) 
     // §144 : un sort lancé par un autre objet (activité « cast » : Ennemi juré, objet magique) est une copie marquée `cachedFor` ; dnd5e
     // ne lui fait jamais dépenser d'emplacement (activity/mixin.mjs : `consume.spellSlot = !linked && …`) — ni la règle « un sort à
     // emplacement par tour ».
-    && !item.getFlag?.("dnd5e", "cachedFor");
+    && !item.getFlag?.("dnd5e", "cachedFor")
+    // Core#467: nor does a use triggered by another activity (`linked`: the "forward" free casting dnd5e adds to a granted spell — read on
+    // the forward itself before the use, for an interface), nor a spell granted at will (runtime/spells/components.mjs lifts its slot).
+    && !linked && (activity.type !== "forward") && !atWillCast(activity);
   // §298 : un sort lancé dans l'action Attaquer (Magie de guerre : « remplacer une des attaques ») — compté comme des attaques quand
   // l'action Attaquer en a assez : celles qui restent, ou, l'action pas encore prise, celles qu'elle ouvrirait. Sinon c'est l'action
   // Magie ordinaire.

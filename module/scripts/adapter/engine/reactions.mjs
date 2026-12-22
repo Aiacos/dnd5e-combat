@@ -17,7 +17,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { levelHidden } from "./level-gate.mjs";
 import { offersReaction } from "../../core/engine/flow.mjs";
 import { reactionAvailable } from "../../core/turn/turn.mjs";
-import { eligibleReactions, attributeTargetsAffordable } from "../../core/engine/reaction.mjs";
+import { eligibleReactions, attributeTargetsAffordable, costsNoReaction } from "../../core/engine/reaction.mjs";
 import { stepsOf } from "../../core/engine/triggers.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { timedWait } from "../table/dialogs.mjs";
@@ -138,7 +138,7 @@ function reactionOptionsOf(actor, eligible) {
     reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
     // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
     silent: d.silent === true,
-    free: step.free === true,   // §489 : la riposte d'une Parade ne coûte rien au budget
+    free: costsNoReaction(d, step),   // §489, Core#465
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
     bonus: stepsOf(d, "bonus")[0]?.formula ?? null,
     disadvantage: stepsOf(d, "disadvantage").length > 0,

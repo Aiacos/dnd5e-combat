@@ -6,11 +6,11 @@
  *  1. Reaction available, Luck Point spent: Disadvantage on the attack, one point less, the card is free, the Reaction stays.
  *  2. Reaction already taken: still offered, a second point goes, the attack has Disadvantage.
  *  3. Opposite: the window declined — no point spent, no Disadvantage, the Reaction stays.
- *  4. Ring of Feather Falling: a 30-foot fall cancelled — the card is free, the Reaction stays.
+ *  4. Ring of Feather Falling: a 30-foot fall hurts when the ring is declined; used, no damage, the card is free, the Reaction stays.
  * Curving Shot (free of the Reaction, paid with a Bonus Action) is the guard on the other side: scenario `arcana-c6-tirs`.
  * Puts back Hit Points, the lent items and the combat. Plays nothing without the Player's Handbook.
  */
-import { lend } from "../../lib/arcana.mjs";
+import { lend } from "../lib/arcana.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const LUCKY = "Compendium.dnd-players-handbook.feats.Item.phbftLucky000000";
@@ -89,7 +89,7 @@ export default {
     let r = await attack("use0");
     ctx.log(JSON.stringify({ window: r.window?.title ?? null, costs: r.costs, formula: r.formula }));
     ctx.expect(!!r.window, "attacked: Lucky is offered before the roll");
-    ctx.expect(/2d20/.test(r.formula ?? ""), `Luck Point spent: the attack has Disadvantage (${r.formula})`);
+    ctx.expect(/2d20dis/.test(r.formula ?? ""), `Luck Point spent: the attack has Disadvantage (${r.formula})`);
     ctx.expect((await points()) === (p0 - 1), `one Luck Point spent (${p0} → ${await points()})`);
     ctx.expect(r.costs[0] === "free", `the usage card is free (${r.costs.join(", ") || "no card"})`);
     ctx.expect((await reaction()) === 1, `Core#465: the Reaction stays (1 → ${await reaction()})`);
@@ -99,7 +99,7 @@ export default {
       await c.setFlag("${MODULE_ID}", "turn", { ...c.getFlag("${MODULE_ID}", "turn"), reaction: 0 });`, args: { t: fighter.id } });
     const p1 = await points();
     r = await attack("use0");
-    ctx.expect(!!r.window && /2d20/.test(r.formula ?? "") && ((await points()) === (p1 - 1)),
+    ctx.expect(!!r.window && /2d20dis/.test(r.formula ?? "") && ((await points()) === (p1 - 1)),
       `Reaction taken: still offered and played (${r.window ? "window" : "no window"}, ${r.formula}, points ${p1} → ${await points()})`);
 
     // 3. Opposite: declined.
@@ -115,17 +115,23 @@ export default {
     if ( packs.includes("dnd-dungeon-masters-guide.equipment") ) {
       await lend(ctx, fighter, RING, { ready: true });
       await pause(1000);
-      const since = await ctx.lastMessageId();
-      const before = await ctx.hp(fighter);
-      await ctx.call("run-script", { code: `await globalThis.dnd5e.rules.postFallDamage([canvas.tokens.get(args.t).document], 30);`, args: { t: fighter.id } });
-      const d = await windowOf(12000);
-      if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "use0" });
-      await pause(3500);
-      const costs = costOf(await ctx.messagesSince(since));
-      const after = await ctx.hp(fighter);
-      ctx.expect(!!d, "fall: the ring is offered");
-      ctx.expect(JSON.stringify(after) === JSON.stringify(before), `fall: no damage (${JSON.stringify(before)} → ${JSON.stringify(after)})`);
-      ctx.expect((costs[0] === "free") && ((await reaction()) === 1), `ring: free, the Reaction stays (card ${costs.join(", ") || "none"}, Reaction ${await reaction()})`);
+      /** A 30-foot fall, the ring's window answered `button`. */
+      const fall = async button => {
+        const since = await ctx.lastMessageId();
+        const before = await ctx.hp(fighter);
+        await ctx.call("run-script", { code: `await globalThis.dnd5e.rules.postFallDamage([canvas.tokens.get(args.t).document], 30);`, args: { t: fighter.id } });
+        const d = await windowOf(12000);
+        if ( d ) await ctx.call("answer-dialog", { id: d.id, button });
+        await pause(5000);
+        return { d, before: JSON.stringify(before), after: JSON.stringify(await ctx.hp(fighter)), costs: costOf(await ctx.messagesSince(since)) };
+      };
+      // Control: declined, the same fall hurts (so « no damage » below is the ring's doing), and the Reaction stays.
+      const hurt = await fall("none");
+      ctx.expect(!!hurt.d && (hurt.before !== hurt.after) && ((await reaction()) === 1), `fall, the ring declined: damage taken (${hurt.before} → ${hurt.after}, Reaction ${await reaction()})`);
+      const saved = await fall("use0");
+      ctx.expect(/Feather/i.test(JSON.stringify(saved.d?.buttons ?? [])), `fall: the ring is offered (${JSON.stringify(saved.d?.buttons ?? null)})`);
+      ctx.expect(saved.before === saved.after, `fall: no damage (${saved.before} → ${saved.after})`);
+      ctx.expect((saved.costs[0] === "free") && ((await reaction()) === 1), `ring: free, the Reaction stays (card ${saved.costs.join(", ") || "none"}, Reaction ${await reaction()})`);
     }
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
