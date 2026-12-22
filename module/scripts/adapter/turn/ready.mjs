@@ -10,6 +10,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { readyReach } from "../../core/turn/ready.mjs";
+import { attunedReach } from "../characters/attunement.mjs";
 
 /** Le sort est-il prêt à être lancé (mineur, préparé, de pacte, inné, à volonté) ? */
 function castable(item) {
@@ -22,7 +23,7 @@ function reachData(activity) {
   const melee = (activity.type === "attack") && (activity.attack?.type?.value === "melee");
   return readyReach({
     melee,
-    reach: activity.range?.reach ?? item.system.range?.reach ?? 5,
+    reach: attunedReach(activity, { value: activity.range?.reach ?? item.system.range?.reach ?? 5, units: activity.range?.units ?? item.system.range?.units ?? "ft" }).value,
     range: { value: activity.range?.value ?? item.system.range?.value ?? null, units: activity.range?.units ?? item.system.range?.units ?? "ft" },
     template: { size: activity.target?.template?.size ?? null, units: activity.target?.template?.units ?? "ft" }
   });

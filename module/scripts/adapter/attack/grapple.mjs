@@ -10,6 +10,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { rangeIssue } from "../../core/movement/range.mjs";
 import { distanceBetween } from "../turn/turn.mjs";
 import { unarmedAttackOf, basicActionOf } from "../turn/basics.mjs";
+import { attunedReach } from "../characters/attunement.mjs";
 import { pilotOfActor, summonTokenFor } from "../summons/pilot.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
@@ -113,8 +114,9 @@ export function escapeDcOf(effect) {
  * qui a posé l'empoignade, si elle est plus longue (Pince du Chuul, Liane étrangleuse : 10 ft ; Pseudopode du Shoggoth : 15 ft).
  */
 function grappleReachOf(grappler, effect=null) {
-  const range = unarmedAttackOf(grappler)?.item?.system?.range;
-  const own = { value: range?.reach ?? 5, units: range?.units ?? "ft" };
+  const unarmed = unarmedAttackOf(grappler);
+  const range = unarmed?.item?.system?.range;
+  const own = attunedReach(unarmed, { value: range?.reach ?? 5, units: range?.units ?? "ft" });
   const item = effect ? originItemOf(effect) : null;
   const reaches = [item?.system?.range?.reach, ...Array.from(item?.system?.activities ?? []).map(a => a.range?.reach)].map(Number).filter(n => Number.isFinite(n) && (n > 0));
   const longest = reaches.length ? Math.max(...reaches) : null;
