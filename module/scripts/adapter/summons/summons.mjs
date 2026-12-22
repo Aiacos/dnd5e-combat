@@ -205,23 +205,21 @@ export function expiredSummons(now=game.time.worldTime) {
 const sameSpell = (a, b) => !!a?.actor && (a.actor === b.actor) && (identifierOf(a).id === identifierOf(b).id);
 
 /**
- * §230 : les invocations qu'une nouvelle remplace — celles du même item, ou du même sort du même lanceur (`flags.dnd5e.summon.origin`, documents/activity/summon.mjs:264),
- * créées avant elle, sur toutes les scènes, quand le contenu de l'item dit `summon.replaces` (Appel de destrier). MJ actif.
- * @param {TokenDocument} tokenDoc  Le token qui vient d'être créé.
+ * §230: the summons a new one replaces — those of the same spell of the same caster, created before it, on every scene, when the item's
+ * content says `summon.replaces` (Find Steed, Mage Hand). Both sides are read through `summonItemOf`: a token of the last scroll counts, a
+ * token placed « without DAS » neither replaces nor is replaced (SUI-83). Active GM.
+ * @param {TokenDocument} tokenDoc  The token just created.
  * @returns {TokenDocument[]}
  */
 export function replacedSummons(tokenDoc) {
-  const origin = tokenDoc?.actor?.getFlag?.("dnd5e", "summon.origin");
-  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const item = summonItemOf(tokenDoc);
   if ( !item || (summonRuleOf(item)?.replaces !== true) ) return [];
   const born = tokenDoc._stats?.createdTime ?? Infinity;
   const out = [];
   for ( const scene of game.scenes ) {
     for ( const token of scene.tokens ) {
       if ( (token === tokenDoc) || (token.id === tokenDoc.id) ) continue;
-      const other = token.actor?.getFlag?.("dnd5e", "summon.origin");
-      if ( !other || ((other !== origin) && !sameSpell(fromUuidSync(other, { strict: false }), item)) ) continue;
-      if ( (token._stats?.createdTime ?? 0) < born ) out.push(token);
+      if ( ((token._stats?.createdTime ?? 0) < born) && sameSpell(summonItemOf(token), item) ) out.push(token);
     }
   }
   return out;

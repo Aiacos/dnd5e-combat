@@ -4,7 +4,8 @@
  *  1. as usual (the witness): the sphere is DAS's object — the mark of an object, « Dismiss » in its menu, a move paid with the Bonus Action;
  *  2. without DAS: its token carries the mark of the cast, no mark of an object, no « Dismiss », moving it costs its caster nothing and has no limit,
  *     and a creature that ends its turn on its square does not fall Prone.
- * Put back: the fight, the positions, the summoned tokens, the lent spell, the spell slots, the settings.
+ *  3. Mage Hand without DAS, then twice as usual: the last one replaces the second only.
+ * Put back: the fight, the positions, the summoned tokens, the lent spells, the spell slots, the settings.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -103,5 +104,23 @@ export default {
       }
       await clear();
     }
+
+    // 3. Mage Hand, which a new cast replaces: the hand cast without DAS is not DAS's to remove.
+    const hand = await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplMageHand00");
+    const cast = async (plain, column) => {
+      const before = new Set((await ctx.liveTokens()).map(t => t.id));
+      await gm(CAST, { id: mage.id, item: hand, x: home.x + (column * grid), y: row, plain });
+      for ( let i = 0; i < 20; i++ ) {
+        await pause(600);
+        const made = (await ctx.liveTokens()).find(t => !before.has(t.id));
+        if ( made ) { await pause(2000); return made.id; }
+      }
+      return null;
+    };
+    const hands = [await cast(true, 0), await cast(false, 1), await cast(false, 2)];
+    const left = (await ctx.liveTokens()).map(t => t.id);
+    ctx.expect(hands.every(Boolean) && (JSON.stringify(hands.map(id => left.includes(id))) === "[true,false,true]"),
+      `3. Mage Hand without DAS, then twice as usual: the last one replaces the second only (${hands.map(id => left.includes(id)).join(", ")})`);
+    await clear();
   }
 };

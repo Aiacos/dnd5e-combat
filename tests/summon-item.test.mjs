@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
-let keepSummonItem, summonItemOf, placingItemOf, pilotOf, leashedObjectsOf, built;
+let keepSummonItem, summonItemOf, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, built;
 const docs = new Map();
 
 const itemData = (over={}) => ({ _id: "spell1", name: "Mage Hand", type: "spell", flags: { dnd5e: { cachedFor: ".Item.scroll.Activity.a" } },
@@ -23,7 +23,7 @@ let actor, scene;
 const summon = item => {
   const config = { tokenUpdates: {} };
   keepSummonItem({ item }, config);
-  const token = { id: "obj", parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: config.tokenUpdates["flags.dnd5e-combat.summonItem"] } },
+  const token = { id: `obj${scene.tokens.length}`, _stats: { createdTime: scene.tokens.length }, parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: config.tokenUpdates["flags.dnd5e-combat.summonItem"] } },
     _source: { delta: { flags: { dnd5e: { summon: { origin: item.uuid } } } } },
     actor: { getFlag: (scope, key) => ((key === "summon.origin") ? item.uuid : undefined) } };
   scene.tokens.push(token);
@@ -39,7 +39,8 @@ beforeAll(async () => {
   globalThis.game = { settings: { get: () => undefined }, modules: { get: () => null }, actors: new Map(), scenes: [], user: { isGM: true }, i18n: { lang: "en", localize: k => k } };
   globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {} } };
   ({ keepSummonItem, summonItemOf, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
-  ({ pilotOf, leashedObjectsOf } = await import("../module/scripts/adapter/summons/pilot.mjs"));
+  ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf } = await import("../module/scripts/adapter/summons/pilot.mjs"));
+  ({ replacedSummons } = await import("../module/scripts/adapter/summons/summons.mjs"));
 }, 60000);
 
 let spell;
@@ -96,5 +97,49 @@ describe("the item a summoned object comes from", () => {
     consume(spell);
     docs.delete(actor.uuid);
     expect(pilotOf(token)).toBeNull();
+  });
+});
+
+describe("two casts of the same spell, by the same caster", () => {
+  const plain = token => { token.flags["dnd5e-combat"].vanilla = true; return token; };
+  /** A spell of the sheet, beside the one the last scroll cast. */
+  const sheet = (over={}) => {
+    const item = new FakeItem(itemData({ _id: "own", flags: {}, ...over }), { parent: actor });
+    actor.items.set("own", item);
+    docs.set(item.uuid, item);
+    return item;
+  };
+
+  it("SUM-130: a new Mage Hand replaces the one of the last scroll, and the one of the last scroll replaces the sheet's", () => {
+    const own = sheet();
+    const first = summon(spell);
+    consume(spell);
+    const second = summon(own);
+    expect(replacedSummons(second)).toEqual([first]);
+    expect(replacedSummons(first)).toEqual([]);
+    scene.tokens = [];
+    const older = summon(own);
+    expect(replacedSummons(summon(spell))).toEqual([older]);
+  });
+
+  it("SUI-83: a hand cast without DAS is not replaced, and replaces nothing", () => {
+    const own = sheet();
+    const marked = plain(summon(own));
+    const usual = summon(own);
+    expect(replacedSummons(usual)).toEqual([]);
+    plain(usual);
+    delete marked.flags["dnd5e-combat"].vanilla;
+    expect(replacedSummons(usual)).toEqual([]);
+  });
+
+  it("Dancing Lights cast without DAS, then as usual: the command goes to the usual ones, and only they are its group", () => {
+    const lights = sheet({ name: "Dancing Lights", system: { identifier: "dancing-lights", range: { value: 120, units: "ft" } } });
+    const command = { type: "utility", activation: { type: "bonus" }, item: lights };
+    const marked = plain(summon(lights));
+    expect(spellCommandOf(command)).toBeNull();
+    const usual = [summon(lights), summon(lights)];
+    expect(spellCommandOf(command)?.token).toBe(usual[0]);
+    expect(groupTokens(pilotOf(usual[1]))).toEqual(usual);
+    expect(groupTokens(pilotOf(usual[1]))).not.toContain(marked);
   });
 });

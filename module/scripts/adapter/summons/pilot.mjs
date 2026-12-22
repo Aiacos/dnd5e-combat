@@ -69,10 +69,12 @@ export function commandKey(pilot) {
   return effect ? `fx${effect}` : `it${pilot.item.id}`;
 }
 
-/** Les objets du même sort sur la scène de celui-ci (lui compris). */
+/** Is this token an object of this item that DAS plays (not one placed « without DAS »)? */
+const comesFrom = (token, item) => !hasVanillaFlag(token) && (token.actor?.getFlag("dnd5e", "summon.origin") === item.uuid);
+
+/** The objects of the same spell on this one's scene (itself included). */
 export function groupTokens(pilot) {
-  const origin = pilot.item.uuid;
-  return pilot.token.parent.tokens.filter(t => t.actor?.getFlag("dnd5e", "summon.origin") === origin);
+  return pilot.token.parent.tokens.filter(t => comesFrom(t, pilot.item));
 }
 
 /** L'état de la commande de cet objet, tel qu'écrit (peut dater d'un autre tour). */
@@ -234,7 +236,7 @@ export function spellCommandOf(activity) {
   const summon = summonRuleOf(item);
   if ( !summon?.pilot || (activity.type !== "utility") || (activity.activation?.type !== summon.pilot.cost) ) return null;
   for ( const scene of game.scenes ) {
-    const token = scene.tokens.find(t => t.actor?.getFlag("dnd5e", "summon.origin") === item.uuid);
+    const token = scene.tokens.find(t => comesFrom(t, item));
     if ( token ) return pilotOf(token);
   }
   return null;

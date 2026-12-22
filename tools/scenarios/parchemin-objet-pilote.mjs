@@ -6,6 +6,7 @@
  *  2. on the reader's next turn it moves 20 ft for his Bonus Action, then stops at 30 ft in all;
  *  3. the concentration ended: the sphere goes;
  *  4. Mage Hand: gone once its reader is out of the spell's range.
+ *  5. Mage Hand from the last scroll, then from the sheet: one hand is left.
  * Put back: the fight, the positions, the summoned tokens, the scrolls.
  */
 const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
@@ -25,6 +26,13 @@ const timer = setInterval(() => {
 }, 300);
 setTimeout(() => clearInterval(timer), 12000);
 canvas.scene.tokens.get(args.id).actor.items.get(args.item).system.activities.find(a => a.type === "cast")
+  .use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }).catch(err => console.error(err));
+return true;`;
+
+/** Casts the summoning spell `args.item` of the sheet, placed at (x, y). */
+const CAST = `
+Hooks.once("dnd5e.preSummon", a => { a.getPlacement = async () => [{ x: args.x, y: args.y, elevation: 0, rotation: 0 }]; });
+canvas.scene.tokens.get(args.id).actor.items.get(args.item).system.activities.find(a => a.type === "summon")
   .use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }).catch(err => console.error(err));
 return true;`;
 
@@ -128,5 +136,16 @@ export default {
       await put(mage.id, home.x, home.y);
       await clear();
     }
+
+    const own = await ctx.ensureItem(mage, `${SPELLS}phbsplMageHand00`);
+    const { token: old, state: o } = await read("phbsplMageHand00", 1);
+    const before = new Set((await ctx.liveTokens()).map(t => t.id));
+    await gm(CAST, { id: mage.id, item: own, x: home.x + (2 * grid), y: row });
+    let made = null;
+    for ( let i = 0; (i < 20) && !made; i++ ) { await pause(600); made = (await ctx.liveTokens()).find(t => !before.has(t.id)) ?? null; }
+    await pause(2000);
+    const left = (await ctx.liveTokens()).map(t => t.id);
+    ctx.expect(!!old && !o.found && !!made && !left.includes(old.id) && left.includes(made.id), `5. the last scroll's Mage Hand, then the spell of the sheet: one hand is left, the new one (${old?.id} → ${made?.id})`);
+    await clear();
   }
 };
