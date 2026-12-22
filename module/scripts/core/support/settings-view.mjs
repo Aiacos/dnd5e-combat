@@ -45,7 +45,7 @@ export const CORE_ADVANCED = Object.freeze([
   "floatStrikes", "floatEffects", "floatResources", "floatPrompts", "floatInitiative", "floatHpGmSilent", "timerHideSeconds",
   "awaitingShow", "awaitingGm", "awaitingHide",
   // Advanced
-  "perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "debugMenu", "connectionTest"
+  "perfWarnMs", "automationBadges", "debugCapture", "debugAllModules", "debugNotify", "connectionTest"
 ]);
 
 /**

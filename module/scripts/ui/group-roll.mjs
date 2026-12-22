@@ -20,6 +20,11 @@ import { openTracker } from "./group-roll-tracker.mjs";
 import { decorateGroupCard } from "./success-at-cost.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
+import { MODULE_ID } from "../constants.mjs";
+
+/** Setting (world, on by default): the menu's entry « Request a roll » (MNU-111). The window still opens from the token toolbar. */
+export const GROUP_ROLL_MENU_SETTING = "groupRollMenu";
+const menuEntryShown = () => { try { return game.settings.get(MODULE_ID, GROUP_ROLL_MENU_SETTING); } catch { return true; } };
 
 /* -------------------------------------------- */
 /*  Fenêtre de demande                          */
@@ -245,7 +250,7 @@ function withSelection(token=null) {
 
 /** L'entrée du menu du moteur sur un personnage (ui/menu-entries-gm.mjs), MJ seulement. */
 export function groupRollEntry(target) {
-  if ( !game.user.isGM || !target?.actor?.system?.abilities ) return null;
+  if ( !game.user.isGM || !target?.actor?.system?.abilities || !menuEntryShown() ) return null;
   return { icon: "fa-solid fa-dice-d20", label: loc("JetGroupe.Menu"), run: () => openGroupRoll({ actors: withSelection(target) }) };
 }
 
@@ -323,6 +328,10 @@ function onRenderCard(message, html) {
 }
 
 export function registerGroupRollUI() {
+  game.settings.register(MODULE_ID, GROUP_ROLL_MENU_SETTING, {
+    name: `DND5ECOMBAT.Reglage.${GROUP_ROLL_MENU_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${GROUP_ROLL_MENU_SETTING}.Aide`,
+    scope: "world", config: true, type: Boolean, default: true
+  });
   route("getSceneControlButtons", controls => {
     const tokens = controls.tokens;
     if ( !tokens?.tools || !game.user.isGM ) return;

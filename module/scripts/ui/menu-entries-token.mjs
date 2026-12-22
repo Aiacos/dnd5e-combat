@@ -28,7 +28,7 @@ import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { tokenHudEntry } from "./token-hud.mjs";
+import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
@@ -87,7 +87,7 @@ function potionEntries(token, target) {
 export function handlessTokenEntries(target) {
   const entries = [
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW },
-    tokenHudEntry(target)
+    ...tokenHudEntries(target)
   ];
   pushGroupRoll(entries, target);
   return withNeighbourEntries(entries, null, target, false);
@@ -128,7 +128,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push(...mountEntries(token, target));
     tagEntries(entries, MENU_GROUPS.ACTION);
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
-    if ( game.user.isGM ) entries.push(tokenHudEntry(target));
+    if ( game.user.isGM ) entries.push(...tokenHudEntries(target));
     pushGroupRoll(entries, target);
     return entries;
   }
@@ -203,7 +203,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   entries.push(...mountEntries(token, target));
   tagEntries(entries, MENU_GROUPS.ACTION);
   entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
-  if ( game.user.isGM ) entries.push(tokenHudEntry(target));
+  if ( game.user.isGM ) entries.push(...tokenHudEntries(target));
   pushGroupRoll(entries, target);
   return entries;
 }

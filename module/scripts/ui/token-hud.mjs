@@ -6,9 +6,10 @@
 
 import { loc } from "../runtime/shared.mjs";
 import { MENU_GROUPS } from "../core/table/menu-groups.mjs";
+import { hudEntryOn } from "./actor-menu.mjs";
 
-/** The menu entry « Token HUD » of a token, in the last category, before the bug report (MNU-84): pushed before it. */
-export const tokenHudEntry = document => ({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(document), group: MENU_GROUPS.REPORT });
+/** The menu entry « Token HUD » of a token, in the last category, before the bug report (MNU-84): pushed before it. None when this user hid it (MNU-110). */
+export const tokenHudEntries = document => (!hudEntryOn() ? [] : [{ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(document), group: MENU_GROUPS.REPORT }]);
 
 /**
  * Opens Foundry's Token HUD on the token of `document`. Not selected, it becomes the only one; already selected, the selection stays,

@@ -35,7 +35,7 @@ import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { tokenHudEntry } from "./token-hud.mjs";
+import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
@@ -123,7 +123,7 @@ export function selfEntries(token) {
   const all = withNeighbourEntries(entries, token, token, false);
   // Le menu remplace le HUD du cœur au clic droit : son propriétaire (pas seulement le MJ) le retrouve par cette entrée.
   // First of all: the last category puts it before the bug report (MNU-84).
-  if ( all.length && token.isOwner ) all.unshift(tokenHudEntry(token));
+  if ( all.length && token.isOwner ) all.unshift(...tokenHudEntries(token));
   return all;
 }
 

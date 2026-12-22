@@ -63,6 +63,27 @@ describe("issue #470: a token's entries with no token in hand", () => {
     const named = entries.map(e => e.group).filter(Boolean);
     expect(named.filter((g, i) => g !== named[i - 1])).toEqual([...new Set(named)]);   // each category in one piece
   });
+  it("« Token HUD », « Request a roll » and « Bug report… » each leave with their own setting; Observe and the neighbour's stay (MNU-110, MNU-111)", async () => {
+    const { registerActorMenu } = await import("../module/scripts/ui/actor-menu.mjs");
+    registerActorMenu();
+    const off = new Set();
+    const get = game.settings.get;
+    game.settings.get = (namespace, key) => !off.has(key);
+    target.actor.system.abilities = {};
+    const has = key => menuEntriesFor(target).some(e => e.label === `DND5ECOMBAT.${key}`);
+    const entries = { tokenHudMenu: "Menu.Hud", groupRollMenu: "JetGroupe.Menu", debugMenu: "Debogueur.Menu" };
+    try {
+      for ( const [setting, label] of Object.entries(entries) ) {
+        off.clear();
+        expect(has(label)).toBe(true);
+        off.add(setting);
+        expect(Object.values(entries).filter(has)).toEqual(Object.values(entries).filter(l => l !== label));
+        expect(has("Menu.Observer")).toBe(true);
+        expect(menuEntriesFor(target).some(e => e.label === "Neighbour")).toBe(true);
+      }
+    }
+    finally { game.settings.get = get; delete target.actor.system.abilities; }
+  });
   it("nothing that needs an acting creature", () => {
     const labels = menuEntriesFor(target).map(e => e.label);
     for ( const key of ["Attaquer", "MainsNues", "MainsNuesChoix", "Soutien", "Relacher", "Suivre", "SuisMoi", "PremiersSoins", "FaireBoire", "MajOffensives"] ) {

@@ -4,6 +4,7 @@
  *  1. Another creature's menu, a token in hand: the engine's categories, a line between two, none first, last or doubled; the
  *     neighbour's group in one piece although pushed around others; its entry in the engine's `gm` joins the GM tools; the entry
  *     without a group stays after them and draws no line; « Token HUD » then « Bug report… » come last (MNU-84); the lines are not focusable, every entry is;
+ *     Each hidden by its setting (MNU-110, MNU-111): « Token HUD », « Request a roll », « Bug report… » leave, the rest stays;
  *  2. Shift shows the offensive actions: still sound; on a creature made friendly, the hint line is last with no line before it;
  *  3. the quick-conditions drawer stays the last child, and the Token HUD column the first;
  *  4. a cell: a neighbour without group before the engine's move entries, no line; with a group, one line;
@@ -118,6 +119,17 @@ export default {
     ctx.expect(JSON.stringify(r.api.map(e => e.label)) === JSON.stringify(labels(r.menu)), "api.ui.tokenMenu: the menu's order");
     ctx.expect(closes(r.menu), `« ${words.join(" », « ")} » come last, after the neighbours' entries (${JSON.stringify(labels(r.menu).slice(-3))})`);
     ctx.expect(r.api.find(e => e.label === "OLD").group === null, "api.ui.tokenMenu: no `group` on that entry");
+
+    // MNU-110, MNU-111: what the settings hide.
+    const whole = labels(r.menu);
+    const roll = await script(`return game.i18n.localize("DND5ECOMBAT.JetGroupe.Menu");`);
+    for ( const [key, label] of [["tokenHudMenu", words[0]], ["groupRollMenu", roll], ["debugMenu", words[1]]] ) {
+      const { before } = await ctx.engine("setting", { key, value: false });
+      ctx.restore(() => ctx.engine("setting", { key, value: before }));
+      const { menu } = await script(READ, { me: me.id, target: target.id, probes });
+      ctx.expect(whole.includes(label) && (JSON.stringify(labels(menu)) === JSON.stringify(whole.filter(l => l !== label))) && sound(menu), `${key} off: « ${label} » alone is gone (${JSON.stringify(labels(menu).slice(-4))})`);
+      await ctx.engine("setting", { key, value: true });
+    }
 
     // 2, 3. Shift, the hint line, the drawer and the column.
     ctx.expect(sound(r.shift) && sound(r.released), `Shift pressed, then released: still sound (${text(r.shift)})`);
