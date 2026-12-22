@@ -15,7 +15,7 @@ la sélection sans rien jouer.
 | `a-terre` |  | §17.1 | Mort / Inconscient à 0 PV, même hors combat |
 | `abri-a-terre` |  | §626 | house rule: a Prone creature gives no cover unless larger (§626) |
 | `abri-etat` |  | §624 | "No cover", and a hand-set cover replaces the calculation (§624) |
-| `abri-grande-cible` |  |  | Claws |
+| `abri-grande-cible` |  |  | cover of a Large target: one square at a time, and no cover from a creature sharing its space |
 | `abri-grille` |  | §468 §200 §476 | un sort et une attaque passent à travers des barreaux (§468, §476) |
 | `abri-grotte` |  | §239 | case coupée par un mur de grotte : pas d'abri derrière soi |
 | `abri-ignore-objet` |  | §521 | attackIgnoresCover (#245) |
@@ -24,7 +24,7 @@ la sélection sans rien jouer.
 | `abri` |  |  | créature interposée, abri partiel +2 |
 | `action-au-choix` |  | §65 | Nimble Escape asks Disengage or Hide first |
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
-| `activite-sous-effet` |  | §486 | §486 (brique B07) — `usageLimits.<activité>.whileEffect` / `unlessEffect` : une activité permise seulement sous un effet, ou seulement hors de lui (« Griffes (requiert Modificatio… |
+| `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
 | `agrandissement` |  | §16.58 | Agrandissement (token 2×2), Rapetissement, retour à la taille d'origine |
 | `alerte-mj` |  | §364 §366 §365 | bandeau, carte chuchotée, filtre d'activité, réglage |
 | `alias-selecteurs` |  | §579 §580 | an imported copy recognized through an alias, a rule that cites its attack by role |
@@ -39,8 +39,8 @@ la sélection sans rien jouer.
 | `appel-de-la-foudre` |  | §70 | nuage qui reste, éclair visé dessous, orage déjà là, relance |
 | `applicateur-bestiaires` |  | §631 | bestiaries: off by default, creatures' effects indexed on demand, found by creature name, applied, kept as favourite |
 | `applicateur-effets` |  | §628 | GM menu entry and its setting, index, bare copy on two tokens, durations, undo, statuses, immunity |
-| `applicateur-favoris` |  | §629 | Gone effect |
-| `aptitudes-generiques` |  | §278 §281 §279 | Essai : pugnace |
+| `applicateur-favoris` |  | §629 | favourites (effects per user, statuses shared with the drawer), recents, a favourite whose source is gone |
+| `aptitudes-generiques` |  | §278 §281 §279 | regain à l'initiative, fin d'état au début du tour, dégâts maximaux, empoignade (§278–§281) |
 | `arc-energie` |  |  | Energy Bow: Arrow of Restraint instead of the damage, chosen before the attack roll |
 | `arcana-benign-transposition` |  |  | Benign Transposition échange les places par téléportation (V2) |
 | `arcana-c1-aiguille` |  |  | Namer's Needle : Named Target rend le coup critique, une fois, avec l'aiguille, pas contre l'adamantium |
@@ -106,17 +106,17 @@ la sélection sans rien jouer.
 | `attaques-multiples` |  | §18.6 | Ours brun : une Morsure et une Griffe |
 | `attente-sablier` |  | §381 | sablier : publiée à l'ouverture, retirée à la réponse, au délai, à l'annulation |
 | `audit-pj` |  |  | audit d'une fiche de PJ (Arène des sorts, copie de la fiche) |
-| `aura-allies-only` |  | §659 | as the scenario's title. const ITEM_NAME = |
-| `aura-de-feu-chaque` |  |  | Balor (essai) |
+| `aura-allies-only` |  | §659 | includeSelf: false keeps the bearer out (#352) |
+| `aura-de-feu-chaque` |  |  | chaque créature, alliés compris (#254) |
 | `aura-de-vie-3` |  | §601 | 1 HP at the start of a 0 HP turn inside the aura, not outside, and the aura follows |
-| `aura-invocation-camp` |  |  | as the scenario's title. const ITEM_NAME = |
-| `aura-of-warding-importer` |  | §438 | as the scenario's title. const ITEM_NAME = |
+| `aura-invocation-camp` |  |  | allies judged from the summoner's side, not the summon's disposition (#359) |
+| `aura-of-warding-importer` |  | §438 | resistances for the paladin and the allies in his aura |
 | `aura-of-warding` |  |  | resistances for the paladin and the allies in his aura |
 | `aura-sacree` |  | §86 | aura, Désavantage des attaquants, un Mort-vivant qui touche au corps à corps est Aveuglé s'il rate |
 | `aura-suit-porteur` |  | §438 | la zone suit le porteur |
 | `auras-bonus` |  | §18.12 | Autorité, Commandement des morts-vivants, Bravoure |
 | `auras-monstres` |  | §18.11 | Aura de feu (fin de tour), Puanteur (début de tour) |
-| `auras-spec` |  |  | as the scenario's title. const ITEM_NAME = |
+| `auras-spec` |  |  | auras stopped by walls, off for conditions, hidden tokens, other planes, out of combat |
 | `avaler` |  | §18.17 | Béhir : avalé, abri total, emporté, dégâts, régurgité, libéré |
 | `avant-attaque` |  | §34 §36 | Esquive des ombres, Éclat protecteur, Présage cosmique (Péril, Fortune) |
 | `avantage-declare` |  | §16 | Tactique de meute (allié au contact), Lueurs féeriques (effet sur la cible) |
@@ -142,7 +142,7 @@ la sélection sans rien jouer.
 | `buck-critique-des` |  | §207 | a Critical Hit doubles the weapon dice, or adds their maximum under dnd5e's Max Dice setting |
 | `buck-lames-psychiques` |  | §727 | Psychic Blade (Soulknife): Sneak Attack, Vex without Weapon Mastery, the thrown blade vanishes (#372) |
 | `buck-theatre-degats` |  | §220 | Theatre of the Mind: the dnd5e card's Damage button still rolls damage |
-| `burst-heal-sibling` |  |  | as the scenario's title. const ITEM_NAME = |
+| `burst-heal-sibling` |  |  | Burst after a heal: a sibling heal (temphp, healing) heals, a damaging sibling still hurts (#353) |
 | `caresse-survivant` |  | §120 | Alara |
 | `case-alliee-hors-combat` |  |  | a player may end a move on an ally's square out of combat (MOV-170, MOV-171) |
 | `chaine-corde` |  |  | Chain and Rope bind (fixed DC), the bound creature escapes (Acrobatics) |
@@ -155,7 +155,7 @@ la sélection sans rien jouer.
 | `chercher-fin-de-barre` |  |  | the roll comes when a neighbour's bar is complete, none when it is interrupted (spec VIS-112 to VIS-114) |
 | `choix-parts-sorts` |  |  | optional bonus damage on save and area spells: one window per cast, Power Surge asked, Empowered Evocation once per cast (Core#358) |
 | `choix-sorts` |  | §401 §715 | choix laissés au lanceur par le texte des sorts (§401) |
-| `choix-type-arme` |  |  | Divine Fury |
+| `choix-type-arme` |  |  | weapon hit: the attacker chooses the type of Divine Fury, Divine Strike, Primal Strike, Lifedrinker, and whether to use the optional ones (Core#358) |
 | `chute-niveaux` | keep | §218 | après un saut, ou en bougeant un token en chute |
 | `cible-armure-metal` |  | §491 | fait target.wearsArmor, Avantage déclaré |
 | `cible-enfouie` |  | §589 | a burrowed creature is behind total cover: no attack, no area from above |
@@ -195,7 +195,7 @@ la sélection sans rien jouer.
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
-| `degats-au-deplacement` |  | §594 | Invented Thunder Edge |
+| `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
 | `degats-bonus` |  | §16 | Maître d'armes lourdes (+ maîtrise), Voile spirituel (+1d8 nécrotique à 10 ft) |
 | `degats-joueur` | Arène des refus | §507 | arme, Frappe assurée (§507) |
 | `degats-joueurs-au-clic` | Arène des refus | §524 | dégâts au clic pour les joueurs, d'office pour les créatures du MJ (#173) |
@@ -207,20 +207,20 @@ la sélection sans rien jouer.
 | `deroulement-refus` | Arène des refus | §417 §416 | fenêtre, refus strict, simple avertissement, aucun contrôle |
 | `deroulement-ressources` | Arène des refus | §417 §410 | Action impossible, Notice and Off: a missing resource is still not spent |
 | `deroulement-strict-joueur` | Arène des refus | §417 | Action impossible, Strict: the player can only give up, the window keeps "Use anyway" in Window mode |
-| `diagnostic-class-levels` |  |  | test |
+| `diagnostic-class-levels` |  |  | issue #456: the world diagnostic's repairs keep class levels, advancement choices and spent hit dice |
 | `diagnostic-ddb-rope` |  |  | « fix all » on a DDB Rope without its Bound effect: replaced, then fixed, without an error |
 | `diagnostic-ddb` |  | §245 §257 §597 §603 | a DDB copy the role fallback reads is left alone; one it cannot read is reported, then replaced by the official item, with and without the lock |
 | `diagnostic-doublons-sorts` |  | §449 | sorts en double |
 | `diagnostic-effets` |  | §202 | enchantement perdu rétabli, au nom de l'objet traduit |
 | `diagnostic-enchantements-aptitudes` |  | §453 | enchantements des aptitudes (ModifyItem) |
-| `diagnostic-guard-timing` |  | §729 | DAS guard timing |
-| `diagnostic-guard` |  | §729 | DAS diagnostic guard (test) |
+| `diagnostic-guard-timing` |  | §729 | the before/after guard's cost on a pass of 25 sheets |
+| `diagnostic-guard` |  | §729 | a faulty repair that loses what it did not announce is put back, reported, and the rest of the pass kept |
 | `diagnostic-legerdemain-loop` |  |  | ModifyItem enchantments: modify-item and phb3-items do not undo each other (issue #361) |
-| `diagnostic-liens-origine` |  | §553 | trial |
+| `diagnostic-liens-origine` |  | §553 | backup and repair despite a broken source link, exact restore |
 | `diagnostic-lost-templates` |  |  | lost effect templates (V14 expiry): reset, put back from the original, nothing lost, applies again |
 | `diagnostic-monde` |  | §177 §203 | whole world in French: analysis, repair, new analysis empty, exact restore |
-| `diagnostic-no-loss-paths` |  | §729 | DAS no-loss test importer |
-| `diagnostic-no-loss` |  |  | Homebrew vengeance strike |
+| `diagnostic-no-loss-paths` |  | §729 | a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership |
+| `diagnostic-no-loss` |  |  | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
 | `diagnostic-phb3` |  | §438 | sous-classes et objets du Manuel des joueurs 3.0.0 |
 | `diagnostic-traduction` |  | §203 | textes restés en anglais, traduction du compendium reprise |
 | `diagnostic-window` |  | §729 | the diagnostic window in English and French, light and dark: option, preview lines, a red failure line |
@@ -239,7 +239,7 @@ la sélection sans rien jouer.
 | `ecarts-sorts-2` |  | §403 | écarts moyens des sorts, second lot (§403) |
 | `ecarts-sorts` |  | §402 | écarts moyens des sorts corrigés (§402) |
 | `echecs-critiques` |  | §207 | table sur un 1 naturel (Core#26), PJ et PNJ, par nom et par UUID |
-| `echelle-etats` |  | §495 | Essai : empoisonné |
+| `echelle-etats` |  | §495 | poison qui empire à chaque échec (ralenti, puis paralysé), recule sur une réussite, guéri par la magie (§495, brique B15) |
 | `eclat-mental-concentration` |  |  | la sauvegarde de concentration consomme le −1d4 |
 | `effects-end-notices` |  | §400 §16.47 | an effect's name floats when placed and, struck through, when removed; Sanctuary ended by the engine |
 | `effects-endings-acts` |  | §299 §366 §49 §212 | a forced save ends the veil and the caster's charm, healing does not; « Put out the flames » in the menu |
@@ -329,10 +329,10 @@ la sélection sans rien jouer.
 | `faerun-f5-caster-choice` |  | §299 | Elemental Suffusion: the resisted type chosen as it is cast, for the caster only; Bright Sun ends on Incapacitated |
 | `faerun-f5-emanations` |  |  | emanations: Bright Sun (you and the allies you see), Elemental Suffusion (creatures of your choice) |
 | `faerun-f5-free-cast` |  |  | free cast from a closed list: Mind Magic (Divination of the table), Genie Magic (Sorcerer list, action, level 2 at 11) |
-| `faerun-f5-mooncloak` |  |  | Moon Test |
-| `faerun-f5-noble-scion` |  |  | Aura of Protection (test) |
+| `faerun-f5-mooncloak` |  |  | Alustriel's Mooncloak, Liberation: a failed save against Frightened made a success with the Reaction, ending the spell |
+| `faerun-f5-noble-scion` |  |  | Noble Scion: a failed d20 test made a success with the Reaction, in the Aura of Protection, while transformed |
 | `faerun-f5-pilot` |  |  | Blade of Disaster: two attacks per command; Conjure Constructs: a free move only once the caster has moved |
-| `faerun-f5-slot-reduction` |  |  | Slot Test Blast |
+| `faerun-f5-slot-reduction` |  |  | slot-paid reductions: Song of Defense (5 × level, Bladesong only), Backlash (cast, d6 per level, save within 60 ft) |
 | `faerun-f5-spell-save` |  |  | Blessing of Moonlight (asked as Moonbeam is cast, 2d4 to another creature on a failed save), Absorb Spells |
 | `faerun-f5-spellfire-spark` |  |  | Spellfire Spark: 1d4 off magical damage, once per turn, not while Incapacitated, no Reaction |
 | `faerun-f6-emerald-duo-joueur` |  |  | player's client: the Duo windows open for the player of the ally and of the bearer, never in the GM's place |
@@ -406,7 +406,7 @@ la sélection sans rien jouer.
 | `formation-armure-effet` |  | §214 | armor training given by an Active Effect lets the wearer cast |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
 | `forme-limitee` |  | §498 | forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18) |
-| `forme-sauvage-concentration` |  |  | ${MARK} |
+| `forme-sauvage-concentration` |  |  | concentration held, broken and started in a Wild Shape follows the druid on revert (#370) |
 | `forme-sauvage` |  | §16.39 | prendre une forme, la quitter, la perdre à 0 PV |
 | `frappe-occulte` |  | §47 | proposée au toucher, emplacement de pacte, À terre, une fois par tour |
 | `frappe-piegeuse` |  | §206 | proposée après un coup d'arme, jet de Force, Avantage des créatures Grandes |
@@ -513,19 +513,19 @@ la sélection sans rien jouer.
 | `marque-du-sacrifice` |  | §456 | retirée, elle laisse son Désavantage de Sagesse (leavesEffects) |
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
 | `menu-categories` |  |  | the entries come in categories, with a line between two (spec MNU-80 to MNU-83) |
-| `menu-clic-milieu` |  |  | DAS probe |
+| `menu-clic-milieu` |  |  | the middle click opens the menu, every right-click on an actor is Foundry's (issue #460) |
 | `menu-creer-sur-la-scene` |  |  | the GM's « Create on canvas » button (spec MNU-90 to MNU-95) |
 | `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
 | `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |
 | `menu-hud-joueur` |  | §102 | own token only, their HUD's controls, Shift on their own token (issue #460) |
 | `menu-hud-niveaux` | keep |  | actor menu: Token HUD column, elevation and bar fields, level and movement palettes on the menu's token only (issue #460) |
 | `menu-maj-clic-droit` |  | §16.44 | plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460) |
-| `menu-mj-sans-token-jeton` |  |  | DAS 470 |
+| `menu-mj-sans-token-jeton` |  |  | the GM with no token in hand gets the menu of a token (issue #470) |
 | `menu-mj-sans-token` |  |  | the GM with no token in hand gets the menu of a cell and of a door (issue #470) |
 | `menu-portraits-contour` |  |  | stacked elements: the frame on the scene and the keyboard in the column (MNU-120 to MNU-122) |
-| `menu-portraits-joueur` |  |  | \| |
+| `menu-portraits-joueur` |  |  | stacked elements, one portrait each: a player sees only what the scene shows them (MNU-101 to MNU-109) |
 | `menu-portraits-mj` |  |  | stacked elements, one portrait each: the GM's side (MNU-101 to MNU-108) |
-| `menu-portraits-voisin` |  |  | Probe chest |
+| `menu-portraits-voisin` |  |  | stacked elements: what a neighbour module declares gets a portrait (MNU-130 to MNU-133) |
 | `menu-rouge` |  |  | attacks red, no bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |
 | `meute-invisible` |  | §368 | la meute épargne une créature que le lanceur ne voit pas |
@@ -542,7 +542,7 @@ la sélection sans rien jouer.
 | `murmures-fuite` |  | §147 §152 | Murmures dissonants : la fuite par la Réaction |
 | `murs-epais` |  | §172 | Mur d'épines, Barrière de lames : sur les cases, ×4, traversée, anneau, abri |
 | `murs-fins` |  | §173 | vent, glace, pierre, force, prismatique : sans diagonale, apparition, abri, anneau, couches |
-| `negative-energy-flood-targets` |  |  | as the scenario's title. const ITEM_NAME = |
+| `negative-energy-flood-targets` |  |  | the save spares an Undead, the Temporary Hit Points anything else (importer-shaped item) |
 | `nick-second-offhand` |  | §532 | the Light extra attack once per turn, a second off-hand attack refused then forced |
 | `niveau-cinematique-defauts` |  |  | unset settings follow the level's defaults, stored ones keep their value (#423 step 2) |
 | `niveau-cinematique` |  |  | runs exactly what Full runs (#423 step 1) |
@@ -567,7 +567,7 @@ la sélection sans rien jouer.
 | `perf-deplacement` |  |  | a walking token: requests to the server and engine hook time, step by step (baileywiki's report) |
 | `perf-planpath-murs` | keep |  | walls and doors: the core is only skipped where it would find nothing (issue #92) |
 | `perf-planpath` |  |  | what planPath costs on open ground, same answers without asking dnd5e or the core (issue #92) |
-| `perf-vision-glisser` |  |  | ${label} |
+| `perf-vision-glisser` |  |  | dragging tokens with vision: the engine's perception cost, on and bypassed (Tio's report) |
 | `petite-hutte` |  |  | its area ends with the spell (mark removed, recast, caster leaves, area deleted, 8 hours) |
 | `phb3` |  | §438 | Manuel des joueurs 3.0.0 : dés du Coup brutal, Affinité élémentaire comptée une fois |
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
@@ -591,7 +591,7 @@ la sélection sans rien jouer.
 | `pousser-jusqu-a-metres` | metres | §714 | the "up to" distance question speaks metres (#358 step 3a) |
 | `pousser-jusqu-a-pnj` |  | §715 | a GM creature takes the full "up to" distance by default, asks the GM when set to (#358 step 3b) |
 | `pousser-jusqu-a` |  | §714 §401 §655 | Repelling Blast, Shield of the Cavalier, Forceful Hand and Push let the player choose the distance (#358 step 3a) |
-| `power-word-pain-importer` |  |  | as the scenario's title. const ITEM_NAME = |
+| `power-word-pain-importer` |  |  | the Constitution save at the end of the bearer's turns |
 | `presage` |  | §36 §38.4 | jets notés, attaque, sauvegarde, une fois par tour |
 | `pret` |  | §211 | arrive à portée, attaque, sort préparé |
 | `prise-polyvalente` | Arène des refus | §149 §584 | one or two hands from what is held |
@@ -734,7 +734,7 @@ la sélection sans rien jouer.
 | `repasse-teleport-contrainte` |  | §465 | destination contrainte : Poursuite, Marche des arbres (Arène des sorts) |
 | `repasse-teleport-creatures` |  | §461 | téléportation de soi des créatures à la portée de leur action (Arène des sorts) |
 | `repasse-teleport-depart` |  | §462 | téléportation avec zone sur l'espace quitté : Téléportation mortelle (Arène des sorts) |
-| `repliques` |  | §16.25 | Rahadin, chambellan du château |
+| `repliques` |  | §16.25 | Image miroir |
 | `represailles-sauvegarde` |  | §487 | une sauvegarde réussie contre un sort ouvre la réaction, ratée non (§487) |
 | `resistances` |  | §18.9 | à la magie, légendaire |
 | `ressources-forcees` | Arène des refus | §410 | emplacement, préparation, utilisations |
@@ -875,7 +875,7 @@ la sélection sans rien jouer.
 | `zone-hauteur-marques` |  |  | while a key is held, each token in an area is marked with why it is reached or not (#416 step H2) |
 | `zone-hauteurs-visee` |  |  | H held while aiming shows the aimed area's heights by square (#380) |
 | `zone-multi-niveaux` | keep |  | an instant area crosses into another level only where it reaches it, cut by walls (#380 step 9a amended) |
-| `zone-murs-accord` |  |  | accord |
+| `zone-murs-accord` |  |  | the engine's wall cut takes the same creatures as the core's, wall by wall (#380 step 9a) |
 | `zone-niveau-visee` | keep |  | a Fireball from a balcony at the courtyard below lands on the lower level (#380 step 4) |
 | `zone-soeur` |  | §16 §16.8 | Nuage nauséabond, début de tour du Guerrier dedans |
 | `zone-sur-soi` |  | §47 §531 §438 | émanation posée sur le lanceur sans clic (Esprits gardiens) |

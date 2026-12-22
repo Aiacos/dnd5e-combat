@@ -17,6 +17,10 @@ describe("scénarios : ce qu'on lit sans les charger", () => {
     expect(meta.summary).toBe("Rayon de lune, fin de tour du Zombi dedans (§47)");
     expect(meta.refs).toEqual(["§16.8", "§47"]);
   });
+  it("the title is the exported scenario's, not a `name:` of a helper above it", () => {
+    const text = 'const place = () => region({ name: "DAS probe" });\nexport default {\n  name: "the middle click — opens the menu",\n};';
+    expect(scenarioMeta(text).title).toBe("the middle click — opens the menu");
+  });
   it("un mot, sans accents ni casse ; plusieurs mots : l'un ou l'autre", () => {
     expect(matches("zone-duree", meta, { words: ["ZÔNE"] })).toBe(true);
     expect(matches("zone-duree", meta, { words: ["porte", "lune"] })).toBe(true);

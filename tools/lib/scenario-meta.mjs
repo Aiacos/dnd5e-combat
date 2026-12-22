@@ -8,7 +8,11 @@
 export function scenarioMeta(text) {
   const header = text.match(/^\s*\/\*\*?([\s\S]*?)\*\//);
   const doc = header ? header[1].split("\n").map(line => line.replace(/^\s*\*?\s?/, "")).join(" ").replace(/\s+/g, " ").trim() : "";
-  const named = text.match(/\bname:\s*(?:"((?:[^"\\]|\\.)*)"|`([^`]*)`)/);
+  // The title is the scenario's own `name`: a first-level key of the exported object, or of the object exported further down. A helper
+  // above it may have a `name:` of its own (a region it places); only without a first-level one is the first of the file taken.
+  const value = /name:\s*(?:"((?:[^"\\]|\\.)*)"|`([^`]*)`)/;
+  const own = new RegExp(`^ {2}${value.source}`, "m");
+  const named = text.slice(Math.max(0, text.search(/^export default\b/m))).match(own) ?? text.match(own) ?? text.match(new RegExp(`\\b${value.source}`));
   const title = (named?.[1] ?? named?.[2] ?? "").replace(/\\"/g, "\"");
   const scene = text.match(/\bscene:\s*"([^"]+)"/)?.[1] ?? "";
   const refs = [...new Set(`${doc} ${title}`.match(/§\d+(?:\.\d+)*/g) ?? [])];
