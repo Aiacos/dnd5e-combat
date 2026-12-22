@@ -12,7 +12,7 @@
  *  - end: not offered again at the start of the turn while active; ended by its own activity at no cost, and by Incapacitated.
  * Restored: lent items, positions, HP, states, combat, the windows' timer.
  */
-import { ARENE_FRAPPES } from "../../lib/stages.mjs";
+import { ARENE_FRAPPES } from "../lib/stages.mjs";
 
 const CLASSES = "dnd-players-handbook.classes";
 const ELEMENTS = ["acid", "cold", "fire", "lightning", "thunder"];
