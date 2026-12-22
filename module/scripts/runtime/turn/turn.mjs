@@ -31,6 +31,7 @@ import { rangeLine } from "./range-lines.mjs";
 import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
+import { summonItemOfActor } from "../../adapter/summons/summon-item.mjs";
 import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../../adapter/summons/pilot.mjs";
 import { summonZoneCarrier } from "../../adapter/summons/summon-source.mjs";
 import { freesMovement } from "../../adapter/attack/opportunity.mjs";
@@ -981,10 +982,9 @@ async function resetBudget(combatant) {
 
 /* -------------------------------------------- */
 
-/** C12-c : la règle `summon` de l'item qui a invoqué cet acteur, ou null. */
+/** C12-c: the `summon` rule of the item that summoned this actor, or null (none for a creature summoned « without DAS »). */
 function summonRuleOf(actor) {
-  const origin = actor?.getFlag?.("dnd5e", "summon.origin");
-  const item = origin ? fromUuidSync(origin, { strict: false }) : null;
+  const item = summonItemOfActor(actor);
   return item ? (contentOf(item).entry?.summon ?? null) : null;
 }
 

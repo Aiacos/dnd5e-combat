@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
-let keepSummonItem, summonItemOf, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, built;
+let keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, built;
 const docs = new Map();
 
 const CACHED = ".Item.scroll0000000000.Activity.cast000000000000";
@@ -43,7 +43,7 @@ beforeAll(async () => {
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
   globalThis.game = { settings: { get: () => undefined }, modules: { get: () => null }, actors: new Map(), scenes: [], user: { isGM: true }, i18n: { lang: "en", localize: k => k } };
   globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {} } };
-  ({ keepSummonItem, summonItemOf, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
+  ({ keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
   ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf } = await import("../module/scripts/adapter/summons/pilot.mjs"));
   ({ replacedSummons } = await import("../module/scripts/adapter/summons/summons.mjs"));
 }, 60000);
@@ -54,7 +54,7 @@ beforeEach(() => {
   docs.clear();
   scene = { tokens: [], grid: { units: "ft" } };
   game.scenes = [scene];
-  actor = { uuid: "Actor.mage", id: "mage", items: new Map([["scroll0000000000", { type: "consumable", system: { uses: { autoDestroy: true } } }]]) };
+  actor = { uuid: "Actor.mage", id: "mage", getFlag: () => undefined, items: new Map([["scroll0000000000", { type: "consumable", system: { uses: { autoDestroy: true } } }]]) };
   docs.set(actor.uuid, actor);
   spell = new FakeItem(itemData(), { parent: actor });
   actor.items.set(spell.id, spell);
@@ -95,6 +95,17 @@ describe("the item a summoned object comes from", () => {
     token.flags["dnd5e-combat"].vanilla = true;
     expect([pilotOf(token), summonItemOf(token), leashedObjectsOf({ actor, actorLink: true })]).toEqual([null, null, []]);
     expect(placingItemOf(token)).toBe(spell);
+  });
+
+  it("read from the summoned actor: the same answer as from its token, marked or from the last scroll", () => {
+    const token = summon(spell);
+    token.actor.token = token;
+    expect(summonItemOfActor(token.actor)).toBe(spell);
+    consume(spell);
+    expect(summonItemOfActor(token.actor)?.uuid).toBe(spell.uuid);
+    token.flags["dnd5e-combat"].vanilla = true;
+    expect(summonItemOfActor(token.actor)).toBeNull();
+    expect(summonItemOfActor(actor)).toBeNull();
   });
 
   it("opposite: the reader's sheet gone, there is nobody to command it", () => {

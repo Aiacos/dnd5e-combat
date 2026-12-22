@@ -62,6 +62,17 @@ describe("§395 : ce qui vient d'une action lancée sans DAS", () => {
     expect(concernsVanilla([{ system: { origin: { message: "ChatMessage.fix" } } }])).toBe(false);
     expect(concernsVanilla([{ a: 1 }])).toBe(false);
   });
+
+  it("SUI-83: a token placed without DAS keeps its own hooks (moving, areas, opportunity attacks); what else the hook carries still counts", () => {
+    const token = flagged({ documentName: "Token" });
+    expect(isVanilla(token)).toBe(true);
+    expect(concernsVanilla([token, { passed: {} }, {}])).toBe(false);
+    expect(concernsVanilla([token, flagged(), {}, "user"])).toBe(false);   // preCreateToken: its creation data
+    expect(concernsVanilla([[token]])).toBe(false);
+    expect(concernsVanilla([token, {}, flagged()])).toBe(true);
+    markPending(["Item.i.Activity.a"]);
+    expect(concernsVanilla([{ uuid: "Item.i.Activity.a" }, {}, [token]])).toBe(true);
+  });
 });
 
 describe("the world's \"without DAS\" list (pure)", () => {

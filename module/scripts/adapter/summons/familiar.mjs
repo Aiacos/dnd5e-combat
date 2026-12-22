@@ -11,7 +11,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { RECALL_RANGE, recallProblem } from "../../core/summons/familiar.mjs";
 import { summonRuleOf } from "../content/content.mjs";
-import { summonItemOf } from "./summons.mjs";
+import { summonItemOf, summonItemOfActor } from "./summon-item.mjs";
 import { distanceBetween, positionOf } from "../turn/turn.mjs";
 import { cellUnder, footprintOf } from "../movement/movement.mjs";
 import { isIntangible } from "./pilot.mjs";
@@ -25,15 +25,8 @@ const POCKET = "pocket";
 /** Cet item invoque-t-il un familier (`summon.familiar`) ? */
 export const isFamiliarItem = item => !!item && (summonRuleOf(item)?.familiar === true);
 
-/** L'item d'origine d'un acteur invoqué, s'il déclare un familier. */
-function familiarItemOfActor(actor) {
-  const uuid = actor?.getFlag?.("dnd5e", "summon.origin");
-  const item = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  return isFamiliarItem(item) ? item : null;
-}
-
 /** Cet acteur (celui d'un token, synthétique ou non) est-il un familier ? */
-export const isFamiliarActor = actor => !!familiarItemOfActor(actor);
+export const isFamiliarActor = actor => isFamiliarItem(summonItemOfActor(actor));
 
 /** Ce token est-il un familier ? */
 export const isFamiliarToken = tokenDoc => isFamiliarItem(summonItemOf(tokenDoc));

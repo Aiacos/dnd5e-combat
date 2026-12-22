@@ -63,3 +63,11 @@ export function placingItemOf(tokenDoc) {
 
 /** The item whose rules DAS plays for this summoned token; null too for a token placed by a cast « without DAS » (SUI-83). */
 export const summonItemOf = tokenDoc => (hasVanillaFlag(tokenDoc) ? null : placingItemOf(tokenDoc));
+
+/** The same for a summoned creature known by its actor: read on its token, which carries the mark and the kept item. */
+export function summonItemOfActor(actor) {
+  const uuid = actor?.getFlag?.("dnd5e", "summon.origin");
+  if ( !uuid ) return null;
+  const token = actor.token ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  return token ? summonItemOf(token) : fromUuidSync(uuid, { strict: false });
+}

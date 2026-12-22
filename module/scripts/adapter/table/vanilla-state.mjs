@@ -100,12 +100,19 @@ export function isVanilla(x) {
   return false;
 }
 
-/** Faut-il que le routeur se taise pour ces arguments de hook ? Les quatre premiers, et le premier élément d'une liste (des jets). */
+const isToken = x => x?.documentName === "Token";
+
+/**
+ * Must the router keep quiet for these hook arguments? The first four, and the first element of a list (rolls). A token placed by a cast
+ * without DAS does not silence its own hooks: it walks, enters areas and provokes like any other. Only the rules of its summoning are
+ * left out, where they are read (adapter/summons/summon-item.mjs, `summonItemOf`: SUI-83).
+ */
 export function concernsVanilla(args) {
   const n = Math.min(args?.length ?? 0, 4);
   for ( let i = 0; i < n; i++ ) {
-    const a = args[i];
-    if ( Array.isArray(a) ) { if ( a.length && isVanilla(a[0]) ) return true; continue; }
+    const a = Array.isArray(args[i]) ? args[i][0] : args[i];
+    if ( isToken(a) || ((i === 1) && isToken(args[0])) ) continue;   // the token, and the data it is created or updated with
+    if ( Array.isArray(args[i]) ) { if ( isVanilla(a) ) return true; continue; }
     if ( isVanilla(a) ) return true;
     if ( flagsOf(a)?.correction ) return true;              // §396 : la carte de correction elle-même
   }

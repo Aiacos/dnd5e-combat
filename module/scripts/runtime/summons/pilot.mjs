@@ -442,7 +442,7 @@ async function onTurnChange(combat, prior, current) {
 }
 
 export function registerPilot() {
-  route("dnd5e.preSummonToken", (activity, _profile, config) => keepSummonItem(activity, config), { always: true, label: "summon: its item not kept" });
+  route("dnd5e.preSummonToken", (activity, _profile, config) => keepSummonItem(activity, config), { label: "summon: its item not kept" });
   route("combatTurn", onCombatAdvance, { label: "piloted object: turn skipped" });
   route("combatRound", onCombatAdvance, { label: "piloted object: turn skipped (round)" });
   route("combatStart", (combat, updateData) => onCombatAdvance(combat, updateData, { direction: 1 }), { label: "piloted object: turn skipped (start)" });

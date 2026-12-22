@@ -119,6 +119,6 @@ export function registerSharedSpace() {
     name: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
-  route("dnd5e.preSummonToken", onPreSummonToken, { label: "summon: not marked as having no body" });
+  route("dnd5e.preSummonToken", onPreSummonToken, { always: true, label: "summon: not marked as having no body" });
   route("combatTurnChange", onTurnChange, { executor: true, label: "turn ended in another creature's space: Prone not judged" });
 }
