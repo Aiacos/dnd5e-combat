@@ -1,7 +1,7 @@
 /**
  * VIS-112 to VIS-114 (2026-12-22): the Search roll waits for a neighbour's bar. The scenario plays the neighbour: a listener on
  * `dnd5e-combat.beforeSearch` shows the engine's timer above the searcher and pushes its wait; moving interrupts it. The installed
- * neighbours' waits are left out (registered last, the listener empties the list first).
+ * neighbours' waits and reasons against a Search (a delay between two) are left out (registered last, the listeners empty the lists first).
  *  1. to the end: bar complete → roll → result (`searched`, and a hidden enemy found only then);
  *  2. the token moves: no roll, no `searched`, the enemy still hidden;
  *  3. a second Search during the bar: one roll;
@@ -29,6 +29,7 @@ const PLAY = `
   on("createChatMessage", m => { if ( m.rolls?.length && (m.speaker?.actor === A.actor) ) mark("roll"); });
   on("${CORE}.searched", d => { if ( d.actor.id === A.actor ) mark("searched"); });
   on("deleteActiveEffect", e => { if ( e.parent?.id === foe.actor.id ) mark("found"); });
+  on("${CORE}.useIssues", ({ basicAction, reasons }) => { if ( basicAction === "search" ) reasons.length = 0; });
   on("${CORE}.beforeSearch", ({ token: searcher, waits }) => {
     waits.length = 0;
     if ( !A.bar ) return;
