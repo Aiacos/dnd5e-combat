@@ -25,7 +25,7 @@ import {
   summonerToken, summonsOfWith, beyondSpellRange
 } from "../../adapter/summons/pilot.mjs";
 import { pulseAgainst } from "../../adapter/areas/areas.mjs";
-import { summonItemOf } from "../../adapter/summons/summons.mjs";
+import { keepSummonItem, summonItemOf } from "../../adapter/summons/summon-item.mjs";
 import { pendingFortitude } from "../../adapter/monsters/fortitude.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, viaActiveGM } from "../shared.mjs";
@@ -442,6 +442,7 @@ async function onTurnChange(combat, prior, current) {
 }
 
 export function registerPilot() {
+  route("dnd5e.preSummonToken", (activity, _profile, config) => keepSummonItem(activity, config), { label: "summon: its item not kept" });
   route("combatTurn", onCombatAdvance, { label: "piloted object: turn skipped" });
   route("combatRound", onCombatAdvance, { label: "piloted object: turn skipped (round)" });
   route("combatStart", (combat, updateData) => onCombatAdvance(combat, updateData, { direction: 1 }), { label: "piloted object: turn skipped (start)" });

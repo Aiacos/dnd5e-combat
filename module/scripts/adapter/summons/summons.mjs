@@ -14,6 +14,9 @@ import { identifierOf, summonRuleOf } from "../content/content.mjs";
 import { expiryTime } from "../../core/areas/area.mjs";
 import { readTimeFactors } from "../areas/areas.mjs";
 import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../../core/summons/summon.mjs";
+import { summonItemOf } from "./summon-item.mjs";
+
+export { summonItemOf };
 
 /**
  * §383 : ce qu'une activité « summon » laisse choisir à la pose (profils disponibles à ce niveau — `availableProfiles`,
@@ -222,12 +225,6 @@ export function replacedSummons(tokenDoc) {
     }
   }
   return out;
-}
-
-/** L'item qui a invoqué ce token, ou null. */
-export function summonItemOf(tokenDoc) {
-  const uuid = tokenDoc?.actor?.getFlag?.("dnd5e", "summon.origin");
-  return uuid ? fromUuidSync(uuid, { strict: false }) : null;
 }
 
 /**

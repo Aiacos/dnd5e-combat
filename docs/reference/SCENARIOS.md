@@ -577,6 +577,7 @@ la sélection sans rien jouer.
 | `pacte` |  | §16.45 | type choisi, Charisme, un seul pacte |
 | `paladin` |  | §25 | Châtiment divin, Châtiment de tonnerre (sauvegarde), refus, Vœu d'inimitié |
 | `parade-relance` |  | §489 | Parade d'un monstre : l'attaquant relance son jet, le coup est rejugé (§489) |
+| `parchemin-objet-pilote` |  |  | a spell's object from the last scroll is commanded, held to its range and dismissed like any other |
 | `partage-case` |  | §105 | Forme d'air, Nuée |
 | `passifs-releve-2` |  | §236 | aptitudes passives du relevé des trous, niveaux 9 à 20 (Arène des sorts) |
 | `passifs-releve` |  | §235 | aptitudes passives du relevé des trous (Arène des sorts) |

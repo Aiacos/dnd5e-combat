@@ -125,7 +125,7 @@ export function leashedObjectsOf(casterToken) {
       const flags = token.actorLink ? game.actors.get(token.actorId)?.flags : token._source.delta?.flags;
       const origin = flags?.dnd5e?.summon?.origin;
       const actor = origin ? actors.find(a => origin.startsWith(`${a.uuid}.`)) : null;
-      const item = actor?.items.get(origin.split(".").at(-1));
+      const item = actor ? (actor.items.get(origin.split(".").at(-1)) ?? summonItemOf(token)) : null;   // the last scroll: read from its copy
       if ( item && summonRuleOf(item)?.pilot?.leash ) out.push({ token, item });
     }
   }
@@ -266,9 +266,7 @@ export function summonsOfWith(actor, key) {
   if ( !actor ) return out;
   for ( const scene of game.scenes ) {
     for ( const token of scene.tokens ) {
-      const origin = token.actor?.getFlag("dnd5e", "summon.origin");
-      if ( !origin ) continue;
-      const item = fromUuidSync(origin, { strict: false });
+      const item = summonItemOf(token);
       if ( (item?.actor !== actor) || !summonRuleOf(item)?.[key] ) continue;
       out.push(token);
     }
