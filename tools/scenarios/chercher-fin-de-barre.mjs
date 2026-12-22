@@ -17,6 +17,7 @@ const PLAY = `
   const A = args;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms) => { for ( const end = Date.now() + ms; !test() && (Date.now() < end); ) await wait(50); return !!test(); };
+  if ( canvas.scene?.id !== A.scene ) await game.scenes.get(A.scene).view();
   await until(() => canvas.ready && (canvas.scene?.id === A.scene) && canvas.tokens.get(A.token), 10000);
   const api = game.modules.get("${CORE}").api;
   const actor = game.actors.get(A.actor), token = canvas.scene.tokens.get(A.token), foe = canvas.scene.tokens.get(A.foe);
@@ -65,18 +66,19 @@ export default {
       const owner = game.users.find(u => u.active && !u.isGM);
       const scene = await Scene.create({ name: "DAS search bar (test)", width: 2000, height: 1500, padding: 0, grid: { size: 100, distance: 5 },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 } });
+      // Viewed before the tokens are made: a token takes the level of the scene on screen.
+      await scene.view();
+      for ( let i = 0; i < 40 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
       const own = owner ? { default: 0, [owner.id]: 3 } : { default: 0 };
       const actor = await Actor.implementation.create({ name: "Search bar tester", type: "character", ownership: own, system: { skills: { prc: { bonuses: { check: "+40" } } } } });
       if ( !actor.items.some(i => i.flags?.["${CORE}"]?.basicAction === "search") ) await actor.createEmbeddedDocuments("Item", [game.modules.get("${CORE}").api.basics.data("search")]);
       const foe = await Actor.implementation.create({ name: "Search bar foe", type: "npc" });
       const place = async (a, x, disposition) => (await scene.createEmbeddedDocuments("Token", [{ ...(await a.getTokenDocument({ x, y: 500 })).toObject(), actorLink: true, disposition }]))[0].id;
       const token = await place(actor, 600, 1), foeToken = await place(foe, 1000, -1);
-      await scene.activate();
-      await scene.view();
       return { previous, scene: scene.id, actor: actor.id, foeActor: foe.id, token, foe: foeToken, owner: owner?.id ?? null,
         search: actor.items.find(i => i.flags?.["${CORE}"]?.basicAction === "search")?.id ?? null };`);
     ctx.restore(() => gm(`
-      if ( args.previous ) { await game.scenes.get(args.previous)?.activate(); await game.scenes.get(args.previous)?.view(); }
+      if ( args.previous ) await game.scenes.get(args.previous)?.view();
       await game.scenes.get(args.scene)?.delete();
       for ( const id of [args.actor, args.foeActor] ) await game.actors.get(id)?.delete();
       return true;`, s));
