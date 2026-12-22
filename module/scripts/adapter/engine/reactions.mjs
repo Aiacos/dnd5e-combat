@@ -454,7 +454,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   if ( option.weapon ) {
     // Heroes of Faerun F3: `choose` — the player picks the weapon when several melee attacks are at hand (adapter/engine/weapon-choice.mjs).
     const attacks = meleeAttacksOf(actor).options;
-    const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name) : attacks[0]?.activity) ?? "");
+    const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name, { auto }) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
     if ( activity ) {
       await payWithoutUse(activity);

@@ -132,9 +132,9 @@ describe("Parade et Riposte du Maître de guerre (§88)", () => {
     expect(CONTENT["parry-maneuver"].triggers[0].do).toEqual([{ type: "use", activity: "F4UxiihGgkdv4orJ" }, { type: "reduce" }]);
     expect(CONTENT.parry.triggers[0].do).toEqual([{ type: "use" }, { type: "penalty", formula: "@prof" }]);
   });
-  it("Riposte : use vers la source, avec l'arme", () => {
+  it("Riposte: a use aimed at the source, with the weapon the player picks (#466)", () => {
     expect(CONTENT.riposte.triggers).toEqual([{ on: "isMissed", if: { "activity.isMelee": true },
-      do: [{ type: "use", target: "source", activity: "QhxT9ZuZXmHGlrnT", weapon: true }] }]);
+      do: [{ type: "use", target: "source", activity: "QhxT9ZuZXmHGlrnT", weapon: true, choose: true }] }]);
     expect(validateEntry(CONTENT.riposte, { facts: { "activity.isMelee": true } })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "isMissed", do: [{ type: "use", weapon: true }] }] }).length).toBeGreaterThan(0);
   });

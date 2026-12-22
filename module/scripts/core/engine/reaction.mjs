@@ -36,6 +36,18 @@ export function costsNoReaction(declared, step) {
 }
 
 /**
+ * #466: the attacks of a reaction in the order the weapon window shows them — the Unarmed Strikes last, the rest as the inventory has it.
+ * The first one is the window's answer when nobody picks: a weapon in hand goes before bare hands.
+ * @template T
+ * @param {T[]} attacks
+ * @param {(attack: T) => boolean} isUnarmed
+ * @returns {T[]}
+ */
+export function unarmedLast(attacks, isUnarmed) {
+  return [...attacks.filter(a => !isUnarmed(a)), ...attacks.filter(a => isUnarmed(a))];
+}
+
+/**
  * §136 : le premier pas d'un chemin qui fait ENTRER dans une allonge (de plus loin à à portée) — l'indice de la position atteinte,
  * ou -1. Une créature qui part déjà à portée n'y entre pas.
  * @param {number[]} distances  La distance à chaque position du chemin, départ compris.

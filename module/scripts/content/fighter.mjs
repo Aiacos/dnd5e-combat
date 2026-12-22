@@ -111,6 +111,7 @@ export const FIGHTER = Object.freeze({
   // §88 : Riposte — « quand une créature vous rate d'un jet d'attaque au corps à corps, votre Réaction et un dé : une attaque au corps à
   // corps avec une arme ou à mains nues contre elle ; si vous touchez, le dé s'ajoute aux dégâts » : l'activité « Riposte Damage »
   // (QhxT9ZuZXmHGlrnT) paie le dé et le donne ; l'attaque est celle de l'arme (`weapon`).
+  // #466: the weapon or the Unarmed Strike is the player's pick (`choose`).
   // §89 : manœuvres à l'action Bonus. Fente : Foncer, et le dé promis au prochain coup au corps à corps du tour (« si vous vous
   // déplacez d'au moins 1,50 m en ligne droite juste avant » : non contrôlé) ; l'activité « dégâts » ne lance rien d'elle-même.
   "lunging-attack": { basicActions: { aoTn3UKohm5VAuIT: "dash" }, noDamage: ["aoTn3UKohm5VAuIT"], pendingDie: { activity: "aoTn3UKohm5VAuIT", against: "melee" } },
@@ -125,7 +126,7 @@ export const FIGHTER = Object.freeze({
   // Jeu de jambes évasif : Se désengager, et le dé de supériorité ajouté à la CA jusqu'au début de votre prochain tour (effet
   // « Evasive AC », vide dans la donnée).
   "evasive-footwork": { basicActions: { d3RqzIKzhqX82OwP: "disengage" }, rolledAc: { activity: "d3RqzIKzhqX82OwP", effect: "rGEvj6OHUjHan8pq" } },
-  "riposte": { triggers: [{ on: "isMissed", if: { "activity.isMelee": true }, do: [{ type: "use", target: "source", activity: "QhxT9ZuZXmHGlrnT", weapon: true }] }] },
+  "riposte": { triggers: [{ on: "isMissed", if: { "activity.isMelee": true }, do: [{ type: "use", target: "source", activity: "QhxT9ZuZXmHGlrnT", weapon: true, choose: true }] }] },
   // §90 : le reste des manœuvres. Attaque précise — « quand vous ratez un jet d'attaque, ajoutez le dé, ce qui peut le convertir en
   // réussite » : proposé à l'attaque ratée, avant le verdict, comme la Chance du ténébreux l'est à une sauvegarde.
   "precision-attack": { rollBonus: { activity: "WrckriM4bPU6NS38", on: ["attack"] } },
