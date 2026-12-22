@@ -38,16 +38,21 @@ export function mayUseDoor(user, wall, by=null) {
   return tokens.some(t => reachesDoor(t, wall));
 }
 
-/** The same question for this client's user, who is told when the answer is no. */
-export function doorInReach(wall, by=null) {
+/** What the user is told, by what they wanted; the opening's sentence is Loot & Trade's, which never refuses the two others. */
+const SENTENCES = { open: "Porte.TropLoin", close: "Porte.TropLoinFermer", lock: "Porte.TropLoinSerrure" };
+
+/** The same question for this client's user, who is told when the answer is no. `wish`: "open", "close" or "lock". */
+export function doorInReach(wall, wish, by=null) {
   if ( mayUseDoor(game.user, wall, by) ) return true;
-  ui.notifications.warn(loc("Porte.TropLoin"));
+  ui.notifications.warn(loc(SENTENCES[wish]));
   return false;
 }
 
 function onPreUpdateWall(wall, changes) {
   if ( !("ds" in changes) || (changes.ds === wall.ds) || !wall.isDoor ) return;
-  if ( !doorInReach(wall) ) return false;
+  const { OPEN, LOCKED } = CONST.WALL_DOOR_STATES;
+  const wish = (changes.ds === OPEN) ? "open" : ((changes.ds === LOCKED) || (wall.ds === LOCKED)) ? "lock" : "close";
+  if ( !doorInReach(wall, wish) ) return false;
 }
 
 export function registerDoorReach() {

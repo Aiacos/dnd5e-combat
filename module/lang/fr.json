@@ -890,6 +890,8 @@
   "DND5ECOMBAT.Porte.Verrouillee": "Cette porte est verrouillée.",
   "DND5ECOMBAT.Porte.HorsDatteinte": "Porte hors d'atteinte ce tour-ci.",
   "DND5ECOMBAT.Porte.TropLoin": "Trop loin pour ouvrir cette porte.",
+  "DND5ECOMBAT.Porte.TropLoinFermer": "Trop loin pour fermer cette porte.",
+  "DND5ECOMBAT.Porte.TropLoinSerrure": "Trop loin pour atteindre la serrure de cette porte.",
   "DND5ECOMBAT.Serrure.AvecCle": "Déverrouiller (clé)",
   "DND5ECOMBAT.Serrure.Essaye": "déjà essayé",
   "DND5ECOMBAT.Serrure.SansOutils": "{name} n'a pas d'outils de voleur : impossible de crocheter.",

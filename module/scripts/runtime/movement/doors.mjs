@@ -167,7 +167,7 @@ async function attempt(token, wall, method, { event=null }={}) {
   }
   if ( !(await approachDoor(token, wall)) ) return null;
   if ( doorState(wall) !== "locked" ) return null;
-  if ( !doorInReach(wall.document, token.document ?? token) ) return null;   // MOV-172: without squares, nobody walked up to it
+  if ( !doorInReach(wall.document, "lock", token.document ?? token) ) return null;   // MOV-172: without squares, nobody walked up to it
   if ( !(await payAction(token)) ) return null;
   const total = await rollFor(actor, method, event);
   if ( total === null ) return null;
@@ -183,7 +183,7 @@ export const forceDoor = (token, wall, options) => attempt(token, wall, "force",
 export async function unlockWithKey(token, wall) {
   if ( !token?.actor || !mayUse() ) return null;
   if ( !(await approachDoor(token, wall)) ) return null;
-  if ( !doorInReach(wall.document, token.document ?? token) ) return null;
+  if ( !doorInReach(wall.document, "lock", token.document ?? token) ) return null;
   const result = await viaActiveGM(LOCK_QUERY, handleLockQuery, { wall: wall.document.uuid, token: tokenUuid(token), method: "key" },
     { noGm: "Serrure.SansMJ", fallback: null, label: "doors: unlock with a key" });
   return result?.outcome ?? null;

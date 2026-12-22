@@ -890,6 +890,8 @@
   "DND5ECOMBAT.Porte.Verrouillee": "This door is locked.",
   "DND5ECOMBAT.Porte.HorsDatteinte": "The door is out of reach this turn.",
   "DND5ECOMBAT.Porte.TropLoin": "Too far to open this door.",
+  "DND5ECOMBAT.Porte.TropLoinFermer": "Too far to close this door.",
+  "DND5ECOMBAT.Porte.TropLoinSerrure": "Too far to use this door's lock.",
   "DND5ECOMBAT.Serrure.AvecCle": "Unlock (key)",
   "DND5ECOMBAT.Serrure.Essaye": "already tried",
   "DND5ECOMBAT.Serrure.SansOutils": "{name} has no thieves' tools: cannot pick the lock.",

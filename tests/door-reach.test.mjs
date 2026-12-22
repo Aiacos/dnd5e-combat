@@ -40,6 +40,7 @@ describe("a player and a door", () => {
     globalThis.game = { settings: { get: () => on, register() {} }, user: player, users: {}, modules: { get: () => null },
       i18n: { localize: k => k, format: k => k, lang: "en" } };
     globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
+    globalThis.CONST = { ...globalThis.CONST, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
     globalThis.fromUuidSync = () => null;
     globalThis.CONFIG = { DND5E: { movementUnits: { ft: { conversion: 1 }, m: { conversion: 10 / 3 } } }, specialStatusEffects: {}, queries: {},
       Token: { movement: { actions: {} } } };
@@ -69,7 +70,8 @@ describe("a player and a door", () => {
     expect(write(doorAt(3))).toBe(false);
     expect(write(doorAt(3, { ds: 1 }), { ds: 0 })).toBe(false);
     expect(write(doorAt(3), { ds: 2 })).toBe(false);
-    expect(warned).toEqual(Array(3).fill("DND5ECOMBAT.Porte.TropLoin"));
+    expect(write(doorAt(3, { ds: 2 }), { ds: 0 })).toBe(false);
+    expect(warned).toEqual(["TropLoin", "TropLoinFermer", "TropLoinSerrure", "TropLoinSerrure"].map(k => `DND5ECOMBAT.Porte.${k}`));
   });
 
   it("any one of the player's tokens is enough; somebody else's is not, nor no token at all", () => {
