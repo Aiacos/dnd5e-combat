@@ -63,8 +63,9 @@ function targetsAt(point, token, first) {
  */
 export function stackOf(point, target) {
   if ( !menuPortraitsOn() || (target.kind === "square") ) return [];
-  const stack = targetsAt(point, target.token, target).filter(t => sameTarget(t, target) || hasMenu(t));
-  return ((stack.length >= STACK_MIN) && stack.some(t => sameTarget(t, target))) ? stack : [];
+  // `target` itself, not its double: the column recognises the chosen one by identity.
+  const stack = targetsAt(point, target.token, target).map(t => (sameTarget(t, target) ? target : t)).filter(t => (t === target) || hasMenu(t));
+  return ((stack.length >= STACK_MIN) && stack.includes(target)) ? stack : [];
 }
 
 /**

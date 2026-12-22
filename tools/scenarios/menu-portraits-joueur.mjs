@@ -3,7 +3,8 @@
  * client (« claude player », the Wizard in hand), real pointer events; the GM places two creatures on one square in the Wizard's sight.
  *  1. both seen: two portraits; the one whose name Foundry shows is named, the other is « Creature »; the second portrait turns the menu
  *     to the other creature, the Wizard still in hand;
- *  2. the one below hidden, then invisible, then on another level: no portrait at all, the menu of a creature alone;
+ *  2. the one below hidden, then walled in out of sight under a larger creature, then on another level: no portrait at all, the menu of a
+ *     creature alone; the one below invisible, heard but not seen, with the world's « anonymous » setting: « Creature » and the silhouette;
  *  3. a door's icon over a creature: two portraits; the same door made secret: none, and no door;
  *  4. the player's own setting off: no portrait.
  * Restored: the placed tokens, door and level, the pause, the player's settings and selection.
@@ -71,11 +72,36 @@ export default {
     r = await press();
     ctx.expect(r.portraits.length === 2, `shown again: two portraits (${r.portraits.length})`);
     const invisible = active => script(`await canvas.scene.tokens.get(A.id).actor.toggleStatusEffect("invisible", { active: A.active }); return true;`, { id: low.id, active });
+    // Heard, not seen: its name shows to everybody on the scene, but not who it is.
+    const anonymous = await ctx.engine("setting", { key: "anonymousLocated", value: true });
+    ctx.restore(() => ctx.engine("setting", { key: "anonymousLocated", value: anonymous.before }));
+    await update(low.id, { displayName: 30 });
     await invisible(true);
     await pause(1200);
-    alone(await press(), "the one below invisible");
+    r = await press();
+    if ( r.shown.length === 2 ) {
+      const p = r.portraits.find(x => !x.pressed);
+      ctx.expect((r.portraits.length === 2) && (p?.label === setup.creature) && (p.img !== low.img) && /mystery-man/.test(p.img ?? ""), `the one below invisible, heard: « ${setup.creature} » and the silhouette (${JSON.stringify(p)})`);
+    }
+    else alone(r, "the one below invisible, not perceived");
     await invisible(false);
+    await update(low.id, { displayName: 0 });
+    // Out of sight: four walls around the one below, a larger creature over them that the Wizard sees from the side.
+    const walls = await script(`const { x, y, size: s } = A; const m = 4;
+      const c = [[x + m, y + m], [x + s - m, y + m], [x + s - m, y + s - m], [x + m, y + s - m]];
+      const made = await canvas.scene.createEmbeddedDocuments("Wall", c.map((p, i) => ({ c: [...p, ...c[(i + 1) % 4]] })));
+      return made.map(w => w.id);`, spot);
+    const dropWalls = () => script(`await canvas.scene.deleteEmbeddedDocuments("Wall", A.ids.filter(id => canvas.scene.walls.has(id))); return true;`, { ids: walls });
+    ctx.restore(dropWalls);
+    await update(low.id, { width: 0.5, height: 0.5, x: spot.x + (spot.size / 4), y: spot.y + (spot.size / 4) });
+    await update(high.id, { width: 3, height: 3, x: spot.x - spot.size, y: spot.y - spot.size });
+    alone(await press(), "the one below walled in, out of sight");
+    await dropWalls();
     await pause(1200);
+    r = await press();
+    ctx.expect((r.shown.length === 2) && (r.portraits.length === 2), `the walls gone: two portraits (${r.shown.length}, ${r.portraits.length})`);
+    await update(high.id, { width: 1, height: 1, x: spot.x, y: spot.y });
+    await update(low.id, { width: 1, height: 1, x: spot.x, y: spot.y });
     const level = await script(`const [made] = await canvas.scene.createEmbeddedDocuments("Level", [{ name: "DAS stack level", elevation: { bottom: 500, top: 520 } }]);
       await new Promise(r => setTimeout(r, 2500)); return { id: made.id, was: canvas.scene.tokens.get(A.id)._source.level };`, { id: low.id });
     ctx.restore(() => script(`await canvas.scene.levels.get(A.id)?.delete(); await new Promise(r => setTimeout(r, 2500)); return true;`, { id: level.id }));

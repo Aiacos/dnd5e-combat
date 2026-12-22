@@ -121,7 +121,7 @@ export default {
     r = await press();
     ctx.expect(!r.taken && !r.menu, `the same with the setting off: Foundry's click (${JSON.stringify([r.taken, r.menu])})`);
     await setting(true);
-    await ctx.call("delete-scene-object", { type: "Wall", objectId: wallId });
+    await ctx.call("update-scene-object", { type: "Wall", objectId: wallId, data: { ds: 0 } });
 
     // 8. One's own token, with nothing to offer, over the creature.
     const own = await script(`const t = canvas.tokens.get(A.id); return { x: t.document.x, y: t.document.y, sort: t.document.sort, elevation: t.document.elevation, center: { x: t.center.x, y: t.center.y } };`, { id: me.id });
