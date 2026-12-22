@@ -652,8 +652,10 @@ export const SPELL_RULES = Object.freeze({
   "aura-of-vitality": { pickTargets: { activities: ["dnd5eactivity000"], radius: 30, units: "ft", self: true, check: "allies", max: 1 } },
   "mass-cure-wounds": { pickTargets: { activities: ["dnd5eactivity000"], radius: 60, units: "ft", self: true, check: "allies", max: 6 } },
   "beacon-of-hope": { pickTargets: { activities: ["dnd5eactivity000"], radius: 30, units: "ft", self: true, check: "allies" } },
-  // Agrandissement/rapetissement (et Lévitation, plus haut) : seule une créature NON consentante sauvegarde — un allié rate d'office.
+  // Enlarge/Reduce (and Levitate, above): only an UNWILLING creature saves; a target that is not an enemy is asked.
   "enlarge-reduce": { willingFails: true },
+  // Issue #463: Polymorph's text does not speak of willing creatures; the general rule does (SRD 5.2, Saving Throws: failing without a roll).
+  "polymorph": { willingFails: true },
   // Aura sacrée : l'attaquant Fiélon ou Mort-vivant est Aveuglé « jusqu'à la fin de son prochain tour ».
   "holy-aura": { effectEnds: { wqBjgsd2xRnmSm8Z: "bearerTurnEnd" } },
   // Contact avec les plans : 6d6 psychiques « sur un échec » seulement (la donnée : la moitié sur une réussite).

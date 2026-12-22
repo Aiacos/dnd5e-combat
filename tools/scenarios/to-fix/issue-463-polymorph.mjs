@@ -1,10 +1,10 @@
 /**
  * Issue #463 (Hammer, 2026-12-22): Polymorph (2024) has two activities, a save (timed, spends the slot) and a transform (no casting time,
- * no slot). WRITTEN BEFORE THE FIX: checks 1, 2 and 3 fail on the current code. « Arène des sorts », the spell cast as a click does
+ * no slot). WRITTEN BEFORE THE FIX: checks 1 and 2 fail on the current code (3 holds since the consent question). « Arène des sorts », the spell cast as a click does
  * (`item.use()`), the target already designated:
  *  1. an enemy fails its save (a forced 1): a Beast form is then asked for, or the target is transformed;
  *  2. the spell clicked again while its Concentration holds: the transformation can be reached, a second save is not started;
- *  3. an ally: the caster is asked whether it is willing, and a willing creature rolls no save;
+ *  3. an ally: the GM is asked whether this NPC is willing, before any save (the player side: `issue-463-consent`);
  *  4. contrary: an enemy succeeds (a forced 20): no form is asked, the Concentration ends;
  *  5. control: True Polymorph (same two activities, no rule in the Core): dnd5e's own activity choice stays open, both activities in it;
  *  6. control: the transform activity used directly asks for the creature (dnd5e's compendium browser): report of its filters.
@@ -95,7 +95,7 @@ export default {
     const asksWilling = x => x.windows.some(w => /willing|consent/i.test(`${w.title} ${w.text}`));
     s = await until(ally, x => asksWilling(x) || saved(x));
     ctx.log(`ally: ${show(s)}`);
-    ctx.expect(asksWilling(s), "3. the caster is asked whether the ally is willing");
+    ctx.expect(asksWilling(s), "3. the GM is asked whether the ally is willing");
     ctx.expect(!s.saves.some(x => Number.isFinite(x.save?.total)), "3. no save rolled before the answer");
 
     // 4. A successful save.

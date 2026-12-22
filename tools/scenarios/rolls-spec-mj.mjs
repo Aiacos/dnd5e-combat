@@ -99,7 +99,7 @@ export default {
         const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1500, details: true }).catch(() => null);
         asked = (r?.windows ?? []).find(d => /consent|willing/i.test(`${d.title ?? ""} ${d.content ?? d.text ?? ""}`)) ?? null;
       }
-      ctx.expect(!!asked, "ROL-46: the caster is asked whether the Guerrier is willing");
+      ctx.expect(!!asked, "ROL-46: the question whether the Guerrier is willing is asked");
       const u = await using;
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 });
       const save = targetOf(r, fighter)?.save;

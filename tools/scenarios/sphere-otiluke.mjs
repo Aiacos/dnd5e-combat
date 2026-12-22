@@ -1,6 +1,6 @@
 /**
  * Sphère résiliente d'Otiluke (SPEC §232), arène de `dnd-6`. Vérifie :
- *  - lancée sur un allié (le Guerrier), le lanceur dit qu'il consent : sauvegarde ratée d'office (« willing »), sans jet, il est enfermé ;
+ *  - lancée sur un allié (le Guerrier), son joueur (ici le MJ, #463) dit qu'il consent : sauvegarde ratée d'office (« willing »), sans jet, il est enfermé ;
  *  - l'attaque du Zombi sur le Guerrier enfermé : non affecté (« enclosed ») ; l'attaque du Guerrier enfermé sur le Zombi : non affecté ;
  *  - lancée sur un ennemi (le Zombi) : pas de question, une vraie sauvegarde.
  * Remet effets, PV et positions.
@@ -43,7 +43,7 @@ export default {
     const weaponOf = async t => ((await ctx.call("get-actor", { actorId: t.actorId })).items ?? [])
       .find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"))?._id ?? null;
 
-    // 1. Sur le Guerrier, consentant : la question arrive chez le MJ (le joueur du Magicien n'est pas connecté).
+    // 1. Sur le Guerrier, consentant : la question arrive chez le MJ (le joueur du Guerrier n'est pas connecté).
     const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const using = ctx.use({ tokenId: mage.id, itemId: sphereId, activityType: "save", targetTokenIds: [fighter.id], consume: false });
     let answered = null;
@@ -56,7 +56,7 @@ export default {
         if ( b ) { await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }); answered = b.label; }
       }
     }
-    ctx.expect(!!answered, `la question « consentante ? » est posée au lanceur (${answered ?? "aucune"})`);
+    ctx.expect(!!answered, `la question « consentante ? » est posée pour la cible (${answered ?? "aucune"})`);
     const willing = await settle(await using);
     const save = willing?.targets?.find(t => t.name === "Guerrier")?.save;
     ctx.expect(save?.auto === "willing" && save.success === false, `consentant : sauvegarde ratée d'office, sans jet (${JSON.stringify(save)})`);

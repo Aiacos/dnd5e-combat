@@ -1077,8 +1077,8 @@
  *                                               (Invocation d'élémentaires mineurs : « pour vos ennemis »)
  *     encloses?: true                           §232 : un effet de cet item enferme sa cible (Sphère résiliente d'Otiluke) — rien ne
  *                                               l'atteint du dehors, elle n'atteint rien dehors (résolutions « non affecté », clics refusés).
- *     willingFails?: true                       §232 : une créature consentante peut rater la sauvegarde d'office — le lanceur dit, à
- *                                               l'ouverture, si chaque cible non ennemie consent (pas de jet).
+ *     willingFails?: true                       §232, #463: a willing creature may fail the save without a roll — each target that is not
+ *                                               an enemy is asked when the resolution opens (its player, else the GM).
  *     zoneEffects?: true                        les effets de l'activité sont portés tant qu'on est dans sa zone (§37.4,
  *                                               Silence) : comportement `applyActiveEffect` du cœur (adapter/areas/zone-effects.mjs)
  *     rollBonus?: { activity, on, skills? }     un dé que la créature ajoute à SON jet, après l'avoir vu (§38, Chance du
