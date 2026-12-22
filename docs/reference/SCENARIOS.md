@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-886 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+889 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -89,6 +89,7 @@ la sélection sans rien jouer.
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
+| `arcana-mastered-slot-count` | Arène des refus |  | a mastered school's at-will spell does not count as a spell cast with a slot |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
 | `armes-a-deux-mains-des-de-l-arme` |  | §654 | the weapon's own extra dice raised, a spell's dice left alone (§654) |
@@ -469,6 +470,8 @@ la sélection sans rien jouer.
 | `issue-453-carte-disparue` |  |  | carte d'attaque disparue avant les fenêtres de dégâts (#453) |
 | `issue-461-smite-counterspell-joueur` |  |  | Counterspell against a player's smite, and a player's Counterspell against a smite |
 | `issue-461-smite-counterspell` |  |  | a smite spell chosen on a hit can be answered with Counterspell |
+| `issue-465-lucky-reaction` | Arène des refus |  | Lucky: imposing Disadvantage costs a Luck Point, not the Reaction |
+| `issue-467-free-cast-forward` | Arène des refus |  | a spell's own free casting does not count as a spell cast with a slot |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |

@@ -91,6 +91,25 @@ describe("TRN-23 — spells that are not the turn's slot spell", () => {
     expect(requestFor(spellActivity({ level: 1, method: "spell" }, { consume: false })).usesSpellSlot).toBe(false);
     expect(requestFor(spellActivity({ level: 0, method: "spell" })).usesSpellSlot).toBe(false);
   });
+  it("a use triggered by another activity, and the forward activity itself, do not count (Core#467)", () => {
+    const spell = spellActivity({ level: 1, method: "spell" });
+    expect(requestFor(spell, null, { linked: true }).usesSpellSlot).toBe(false);
+    expect(requestFor({ ...spell, type: "forward" }).usesSpellSlot).toBe(false);
+    expect(requestFor(spell, null, { linked: false }).usesSpellSlot).toBe(true);
+  });
+  it("a spell a mastered school grants at will does not count; the same spell from elsewhere does", () => {
+    const wizard = actor();
+    wizard.items = [{ id: "feat", type: "feat", name: "Mastered Enchantment", actor: wizard, flags: {}, getFlag: () => undefined,
+      system: { identifier: "mastered-enchantment", properties: new Set() } }];
+    const charm = origin => {
+      const item = { id: "charm", type: "spell", name: "spell", actor: wizard, flags: {}, system: { identifier: "charm-person", level: 1, method: "spell", school: "enc", properties: new Set() },
+        getFlag: (scope, key) => ((scope === "dnd5e") && (key === "advancementOrigin")) ? origin : undefined };
+      return { id: "act", type: "save", actor: wizard, item, activation: { type: "action" }, consumption: { spellSlot: true } };
+    };
+    expect(requestFor(charm("feat.dmBX0iiHGU3WSvLT")).usesSpellSlot).toBe(false);
+    expect(requestFor(charm("feat.anotherAdvanceme")).usesSpellSlot).toBe(true);
+    expect(requestFor(charm(undefined)).usesSpellSlot).toBe(true);
+  });
   it("opposite: a prepared spell of level 1 or more, cast with its slot, counts — and a second one is flagged", () => {
     const request = requestFor(spellActivity({ level: 1, method: "spell" }));
     expect(request.usesSpellSlot).toBe(true);

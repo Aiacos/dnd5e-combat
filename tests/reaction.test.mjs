@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable } from "../module/scripts/core/engine/reaction.mjs";
+import { eligibleReactions, areHostile, opportunityAttackers, attributeTargetsAffordable, costsNoReaction } from "../module/scripts/core/engine/reaction.mjs";
 import { resolveAttack } from "../module/scripts/core/attack/attack.mjs";
 
 describe("fenêtres de réaction", () => {
@@ -24,6 +24,14 @@ describe("fenêtres de réaction", () => {
 });
 
 describe("REA-03 — a « free » reaction (§129)", () => {
+  it("costs no Reaction, whether the declaration or its step says so (Core#465)", () => {
+    expect(costsNoReaction({ free: true }, { type: "use" })).toBe(true);
+    expect(costsNoReaction({}, { type: "use", free: true })).toBe(true);
+  });
+  it("opposites: a paid one takes the Reaction; a step with its own cost pays that cost", () => {
+    expect(costsNoReaction({}, { type: "use" })).toBe(false);
+    expect(costsNoReaction({ free: true }, { type: "use", cost: "bonus" })).toBe(false);
+  });
   const declared = [{ on: ["isMissed"], name: "Free", free: true }, { on: ["isMissed"], name: "Paid" }];
   it("is offered when the Reaction is already taken; a paid one is not", () => {
     expect(eligibleReactions(declared, "isMissed", { reactionAvailable: false }).map(r => r.name)).toEqual(["Free"]);
