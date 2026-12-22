@@ -9,6 +9,7 @@
 
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { isDefeated } from "../../adapter/movement/movement.mjs";
 import { route } from "../router.mjs";
 
 function onBlocking(gridSpace, token, options, found) {
@@ -32,7 +33,17 @@ function dropObjects(gridSpace, token, options, found) {
   for ( const other of Array.from(found) ) if ( isObjectToken(other.document) ) found.delete(other);
 }
 
+/**
+ * MOV-55: a dead creature's square is not Difficult Terrain. dnd5e lets a move through it (`CONFIG.DND5E.neverBlockStatuses`) but still
+ * counts it as difficult for a creature of another disposition. Dying is not dead: only the status marked DEFEATED counts.
+ */
+function dropDead(gridSpace, token, options, found) {
+  if ( !found?.size ) return;
+  for ( const other of Array.from(found) ) if ( isDefeated(other) ) found.delete(other);
+}
+
 export function registerObjectPassage() {
   route("dnd5e.determineOccupiedGridSpaceBlocking", dropObjects, { label: "objects: never block" });
   route("dnd5e.determineOccupiedGridSpaceDifficult", dropObjects, { label: "objects: no difficult terrain" });
+  route("dnd5e.determineOccupiedGridSpaceDifficult", dropDead, { label: "the dead: no difficult terrain" });
 }

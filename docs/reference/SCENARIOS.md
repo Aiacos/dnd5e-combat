@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-878 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+879 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -818,6 +818,7 @@ la sélection sans rien jouer.
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
 | `tentacules-reussite` |  |  | rien sur une sauvegarde réussie (Manuel et SRD) |
+| `terrain-cadavre` |  |  | corpse: a dead creature's square is not Difficult Terrain, a living one's is (MOV-55) |
 | `terrain-grele` |  | §261 | le terrain difficile reste jusqu'à la fin du prochain tour du lanceur |
 | `texte-monstres-soleil-durees` |  | §322 §521 | Sensibilité au soleil aux tests, durée d'un effet sans état (#250, #251) |
 | `theatre` |  | §220 | automatisations en pause, puis rétablies |
