@@ -30,19 +30,19 @@ const amount = ({ value, units }={}) => ({ value: value ?? null, units: units ??
 
 /**
  * What the rules read of a summoning item, and nothing else — no description, no activity, no effect: a flag reaches every client and every
- * scene export. The identifier is the one the engine knows the item under; the duration, the one of the activity that summons. The level, the
- * range and the duration belong to a spell's data model only: for another item (a gem, a feather token, a scroll) its model would drop
- * them as the item is rebuilt, so they are kept in the engine's own flag (`castValuesOf`).
+ * scene export. The identifier is the one the engine knows the item under; the duration, the one of the activity that summons. The range
+ * and the duration belong to a spell's data model only: for another item (a gem, a feather token, a scroll) its model would drop them as
+ * the item is rebuilt, so they are kept in the engine's own flag (`castValuesOf`). Only a spell has its level, for its own model.
  */
 function readFields(item, activity) {
   const duration = activity.duration?.units ? activity.duration : item.system.duration;
   const concentration = !!(activity.duration?.concentration || item.system.properties?.has?.("concentration"));
   const own = Object.fromEntries(["summon", "light"].map(key => [key, item.flags?.[MODULE_ID]?.[key]]).filter(([, value]) => value));
-  const values = { level: item.system.level ?? item.flags?.dnd5e?.spellLevel?.value ?? null, range: amount(rangeOf(item, activity)), duration: amount(duration) };
+  const values = { range: amount(rangeOf(item, activity)), duration: amount(duration) };
   const isSpell = item.type === "spell";
   if ( !isSpell ) own.kept = values;
   return { _id: item.id, name: item.name, type: item.type,
-    system: { identifier: identifierOf(item).id, ...(isSpell ? values : {}), properties: concentration ? ["concentration"] : [] },
+    system: { identifier: identifierOf(item).id, ...(isSpell ? { level: item.system.level ?? null, ...values } : {}), properties: concentration ? ["concentration"] : [] },
     ...(Object.keys(own).length ? { flags: { [MODULE_ID]: own } } : {}) };
 }
 
