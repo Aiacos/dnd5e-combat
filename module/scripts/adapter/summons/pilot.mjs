@@ -17,6 +17,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { planCommand, commandCost, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
+import { castValuesOf } from "./summon-item.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { combatantFor, distanceBetween, historyCosts, isOwnTurn, readBudget, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
@@ -106,7 +107,7 @@ export function tokensOfActorOn(actor, scene) {
 
 /** Is the object beyond its spell's range, measured from the nearest token of its caster on its scene (which the GM may not be viewing)? */
 export function beyondSpellRange(pilot) {
-  const range = pilot.item.system.range ?? {};
+  const { range } = castValuesOf(pilot.token, pilot.item);
   if ( !Number.isFinite(Number(range.value)) ) return false;
   const casters = tokensOfActorOn(pilot.summoner, pilot.token.parent);
   if ( !casters.length ) return false;

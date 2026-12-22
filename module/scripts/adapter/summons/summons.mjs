@@ -14,7 +14,7 @@ import { identifierOf, summonRuleOf } from "../content/content.mjs";
 import { expiryTime } from "../../core/areas/area.mjs";
 import { readTimeFactors } from "../areas/areas.mjs";
 import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../../core/summons/summon.mjs";
-import { summonItemOf } from "./summon-item.mjs";
+import { castValuesOf, summonItemOf } from "./summon-item.mjs";
 
 export { summonItemOf };
 
@@ -159,8 +159,8 @@ export function applySummonCount(activity, profileId, count) {
  */
 function ownDurationOf(tokenDoc, item) {
   const activity = item.system?.activities?.get?.(tokenDoc?.actor?.getFlag?.("dnd5e", "summon.activity") ?? "") ?? null;
-  const duration = activity?.duration?.units ? activity.duration : item.system?.duration;
-  if ( !duration?.units ) return null;
+  const { duration } = castValuesOf(tokenDoc, item);
+  if ( !duration.units ) return null;
   if ( activity?.duration?.concentration || item.requiresConcentration || item.system?.properties?.has?.("concentration") ) return null;
   return { value: duration.value, units: duration.units };
 }

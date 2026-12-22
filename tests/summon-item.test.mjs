@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
-let keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, built;
+let keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, noteSummonExpiry, beyondSpellRange, summonTokenFor, built;
 const docs = new Map();
 
 const CACHED = ".Item.scroll0000000000.Activity.cast000000000000";
@@ -15,6 +15,9 @@ class FakeItem {
   constructor(data, { parent }={}) {
     built++;
     Object.assign(this, structuredClone(data));
+    // dnd5e's ConsumableData has no level, range nor duration: a data model drops what its schema does not know.
+    if ( data.type === "consumable" ) for ( const key of ["level", "range", "duration"] ) delete this.system[key];
+    if ( this.system.properties ) this.system.properties = new Set(this.system.properties);
     this.source = data; this.parent = this.actor = parent; this.id = data._id; this.uuid = `${parent.uuid}.Item.${this.id}`; this.effects = [];
   }
   getFlag(scope, key) { return this.flags?.[scope]?.[key]; }
@@ -27,13 +30,16 @@ const kept = (item, activity={}) => {
   keepSummonItem({ item, ...activity }, config);
   return config.tokenUpdates["flags.dnd5e-combat.summonItem"];
 };
-const summon = item => {
-  const token = { id: `obj${scene.tokens.length}`, _stats: { createdTime: scene.tokens.length }, parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: kept(item) } },
+const summon = (item, activity={}) => {
+  const token = { id: `obj${scene.tokens.length}`, _stats: { createdTime: scene.tokens.length }, parent: scene, actorLink: false, flags: { "dnd5e-combat": { summonItem: kept(item, activity) } },
     _source: { delta: { flags: { dnd5e: { summon: { origin: item.uuid } } } } },
-    actor: { getFlag: (scope, key) => ((key === "summon.origin") ? item.uuid : undefined) } };
+    getFlag(scope, key) { return this.flags[scope]?.[key]; }, async setFlag(scope, key, value) { this.flags[scope][key] = value; },
+    actor: { getFlag: (scope, key) => ({ "summon.origin": item.uuid, "summon.activity": activity.id, summon: { origin: item.uuid } })[key] } };
   scene.tokens.push(token);
   return token;
 };
+/** Stands the token at `x` pixels (100 = 5 ft). */
+const stand = (token, x) => Object.assign(token, { _source: { ...token._source, x, y: 0, elevation: 0, width: 1, height: 1 } });
 const consume = item => { actor.items.delete(item.id); docs.delete(item.uuid); };
 
 beforeAll(async () => {
@@ -42,17 +48,18 @@ beforeAll(async () => {
   globalThis.foundry = { ...globalThis.foundry, utils: { ...globalThis.foundry?.utils, deepClone: structuredClone, isNewerVersion: () => false } };
   globalThis.fromUuidSync = uuid => docs.get(uuid) ?? null;
   globalThis.game = { settings: { get: () => undefined }, modules: { get: () => null }, actors: new Map(), scenes: [], user: { isGM: true }, i18n: { lang: "en", localize: k => k } };
-  globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {} } };
+  globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {}, timeUnits: { minute: { conversion: 1 }, hour: { conversion: 60 } } } };
   ({ keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
-  ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf } = await import("../module/scripts/adapter/summons/pilot.mjs"));
-  ({ replacedSummons } = await import("../module/scripts/adapter/summons/summons.mjs"));
+  ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, beyondSpellRange, summonTokenFor } = await import("../module/scripts/adapter/summons/pilot.mjs"));
+  ({ replacedSummons, noteSummonExpiry } = await import("../module/scripts/adapter/summons/summons.mjs"));
 }, 60000);
 
 let spell;
 beforeEach(() => {
   built = 0;
   docs.clear();
-  scene = { tokens: [], grid: { units: "ft" } };
+  scene = { tokens: [], grid: { units: "ft", distance: 5, sizeX: 100, sizeY: 100, isGridless: true,
+    measurePath: ([p, q]) => ({ distance: Math.abs(p.x - q.x) / 20 }) } };
   game.scenes = [scene];
   actor = { uuid: "Actor.mage", id: "mage", getFlag: () => undefined, items: new Map([["scroll0000000000", { type: "consumable", system: { uses: { autoDestroy: true } } }]]) };
   docs.set(actor.uuid, actor);
@@ -178,5 +185,43 @@ describe("what is copied on the token", () => {
     spell.system.identifier = "mage-hand";
     actor.items.get("scroll0000000000").system.uses.autoDestroy = false;
     expect(kept(spell)).toBeUndefined();
+  });
+});
+
+describe("the last of a consumable that summons by itself (its type has no level, range nor duration)", () => {
+  const HOUR = { value: 1, units: "hour" };
+  const consumable = (identifier, activities={}) => {
+    const item = new FakeItem({ _id: "gem", name: identifier, type: "consumable", flags: {}, system: { identifier, uses: { autoDestroy: true }, properties: [], activities } }, { parent: actor });
+    actor.items.set("gem", item);
+    docs.set(item.uuid, item);
+    return item;
+  };
+
+  it("an elemental gem, one hour: its elemental still has its end time once the gem is gone", async () => {
+    const gem = consumable("elemental-gem");
+    const token = summon(gem, { id: "act", duration: HOUR });
+    consume(gem);
+    expect(await noteSummonExpiry(token, 1000)).toBe(4600);
+    expect(token.flags["dnd5e-combat"].expiresAt).toBe(4600);
+  });
+
+  it("opposite: a gem whose activity asks for concentration has no end time of its own", async () => {
+    const gem = consumable("elemental-gem");
+    const token = summon(gem, { id: "act", duration: { ...HOUR, concentration: true } });
+    consume(gem);
+    expect(await noteSummonExpiry(token, 1000)).toBeNull();
+  });
+
+  it("a scroll made by dnd5e carries the spell's range on its activity: the hand is held to it, scroll left or not", () => {
+    const activity = { id: "act", range: { value: 30, units: "ft" }, duration: { value: 1, units: "minute" } };
+    const scroll = consumable("mage-hand");
+    scroll.system.activities = new Map([["act", activity]]);
+    const token = stand(summon(scroll, activity), 1000);
+    scene.tokens.push(stand({ parent: scene, actorId: "mage", actorLink: true }, 0));
+    expect(beyondSpellRange(pilotOf(token))).toBe(true);
+    consume(scroll);
+    expect(beyondSpellRange(pilotOf(token))).toBe(true);
+    stand(token, 100);
+    expect(beyondSpellRange(pilotOf(token))).toBe(false);
   });
 });

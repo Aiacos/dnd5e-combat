@@ -20,19 +20,26 @@ const usedUp = item => (item?.type === "consumable") && (item.system.uses?.autoD
 /** Can this item disappear while what it summoned stays? Used up, the copy of a spell such an item casts, or already gone. */
 const mayVanish = item => usedUp(item) || usedUp(castItemOf(item)) || !item.actor.items.has(item.id);
 
+/** The summoning spell's range, or the activity's when the item's type has none (a scroll dnd5e makes of a spell). */
+const rangeOf = (item, activity) => (item.system.range?.units ? item.system.range : activity?.range) ?? {};
+
 const amount = ({ value, units }={}) => ({ value: value ?? null, units: units ?? null });
 
 /**
  * What the rules read of a summoning item, and nothing else — no description, no activity, no effect: a flag reaches every client and every
- * scene export. The identifier is the one the engine knows the item under; the duration, the one of the activity that summons.
+ * scene export. The identifier is the one the engine knows the item under; the duration, the one of the activity that summons. The level, the
+ * range and the duration belong to a spell's data model only: for another item (a gem, a feather token, a scroll) its model would drop
+ * them as the item is rebuilt, so they are kept in the engine's own flag (`castValuesOf`).
  */
 function readFields(item, activity) {
   const duration = activity.duration?.units ? activity.duration : item.system.duration;
   const concentration = !!(activity.duration?.concentration || item.system.properties?.has?.("concentration"));
   const own = Object.fromEntries(["summon", "light"].map(key => [key, item.flags?.[MODULE_ID]?.[key]]).filter(([, value]) => value));
+  const values = { level: item.system.level ?? item.flags?.dnd5e?.spellLevel?.value ?? null, range: amount(rangeOf(item, activity)), duration: amount(duration) };
+  const isSpell = item.type === "spell";
+  if ( !isSpell ) own.kept = values;
   return { _id: item.id, name: item.name, type: item.type,
-    system: { identifier: identifierOf(item).id, level: item.system.level, range: amount(item.system.range), duration: amount(duration),
-      properties: concentration ? ["concentration"] : [] },
+    system: { identifier: identifierOf(item).id, ...(isSpell ? values : {}), properties: concentration ? ["concentration"] : [] },
     ...(Object.keys(own).length ? { flags: { [MODULE_ID]: own } } : {}) };
 }
 
@@ -41,6 +48,18 @@ export function keepSummonItem(activity, config) {
   const item = activity?.item;
   if ( !item?.actor || !summonRuleOf(item) || !mayVanish(item) ) return;
   config.tokenUpdates[`flags.${MODULE_ID}.${KEPT}`] = readFields(item, activity);
+}
+
+/**
+ * The range and the duration a summoning item gives what it placed, the item being there or rebuilt from its copy.
+ * @param {TokenDocument} tokenDoc  The summoned token: dnd5e notes on its actor the activity that placed it.
+ * @param {Item} item               Its item (`summonItemOf`).
+ */
+export function castValuesOf(tokenDoc, item) {
+  const kept = item.flags?.[MODULE_ID]?.kept;
+  if ( kept ) return { range: kept.range, duration: kept.duration };
+  const activity = item.system.activities?.get?.(tokenDoc?.actor?.getFlag?.("dnd5e", "summon.activity") ?? "") ?? null;
+  return { range: rangeOf(item, activity), duration: (activity?.duration?.units ? activity.duration : item.system.duration) ?? {} };
 }
 
 function keptItemOf(tokenDoc, uuid) {
