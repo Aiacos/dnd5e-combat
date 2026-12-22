@@ -28,6 +28,7 @@ import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
+import { shownName } from "./token-name.mjs";
 
 /**
  * §41.3 : suivre cette créature, ou — si elle est à soi (familier, invocation, autre personnage) — lui dire de suivre.
@@ -37,11 +38,11 @@ function followEntries(token, target) {
   const entries = [];
   // §255 : on ne suit pas un objet (piège posé, arme spirituelle), et il ne suit personne.
   if ( hostileTo(token, target) || isObjectToken(target) || isObjectToken(token) ) return entries;
-  if ( leaderOf(token) === target ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: target.name }), run: () => unfollow(token) });
-  else if ( canFollow(token, target) ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.Suivre", { name: target.name }), run: () => follow(token, target) });
+  if ( leaderOf(token) === target ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: shownName(target) }), run: () => unfollow(token) });
+  else if ( canFollow(token, target) ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.Suivre", { name: shownName(target) }), run: () => follow(token, target) });
   if ( target.isOwner ) {
-    if ( leaderOf(target) === token ) entries.push({ icon: "fa-solid fa-hand", label: loc("Menu.ResteIci", { name: target.name }), run: () => unfollow(target) });
-    else if ( canFollow(target, token) ) entries.push({ icon: "fa-solid fa-paw", label: loc("Menu.SuisMoi", { name: target.name }), run: () => follow(target, token) });
+    if ( leaderOf(target) === token ) entries.push({ icon: "fa-solid fa-hand", label: loc("Menu.ResteIci", { name: shownName(target) }), run: () => unfollow(target) });
+    else if ( canFollow(target, token) ) entries.push({ icon: "fa-solid fa-paw", label: loc("Menu.SuisMoi", { name: shownName(target) }), run: () => follow(target, token) });
   }
   return entries;
 }
@@ -53,7 +54,7 @@ function followEntries(token, target) {
 function endingEntries(token, target) {
   return endingsOn(target).map(ending => ({
     icon: (ending.rule.verb === "wake") ? "fa-solid fa-bell" : "fa-solid fa-hand-holding-hand",
-    label: (ending.rule.verb === "wake") ? loc("Menu.Reveiller", { name: target.name }) : loc("Menu.Liberer", { name: target.name, item: ending.item.name }),
+    label: (ending.rule.verb === "wake") ? loc("Menu.Reveiller", { name: shownName(target) }) : loc("Menu.Liberer", { name: shownName(target), item: ending.item.name }),
     run: () => endFor(token, target, ending)
   }));
 }
@@ -71,7 +72,7 @@ function potionEntries(token, target) {
     const activity = healingPotionActivity(item);
     if ( !activity || seen.has(item.name) ) continue;
     seen.add(item.name);
-    entries.push({ icon: "fa-solid fa-flask", label: loc("Menu.FaireBoire", { item: item.name, name: target.name }),
+    entries.push({ icon: "fa-solid fa-flask", label: loc("Menu.FaireBoire", { item: item.name, name: shownName(target) }),
       run: event => administerPotion(target, activity, { event }) });
   }
   return entries;
@@ -118,7 +119,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   }
   // §210 : premiers soins à une créature assommée au contact (Médecine DD 10), amie ou ennemie.
   if ( isKnockedOut(target.actor) && areAdjacent(token, target, readUnitFactors()) ) {
-    entries.push({ icon: "fa-solid fa-kit-medical", label: loc("Menu.PremiersSoins", { name: target.name }), run: () => firstAid(token, target) });
+    entries.push({ icon: "fa-solid fa-kit-medical", label: loc("Menu.PremiersSoins", { name: shownName(target) }), run: () => firstAid(token, target) });
   }
   entries.push(...potionEntries(token, target));   // issue #31 : faire boire une potion de soins
   tagEntries(entries, MENU_GROUPS.AID);

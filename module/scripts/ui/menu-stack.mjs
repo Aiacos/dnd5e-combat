@@ -6,13 +6,14 @@
  * Setting: `menuPortraits` (user, on by default). Off: one element, one menu, as before.
  */
 
-import { nameReadable, orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
+import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
 import { declaredAt, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
 import { identityVeiled } from "./perception.mjs";
+import { shownName } from "./token-name.mjs";
 
 const inside = (object, point) => object.hitArea?.contains(point.x - object.x, point.y - object.y) === true;
 
@@ -96,8 +97,7 @@ export function portraitOf(target) {
   }
   const doc = target.document;
   const veiled = identityVeiled(doc.object);
-  const readable = nameReadable({ isGM: game.user.isGM, owner: doc.isOwner, displayName: doc.displayName, veiled });
-  const name = (readable && doc.name) || loc("Menu.Creature");
+  const name = shownName(doc);
   // The token's own image, never the actor's: a disguise stays one.
   const src = veiled ? CONFIG.Token.documentClass.DEFAULT_ICON : doc.texture?.src;
   return still(src) ? { name, img: src } : { name, icon: "fa-solid fa-user" };

@@ -35,6 +35,7 @@ import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
+import { shownName } from "./token-name.mjs";
 
 /**
  * §210 : l'interrupteur des coups non létaux dans le menu contextuel de son token — masqué par défaut (décision de l'utilisateur,
@@ -106,15 +107,15 @@ export function selfEntries(token) {
   }
   // §38.2 : Troc du filou — depuis l'illusion ou depuis son lanceur.
   const swap = transposeOf(token);
-  if ( swap ) entries.push({ icon: "fa-solid fa-arrows-rotate", label: loc("Menu.Echanger", { name: (swap.illusion === token ? swap.caster : swap.illusion).name }), run: () => transpose(token) });
-  if ( canDismiss(token) ) entries.push({ icon: "fa-solid fa-xmark", label: loc("Menu.Renvoyer", { name: token.name }), run: () => dismissPilot(token) });
+  if ( swap ) entries.push({ icon: "fa-solid fa-arrows-rotate", label: loc("Menu.Echanger", { name: shownName(swap.illusion === token ? swap.caster : swap.illusion) }), run: () => transpose(token) });
+  if ( canDismiss(token) ) entries.push({ icon: "fa-solid fa-xmark", label: loc("Menu.Renvoyer", { name: shownName(token) }), run: () => dismissPilot(token) });
   // §107 : le familier part dans sa poche dimensionnelle (depuis son token) ; son maître l'en rappelle (depuis le sien).
   entries.push(...familiarEntries(token, token));
   // §490 (B08) : descendre de sa monture.
   entries.push(...mountEntries(token, token));
   // §41.3 : ce token suit quelqu'un.
   const leader = leaderOf(token);
-  if ( leader ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: leader.name }), run: () => unfollow(token) });
+  if ( leader ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: shownName(leader) }), run: () => unfollow(token) });
   tagEntries(entries, MENU_GROUPS.ACTION);
   pushGroupRoll(entries, token);   // §242 : MJ
   // §102 : les modules voisins ajoutent aussi leurs entrées sur son propre token (hook `tokenMenu`, `target === token`).
@@ -131,7 +132,7 @@ export function selfEntries(token) {
 export function familiarEntries(token, target) {
   const entries = [];
   if ( canPocket(target) ) {
-    entries.push({ icon: "fa-solid fa-box-archive", label: loc("Familier.Renvoyer", { name: target.name }), run: () => dismissFamiliar(target) });
+    entries.push({ icon: "fa-solid fa-box-archive", label: loc("Familier.Renvoyer", { name: shownName(target) }), run: () => dismissFamiliar(target) });
   }
   if ( (token === target) && canRecall(token) ) {
     entries.push({ icon: "fa-solid fa-dove", label: loc("Familier.Rappeler", { name: pocketedFamiliar(token).name }), run: () => startRecall(token) });
@@ -144,11 +145,11 @@ export function familiarEntries(token, target) {
  */
 export function mountEntries(token, target) {
   const entries = [];
-  const mount = mountEntry(token, target);
+  const mount = mountEntry(token, target, { nameOf: shownName });
   if ( mount ) entries.push(mount);
   if ( token !== target ) {
     for ( const activity of commandActivitiesFor(token, target) ) {
-      entries.push({ icon: "fa-solid fa-bullhorn", label: loc("Monture.Commander", { name: target.name, item: activity.item.name }),
+      entries.push({ icon: "fa-solid fa-bullhorn", label: loc("Monture.Commander", { name: shownName(target), item: activity.item.name }),
         run: event => engageWith(token, target, activity, { event }) });
     }
   }

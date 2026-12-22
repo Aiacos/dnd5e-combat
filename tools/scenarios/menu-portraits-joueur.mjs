@@ -21,7 +21,7 @@ for ( const [key, value] of Object.entries(A.settings) ) {
   before[key] = game.settings.get("dnd5e-combat", key);
   await game.settings.set("dnd5e-combat", key, value);
 }
-return { gm: game.user.isGM, own: !!canvas.tokens.get(A.mage)?.isOwner, before, creature: game.i18n.localize("DND5ECOMBAT.Menu.Creature") };`;
+return { gm: game.user.isGM, own: !!canvas.tokens.get(A.mage)?.isOwner, before, creature: game.i18n.localize("DND5ECOMBAT.Menu.Creature"), follow: game.i18n.format("DND5ECOMBAT.Menu.Suivre", { name: "|" }) };`;
 
 export default {
   name: "menu — stacked elements, one portrait each: a player sees only what the scene shows them (MNU-101 to MNU-109)",
@@ -64,6 +64,15 @@ export default {
     ctx.expect((r.portraits.map(p => p.label).join("|") === `Known name|${setup.creature}`) && r.portraits.every(p => p.img === high.img), `two portraits, the hidden name is « ${setup.creature} » (${JSON.stringify(r.portraits)})`);
     r = await player(PICK, { pick: 1 });
     ctx.expect((r.about === `${low.id}/${mage.id}`) && (r.name === setup.creature) && (r.controlled.join() === mage.id), `the second portrait: the other creature's menu, the Wizard still in hand (${JSON.stringify([r.about, r.name, r.controlled])})`);
+
+    // MNU-109: the entries write a name by the same rule. Two creatures that are not hostile, which one can follow.
+    const follow = name => setup.follow.replace("|", name);
+    for ( const id of [low.id, high.id] ) await update(id, { disposition: 0 });
+    r = await press();
+    ctx.expect(r.labels.includes(follow("Known name")), `the entry « ${follow("Known name")} » (${JSON.stringify(r.labels)})`);
+    r = await player(PICK, { pick: 1 });
+    ctx.expect(r.labels.includes(follow(setup.creature)) && !r.labels.some(l => l.includes("Secret name")), `the hidden name is in no entry: « ${follow(setup.creature)} » (${JSON.stringify(r.labels)})`);
+    for ( const id of [low.id, high.id] ) await update(id, { disposition: -1 });
 
     // 2. The one below out of the player's sight.
     await update(low.id, { hidden: true });

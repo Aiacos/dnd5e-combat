@@ -57,19 +57,19 @@ function halfSpeedCost(rider) {
   return { combatant, cost, issue: issue ? "mountNoMovement" : null };
 }
 
-/** L'entrée de menu « Monter » / « Descendre » pour `token` (en main) sur `target`, ou null. */
-export function mountEntry(token, target) {
+/** The menu entry « Mount » / « Dismount » for `token` (in hand) on `target`, or null; `nameOf(token)`: the name this user may read (MNU-109). */
+export function mountEntry(token, target, { nameOf = t => t.name }={}) {
   const rider = tokenDoc(token), other = tokenDoc(target);
   if ( !rider?.isOwner || !other ) return null;
   if ( (rider === other) || (mountOf(rider) === other) ) {
     const mount = mountOf(rider);
-    return mount ? { icon: "fa-solid fa-person-arrow-down-to-line", label: loc("Monture.Descendre", { name: mount.name }), run: () => dismount(rider) } : null;
+    return mount ? { icon: "fa-solid fa-person-arrow-down-to-line", label: loc("Monture.Descendre", { name: nameOf(mount) }), run: () => dismount(rider) } : null;
   }
   if ( !mountRuleOf(other.actor) ) return null;
   const problem = mountProblemFor(rider, other);
   if ( HARD.includes(problem) ) return null;
-  return { icon: "fa-solid fa-horse", label: loc("Monture.Monter", { name: other.name }),
-    ...(problem ? { refused: loc(`Monture.Souci.${problem}`, { name: other.name }) } : {}), run: () => mountUp(rider, other) };
+  return { icon: "fa-solid fa-horse", label: loc("Monture.Monter", { name: nameOf(other) }),
+    ...(problem ? { refused: loc(`Monture.Souci.${problem}`, { name: nameOf(other) }) } : {}), run: () => mountUp(rider, other) };
 }
 
 /** Les raisons (clés `Monture.Souci.*`) qui refusent à `rider` de monter `mount` maintenant (vide : rien ne cloche). */
