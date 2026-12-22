@@ -44,7 +44,7 @@ export default {
     const text = await script(`const name = canvas.scene.tokens.get(args.m).name; const l = k => game.i18n.format("DND5ECOMBAT.EspacePartage." + k, { name, other: "" });
       return { reason: l("ATerre"), plain: l("ATerreSansRaison") };`, ids);
     // The public line names the Zombi only if everybody may read its name: compare without the name.
-    const said = async (mark, line) => (await ctx.messagesSince(mark)).filter(m => (m.content ?? "").includes(line.replace(mover.name, "").trim()));
+    const said = async (mark, line) => (await ctx.messagesSince(mark)).filter(m => (m.text ?? "").includes(line.replace(mover.name, "").trim()));
 
     await ctx.startCombat([mover, other]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
