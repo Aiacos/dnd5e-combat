@@ -35,7 +35,7 @@ function layerOf() {
 }
 
 /** The accent of the theme this user sees (`--das-accent`, on the map), read from the stylesheet when a bar is drawn. */
-function accentColor() {
+export function accentColor() {
   const probe = applyTheme(document.createElement("span"), { onMap: true });
   probe.style.cssText = "display: none; color: var(--das-accent);";
   document.body.append(probe);

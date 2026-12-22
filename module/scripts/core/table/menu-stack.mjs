@@ -19,6 +19,18 @@ export function orderStack(elements, first=null) {
   return [...elements].sort((a, b) => (rank(a) - rank(b)) || ((b.elevation ?? 0) - (a.elevation ?? 0)) || ((b.sort ?? 0) - (a.sort ?? 0)));
 }
 
+/**
+ * MNU-122: the portrait the keyboard goes to — the next (ArrowDown) or the previous (ArrowUp) one, round the ends.
+ * @param {number} index  the portrait the keyboard is on, or the chosen one
+ * @param {number} count
+ * @param {string} key    the key pressed
+ * @returns {number|null}  null: this key moves nothing
+ */
+export function stackStep(index, count, key) {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[key];
+  return (step && count) ? (Math.max(index, 0) + step + count) % count : null;
+}
+
 /** The core's token display modes that let everyone read a name (`CONST.TOKEN_DISPLAY_MODES`): hovered by anyone, always for everyone. */
 const NAME_FOR_ALL = Object.freeze([30, 50]);
 

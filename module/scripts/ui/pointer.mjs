@@ -63,7 +63,7 @@ import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacement
 import { areaAim } from "./area-aim.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
-import { closeMenu, onMenuShift } from "./pointer-menu.mjs";
+import { closeMenu, onMenuPortraitKey, onMenuShift } from "./pointer-menu.mjs";
 import { HIGH_JUMP_MENU_SETTING } from "./menu-entries-place.mjs";
 import { NONLETHAL_MENU_SETTING } from "./menu-entries-self.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
@@ -1051,6 +1051,7 @@ export function registerPointer() {
     document.addEventListener("pointermove", live(trackPointer), { capture: true, passive: true });
     document.addEventListener("keyup", live(onModifierKey), true);
     document.addEventListener("keydown", live(onKeyDown), true);
+    document.addEventListener("keydown", live(onMenuPortraitKey), true);
     document.addEventListener("keydown", live(onMenuShift), true);
     document.addEventListener("keyup", live(onMenuShift), true);
   }, { label: "mouse: listeners not attached" });

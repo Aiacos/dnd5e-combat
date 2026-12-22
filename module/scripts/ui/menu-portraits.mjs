@@ -3,6 +3,8 @@
  * that names the one the menu is about. Choosing a portrait only changes what the menu is about: no selection, no vision change.
  */
 
+import { stackStep } from "../core/table/menu-stack.mjs";
+import { typingIn } from "../core/support/typing.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { portraitOf } from "./menu-stack.mjs";
 
@@ -13,7 +15,7 @@ const iconOf = icon => {
   return i;
 };
 
-function portraitButton(target, chosen, pick) {
+function portraitButton(target, chosen, { pick, point }) {
   const { name, img, icon } = portraitOf(target);
   const button = document.createElement("button");
   button.type = "button";
@@ -36,6 +38,8 @@ function portraitButton(target, chosen, pick) {
     event.stopPropagation();
     if ( !chosen ) pick(target);
   });
+  for ( const on of ["pointerenter", "focus"] ) button.addEventListener(on, () => point(target));
+  for ( const off of ["pointerleave", "blur"] ) button.addEventListener(off, () => point(null));
   return button;
 }
 
@@ -43,15 +47,37 @@ function portraitButton(target, chosen, pick) {
  * The column, in its own container: the menu's direct buttons stay its entries.
  * @param {object[]} stack                    the targets (ui/menu-stack.mjs `stackOf`)
  * @param {object} current                    the one the menu is about, one of them
- * @param {(target: object) => void} pick     a portrait was chosen
+ * @param {{ pick: (target: object) => void, point: (target: object|null) => void }} on  a portrait was chosen; the pointer or the
+ *   keyboard is on one, or on none any more
  */
-export function buildPortraits(stack, current, pick) {
+export function buildPortraits(stack, current, on) {
   const column = document.createElement("div");
   column.classList.add("dnd5e-combat-menu-portraits");
   column.setAttribute("role", "group");
   column.setAttribute("aria-label", loc("Menu.Superposes"));
-  for ( const target of stack ) column.append(portraitButton(target, target === current, pick));
+  for ( const target of stack ) column.append(portraitButton(target, target === current, on));
   return column;
+}
+
+/**
+ * MNU-122: the keyboard in the column of the open menu — Up and Down go from a portrait to the next, Enter (or Space) chooses the one
+ * they are on. Everything else, and any key typed in a field, is left alone.
+ * @param {HTMLElement} menu
+ * @param {KeyboardEvent} event
+ * @returns {"moved"|"chosen"|null}  null: not for the column
+ */
+export function portraitKey(menu, event) {
+  if ( event.ctrlKey || event.altKey || event.metaKey || typingIn(event.target) ) return null;
+  const buttons = [...menu.querySelectorAll(":scope > .dnd5e-combat-menu-portraits > button")];
+  const focused = buttons.indexOf(document.activeElement);
+  const next = stackStep((focused >= 0) ? focused : buttons.findIndex(b => b.getAttribute("aria-pressed") === "true"), buttons.length, event.key);
+  if ( next !== null ) {
+    buttons[next].focus();
+    return "moved";
+  }
+  if ( (focused < 0) || !["Enter", " "].includes(event.key) ) return null;
+  if ( !event.repeat ) buttons[focused].click();
+  return "chosen";
 }
 
 /** MNU-104: the menu's first line, the name of what it is about. */

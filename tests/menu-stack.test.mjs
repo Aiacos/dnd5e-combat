@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
-import { nameReadable, orderStack } from "../module/scripts/core/table/menu-stack.mjs";
+import { nameReadable, orderStack, stackStep } from "../module/scripts/core/table/menu-stack.mjs";
 
 /** Spec MNU-101 to MNU-107: what lies under the pointer, who may see it, and what a portrait tells. */
 describe("MNU-101: the order of the portraits", () => {
@@ -11,6 +11,16 @@ describe("MNU-101: the order of the portraits", () => {
   });
   it("equal elements keep their order", () => {
     expect(ids(orderStack([{ id: "a" }, { id: "b" }, { id: "c" }], "none"))).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("MNU-122: Up and Down in the column", () => {
+  it("the next, the previous, round the ends; any other key moves nothing", () => {
+    expect([0, 1, 2].map(i => stackStep(i, 3, "ArrowDown"))).toEqual([1, 2, 0]);
+    expect([0, 1, 2].map(i => stackStep(i, 3, "ArrowUp"))).toEqual([2, 0, 1]);
+    expect(stackStep(-1, 3, "ArrowDown")).toBe(1);
+    expect(stackStep(0, 0, "ArrowDown")).toBeNull();
+    for ( const key of ["Enter", " ", "ArrowLeft", "s"] ) expect(stackStep(0, 3, key)).toBeNull();
   });
 });
 
@@ -79,6 +89,8 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     door("d");
     expect(ids(M.stackOf(at, T(high)))).toEqual(["high", "low", "d"]);
     expect(ids(M.stackOf(at, T(low)))).toEqual(["low", "high", "d"]);
+    const target = T(high);
+    expect(M.stackOf(at, target)[0]).toBe(target);   // the chosen one is recognised by identity
   });
   it("alone, on a square, or with the setting off: nothing", () => {
     const one = token("one");

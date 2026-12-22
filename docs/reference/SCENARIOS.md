@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-876 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+877 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -521,6 +521,7 @@ la sélection sans rien jouer.
 | `menu-maj-clic-droit` |  | §16.44 | plain right-click to Foundry's Token HUD, Shift opens the menu (issue #460) |
 | `menu-mj-sans-token-jeton` |  |  | DAS 470 |
 | `menu-mj-sans-token` |  |  | the GM with no token in hand gets the menu of a cell and of a door (issue #470) |
+| `menu-portraits-contour` |  |  | stacked elements: the frame on the scene and the keyboard in the column (MNU-120 to MNU-122) |
 | `menu-portraits-joueur` |  |  | stacked elements, one portrait each: a player sees only what the scene shows them (MNU-101 to MNU-109) |
 | `menu-portraits-mj` |  |  | stacked elements, one portrait each: the GM's side (MNU-101 to MNU-108) |
 | `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |

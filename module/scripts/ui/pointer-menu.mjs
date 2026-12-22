@@ -11,7 +11,8 @@ import { offensiveInRed } from "./actor-menu.mjs";
 import { hideHitChance } from "./hitchance.mjs";
 import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
-import { buildPortraits, buildTargetName } from "./menu-portraits.mjs";
+import { clearMenuOutline, outlinePointed, outlineTarget } from "./menu-outline.mjs";
+import { buildPortraits, buildTargetName, portraitKey } from "./menu-portraits.mjs";
 import { targetOffered } from "./menu-stack.mjs";
 import { entriesOf, menuOf, tokenTarget } from "./menu-target.mjs";
 import { actingToken, exclusive } from "./pointer.mjs";
@@ -39,6 +40,7 @@ export function closeMenu() {
   menuState = null;
   forgetHudColumn();
   endMenuPreview();
+  clearMenuOutline();
 }
 
 function endMenuPreview() {
@@ -89,6 +91,8 @@ function drawState(entries=null) {
   const { target, stack, point, hidden, shown } = menuState;
   const list = shown ? entriesOf(target, { aggressive: true }) : (entries ?? entriesOf(target));
   renderMenu(point, (hidden && !shown) ? [...list, shiftHint()] : list, tokenOf(target), stack.length ? { stack, target } : null);
+  if ( stack.length ) outlineTarget(target);   // MNU-120: the frame on the scene goes with the portraits
+  else clearMenuOutline();
 }
 
 /**
@@ -196,7 +200,7 @@ function renderMenu(point, entries, about, portraits=null) {
   if ( column ) menu.prepend(column);
   // The column alone (no entry, no drawer): the menu is just the column, without an empty box beside it.
   if ( column && !entries.length && !drawer && !portraits ) menu.classList.add("hud-only");
-  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, retarget));
+  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, { pick: retarget, point: outlinePointed }));
   document.body.append(menu);
   menu.querySelector('.dnd5e-combat-menu-portraits [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   place();
@@ -287,6 +291,17 @@ export function groundMenuFor(point) {
   if ( !me && !game.user.isGM ) return [];   // #470: the GM with no token in hand gets the cell's menu with `token: null`
   if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
   return publicEntries(groundEntries(me, { x: point.x, y: point.y }));
+}
+
+/** MNU-122: a key pressed while the menu shows portraits — Up, Down and Enter are the column's, never the scene's (a token that moves). */
+export function onMenuPortraitKey(event) {
+  if ( !menuState?.stack.length || !menu?.isConnected ) return;
+  const done = portraitKey(menu, event);
+  if ( !done ) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  // The menu was drawn again: the keyboard stays on the portrait it chose.
+  if ( done === "chosen" ) menu?.querySelector('.dnd5e-combat-menu-portraits [aria-pressed="true"]')?.focus();
 }
 
 /**
