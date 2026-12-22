@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-885 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+886 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -467,7 +467,8 @@ la sélection sans rien jouer.
 | `issue-439-multiattack-outside-options` |  |  | Multiattack: an attack outside both options is refused (Planetar), one inside the plan stays covered |
 | `issue-441-size-limit-mid-sentence` |  |  | size limit written mid-sentence: Warp's Prone applies to a Large target, not to a Gargantuan one |
 | `issue-453-carte-disparue` |  |  | carte d'attaque disparue avant les fenêtres de dégâts (#453) |
-| `issue-461-smite-counterspell` |  |  | Counterspell is offered against a smite spell chosen on a hit |
+| `issue-461-smite-counterspell-joueur` |  |  | Counterspell against a player's smite, and a player's Counterspell against a smite |
+| `issue-461-smite-counterspell` |  |  | a smite spell chosen on a hit can be answered with Counterspell |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |

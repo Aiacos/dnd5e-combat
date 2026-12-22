@@ -10,7 +10,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { unpreparedSpell } from "../turn/resources.mjs";
-import { combatantFor, readBudget, turnKeyOf } from "../turn/turn.mjs";
+import { combatantFor, readBudget, speakerTokenOf, turnKeyOf } from "../turn/turn.mjs";
 import { creatureTypeOf, originItemOf, carriesEffectFrom, weaponKind } from "../engine/facts.mjs";
 import { riderAffordable } from "../../core/characters/held-effect.mjs";
 import { timedWait } from "../table/dialogs.mjs";
@@ -259,6 +259,36 @@ export function smiteDamage(option, target) {
   return { formula: `${part.number + extra}d${part.denomination}`, type };
 }
 
+/**
+ * #461: the gate a smite spell passes before its cost is paid (runtime/engine/gates.mjs: Counterspell, spell failure). The adapter layer
+ * does not import the runtime, which registers here. False: the spell does not go off.
+ */
+let smiteSpellGate = null;
+export function setSmiteSpellGate(fn) { smiteSpellGate = fn; }
+
+/**
+ * #461: a smite is a spell being cast without dnd5e's `use()`, so the usual gate never sees it. To be called once the smite is chosen
+ * and before `spendSmite`: countered, neither the slot nor the free use is spent (the gate takes the Bonus Action) and the attack goes
+ * on with its own damage. A rider (`hitRider`) is not a spell: it always goes.
+ * @param {object} option              The chosen option (`smiteOptions`).
+ * @param {ChatMessage} attackMessage  The attack: its speaker is the caster's token.
+ * @returns {Promise<boolean>}
+ */
+export async function smiteSpellGoes(option, attackMessage) {
+  const activity = option.item.system.activities?.get(option.rule.damage ?? option.rule.save);
+  if ( option.rider || !smiteSpellGate || !activity ) return true;
+  // The reaction, played on this same client (the GM running both sides), replaces the user's targets: they are put back.
+  const targets = Array.from(game.user.targets).map(t => t.id);
+  try {
+    return (await smiteSpellGate(activity, speakerTokenOf(attackMessage), { slot: option.slot })) !== false;
+  } catch(err) {
+    console.error(`${MODULE_ID} | ${option.item.name}: smite gate`, err);
+    return true;
+  } finally {
+    canvas.tokens?.setTargets(targets);
+  }
+}
+
 /** Dépense ce que coûte le châtiment choisi : l'utilisation gratuite, ou l'emplacement. */
 export async function spendSmite(actor, option) {
   if ( option.once ) {
@@ -365,6 +395,7 @@ export async function chooseSmite(activity, attackMessage) {
   const option = await askSmite(actor, target, options);
   const dice = option ? smiteDamage(option, target) : null;
   if ( !dice ) return null;
+  if ( !(await smiteSpellGoes(option, attackMessage)) ) return null;
   await spendSmite(actor, option);
   if ( option.rider ) {
     // §87 : les dés au type de dégâts de l'arme (manœuvres) ; la sauvegarde d'une faveur bornée en taille, seulement contre une cible
