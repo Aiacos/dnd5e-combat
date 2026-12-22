@@ -7,6 +7,7 @@
  *  4. the player owns the CASTER and the Allié is an NPC: the GM is asked, the player is not;
  *  5. the Allié belongs to a player who is not connected: the GM is asked at once;
  *  6. its player leaves while the question is open: the GM is asked in turn.
+ * A failed Polymorph also opens the list of creatures (`issue-463-form`): it is closed here, no form is taken.
  * Puts back: ownership, effects, concentration, Hit Points, lent spells, the user created for 5.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -50,7 +51,21 @@ export default {
     ctx.restore(() => script(`await game.users.getName(args.name)?.delete(); return true;`, { name: ABSENT }));
 
     const known = await script("return canvas.tokens.get(args.t).actor.effects.map(e => e.id);", { t: ally.id });
+    // The list opens just after the resolution, at the caster's player's or at the GM's: closed wherever it is.
+    const CLOSE_LIST = `const all = [...foundry.applications.instances.values()].filter(a => a.rendered && a.constructor.name === "CompendiumBrowser");
+      for ( const b of all ) await b.close(); return all.length;`;
+    let playerHere = true;
+    let listDue = false;
+    let polymorphCast = false;
+    const closeList = async () => {
+      let closed = 0;
+      for ( const stop = Date.now() + 8000; listDue && !closed && (Date.now() < stop); await pause(300) ) {
+        closed = (await script(CLOSE_LIST)) || (playerHere ? await ctx.asPlayer(CLOSE_LIST) : 0);
+      }
+      listDue = false;
+    };
     const clean = async () => {
+      await closeList();
       await script(`await canvas.tokens.get(args.c).actor.endConcentration(); const a = canvas.tokens.get(args.t).actor;
         const ids = a.effects.filter(e => !args.known.includes(e.id)).map(e => e.id); if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return true;`,
       { c: caster.id, t: ally.id, known });
@@ -63,6 +78,7 @@ export default {
     /** Casts on the Allié and waits for the question on `side`; notes whether the other side saw one. */
     const cast = async (itemId, side, other) => {
       await clean();
+      polymorphCast = itemId === polymorph;
       const using = ctx.use({ tokenId: caster.id, itemId, activityType: "save", targetTokenIds: [ally.id], consume: false });
       let text = null;
       let elsewhere = null;
@@ -73,7 +89,9 @@ export default {
     const saveOf = async using => {
       const used = await using;
       const done = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
-      return done?.targets?.find(t => t.name === ally.name)?.save ?? null;
+      const save = done?.targets?.find(t => t.name === ally.name)?.save ?? null;
+      listDue = polymorphCast && (save?.success === false);
+      return save;
     };
     const failed = save => (save?.auto === "willing") && (save.success === false) && !Number.isFinite(save.total);
     const rolled = save => !!save && !save.auto && Number.isFinite(save.total);
@@ -121,6 +139,7 @@ export default {
     q = await cast(polymorph, atPlayer);
     ctx.expect(!!q.text, `6. the target's player is asked (${q.text})`);
     await ctx.asPlayer("setTimeout(() => game.socket.disconnect(), 50); return true;").catch(() => null);
+    playerHere = false;
     let taken = null;
     for ( const stop = Date.now() + 15000; !taken && (Date.now() < stop); await pause(300) ) taken = await atGM(1);
     ctx.expect(!!taken, `6. the player gone, the GM is asked (${taken})`);
