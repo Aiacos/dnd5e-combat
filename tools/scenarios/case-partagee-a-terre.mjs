@@ -23,7 +23,7 @@ export default {
   async run(ctx) {
     const mover = await ctx.token("Zombi"), other = await ctx.token("Guerrier"), mage = await ctx.token("Magicien");
     const grid = await ctx.gridSize();
-    const script = async (code, args) => (await ctx.call("run-script", { code, args: args ?? {} }))?.result;
+    const script = async (code, args) => (await ctx.call("run-script", { code, args: args ?? {}, waitMs: 20000 }))?.result;
     const ids = { m: mover.id, o: other.id };
     const HEAD = "const s = canvas.scene, m = s.tokens.get(args.m), o = s.tokens.get(args.o); ";
     const was = await script(`${HEAD} const f = t => ({ x: t.x, y: t.y, elevation: t.elevation, width: t.width, height: t.height, disposition: t.disposition, hidden: t.hidden });
@@ -168,17 +168,34 @@ export default {
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: scroll.itemId }).catch(() => {}));
     await script(`Hooks.once("dnd5e.preSummon", a => { a.getPlacement = async () => [{ x: args.x, y: args.y, elevation: 0, rotation: 0 }]; }); return true;`,
       { x: away.x + (2 * grid), y: away.y });
-    await ctx.use({ tokenId: mage.id, itemId: scroll.itemId, activityType: "cast", consume: true, targetTokenIds: [],
-      usageConfig: { "dnd5e-combat": { confirmed: true, autoReact: "none" } } }).catch(err => ctx.log(err.message));
+    // dnd5e asks which activity of the spell (summon or save), then may open its own window: answered as the reader would, by the page itself.
+    await script(`const seen = window.dasScrollWindows = [], known = new Set(foundry.applications.instances.keys());
+      const timer = setInterval(() => {
+        for ( const [id, app] of foundry.applications.instances ) {
+          if ( known.has(id) || !app.rendered ) continue;
+          const use = app.element.querySelector("button[data-action='use']")
+            ?? [...app.element.querySelectorAll("button[data-activity-id]")].find(b => app.item?.system.activities.get(b.dataset.activityId)?.type === "summon");
+          if ( !use ) continue;
+          known.add(id);
+          seen.push(app.constructor.name + ": " + app.title);
+          use.click();
+        }
+      }, 300);
+      setTimeout(() => clearInterval(timer), 15000);
+      canvas.scene.tokens.get(args.id).actor.items.get(args.item).system.activities.find(a => a.type === "cast")
+        .use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }).catch(err => seen.push("error: " + err.message));
+      return true;`, { id: mage.id, item: scroll.itemId });
     let sphere = null;
-    for ( let i = 0; (i < 20) && !sphere; i++ ) { await pause(500); sphere = (await ctx.liveTokens()).find(t => !there.has(t.id)) ?? null; }
+    for ( let i = 0; (i < 20) && !sphere; i++ ) { await pause(700); sphere = (await ctx.liveTokens()).find(t => !there.has(t.id)) ?? null; }
+    const shown = await script(`return window.dasScrollWindows.join(" | ") || "no window";`);
     const after = await script(`const t = canvas.scene.tokens.get(args.id), origin = t?.actor?.getFlag("dnd5e", "summon.origin");
       return { scroll: !!canvas.scene.tokens.get(args.mage).actor.items.get(args.item), origin: origin ?? null, found: !!(origin && await fromUuid(origin)), mark: t?.getFlag("dnd5e-combat", "noBody") ?? null };`,
     { id: sphere?.id ?? "", mage: mage.id, item: scroll.itemId });
-    if ( ctx.expect(!!sphere && !after.scroll && !!after.origin && !after.found, `9. the last scroll read: the sphere is there, the scroll is gone (${sphere?.name}, ${JSON.stringify(after)})`) ) {
+    if ( ctx.expect(!!sphere && !after.scroll && !!after.origin && !after.found, `9. the last scroll read (${shown}): the sphere is there, the scroll is gone (${sphere?.name}, ${JSON.stringify(after)})`) ) {
       r = await endTurn("standing", { dx: 2 });
       ctx.expect(!r.prone && !r.reason, `9. on the square of that sphere: nothing (${JSON.stringify(r)})`);
     }
+    await pause(500);
     await clearSummons();
 
     // 10. The setting.
