@@ -83,11 +83,17 @@ export const ENCHANT_TARGETS = Object.freeze({ "elemental-weapon": "weapon", "ma
 
 /**
  * Pacte de la lame (§16.45, `pact`). PHB 2024 : en action Bonus, l'occultiste fait apparaître en main une arme de corps à corps
- * (courante ou de guerre, au choix) ou se lie à une arme magique touchée ; il y emploie son Charisme à l'attaque et aux dégâts,
+ * (courante ou de guerre, au choix) ou se lie à une arme magique touchée ; il peut y employer son Charisme (le meilleur modificateur sert) à l'attaque et aux dégâts,
  * dont le type peut être nécrotique, psychique, radiant ou celui de l'arme ; une nouvelle invocation fait disparaître la
  * précédente. Activité « Forge Pact Weapon » (`8MSXmrGSgc6xHotB`).
  */
-export const PACTS = Object.freeze({ "pact-of-the-blade": { damageTypes: ["necrotic", "psychic", "radiant"], ability: "spellcasting" } });
+export const PACTS = Object.freeze({ "pact-of-the-blade": { damageTypes: ["necrotic", "psychic", "radiant"], ability: "cha" } });
+
+/**
+ * Shillelagh: the caster may use the spell's ability instead of Strength for the melee attack and damage rolls of the enchanted weapon. Offered,
+ * the higher modifier is used (runtime/effects/weapon-ability.mjs); what follows from the attack's ability (Topple's DC) then follows it too.
+ */
+export const WEAPON_ABILITIES = Object.freeze({ "shillelagh": "spellcasting" });
 
 /** Les effets de l'item prennent fin à ce repos du porteur (§16.38, `effectsExpire`) : dnd5e ne le règle pas sur l'effet. */
 export const EFFECT_EXPIRIES = Object.freeze({ "prayer-of-healing": "longRest" });

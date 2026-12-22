@@ -370,7 +370,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `wardsAtZero` | 2 | `death-ward`, `vestige-recovery` |
 | `wardsConditions` | 3 | `lordly-resolve`, `magic-circle`, `protection-from-evil-and-good` |
 | `wardsDetection` | 3 | `mind-blank`, `nondetection`, `sequester` |
-| `weaponAbilityIfHigher` | 1 | `bladesong` |
+| `weaponAbilityIfHigher` | 2 | `bladesong`, `shillelagh` |
 | `weaponDamage` | 2 | `piercing-shot`, `seeking-shot` |
 | `weaponFocus` | 3 | `battle-ready`, `martial-training`, `training-in-war-and-song` |
 | `weaponMaterial` | 5 | `booming-blade`, `conjure-barrage`, `conjure-volley`, `steel-wind-strike`, `true-strike` |

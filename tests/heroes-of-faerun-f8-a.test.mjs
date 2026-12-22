@@ -58,6 +58,7 @@ describe("Bladesong, Bladework: Intelligence offered, not forced", () => {
   });
   it("the content key is an ability key", () => {
     expect(errorsOf({ weaponAbilityIfHigher: "int" })).toEqual([]);
+    expect(errorsOf({ weaponAbilityIfHigher: "spellcasting" })).toEqual([]);
     expect(errorsOf({ weaponAbilityIfHigher: "intelligence" }).length).toBe(1);
   });
 });

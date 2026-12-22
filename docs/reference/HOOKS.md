@@ -939,7 +939,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. advantage and disadvantage given per target _(stop)_
 6. standing mastery not applied _(stop)_
 7. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
-8. effect end on a two-handed attack: not played _(stop)_
+8. weapon ability: the offered ability not used _(stop)_
+9. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
@@ -1185,7 +1186,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. status icon always visible
 3. dead creatures' skull
 4. spell effect end not recorded _(stop)_
-5. weapon ability: Intelligence forced even when lower
+5. weapon ability: enchantment not rewritten
 6. potion: effect not completed
 7. invisibility: not suspended
 8. light effect not completed

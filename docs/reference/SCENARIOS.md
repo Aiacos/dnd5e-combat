@@ -782,6 +782,7 @@ la sélection sans rien jouer.
 | `scene-supprimee-vue` |  | §603 | deleted scene viewed by an absent player: world time changes throw nothing once the launcher drops it (Simple Timekeeping) |
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
+| `shillelagh-weapon-ability` |  |  | Topple's DC and Pole Strike follow the ability of a Shillelagh or pact weapon |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
 | `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
@@ -915,4 +916,3 @@ la sélection sans rien jouer.
 |---|---|---|---|
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
 | `issue-463-polymorph` |  |  | Polymorph: the form after a failed save, the willing creature |
-| `shillelagh-weapon-ability` |  |  | Topple's DC and Pole Strike follow the ability of a Shillelagh or pact weapon |

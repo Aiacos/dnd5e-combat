@@ -18,6 +18,7 @@
  * cible (Bouclier).
  */
 
+import { offeredAbilityOf } from "./offered-ability.mjs";
 import { hitChance, saveFailChance } from "../../core/attack/hitchance.mjs";
 import { attackModifiers, netMode, isAutoCritical, autoFailSave } from "../../core/effects/conditions.mjs";
 import { saveAdvantageAgainst, fightingAdvantageFor, sizeAdvantageFor, bestSaveAbility } from "../rolls/saves.mjs";
@@ -72,7 +73,7 @@ function rollChoices(activity, attackMode=null) {
   const modes = item.system.attackModes ?? [];
   const mode = attackMode ?? (modes.find(m => m.value === last.attackMode) ? last.attackMode : modes[0]?.value);
   const ammunition = ammoState(item, activity)?.current;   // §274 : celle que le jet tirera
-  return { attackMode: mode ?? null, ability: last.ability, ammunition: ammunition || undefined };
+  return { attackMode: mode ?? null, ability: offeredAbilityOf(activity, last.ability), ammunition: ammunition || undefined };
 }
 
 /**

@@ -1,8 +1,8 @@
 /**
  * Pacte de la lame (SPEC §16.45). Monde `ravenloft` : Kaalisti (Porte-Fardeau, Hache de bataille argentée). Le choix de la
  * fenêtre est passé d'office (`enchantItem`, `pactDamage`) ; l'invocation depuis le compendium demande un clic (hors scénario).
- *  1. Pacte radiant sur Porte-Fardeau : l'enchantement fixe le type radiant (seul), fait lire le Charisme (caractéristique
- *     d'incantation) aux attaques de l'arme, et renomme l'arme « … (arme de pacte) ».
+ *  1. Pacte radiant sur Porte-Fardeau : l'enchantement fixe le type radiant (seul), propose le Charisme aux attaques
+ *     de l'arme (le meilleur modificateur sert), et renomme l'arme « … (arme de pacte) ».
  *  2. Nouveau pacte sur la Hache : le lien de Porte-Fardeau tombe.
  * Non applicable sans Kaalisti. Retire les enchantements à la fin.
  */
@@ -42,7 +42,7 @@ export default {
     const changes = ench?.system?.changes ?? ench?.changes ?? [];
     const types = changes.filter(c => c.key === "system.damage.base.types");
     ctx.expect((types.length === 1) && (types[0].type === "override") && (types[0].value === "radiant"), `type de dégâts : radiant seul (${JSON.stringify(types.map(c => `${c.type}:${c.value}`))})`);
-    ctx.expect(changes.some(c => (c.key === "activities[attack].attack.ability") && (c.value === "spellcasting")), "attaques de l'arme au Charisme (caractéristique d'incantation)");
+    ctx.expect(changes.some(c => (c.key === "activities[attack].attack.abilities") && (c.value === "cha")), "Charisma offered to the weapon's attacks");
     const renamed = (await actor()).items.find(i => i._id === first._id)?.name ?? "";
     ctx.log(`nom de l'arme : ${renamed}`);
     ctx.expect(/arme de pacte|pact weapon/i.test(changes.find(c => c.key === "name")?.value ?? ""), "nom : « (arme de pacte) »");

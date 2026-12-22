@@ -13,7 +13,7 @@ import { TRIGGERS } from "./triggers.mjs";
 import { AURAS } from "./auras.mjs";
 import { EMANATIONS, REGENERATIONS, FORTITUDES, MONSTER_BASIC_ACTIONS, NO_OPPORTUNITY, DRAINS, SWALLOWS, SPACE_SHARERS } from "./emanations.mjs";
 import { CHOICES } from "./choices.mjs";
-import { TARGETS, EFFECT_EXPIRIES, USAGE_LIMITS, ENCHANT_TARGETS, PACTS } from "./targets.mjs";
+import { TARGETS, EFFECT_EXPIRIES, USAGE_LIMITS, ENCHANT_TARGETS, PACTS, WEAPON_ABILITIES } from "./targets.mjs";
 import { TRACES, TRACE_RULES } from "./traces.mjs";
 import { TELEPORTS } from "./teleports.mjs";
 import { MAGICAL, ANTIMAGIC_ZONES, ANTIMAGIC_ZONE_LASTS } from "./antimagic.mjs";
@@ -76,7 +76,7 @@ export const BRICKS = Object.freeze([
   [FORTITUDES, "fortitude"], [MONSTER_BASIC_ACTIONS, "basicActions"], [NO_OPPORTUNITY, "noOpportunity"], [DRAINS, "drain"],
   [SWALLOWS, "swallow"], [SPACE_SHARERS, "sharesSpace"], [PLACES_SUMMONS, "placesSummons"], [TARGETED_SUMMONS, "targetedSummon"], [CHOICES, "choice"],
   [TARGETS, "targets"], [EFFECT_EXPIRIES, "effectsExpire"], [USAGE_LIMITS, "usageLimits"],
-  [ENCHANT_TARGETS, "enchantTarget"], [PACTS, "pact"], [TRACES, "trace"], [TRACE_RULES, "trace"], [TELEPORTS, "teleport"],
+  [ENCHANT_TARGETS, "enchantTarget"], [PACTS, "pact"], [WEAPON_ABILITIES, "weaponAbilityIfHigher"], [TRACES, "trace"], [TRACE_RULES, "trace"], [TELEPORTS, "teleport"],
   [ABSORBS, "absorb"], [SUMMONS, "summon"], [MOVABLES, "movable"], [BURSTS, "burst"], [RECASTS, "recast"], [BOLTS, "bolt"],
   [OBSCURES, "obscures"], [LIGHTS, "light"], [REVEALS_INVISIBLE, "revealsInvisible"], [HEAL_MAX, "healMax"],
   [DUPLICATES, "duplicates"], [SAVE_ADVANTAGES, "saveAdvantage"], [ON_FELL, "onFell"], [REACTIVE_SPELLS, "reactiveSpell"], [FREE_SOMATIC, "freeSomatic"],
