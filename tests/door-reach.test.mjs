@@ -43,7 +43,8 @@ describe("a player and a door", () => {
     globalThis.CONST = { ...globalThis.CONST, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
     globalThis.fromUuidSync = () => null;
     globalThis.CONFIG = { DND5E: { movementUnits: { ft: { conversion: 1 }, m: { conversion: 10 / 3 } } }, specialStatusEffects: {}, queries: {},
-      Token: { movement: { actions: {} } } };
+      Token: { movement: { actions: {} } },
+      Canvas: { doorControlClass: class { constructor(wall) { this.wall = wall; } _onMouseDown() { this.tested = true; return false; } } } };
     globalThis.canvas = { tokens: {} };
     globalThis.ui = { notifications: { warn: text => warned.push(text) } };
     mod = await import("../module/scripts/runtime/movement/door-reach.mjs");
@@ -72,6 +73,44 @@ describe("a player and a door", () => {
     expect(write(doorAt(3), { ds: 2 })).toBe(false);
     expect(write(doorAt(3, { ds: 2 }), { ds: 0 })).toBe(false);
     expect(warned).toEqual(["TropLoin", "TropLoinFermer", "TropLoinSerrure", "TropLoinSerrure"].map(k => `DND5ECOMBAT.Porte.${k}`));
+  });
+
+  describe("a click on a locked door", () => {
+    const click = (wall, event={}) => {
+      const control = new CONFIG.Canvas.doorControlClass({ document: wall });
+      control._onMouseDown({ button: 0, stopPropagation() {}, ...event });
+      return control.tested === true;   // the core's own click ran: it plays the handle sound
+    };
+    beforeEach(() => { player.can = gm.can = () => true; game.paused = false; });
+
+    it("from afar: the core is not asked, no sound, the very sentence of a closed door", () => {
+      token(0);
+      expect(click(doorAt(3, { ds: 2 }))).toBe(false);
+      write(doorAt(3));
+      expect(warned).toEqual(["DND5ECOMBAT.Porte.TropLoin", "DND5ECOMBAT.Porte.TropLoin"]);
+    });
+
+    it("opposite: from close by, for a GM, with the setting off: the core tests the lock as always", () => {
+      token(0);
+      expect(click(doorAt(2, { ds: 2 }))).toBe(true);
+      on = false;
+      expect(click(doorAt(9, { ds: 2 }))).toBe(true);
+      on = true;
+      game.user = gm;
+      expect(click(doorAt(9, { ds: 2 }))).toBe(true);
+      expect(warned).toEqual([]);
+    });
+
+    it("what the core refuses by itself is left to it: another door state, another button, the pause, no right on doors", () => {
+      expect(click(doorAt(9))).toBe(true);
+      expect(click(doorAt(9, { ds: 2 }), { button: 2 })).toBe(true);
+      game.paused = true;
+      expect(click(doorAt(9, { ds: 2 }))).toBe(true);
+      game.paused = false;
+      player.can = () => false;
+      expect(click(doorAt(9, { ds: 2 }))).toBe(true);
+      expect(warned).toEqual([]);
+    });
   });
 
   it("any one of the player's tokens is enough; somebody else's is not, nor no token at all", () => {

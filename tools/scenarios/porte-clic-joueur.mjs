@@ -8,7 +8,8 @@
  *  4. the familiar next to the far door: it opens, the familiar selected or the Wizard (any token of the player's in reach counts);
  *  5. a right click never locks: a player has no such right in Foundry, and the menu does not offer it;
  *  6. opposite, the setting off: the very same far click opens.
- * A far locked door is only logged: Foundry plays the handle sound there, the engine has nothing to refuse (the state does not change).
+ *  7. a locked door, far: no handle sound on either client, the sentence of a closed door, word for word; opposite: from close by, the
+ *     handle sound on the player's client (Foundry plays it there alone) and no sentence.
  * Put back: doors, tokens' places, the familiar, ownership, the lent spell, the setting, the pause.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -159,8 +160,6 @@ export default {
       ctx.expect(refused(r, OPEN), `${step}. far and open, ${name} selected: not closed, silent (${show(r)})`);
     }
     ctx.expect((await places()) === before, "2, 3. nobody walked");
-    r = await click(locked, mage.id);
-    ctx.log(`far locked door (hit ${r.hit}): state ${r.ds}, said ${JSON.stringify(r.said)}, sounds: player ${r.sounds.join() || "none"}, GM ${r.gmSounds.join() || "none"}`);
 
     // 4. The familiar next to the far door, the Wizard still far.
     await set(far, CLOSED);
@@ -174,6 +173,19 @@ export default {
     // 5. The right button.
     r = await click(far, pet.id, { button: 2 });
     ctx.expect(r.hit && (r.ds === CLOSED) && !r.labels.includes(r.lock), `5. right click: not locked, no « ${r.lock} » offered (${r.labels.join(", ") || "no menu"})`);
+
+    // 7. The locked door, far for both, then the familiar next to it.
+    await put(pet.id, beside);
+    await pause(1000);
+    r = await click(locked, mage.id);
+    ctx.expect(r.hit && (r.ds === LOCKED) && (r.said.length === 1) && (r.said[0] === (SENTENCES[r.lang] ?? SENTENCES.en)[CLOSED]) && !r.sounds.length
+      && !r.gmSounds.length, `7. far and locked: the sentence of a closed door, silent (${show(r)})`);
+    r = await click(locked, mage.id, { button: 2 });
+    ctx.log(`right click on the far locked door offers: ${r.labels.join(", ") || "nothing"}`);
+    await put(pet.id, { x: home.x + (5 * grid), y: home.y + grid });
+    await pause(1000);
+    r = await click(locked, mage.id);
+    ctx.expect(r.hit && (r.ds === LOCKED) && !r.said.length && (r.sounds.join() === "test"), `7. locked, from close by: the handle, no sentence (${show(r)})`);
 
     // 6. The setting off: the same far click.
     await put(pet.id, beside);

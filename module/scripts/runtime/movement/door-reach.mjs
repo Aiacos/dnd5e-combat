@@ -8,6 +8,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { DOOR_REACH_FEET, boxToSegment } from "../../core/movement/door-reach.mjs";
+import { guardLockedDoors } from "../../adapter/movement/door-click.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { route } from "../router.mjs";
 import { loc } from "../shared.mjs";
@@ -60,5 +61,7 @@ export function registerDoorReach() {
     name: `DND5ECOMBAT.Reglage.${DOOR_REACH_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${DOOR_REACH_SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
+  // MOV-173: a far locked door answers like a far closed one; the handle sound would tell them apart.
+  guardLockedDoors(wall => doorInReach(wall, "open"));
   route("preUpdateWall", onPreUpdateWall, { cancellable: true, label: "door out of reach" });
 }

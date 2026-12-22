@@ -63,6 +63,30 @@ export async function setDoorState(wall, open) {
   return doc.ds === wanted;
 }
 
+/**
+ * Ask `mayTest(wall document)` before a click tests a locked door. The core plays the handle sound there without writing anything, so no
+ * hook can refuse it. The class the core builds its door icons from is extended, whichever it is: a module wrapping the click is still
+ * called, except by a refused one. What the core refuses by itself (another button, no right on doors, the pause) is left to it.
+ * Called at "init", before any icon is drawn.
+ * @param {(wall: WallDocument) => boolean} mayTest
+ */
+export function guardLockedDoors(mayTest) {
+  const Base = CONFIG.Canvas?.doorControlClass;
+  if ( !Base ) return;   // no canvas classes: the reference generator loads the module outside Foundry
+  CONFIG.Canvas.doorControlClass = class extends Base {
+    _onMouseDown(event) {
+      const wall = this.wall.document;
+      const tests = (event.button === 0) && (wall.ds === CONST.WALL_DOOR_STATES.LOCKED) && game.user.can("WALL_DOORS")
+        && (game.user.isGM || !game.paused);
+      if ( tests && !mayTest(wall) ) {
+        event.stopPropagation();
+        return false;
+      }
+      return super._onMouseDown(event);
+    }
+  };
+}
+
 /** How long a walk waits at a door that did not open at once (a neighbour module asking its GM first), and how often it looks. */
 const OPENING_MS = 1500;
 const LOOK_MS = 50;
