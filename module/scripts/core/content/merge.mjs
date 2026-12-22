@@ -51,7 +51,7 @@ export const MERGE = Object.freeze({
   grantsAction: "replace", movesAfter: "replace", studiedAttacks: "replace", heroicWarrior: "replace",
   greatWeaponFighting: "replace", thrownDamage: "replace", rage: "replace", persistentRage: "replace", reckless: "replace",
   relentless: "replace", blocksHealing: "replace", blocksTempHp: "replace", tempHpBonus: "replace", fleeNow: "replace", effectNoVerbal: "replace", spellSaveDisadvantageTypes: "replace", hitDiceMaximum: "replace", noOpportunityAttacks: "replace", byWounds: "replace",
-  oneAttack: "replace", martialArts: "replace", flurry: "replace", stunningStrike: "replace", openHand: "replace",
+  oneAttack: "replace", martialArts: "replace", flurry: "replace", stunningStrike: "replace", openHand: "replace", attunedStrike: "replace",
   smite: "replace", supremeHealing: "replace", discipleOfLife: "replace", blessedHealer: "replace",
   potentCantrip: "replace", cantripVitality: "replace", sculptSpells: "replace", endurance: "replace", replacesAttack: "replace", hitRider: "replace", heldEffect: "replace",
   metamagic: "replace", freeCast: "replace", onSpellSave: "replace", castOption: "replace", overchannel: "replace", metamagicRules: "replace", portent: "replace", dispel: "replace", zoneEffects: "replace", rollBonus: "replace", keepsConcentration: "replace", concentration: "replace", spellDamageTypes: "replace", critMove: "replace", combatInspiration: "replace", endsOwnConditions: "replace", turnStartHeal: "replace", deathSaveCritical: "replace", spellDamageRerolls: "replace", regainOnInitiative: "replace", grantsResistances: "replace", scoreFloor: "replace", cantripRange: "replace", fleetStep: "replace", extraFirstTurn: "replace",

@@ -10,8 +10,10 @@ import { rewritePactChanges } from "../../core/characters/pact.mjs";
 import { concentrationOn } from "../../adapter/summons/summons.mjs";
 import { tokenOnViewedScene } from "../../adapter/vision/vision.mjs";
 import { route } from "../router.mjs";
-import { log, loc, notice, viaActiveGM } from "../shared.mjs";
+import { log, loc, logQuiet, notice, viaActiveGM } from "../shared.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { isAttunement } from "../../adapter/characters/attunement.mjs";
+import { switchOffProfile } from "../effects/endings.mjs";
 
 export const ENCHANT_QUERY = `${MODULE_ID}.enchant`;
 
@@ -96,6 +98,12 @@ export function registerEnchant() {
   route("dnd5e.preApplyEnchantment", (item, data, { activity }={}) => {
     const profile = data?.flags?.dnd5e?.enchantmentProfile;
     if ( !activity || (activity.item !== item) || !profile || !item.effects?.has?.(profile) ) return;
+    // #172: Elemental Attunement — dnd5e places the copy itself (6.1.2): its changes turn the activity into the free "End Attunement". A
+    // profile an earlier version switched on in place is switched off first, with the activities it had added.
+    if ( isAttunement(item) ) {
+      for ( const old of item.effects.filter(e => e.flags?.dnd5e?.enchantmentProfile === e.id) ) switchOffProfile(old).catch(logQuiet);
+      return;
+    }
     const profiles = new Set((activity.effects ?? []).map(p => p._id));
     const updates = item.effects.filter(e => profiles.has(e.id) && (e.id !== profile)).map(e => ({ _id: e.id, disabled: true }));
     updates.push({ _id: profile, disabled: false, origin: activity.uuid, "system.origin": data.system?.origin ?? {}, "flags.dnd5e": data.flags.dnd5e });

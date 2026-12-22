@@ -4,6 +4,7 @@ import { current, pendingChoice, settled, STEPS } from "../core/engine/action.mj
 import { undo, CHAT_LIGHT_SETTING } from "../runtime/engine/engine.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
+import { withoutDropZone } from "./enchant.mjs";
 import { overriddenShownOn } from "../runtime/engine/forced.mjs";
 import { typesLabel } from "../adapter/engine/eligibility.mjs";
 import { readUnitFactors } from "../adapter/movement/units.mjs";
@@ -570,6 +571,7 @@ export function registerChat() {
   // `.message-content` par sa propre carte (chat-message-data-model.mjs:80-82), ce qui effaçait
   // notre bloc. `dnd5e.renderChatMessage` est émis après (documents/chat-message.mjs:168).
   route("dnd5e.renderChatMessage", (message, html) => {
+    withoutDropZone(message, html);
     const overridden = message.getFlag(MODULE_ID, "overridden");
     if ( overridden?.length && overriddenShownOn(message) ) renderOverridden(html, overridden);   // issue #178
     if ( message.isContentVisible !== false ) renderD20(message, html);   // un jet secret garde ses dés

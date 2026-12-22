@@ -32,6 +32,7 @@ import { resolveCounter } from "../spells/counter.mjs";
 import { polearmFits } from "../../core/characters/feats.mjs";
 import { spendItemUses } from "../turn/uses.mjs";
 import { victimsOf } from "../attack/grapple.mjs";
+import { attunedReach } from "../characters/attunement.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { needsCheck, plainReaction } from "../../core/engine/requests.mjs";
 import { logQuiet } from "../../quiet.mjs";
@@ -252,8 +253,8 @@ export function meleeAttacksOf(actor) {
       if ( (activity.type !== "attack") || (activity.attack?.type?.value !== "melee") ) continue;
       if ( !["weapon", "unarmed"].includes(activity.attack?.type?.classification) ) continue;
       options.push({ activity: activity.uuid, name: item.name, img: item.img });
-      const r = activity.range?.reach ?? item.system.range?.reach ?? 5;
-      if ( r > reach ) { reach = r; units = activity.range?.units ?? item.system.range?.units ?? "ft"; }
+      const own = attunedReach(activity, { value: activity.range?.reach ?? item.system.range?.reach ?? 5, units: activity.range?.units ?? item.system.range?.units ?? "ft" });
+      if ( own.value > reach ) ({ value: reach, units } = own);
     }
   }
   return { options, reach, units };

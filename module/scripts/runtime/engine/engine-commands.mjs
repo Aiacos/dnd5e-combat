@@ -718,6 +718,11 @@ export const COMMANDS = {
 async function forcedMove(source, target, { mode, distance, units, follow=false, upTo=false, toward=null, activity=null, directions=null, ifBlocked="stop", minSpeed=null }) {
   if ( !source || !target ) return;
   if ( mode === "random" ) return randomMove(source, target, { distance, units, directions, ifBlocked, minSpeed, activity });
+  if ( mode === "choose" ) {
+    const picked = await askMove(source, target, { distance, units, item: activity?.item?.name });
+    if ( !picked ) return log(`move: ${target.name} not moved (the author's choice)`);
+    ({ mode, distance } = picked);
+  }
   if ( await movePrevented(target, mode) ) return;   // F8 (B1): Stand as One
   // §466 : vers le centre de la zone de l'activité (Implosion) — la dernière région posée par elle sur la scène de la cible.
   let point = null;
@@ -841,6 +846,33 @@ export async function askDistance(source, target, { mode, distance, units }) {
     prompt: loc("DistanceQuestion", { name: target.name }), options: options.map(({ id, label }) => ({ id, label })) });
   const picked = options.find(o => o.id === answer?.id) ?? options[0];
   return picked.value;
+}
+
+/**
+ * #172, mode `choose`: push or pull, and how far, asked in one window (squares of the scene, the longest first; not moving it comes
+ * last). A creature no player owns pushes the full distance, like `askDistance`.
+ * @returns {Promise<{mode: "push"|"pull", distance: number}|null>}  null: the creature is not moved.
+ */
+async function askMove(source, target, { distance, units, item }) {
+  const actor = source.actor;
+  if ( !actor ) return null;
+  if ( takesStrongestWithoutAsking({ playerOwned: actor.hasPlayerOwner === true, setting: game.settings.get(MODULE_ID, "npcChoices") }) ) {
+    log(`push: ${source.name} is played by the GM, full distance without asking (npcChoices)`);
+    return { mode: "push", distance };
+  }
+  const scene = source.parent;
+  const sceneUnits = scene?.grid?.units || units;
+  const step = Number(scene?.grid?.distance) || 5;
+  const squares = Math.floor((lengthIn(distance, units, sceneUnits) / step) + 1e-6);
+  const options = ["push", "pull"].flatMap(mode => Array.from({ length: squares }, (_, i) => {
+    const value = Math.round((squares - i) * step * 100) / 100;
+    return { id: `${mode}${squares - i}`, label: `${loc(mode === "pull" ? "Tirer" : "Repousser")} (${value} ${sceneUnits})`, mode, distance: lengthIn(value, sceneUnits, units) };
+  }));
+  const answer = await askChoice(actor, { actor: actor.uuid, item: item ?? loc("Repousser"), prompt: loc("DistanceQuestion", { name: target.name }),
+    options: [...options.map(({ id, label }) => ({ id, label })), { id: "none", label: loc("DistanceAucune") }] });
+  if ( answer?.id === "none" ) return null;
+  const picked = options.find(o => o.id === answer?.id) ?? options[0];
+  return picked ? { mode: picked.mode, distance: picked.distance } : null;
 }
 
 /**

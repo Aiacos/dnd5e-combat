@@ -28,6 +28,7 @@ import { atWillCast } from "../spells/components.mjs";
 import { rangedFeatsOf } from "../effects/conditions.mjs";
 import { pendingMetamagic, distantRange, fixedRange } from "../characters/metamagic.mjs";
 import { helpRangeOf } from "./help-reach.mjs";
+import { attunedReach } from "../characters/attunement.mjs";
 
 /** Les acteurs de la scène du combat (tokens non liés compris), une fois chacun. */
 export function combatSceneActors(combat) {
@@ -370,12 +371,12 @@ export function rangeOf(activity, attackMode=null) {
     const range = { value: prepared.value ?? prepared.reach ?? null, long: prepared.long ?? null, units: prepared.units };
     // §32 : Sort ample, retenu pour ce sort.
     const distant = (activity.item?.type === "spell") && (range.units !== "self") && pendingMetamagic(activity.actor).includes("distant");
-    return cantripRange(activity, spellSniperRange(activity, distant ? distantRange(range) : range));
+    return attunedReach(activity, cantripRange(activity, spellSniperRange(activity, distant ? distantRange(range) : range)));
   }
   const units = weapon.units ?? prepared.units;
   const reach = weapon.reach ?? prepared.reach ?? null;
   if ( activity.attack?.type?.value === "ranged" ) return { value: weapon.value ?? null, long: weapon.long ?? null, units };
-  if ( !canBeThrown(activity) ) return { value: reach, long: null, units };
+  if ( !canBeThrown(activity) ) return attunedReach(activity, { value: reach, long: null, units });
   if ( attackMode?.startsWith("thrown") ) return { value: weapon.value ?? null, long: weapon.long ?? null, units };
   if ( attackMode ) return { value: reach, long: null, units };
   return { value: Math.max(reach ?? 0, weapon.value ?? 0) || null, long: weapon.long ?? null, units };
@@ -435,7 +436,7 @@ export function canBeThrown(activity) {
 /** Allonge de mêlée d'une attaque d'arme, avec son unité. */
 export function reachOf(activity) {
   const weapon = activity.item?.system.range ?? {};
-  return { value: weapon.reach ?? activity.range?.reach ?? null, long: null, units: weapon.units ?? activity.range?.units };
+  return attunedReach(activity, { value: weapon.reach ?? activity.range?.reach ?? null, long: null, units: weapon.units ?? activity.range?.units });
 }
 
 /**

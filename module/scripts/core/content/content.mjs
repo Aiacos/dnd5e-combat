@@ -1013,6 +1013,9 @@
  *                                               tour d'un ennemi qu'il agrippe (`enemyTurnEnd`)
  *     weaponDamageTypes?: { weapons, types }    §279 : une attaque de l'auteur avec une arme de ces genres peut prendre l'un de ces types de
  *                                               dégâts, proposé avec le sien avant le jet (comme `spellDamageTypes`)
+ *     attunedStrike?: { reach, types, save, move }  #172: the feature enchants itself through dnd5e; while it is on, the bearer's Unarmed
+ *                                               Strikes reach `reach` farther and may deal one of `types`; after such a hit, the save of
+ *                                               the activity `save` is offered, a failure pushes or pulls up to `move` (keys-monk.mjs)
  *     rolledAc?: { activity, effect, to? }      §89 : l'activité lance le dé de son `roll` et pose l'effet de l'item sur l'auteur, le
  *                                               bonus de CA écrit dedans (Jeu de jambes évasif) ; §90 `to: "choose"` : sur l'auteur
  *                                               ou sur la créature visée, au choix de l'auteur (Chassé-croisé)
@@ -1313,7 +1316,8 @@
  *   { type: "save", to: "source", activity }             §86, riposte par une sauvegarde (moment isHit) : l'attaquant fait
  *                                                        la sauvegarde de cette activité de l'item, ses effets s'il la
  *                                                        rate (Aura sacrée : Aveuglé)
- *   { type: "move", mode: "push"|"pull", distance, units }   déplacement forcé de la cible (moments hit, failedSave) ;
+ *   { type: "move", mode: "push"|"pull"|"choose", distance, units }   déplacement forcé de la cible (moments hit, failedSave) ;
+ *                                                             `choose` (#172): the author picks push or pull, up to that distance ;
  *                                                        `distance` : un nombre, ou une formule lue sur la source
  *                                                        (« 5 + 5 * @flags.dnd5e.summon.mod », Main puissante) ;
  *                                                        `follow: true` : la source suit la cible (même décalage)

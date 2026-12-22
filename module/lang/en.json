@@ -1513,6 +1513,8 @@
   "DND5ECOMBAT.Moine.Carte": "{strike}: {name} is affected",
   "DND5ECOMBAT.Moine.Etourdissante.Question": "Stunning Strike against {name}? (1 Focus Point; {n} left)",
   "DND5ECOMBAT.Moine.Etourdissante.Oui": "Stunning Strike",
+  "DND5ECOMBAT.Moine.Elementaire.Question": "Force {name} to make a Strength saving throw? On a failure, you can push or pull it.",
+  "DND5ECOMBAT.Moine.Elementaire.Oui": "Strength saving throw",
   "DND5ECOMBAT.Moine.MainOuverte.Question": "Open Hand Technique against {name}:",
   "DND5ECOMBAT.Moine.MainOuverte.addle": "Addle (no Opportunity Attacks)",
   "DND5ECOMBAT.Moine.MainOuverte.push": "Push (15 feet)",

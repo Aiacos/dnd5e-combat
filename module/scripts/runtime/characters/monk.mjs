@@ -7,6 +7,8 @@
  *    sur une réussite — contenu `savedEffects`, `effectEnds`) ;
  *  - Technique de la main ouverte : après un coup d'une frappe du Déluge de coups (carte marquée `flurry`), la question :
  *    Déstabiliser, Repousser ou Renverser — l'activité de l'item jouée sur la cible.
+ *  - Elemental Attunement (#172): after a hit of an Unarmed Strike that dealt one of its types, the question; yes: the Strength save of
+ *    the feature, whose failure pushes or pulls the target (content, step `move`, mode `choose`).
  * Arts martiaux et Déluge de coups (coût des frappes) : runtime/turn/turn.mjs ; la visée des frappes du Déluge : ui/pointer.mjs.
  * §145 : Arts martiaux, la Dextérité aux jets d'attaque et de dégâts des armes de moine (`dnd5e.preRollAttackV2` / `preRollDamageV2`, sur le
  * client qui lance).
@@ -16,6 +18,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
+import { attunementOf } from "../../adapter/characters/attunement.mjs";
+import { weaponKind } from "../../adapter/engine/facts.mjs";
 import { strikeAgainst } from "../../adapter/areas/areas.mjs";
 import { currentTurnKey, speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { route } from "../router.mjs";
@@ -126,6 +130,21 @@ async function openHand(source, target) {
   await strikeAgainst(chosen.activity, source, target, { flavor: "DND5ECOMBAT.Moine.Carte" });
 }
 
+/** #172: "when you deal one of these types with it": nothing after a hit whose damage was all prevented (`applied: 0`). */
+async function elementalSave(source, target, activity, { type, applied }) {
+  const found = (weaponKind(activity) === "unarmed") ? attunementOf(source.actor) : null;
+  if ( !found?.rule.types.includes(type) || (applied === 0) ) return;
+  const save = found.item.system.activities?.get(found.rule.save);
+  if ( !save ) return;
+  const answer = await askChoice(source.actor, {
+    actor: source.actor.uuid, item: found.item.name, prompt: loc("Moine.Elementaire.Question", { name: target.name }),
+    options: [{ id: "no", label: loc("Moine.Non") }, { id: "yes", label: loc("Moine.Elementaire.Oui") }]
+  });
+  if ( answer?.id !== "yes" ) return log(`${found.item.name}: no save for ${target.name}`);
+  log(`${found.item.name}: ${target.name} makes a Strength saving throw`);
+  await strikeAgainst(save, source, target, { flavor: "DND5ECOMBAT.Moine.Carte" });
+}
+
 async function onResolution(resolution) {
   if ( (resolution?.step !== STEPS.DONE) || !resolution.plan?.attack ) return;
   const usage = game.messages.get(resolution.origin ?? "");
@@ -139,6 +158,7 @@ async function onResolution(resolution) {
     if ( !target?.actor || ((target.actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
     if ( usage?.getFlag(MODULE_ID, "flurry") ) await openHand(source, target);
     await stunningStrike(source, target, activity);
+    await elementalSave(source, target, activity, { type: usage?.getFlag(MODULE_ID, "damageType") ?? attackMessage?.getFlag(MODULE_ID, "damageType"), applied: t.damage?.applied });
   }
 }
 
