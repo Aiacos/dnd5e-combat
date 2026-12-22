@@ -21,7 +21,7 @@ export function declaredAt(point, token) {
 /** The entries of a declared target; a neighbour that fails has none. */
 export function declaredEntries({ declared }) {
   try { return (declared.entries() ?? []).filter(e => e && (typeof e.run === "function") && e.label); }
-  catch(err) { console.error(`${MODULE_ID} | pointTargets: entries of ${declared.id}`, err); return []; }
+  catch(err) { console.warn(`${MODULE_ID} | pointTargets: entries of ${declared.id}`, err); return []; }
 }
 
 /** MNU-107: does its module still declare it at that point? */

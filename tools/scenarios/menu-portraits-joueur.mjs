@@ -55,7 +55,7 @@ export default {
     await pause(800);
     const press = (args={}) => player(PRESS, { point: spot.center, hold: [mage.id], watch: [low.id, high.id], ...args });
     const update = async (id, data) => { await script("await canvas.scene.tokens.get(A.id).update(A.data); return true;", { id, data }); await pause(1200); };
-    const alone = (r, what) => ctx.expect((r.shown.join() === high.id) && r.menu && !r.portraits.length && (r.name === null) && (r.about === `${high.id}/${mage.id}`),
+    const alone = (r, what, one=high.id) => ctx.expect((r.shown.join() === one) && r.menu && !r.portraits.length && (r.name === null) && (r.about === `${one}/${mage.id}`),
       `${what}: no portrait, the menu of the creature alone (${JSON.stringify({ shown: r.shown.length, portraits: r.portraits, about: r.about })})`);
 
     // 1. Both seen.
@@ -86,23 +86,28 @@ export default {
     else alone(r, "the one below invisible, not perceived");
     await invisible(false);
     await update(low.id, { displayName: 0 });
-    // Out of sight: four walls around the one below, a larger creature over them that the Wizard sees from the side.
+    // Out of sight: four walls around the one below, and a larger creature over them whose centre is one square towards the Wizard, out
+    // of the walls. Placed as such: the engine does not walk a creature that hangs in the air.
+    const toward = await script("const t = canvas.tokens.get(A.id); return { x: Math.sign(t.document.x - A.x), y: Math.sign(t.document.y - A.y) };", { id: mage.id, x: spot.x, y: spot.y });
+    await update(high.id, { hidden: true });
+    const [big] = await script(PLACE, { actorId, tokens: [{ x: spot.x + ((toward.x - 1) * spot.size), y: spot.y + ((toward.y - 1) * spot.size), width: 3, height: 3,
+      elevation: 20, name: "Large", displayName: 30 }] });
+    placed.push(big.id);
+    await update(low.id, { width: 0.5, height: 0.5, x: spot.x + (spot.size / 4), y: spot.y + (spot.size / 4) });
     const walls = await script(`const { x, y, size: s } = A; const m = 4;
       const c = [[x + m, y + m], [x + s - m, y + m], [x + s - m, y + s - m], [x + m, y + s - m]];
       const made = await canvas.scene.createEmbeddedDocuments("Wall", c.map((p, i) => ({ c: [...p, ...c[(i + 1) % 4]] })));
       return made.map(w => w.id);`, spot);
     const dropWalls = () => script(`await canvas.scene.deleteEmbeddedDocuments("Wall", A.ids.filter(id => canvas.scene.walls.has(id))); return true;`, { ids: walls });
     ctx.restore(dropWalls);
-    await update(low.id, { width: 0.5, height: 0.5, x: spot.x + (spot.size / 4), y: spot.y + (spot.size / 4) });
-    // Its centre one square towards the Wizard, out of the walls.
-    const toward = await script("const t = canvas.tokens.get(A.id); return { x: Math.sign(t.document.x - A.x), y: Math.sign(t.document.y - A.y) };", { id: mage.id, x: spot.x, y: spot.y });
-    await update(high.id, { width: 3, height: 3, x: spot.x + ((toward.x - 1) * spot.size), y: spot.y + ((toward.y - 1) * spot.size) });
-    alone(await press(), "the one below walled in, out of sight");
+    await pause(1200);
+    alone(await press({ watch: [low.id, big.id] }), "the one below walled in, out of sight", big.id);
     await dropWalls();
     await pause(1200);
-    r = await press();
+    r = await press({ watch: [low.id, big.id] });
     ctx.expect((r.shown.length === 2) && (r.portraits.length === 2), `the walls gone: two portraits (${r.shown.length}, ${r.portraits.length})`);
-    await update(high.id, { width: 1, height: 1, x: spot.x, y: spot.y });
+    await script("await canvas.scene.deleteEmbeddedDocuments(\"Token\", [A.id]); return true;", { id: big.id });
+    await update(high.id, { hidden: false });
     await update(low.id, { width: 1, height: 1, x: spot.x, y: spot.y });
     const level = await script(`const [made] = await canvas.scene.createEmbeddedDocuments("Level", [{ name: "DAS stack level", elevation: { bottom: 500, top: 520 } }]);
       await new Promise(r => setTimeout(r, 2500)); return { id: made.id, was: canvas.scene.tokens.get(A.id)._source.level };`, { id: low.id });

@@ -64,7 +64,7 @@ export default {
       await script(`await canvas.scene.deleteEmbeddedDocuments("Token", A.ids.filter(id => canvas.scene.tokens.has(id))); return true;`, { ids: placed });
       for ( const [key, value] of Object.entries(before) ) await ctx.engine("setting", { key, value });
     });
-    const [one] = await script(PLACE, { actorId, tokens: [{ x: spot.x, y: spot.y, elevation: 0, name: "Stack one" }] });
+    const [one] = await script(PLACE, { actorId, tokens: [{ x: spot.x, y: spot.y, elevation: 0, name: "Stack one", displayName: 30 }] });
     placed.push(one.id);
     await script(PROBE);
     const press = (args={}) => script(PRESS, { point: spot.center, ...args });
