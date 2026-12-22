@@ -9,7 +9,7 @@
  *     (out of play), nothing.
  *  6. The Guerrier on four squares, the Zombi on one of them: Prone. Opposite: the Zombi flying just above his head, nothing, no fall.
  *  7. The Zombi Grappled by the Guerrier on the same square (the Grappled effect with one of his activities for origin): nothing.
- *  8. What the Magicien's spells place, on the Zombi's square: a real Spiritual Weapon, a real conjured elemental: nothing. Opposite: his
+ *  8. What the Magicien's spells place, on the Zombi's square: a real Spiritual Weapon, a real conjured elemental, an Unseen Servant: nothing. Opposite: his
  *     Large steed, a creature: Prone.
  *  9. A Flaming Sphere from the last scroll, really read (the scroll is deleted, the token's origin leads nowhere): nothing.
  *  10. The setting `sharedSpaceProne` off: nothing.
@@ -151,7 +151,8 @@ export default {
     // 8. What spells place: the Guerrier away, the Zombi alone with it.
     const spells = "Compendium.dnd-players-handbook.spells.Item.";
     const away = { x: was.o.x, y: was.o.y };
-    for ( const [label, id, falls] of [["a Spiritual Weapon", "phbsplSpiritualW", false], ["a conjured elemental", "phbsplConjureEle", false], ["a steed", "phbsplFindSteed0", true]] ) {
+    for ( const [label, id, falls] of [["a Spiritual Weapon", "phbsplSpiritualW", false], ["a conjured elemental", "phbsplConjureEle", false], ["an Unseen Servant", "phbsplUnseenServ", false],
+      ["a steed", "phbsplFindSteed0", true]] ) {
       const made = await ctx.engine("summonAt", { tokenId: mage.id, itemId: await ctx.ensureItem(mage, spells + id), ...away });
       await pause(1500);
       const placed = made?.tokens?.[0];

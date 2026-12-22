@@ -75,13 +75,13 @@ describe("the rule (SRD 5.2, Moving Around Other Creatures)", () => {
 });
 
 describe("what a spell places", () => {
-  it("has no body: a piloted object, a zone, an image, a sensor, a light", () => {
+  it("has no body: a piloted object, a zone, an image, a sensor, a light, the force of an Unseen Servant", () => {
     for ( const id of ["spiritual-weapon", "flaming-sphere", "mordenkainens-sword", "conjure-fey", "bigbys-hand", "conjure-elemental", "guardian-of-faith",
-      "mordenkainens-faithful-hound", "silent-image", "clairvoyance", "light"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, false]);
+      "mordenkainens-faithful-hound", "silent-image", "clairvoyance", "light", "unseen-servant"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, false]);
   });
 
-  it("opposite: a summoned creature has one, a servant or a steed that stays out of combat too, and so has what no rule describes", () => {
-    for ( const id of ["summon-beast", "find-familiar", "find-steed", "animate-dead", "unseen-servant", "phantom-steed"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, true]);
+  it("opposite: a summoned creature has one, a steed that stays out of combat too, and so has what no rule describes", () => {
+    for ( const id of ["summon-beast", "find-familiar", "find-steed", "animate-dead", "phantom-steed"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, true]);
     expect(summonHasBody(null)).toBe(true);
   });
 });

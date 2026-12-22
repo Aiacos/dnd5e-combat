@@ -5,12 +5,13 @@
 
 /**
  * Does what this summoning rule places have a body in its space? Not a piloted object (Spiritual Weapon, Flaming Sphere), nor what never
- * enters combat (a spirit's zone, an image, a sensor, a light) unless it can be hurt (Unseen Servant, Phantom Steed). No rule: yes.
- * @param {{pilot?: object, initiative?: string, vanishesAtZero?: boolean, vanishesWhenHurt?: boolean}|null} summon
+ * enters combat (a spirit's zone, an image, a sensor, a light, the force of an Unseen Servant), a steed that can be hurt excepted (Phantom
+ * Steed). No rule: yes.
+ * @param {{pilot?: object, initiative?: string, vanishesWhenHurt?: boolean}|null} summon
  */
 export function summonHasBody(summon) {
   if ( summon?.pilot ) return false;
-  return (summon?.initiative !== "none") || (summon.vanishesAtZero === true) || (summon.vanishesWhenHurt === true);
+  return (summon?.initiative !== "none") || (summon.vanishesWhenHurt === true);
 }
 
 /** Do two vertical extents share some height? Feet on a head do not: a flier just above a creature is not in its space. */
