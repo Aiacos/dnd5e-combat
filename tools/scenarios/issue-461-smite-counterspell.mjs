@@ -51,7 +51,8 @@ export default {
 
     /**
      * One attack until the smite window comes: `pick` in it, `counter` ("take", "decline" or null: no answer) in Counterspell's. Rend the
-     * state before and after, the windows, the cards, the budgets and the resolution.
+     * state before and after, the windows, the cards, the budgets and the resolution. A natural 20 hits Armor Class 60 and a natural 1 misses
+     * Armor Class 1, and Lightning Arrow is offered either way: an attack whose outcome is not the one asked for is made again.
      */
     const strike = async ({ pick, slot="spell1", free=false, counter="take", dc=60, delay=0, hit=true, ranged=false }) => {
       await setCounterDc(ctx, bandit, counterspell, dc);
@@ -80,6 +81,8 @@ export default {
         const cards = await cardsSince(ctx, since);
         const picked = windows.some(w => !w.counter && pick.test(w.pressed ?? ""));
         if ( !picked ) { ctx.log(`no smite window (${resolution.step ?? resolution.error}): once more`); continue; }
+        const struck = resolution.targets?.find(t => t.name === bandit.name)?.hit;
+        if ( (typeof struck === "boolean") && (struck !== hit) ) { ctx.log(`the attack ${struck ? "hit" : "missed"}, a ${hit ? "hit" : "miss"} was asked for: once more`); continue; }
         const r = { before, after: await readState(ctx, pal, bandit, divine), windows, cards, resolution, bonus: (await budget(pal))?.bonus,
           reaction: (await budget(bandit))?.reaction, offered: windows.some(w => w.counter) };
         ctx.log(`${Math.round((Date.now() - started) / 1000)} s; windows ${windows.map(w => `${w.title} [${w.pressed ?? "no answer"}]`).join(" | ")}; gate ${JSON.stringify(cards.gate?.dissipated ?? null)}; `
@@ -90,7 +93,7 @@ export default {
     };
     const part = async (name, options, check) => {
       const r = await strike(options);
-      if ( !ctx.expect(!!r, `${name}: the smite was chosen (6 attacks at most)`) ) return;
+      if ( !ctx.expect(!!r, `${name}: the smite was chosen on the outcome asked for (6 attacks at most)`) ) return;
       ctx.expect(!r.resolution.error, `${name}: the attack is resolved, nothing left hanging (${r.resolution.error ?? r.resolution.step})`);
       check(r, (ok, text) => ctx.expect(ok, `${name}: ${text}`));
     };
