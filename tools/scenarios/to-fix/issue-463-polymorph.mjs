@@ -1,6 +1,6 @@
 /**
  * Issue #463 (Hammer, 2026-12-22): Polymorph (2024) has two activities, a save (timed, spends the slot) and a transform (no casting time,
- * no slot). WRITTEN BEFORE THE FIX: checks 1 and 2 fail on the current code (3 holds since the consent question). « Arène des sorts », the spell cast as a click does
+ * no slot). WRITTEN BEFORE THE FIX: check 2 still fails (clicking the spell again: not planned yet); 1 holds since `issue-463-form`, 3 since the consent question. « Arène des sorts », the spell cast as a click does
  * (`item.use()`), the target already designated:
  *  1. an enemy fails its save (a forced 1): a Beast form is then asked for, or the target is transformed;
  *  2. the spell clicked again while its Concentration holds: the transformation can be reached, a second save is not started;

@@ -61,6 +61,7 @@ import { registerCasterEffects } from "./runtime/spells/caster-effects.mjs";
 import { registerLingering } from "./runtime/areas/lingering.mjs";
 import { registerPassengers } from "./runtime/movement/passengers.mjs";
 import { registerBanish } from "./runtime/spells/banish.mjs";
+import { registerPolymorph } from "./runtime/spells/polymorph.mjs";
 import { registerBursts } from "./runtime/areas/bursts.mjs";
 import { registerCoatings } from "./runtime/items/coatings.mjs";
 import { registerGrants } from "./runtime/spells/grants.mjs";
@@ -533,6 +534,7 @@ Hooks.once("init", () => {
   gated(registerCasterEffects);   // F2: effects that belong to the caster when an activity covers an area (casterEffects)
   gated(registerCarried);   // F2: effects an area carries to the creatures it affects (zoneCarries)
   gated(registerBanish);   // §265 : le Bannissement réel (cible cachée, retour à la fin)
+  gated(registerPolymorph);   // #463: the form after a failed save, the true form at the end of the spell
   gated(registerPassengers);   // §264 : les passagers d'une téléportation (Porte dimensionnelle), posés par le MJ actif
   gated(registerLingering);   // §261 : le terrain que laisse une zone instantanée (Tempête de grêle)
   gated(registerContest);   // §72 : test en opposition (Combat perspicace)

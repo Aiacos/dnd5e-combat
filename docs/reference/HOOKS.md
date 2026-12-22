@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-171 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+172 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -466,34 +466,35 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 13. area: not removed with its caster's mark _(MJ)_
 14. area: carried effects not kept in step _(MJ)_
 15. banishment: target not returned _(MJ)_
-16. granted activity not removed _(MJ)_
-17. auras: recalculation requested
-18. feat effect not synced _(MJ)_
-19. effect end: next effect not applied _(MJ)_
-20. effect end with another effect: not played _(MJ)_
-21. features held by Rage not synced _(MJ)_
-22. swallow: the swallowed creature doesn't leave _(MJ)_
-23. grapple: does it still hold? _(MJ)_
-24. grapple: grappler's mark _(MJ)_
-25. Prone: crawl mode not set or not removed _(MJ)_
-26. climbing: fall not triggered _(MJ)_
-27. fall: not triggered automatically _(MJ)_
-28. Ready: broken concentration not noted _(MJ)_
-29. temporary Exhaustion not taken back _(MJ)_
-30. Levitate: not brought down _(MJ)_
-31. passive perception _(MJ)_
-32. hearing: ranges to read again
-33. enchanted weapon: light not updated _(MJ)_
-34. invisibility: not restored _(MJ)_
-35. light source: remaining time not kept _(MJ)_
-36. tether: not forgotten _(MJ)_
-37. floating texts: effect
-38. perception: Devil's Sight or blind hearing not granted after an update
-39. perception: hearing mark not drawn
-40. perception: display not refreshed
-41. ethereal: view not updated
-42. ethereal: movement action not switched _(MJ)_
-43. sneak: cones redrawn
+16. Polymorph: true form not taken back _(MJ)_
+17. granted activity not removed _(MJ)_
+18. auras: recalculation requested
+19. feat effect not synced _(MJ)_
+20. effect end: next effect not applied _(MJ)_
+21. effect end with another effect: not played _(MJ)_
+22. features held by Rage not synced _(MJ)_
+23. swallow: the swallowed creature doesn't leave _(MJ)_
+24. grapple: does it still hold? _(MJ)_
+25. grapple: grappler's mark _(MJ)_
+26. Prone: crawl mode not set or not removed _(MJ)_
+27. climbing: fall not triggered _(MJ)_
+28. fall: not triggered automatically _(MJ)_
+29. Ready: broken concentration not noted _(MJ)_
+30. temporary Exhaustion not taken back _(MJ)_
+31. Levitate: not brought down _(MJ)_
+32. passive perception _(MJ)_
+33. hearing: ranges to read again
+34. enchanted weapon: light not updated _(MJ)_
+35. invisibility: not restored _(MJ)_
+36. light source: remaining time not kept _(MJ)_
+37. tether: not forgotten _(MJ)_
+38. floating texts: effect
+39. perception: Devil's Sight or blind hearing not granted after an update
+40. perception: hearing mark not drawn
+41. perception: display not refreshed
+42. ethereal: view not updated
+43. ethereal: movement action not switched _(MJ)_
+44. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 
@@ -670,36 +671,37 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. factions: grudge not recorded _(MJ)_
 3. summoned object: damage cap not counted _(MJ)_
 4. Dissonant Whispers: flight not played _(MJ)_
-5. burst: explosion not played _(MJ)_
-6. coatings: enchantment spent by a hit _(MJ)_
-7. felled enemy: blessing not played _(MJ)_
-8. weapon feeding its wielder: temporary Hit Points not given _(MJ)_
-9. backfire: explosion chance not rolled _(MJ)_
-10. spent enchantment not removed _(MJ)_
-11. emanation: immunity after saving throw _(MJ)_
-12. Boon of Terror: flight not played _(MJ)_
-13. drain on save or on hit: effect not applied _(MJ)_
-14. curse: early end not offered _(MJ)_
-15. weapon mastery not played _(MJ)_
-16. Cunning Strikes not played _(MJ)_
-17. Superior Hunter's Prey: extra damage not offered _(MJ)_
-18. critical mark not placed _(MJ)_
-19. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
-20. Quivering Palm: vibrations not ended _(MJ)_
-21. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
-22. smite: saving throw not played _(MJ)_
-23. hit follow-up not offered _(MJ)_
-24. maneuver: promised die not cleared _(MJ)_
-25. Wails from the Grave not offered _(MJ)_
-26. failed save against my spell: feature not used _(MJ)_
-27. ammunition rule not played _(MJ)_
-28. attack enchantment not removed _(MJ)_
-29. concentration end when nobody is affected: not played _(MJ)_
-30. Brutal Strike: effects not applied _(MJ)_
-31. swallow: the frog doesn't spit out _(MJ)_
-32. Skulker: hiding not kept _(MJ)_
-33. imposed command: effect not placed _(MJ)_
-34. control spells: dropped items not handled _(MJ)_
+5. Polymorph: target not transformed _(MJ)_
+6. burst: explosion not played _(MJ)_
+7. coatings: enchantment spent by a hit _(MJ)_
+8. felled enemy: blessing not played _(MJ)_
+9. weapon feeding its wielder: temporary Hit Points not given _(MJ)_
+10. backfire: explosion chance not rolled _(MJ)_
+11. spent enchantment not removed _(MJ)_
+12. emanation: immunity after saving throw _(MJ)_
+13. Boon of Terror: flight not played _(MJ)_
+14. drain on save or on hit: effect not applied _(MJ)_
+15. curse: early end not offered _(MJ)_
+16. weapon mastery not played _(MJ)_
+17. Cunning Strikes not played _(MJ)_
+18. Superior Hunter's Prey: extra damage not offered _(MJ)_
+19. critical mark not placed _(MJ)_
+20. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
+21. Quivering Palm: vibrations not ended _(MJ)_
+22. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
+23. smite: saving throw not played _(MJ)_
+24. hit follow-up not offered _(MJ)_
+25. maneuver: promised die not cleared _(MJ)_
+26. Wails from the Grave not offered _(MJ)_
+27. failed save against my spell: feature not used _(MJ)_
+28. ammunition rule not played _(MJ)_
+29. attack enchantment not removed _(MJ)_
+30. concentration end when nobody is affected: not played _(MJ)_
+31. Brutal Strike: effects not applied _(MJ)_
+32. swallow: the frog doesn't spit out _(MJ)_
+33. Skulker: hiding not kept _(MJ)_
+34. imposed command: effect not placed _(MJ)_
+35. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -1060,6 +1062,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. uses not regained on a Short Rest
 5. effect not faded on a Long Rest
 6. weapon mastery: Long Rest change not offered
+
+### `dnd5e.revertOriginalForm`
+
+1. Polymorph: return not noted
 
 ### `dnd5e.rollAbilityCheck`
 

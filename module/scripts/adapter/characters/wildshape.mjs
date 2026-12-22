@@ -102,6 +102,12 @@ function revertItemData() {
   };
 }
 
+/** The sheet dnd5e has just created for a linked actor's new form, or null. */
+export function shapedFrom(original) {
+  return game.actors.filter(a => a.isPolymorphed && (a.getFlag("dnd5e", "originalActor") === original.id))
+    .sort((a, b) => (b._stats?.createdTime ?? 0) - (a._stats?.createdTime ?? 0))[0] ?? null;
+}
+
 /**
  * Transforme l'acteur dans la forme `sourceUuid`, selon les réglages de l'activité — en revenant d'abord à la forme d'origine
  * s'il en porte déjà une (« utiliser Forme sauvage de nouveau » change de forme). MJ actif.
@@ -113,9 +119,8 @@ export async function transformActor(actor, source, activity) {
     await concentrationToOriginal(actor);
     original = (await actor.revertOriginalForm({ renderSheet: false })) ?? originalOf(actor);
   }
-  await original.transformInto(await withConcreteImage(source), moonSettings(activity.settings), { renderSheet: false });
-  const shaped = game.actors.filter(a => a.isPolymorphed && (a.getFlag("dnd5e", "originalActor") === original.id))
-    .sort((a, b) => (b._stats?.createdTime ?? 0) - (a._stats?.createdTime ?? 0))[0] ?? null;
+  await original.transformInto(await concreteImage(source), moonSettings(activity.settings), { renderSheet: false });
+  const shaped = shapedFrom(original);
   if ( !shaped ) return null;
   await concentrationToForm(original, shaped);
   await shaped.setFlag(MODULE_ID, "wildShape", { item: activity.item?.name ?? null, expiresAt: formExpiry(activity) });
@@ -147,7 +152,7 @@ export function moonSettings(settings) {
  * recopie le motif tel quel dans le token transformé, que le cœur ne sait pas charger (vu en jeu : « Invalid Asset
  * …/wolf-*.webp »). On transforme vers une copie en mémoire (jamais écrite) dont l'image est tirée parmi celles du motif.
  */
-async function withConcreteImage(source) {
+export async function concreteImage(source) {
   const proto = source.prototypeToken;
   const subject = String(proto?.ring?.subject?.texture ?? "");
   if ( !proto?.randomImg && !String(proto?.texture?.src ?? "").includes("*") && !subject.includes("*") ) return source;

@@ -473,6 +473,7 @@ la sélection sans rien jouer.
 | `issue-461-smite-counterspell-joueur` |  |  | Counterspell against a player's smite, and a player's Counterspell against a smite |
 | `issue-461-smite-counterspell` |  |  | a smite spell chosen on a hit can be answered with Counterspell |
 | `issue-463-consent` |  |  | the target's player says whether it is willing, the GM for an NPC or an absent player |
+| `issue-463-form` |  |  | Polymorph: the form chosen after a failed save, the true form at the end of the spell |
 | `issue-465-lucky-reaction` | Arène des refus |  | Lucky: imposing Disadvantage costs a Luck Point, not the Reaction |
 | `issue-467-free-cast-forward` | Arène des refus |  | a spell's own free casting does not count as a spell cast with a slot |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
