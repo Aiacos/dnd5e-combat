@@ -26,7 +26,8 @@ const STATE = `const a = canvas.tokens.get(args.t).actor;
     activation: x.activation?.type, pays: x.consumption?.targets?.length ?? 0, range: x.range?.value ?? null }));
   const f = a.items.get(args.f), s = a.items.get(args.s);
   return { name: f.name, spent: a.items.get(args.focus).system.uses.spent, feature: acts(f), strike: acts(s),
-    enchantments: [f, s].flatMap(i => i.effects.filter(e => (e.type === "enchantment") && !e.disabled).map(e => i.name + ": " + e.name + (e.isAppliedEnchantment ? " (applied)" : " (not applied)"))) };`;
+    enchantments: [f, s].flatMap(i => i.effects.filter(e => (e.type === "enchantment") && !e.disabled && (e.isAppliedEnchantment || (e.flags?.dnd5e?.enchantmentProfile === e.id)))
+      .map(e => i.name + ": " + e.name + (e.isAppliedEnchantment ? " (applied)" : " (in place)"))) };`;
 /** The damage rolls written since a time: dice drawn and total by type. */
 const DAMAGE = `return game.messages.contents.filter(m => (m.timestamp >= args.since) && m.rolls.some(r => r instanceof CONFIG.Dice.DamageRoll))
   .flatMap(m => m.rolls.map(r => ({ formula: r.formula, type: r.options.type ?? null, dice: r.dice.reduce((n, d) => n + d.number, 0) })));`;
@@ -34,6 +35,12 @@ const DAMAGE = `return game.messages.contents.filter(m => (m.timestamp >= args.s
 const USE = `const activity = canvas.tokens.get(args.t).actor.items.get(args.f).system.activities.get(args.a);
   const used = await activity.use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }, {});
   return !!used;`;
+/** What the Core left before the fix: the feature's own profile marked as switched on, an activity added for it. */
+const LEGACY = `const item = canvas.tokens.get(args.t).actor.items.get(args.f); const profile = item.system.activities.get(args.a).effects[0]._id;
+  await item.updateEmbeddedDocuments("ActiveEffect", [{ _id: profile, disabled: false, "flags.dnd5e.enchantmentProfile": profile }]);
+  const id = foundry.utils.randomID(); const data = item.system.activities.get("vUWH2QBMG6gewncl").toObject();
+  await item.update({ ["system.activities." + id]: { ...data, _id: id, flags: { dnd5e: { dependentOn: profile } } } });
+  return true;`;
 /** Probe: the copy dnd5e would create by itself on the feature, without the engine's interception (§363). Deleted at once. */
 const NATIVE = `const item = canvas.tokens.get(args.t).actor.items.get(args.f);
   const activity = item.system.activities.get(args.a); const profile = activity.effects[0]._id; const effect = item.effects.get(profile);
@@ -224,11 +231,34 @@ export default {
       const again = await activate();
       ctx.log(`its activity used a second time: ${JSON.stringify(again)}`);
       ctx.expect(!again.feature.some(a => a.rider) && !again.enchantments.length && again.spent === 1, `its activity used again ends it, free (${again.spent} point(s) spent, ${again.enchantments.join(", ") || "ended"})`);
-      if ( again.enchantments.length === 0 ) await activate();
+      const third = again.enchantments.length ? again : await activate();
+      ctx.expect(third.enchantments.length === 1 && third.spent === 2, `activated again: a new point (${third.spent} spent, ${third.enchantments.join(", ")})`);
       await ctx.call("set-status", { tokenId: monk.id, statusId: "incapacitated", active: true });
       await pause(1500);
       const down = await state();
       ctx.expect(!down.enchantments.length && !down.feature.some(a => a.rider), `Incapacitated: the attunement ends (${down.enchantments.join(", ") || "ended"})`);
+      ctx.expect(down.feature.find(a => a.id === ENCHANT)?.pays === 1, "ended: its activity costs a Focus Point again");
+    });
+
+    await part("end by time", async () => {
+      const on = await activate();
+      ctx.expect(on.enchantments.length === 1, `active (${on.enchantments.join(", ")})`);
+      ctx.restore(() => script("await game.time.advance(-601); return true;").catch(() => {}));
+      await script("await game.time.advance(540); return true;"); await pause(1500);
+      const nine = await state();
+      ctx.expect(nine.enchantments.length === 1, `9 minutes later: still active (${nine.enchantments.join(", ") || "ended"})`);
+      await script("await game.time.advance(61); return true;"); await pause(2000);
+      const late = await state();
+      ctx.expect(!late.enchantments.length && !late.feature.some(a => a.rider), `past 10 minutes: ended (${late.enchantments.join(", ") || "ended"})`);
+    });
+
+    await part("end of an activation made in place by an earlier version", async () => {
+      await script(LEGACY, { t: monk.id, f: feature, a: ENCHANT });
+      const before = await state();
+      const on = await activate();
+      const riders = on.feature.filter(a => a.rider).length;
+      ctx.expect(before.feature.filter(a => a.rider).length === 1 && on.enchantments.length === 1 && on.enchantments[0].includes("(applied)") && riders === 2,
+        `left over in place, then activated: one enchantment, its two activities (${on.enchantments.join(", ")}; ${riders})`);
     });
   }
 };
