@@ -115,6 +115,7 @@ export default {
     const closed = await at(CLOSED), locked = await at(LOCKED);
     ctx.expect(!!closed?.drawn && (closed.drawn.path.at(-1)[0] === home.x + (2 * grid)), `1. closed, hovering: a path is drawn up to the door (${show(closed)})`);
     ctx.expect((show(locked?.drawn) === show(closed?.drawn)) && (locked?.cursor === closed?.cursor), `1. locked: the same drawing, cost and cursor (${show(locked)})`);
+    ctx.expect((closed?.sounds.length === 0) && (locked?.sounds.length === 0) && !locked.said.length, `1. hovering: no sound, nothing said (closed ${show(closed?.sounds)}, locked ${show(locked?.sounds)})`);
     const { paid, paidClosed } = await clicks(2);
     ctx.expect((paid?.spent === 10) && (paidClosed?.spent === 25), `2. movement spent: locked ${show(paid)}, closed ${show(paidClosed)}`);
     await gm("await game.combat?.delete(); return true;");

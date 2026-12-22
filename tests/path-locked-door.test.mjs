@@ -75,4 +75,28 @@ describe("a player's path through a far door", () => {
     door.door = 1;
     for ( const ds of [STATES.CLOSED, STATES.LOCKED] ) expect(last(plan(ds, { throughDoors: false }))).toEqual({ x: 400, y: 100 });
   });
+
+  it("on the Ethereal Plane, a door stops nobody: straight through, no stop in front of it", () => {
+    token.actor = { statuses: new Set(["ethereal"]), effects: [], items: [], system: {} };
+    for ( const ds of [STATES.CLOSED, STATES.LOCKED] ) {
+      const through = plan(ds);
+      expect(through.door).toBeUndefined();
+      expect(last(through)).toEqual({ x: 400, y: 100 });
+      expect(through.waypoints.every(p => p.y === 100)).toBe(true);
+    }
+  });
+
+  it("the token's level not on view: its doors are walls, closed or locked, and the path goes round without a stop", () => {
+    const level = { id: "L1", elevation: { base: 0, bottom: 0, top: 20 } };
+    scene.levels = new Map([["L1", level]]);
+    canvas.level = { id: "L2" };
+    CONFIG.Canvas.polygonBackends.move.testCollision = (from, to) => crossed(from, to).length > 0;
+    for ( const ds of [STATES.CLOSED, STATES.LOCKED] ) {
+      door.ds = ds;
+      const round = planPath(token, { cell: { i: 1, j: 4 }, level: "L1" }, { throughDoors: true });
+      expect(round.door).toBeUndefined();
+      expect(last(round)).toEqual({ x: 400, y: 100 });
+      expect(round.waypoints.some(p => p.y === 500)).toBe(true);
+    }
+  });
 });
