@@ -321,6 +321,7 @@ describe("circulation 8 — un lancer de rayon passe le niveau", () => {
  * déclarée. Comparer `disposition` ailleurs ignorerait une faction déclarée (un PNJ neutre allié du groupe).
  */
 const DISPOSITION_EXCEPTIONS = {
+  "runtime/movement/shared-space.mjs#inPlainSight": "the Secret disposition hides a creature from the players, it is no side: the chat must not tell of it (MOV-180)",
   "core/areas/area.mjs#pulseTargets": "teste seulement qu'un lanceur a une disposition ; le camp est jugé par `alliedSides`",
   "adapter/attack/help.mjs#helperAllied": "repli quand le token qui aide a disparu (plus de camp à lire)",
   "adapter/summons/summons.mjs#makeSummonHostile": "écriture : une invocation qui se retourne contre son lanceur",

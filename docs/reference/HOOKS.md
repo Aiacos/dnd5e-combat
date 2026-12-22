@@ -217,27 +217,28 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. regeneration at start of turn _(MJ)_
 17. "creature starts its turn" window not opened _(MJ)_
 18. turns in a row: note not removed _(MJ)_
-19. weapon mastery: mark not removed _(MJ)_
-20. Heroic Warrior: inspiration not given _(MJ)_
-21. feat turn start _(MJ)_
-22. spell effect end not played _(MJ)_
-23. effect end by distance at turn end: not judged _(MJ)_
-24. study to escape: not offered _(MJ)_
-25. Rage: end not evaluated _(MJ)_
-26. swallow: turn not handled _(MJ)_
-27. climbing: check not asked _(MJ)_
-28. Ready: held spell not lost at turn start _(MJ)_
-29. burning: start-of-turn fire damage not dealt _(MJ)_
-30. improvised weapon: not removed at end of turn _(MJ)_
-31. Blink: d6 not rolled _(MJ)_
-32. flammable: not burnt out _(MJ)_
-33. help: ends on the helper's turn _(MJ)_
-34. Stealth Attack: cover not judged _(MJ)_
-35. antimagic: cone not ended _(MJ)_
-36. Compulsion: direction not played _(MJ)_
-37. imposed command: not carried out _(MJ)_
-38. control spells: turn behaviour not played _(MJ)_
-39. involuntary change: not played _(MJ)_
+19. turn ended in another creature's space: Prone not judged _(MJ)_
+20. weapon mastery: mark not removed _(MJ)_
+21. Heroic Warrior: inspiration not given _(MJ)_
+22. feat turn start _(MJ)_
+23. spell effect end not played _(MJ)_
+24. effect end by distance at turn end: not judged _(MJ)_
+25. study to escape: not offered _(MJ)_
+26. Rage: end not evaluated _(MJ)_
+27. swallow: turn not handled _(MJ)_
+28. climbing: check not asked _(MJ)_
+29. Ready: held spell not lost at turn start _(MJ)_
+30. burning: start-of-turn fire damage not dealt _(MJ)_
+31. improvised weapon: not removed at end of turn _(MJ)_
+32. Blink: d6 not rolled _(MJ)_
+33. flammable: not burnt out _(MJ)_
+34. help: ends on the helper's turn _(MJ)_
+35. Stealth Attack: cover not judged _(MJ)_
+36. antimagic: cone not ended _(MJ)_
+37. Compulsion: direction not played _(MJ)_
+38. imposed command: not carried out _(MJ)_
+39. control spells: turn behaviour not played _(MJ)_
+40. involuntary change: not played _(MJ)_
 
 ### `controlToken`
 

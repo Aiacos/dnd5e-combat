@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-882 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+883 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -145,6 +145,7 @@ la sélection sans rien jouer.
 | `burst-heal-sibling` |  |  | Burst after a heal: a sibling heal (temphp, healing) heals, a damaging sibling still hurts (#353) |
 | `caresse-survivant` |  | §120 | Alara |
 | `case-alliee-hors-combat` |  |  | a player may end a move on an ally's square out of combat (MOV-170, MOV-171) |
+| `case-partagee-a-terre` |  |  | shared space: Prone at the end of a turn in another creature's space (MOV-178) |
 | `chaine-corde` |  |  | Chain and Rope bind (fixed DC), the bound creature escapes (Acrobatics) |
 | `chance-sauvegarde` |  | §15.3 | calcul = vrai jet, Bénédiction, échec d'office |
 | `chance-tenebreux` |  | §38 | 1d10 ajouté à une sauvegarde ratée |

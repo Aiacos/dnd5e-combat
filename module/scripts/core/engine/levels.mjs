@@ -43,7 +43,7 @@ export const FEATURE_LEVELS = Object.freeze({
 
   // Assisté : la résolution, et les règles générales qui valent pour toute créature.
   registerEngine: A, registerHeroic: A, registerSuccessAtCost: A, registerSuccessAtCostUI: A, registerConcentration: A, registerSpellWeapons: A, registerSpellWeaponsUI: A, registerDeath: A, registerUsage: A, registerReactions: A, registerReady: A, registerBurning: A, registerImprovised: A, registerArmorTraining: A, registerMasteryChoices: A, registerMasteryUI: A, registerTriggers: A, registerWillingMove: A, registerOncePerCast: A,
-  registerConditions: A, registerDodgeLoss: A, registerAreas: A, registerCarried: F, registerCasterEffects: F, registerLingering: A, registerPassengers: A, registerBanish: F, registerSelfAreas: A, registerZones: A, registerGrapple: A, registerProne: A,
+  registerConditions: A, registerDodgeLoss: A, registerAreas: A, registerCarried: F, registerCasterEffects: F, registerLingering: A, registerPassengers: A, registerBanish: F, registerSelfAreas: A, registerZones: A, registerGrapple: A, registerProne: A, registerSharedSpace: A,
   registerStabilize: A, registerHelp: A, registerHide: A, registerSearch: A, registerPassivePerception: A, registerEffects: A, registerAntimagic: A,
   registerAnimations: A, registerActivityChoice: A, registerCompact: A, registerChat: A,
 

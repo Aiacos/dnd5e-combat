@@ -83,6 +83,7 @@ import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
 import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
 import { registerSpaceSharing, registerObjectPassage } from "./runtime/movement/space-sharing.mjs";
+import { registerSharedSpace } from "./runtime/movement/shared-space.mjs";
 import { registerEmpower } from "./runtime/characters/empower.mjs";
 import { registerLifesteal } from "./runtime/damage/lifesteal.mjs";
 import { registerDischarge } from "./runtime/characters/discharge.mjs";
@@ -558,6 +559,7 @@ Hooks.once("init", () => {
   gated(registerDrain);
   gated(registerSpaceSharing);
   gated(registerObjectPassage);   // §255
+  gated(registerSharedSpace);   // MOV-178: Prone at the end of a turn in another creature's space
   gated(registerEmpower);   // §19.9 : Morsure vampirique (Dhampir)
   gated(registerLifesteal);   // §120 : Caresse du vampire
   gated(registerDischarge);   // §19.9 : Chemin vers la tombe, fin anticipée de la malédiction
