@@ -82,6 +82,8 @@ export async function setDoorOpen(token, wall, open) {
   if ( !mayUse() ) return;
   if ( !(await approachDoor(token, wall)) ) return;
   if ( doorState(wall) === "locked" ) {
+    // MOV-173: without squares nobody walked up to it. Told what a closed door would answer, and nothing more.
+    if ( !doorInReach(wall.document, "open") ) return;
     // Core#319: the core's click on a locked door plays the handle sound, and modules that wrap it see the try (Monk's Active Tiles'
     // "check lock" trigger).
     if ( !(await clickDoor(wall)) ) wall._playDoorSound?.("test");

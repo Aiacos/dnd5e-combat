@@ -8,9 +8,11 @@
  *  3. the far door through the engine's menu: the Wizard walks there first, then it opens;
  *  4. the far locked door: a request sent straight to the GM, as if picked from there, is not judged; from next to it, it is;
  *  5. the GM, with no token near: the click opens;
- *  6. the setting off: the player's click opens the far door, the Wizard has not moved.
+ *  6. the scene without a grid, then on hexagons, where nobody walks to a door: « Open » in the menu gives the far locked door's answer
+ *     and the far closed door's, the very same, silent; opposite, next to the locked one: the handle, « This door is locked. »;
+ *  7. the setting off: the player's click opens the far door, the Wizard has not moved.
  * The player's other tokens stand behind the Wizard meanwhile (any one of them near the door would do).
- * Put back: the doors deleted, every token's place, the setting, the pause. Without a player's client, not applicable.
+ * Put back: the scene's grid, the doors deleted, every token's place, the setting, the pause. Without a player's client, not applicable.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 /** CONST.WALL_DOOR_STATES, read on the Node side where the core's CONST does not exist. */
@@ -26,15 +28,16 @@ const CLICK = `
   if ( args.tokenId ) canvas.tokens.get(args.tokenId)?.control({ releaseOthers: true });
   const said = [], n = ui.notifications, own = {};
   for ( const kind of ["info", "warn", "error"] ) { own[kind] = Object.hasOwn(n, kind) ? n[kind] : null; const was = n[kind]; n[kind] = function(text, ...rest) { said.push(kind + ": " + text); return was.call(this, text, ...rest); }; }
-  const before = wall.document.ds;
+  const before = wall.document.ds, sounds = [], play = wall._playDoorSound;
+  wall._playDoorSound = function(kind) { sounds.push(kind); return play.call(this, kind); };
   try {
     if ( args.write !== undefined ) await wall.document.update({ ds: args.write });
     else if ( args.menu ) await game.modules.get("dnd5e-combat").api.ui.doorMenu(wall).find(e => e.label === game.i18n.localize("DND5ECOMBAT.Menu.Ouvrir"))?.run();
     else await control._onMouseDown({ button: 0, type: "pointerdown", target: control, currentTarget: control, stopPropagation() {}, preventDefault() {} });
     await new Promise(r => setTimeout(r, 1000));
   }
-  finally { for ( const kind of Object.keys(own) ) { if ( own[kind] ) n[kind] = own[kind]; else delete n[kind]; } }
-  return { before, ds: wall.document.ds, said, lang: game.i18n.lang };`;
+  finally { delete wall._playDoorSound; for ( const kind of Object.keys(own) ) { if ( own[kind] ) n[kind] = own[kind]; else delete n[kind]; } }
+  return { before, ds: wall.document.ds, said, sounds, locked: "info: " + game.i18n.localize("DND5ECOMBAT.Porte.Verrouillee"), lang: game.i18n.lang };`;
 
 export default {
   name: "porte-portee-joueur — a player opens or closes a door only from close by; the GM, or the setting off: from anywhere (MOV-172)",
@@ -134,11 +137,40 @@ export default {
     await setDoor(far, CLOSED);
     await pause(500);
 
-    // 6. The setting off.
+    // 6. Without squares.
+    const { sceneId } = await ctx.scene();
+    const gridType = async type => {
+      const was = await script(`const s = game.scenes.get(args.sceneId), was = s.grid.type;
+        if ( was !== args.type ) await s.update({ "grid.type": args.type }); return was;`, { sceneId, type });
+      await pause(3000);   // both canvases redraw
+      return was;
+    };
+    const square = await gridType(0);
+    ctx.restore(() => gridType(square));
+    for ( const [type, name] of [[0, "no grid"], [2, "hexagons"]] ) {
+      await gridType(type);
+      await setDoor(locked, LOCKED);
+      await setDoor(far, CLOSED);
+      await put(mage.id, home);
+      await pause(800);
+      const closedDoor = await click(far, { menu: true }), lockedDoor = await click(locked, { menu: true });
+      const at = await ctx.position(mage);
+      ctx.expect(refused(closedDoor) && !closedDoor.sounds.length && (lockedDoor?.ds === LOCKED) && (show(lockedDoor.said) === show(closedDoor.said))
+        && !lockedDoor.sounds.length, `6. ${name}, « Open » from afar: closed ${show(closedDoor)}, locked ${show(lockedDoor)}`);
+      ctx.expect((at.x === home.x) && (at.y === home.y), `6. ${name}: the Wizard has not moved`);
+      await put(mage.id, { x: home.x + (5 * grid), y: home.y + grid });
+      await pause(800);
+      r = await click(locked, { menu: true });
+      ctx.expect((r?.ds === LOCKED) && (r.said.join() === r.locked) && (r.sounds.join() === "test"), `6. ${name}, opposite, next to the locked one (${show(r)})`);
+      await put(mage.id, home);
+    }
+    await gridType(square);
+
+    // 7. The setting off.
     await ctx.engine("setting", { key: "doorReach", value: false });
     await pause(500);
     r = await click(far);
     const end = await ctx.position(mage);
-    ctx.expect((r?.ds === OPEN) && !r.said.length && (end.x === home.x) && (end.y === home.y), `6. setting off: the player's click opens it from there (${show(r)})`);
+    ctx.expect((r?.ds === OPEN) && !r.said.length && (end.x === home.x) && (end.y === home.y), `7. setting off: the player's click opens it from there (${show(r)})`);
   }
 };
