@@ -13,6 +13,23 @@ import { logQuiet } from "../../quiet.mjs";
 
 const FLAG = "polymorph";
 
+/** On the spell's Concentration: the creatures that failed and whose form is still to be chosen. */
+const DUE = "formDue";
+
+/** `{ level, targets: TokenDocument[] }`, or null: nothing left to choose, the spell over or its creatures gone. */
+export function dueForms(concentration) {
+  const due = concentration?.getFlag(MODULE_ID, DUE);
+  const targets = (due?.targets ?? []).map(uuid => fromUuidSync(uuid, { strict: false })).filter(t => t?.actor);
+  return targets.length ? { level: due.level ?? 0, targets } : null;
+}
+
+/** Notes that the token's form is still to be chosen, or no longer is. */
+export async function noteDueForm(concentration, token, { due, level=0 }) {
+  const targets = concentration?.getFlag(MODULE_ID, DUE)?.targets ?? [];
+  if ( !concentration || (targets.includes(token.uuid) === due) ) return;
+  await concentration.setFlag(MODULE_ID, DUE, { level, targets: due ? [...targets, token.uuid] : targets.filter(uuid => uuid !== token.uuid) });
+}
+
 /** The `transform` activity of the item, or null. */
 export const transformActivityOf = item => item?.system?.activities?.find?.(a => a.type === "transform") ?? null;
 
@@ -28,6 +45,15 @@ export function browseForms({ maxCr, types }) {
   if ( types.length ) additional.type = Object.fromEntries(types.map(t => [t, 1]));
   return dnd5e.applications.CompendiumBrowser.selectOne({ filters: { locked: { documentClass: "Actor", types: new Set(["npc"]), additional } } });
 }
+
+const formLists = () => [...foundry.applications.instances.values()].filter(app => app.rendered && (app instanceof dnd5e.applications.CompendiumBrowser)
+  && (app.options.filters?.locked?.additional?.cr?.max !== undefined));
+
+/** The list already open on this client comes to the front. */
+export const raiseFormList = () => formLists().forEach(app => app.bringToFront());
+
+/** The list open on this client for a spell that is over is closed, as if by hand. */
+export const closeFormList = () => formLists().forEach(app => app.close());
 
 /** The creature behind a uuid and why the target may not take its form: `{ source, refusal }`, or null when it is not a creature. */
 export async function readForm(uuid, limits) {

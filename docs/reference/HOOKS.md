@@ -1014,32 +1014,33 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. correction: quiet zone not marked
 3. use lifecycle: begin not published
 4. recast of a lasting spell _(stop)_
-5. targeting: target expected _(stop)_
-6. projectiles: one per target, the rest chained _(stop)_
-7. use without dialog _(stop)_
-8. metamagic: spell not modified _(stop)_
-9. at-will spell: slot not lifted _(stop)_
-10. free cast: spell not modified _(stop)_
-11. cast option: spell not modified _(stop)_
-12. healing potion: Bonus Action or action not chosen _(stop)_
-13. worn form lock: attempt not punished
-14. Pole Strike: weapon not chosen _(stop)_
-15. hitInstead: damage or sibling activity not chosen _(stop)_
-16. use lock: second use not held (#418) _(stop)_
-17. use legality _(stop)_
-18. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-19. summon on targets: neighbours asked
-20. Ritual: cast without a spell slot _(stop)_
-21. self area: without the "Place Template" box _(stop)_
-22. Sneak Attack: item activity not redirected _(stop)_
-23. Use Magic Device: charges not noted _(stop)_
-24. chosen Resistance not asked _(stop)_
-25. Reckless Attack: prompt _(stop)_
-26. swallow: Bite not refused _(stop)_
-27. potion: concentration not removed
-28. ground item: area placed on use, copy kept
-29. light object: placed on cast _(stop)_
-30. light source: dnd5e consumption not skipped
+5. Polymorph: form asked again _(stop)_
+6. targeting: target expected _(stop)_
+7. projectiles: one per target, the rest chained _(stop)_
+8. use without dialog _(stop)_
+9. metamagic: spell not modified _(stop)_
+10. at-will spell: slot not lifted _(stop)_
+11. free cast: spell not modified _(stop)_
+12. cast option: spell not modified _(stop)_
+13. healing potion: Bonus Action or action not chosen _(stop)_
+14. worn form lock: attempt not punished
+15. Pole Strike: weapon not chosen _(stop)_
+16. hitInstead: damage or sibling activity not chosen _(stop)_
+17. use lock: second use not held (#418) _(stop)_
+18. use legality _(stop)_
+19. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+20. summon on targets: neighbours asked
+21. Ritual: cast without a spell slot _(stop)_
+22. self area: without the "Place Template" box _(stop)_
+23. Sneak Attack: item activity not redirected _(stop)_
+24. Use Magic Device: charges not noted _(stop)_
+25. chosen Resistance not asked _(stop)_
+26. Reckless Attack: prompt _(stop)_
+27. swallow: Bite not refused _(stop)_
+28. potion: concentration not removed
+29. ground item: area placed on use, copy kept
+30. light object: placed on cast _(stop)_
+31. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 

@@ -62,6 +62,7 @@ import { registerLingering } from "./runtime/areas/lingering.mjs";
 import { registerPassengers } from "./runtime/movement/passengers.mjs";
 import { registerBanish } from "./runtime/spells/banish.mjs";
 import { registerPolymorph } from "./runtime/spells/polymorph.mjs";
+import { registerPolymorphAgain } from "./runtime/spells/polymorph-again.mjs";
 import { registerBursts } from "./runtime/areas/bursts.mjs";
 import { registerCoatings } from "./runtime/items/coatings.mjs";
 import { registerGrants } from "./runtime/spells/grants.mjs";
@@ -488,6 +489,7 @@ Hooks.once("init", () => {
   usageTargetingSource(pendingTargeting);
   gated(registerLifecycle);   // §636: first of the preUseActivity listeners — a use begins before anything suspends it
   gated(registerRecast);   // avant la souris : une relance repasse par la visée et la légalité
+  gated(registerPolymorphAgain);   // #463: before the aiming and the legality — choosing the form costs nothing
   gated(registerPointer);
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes
   gated(registerEffectApplierUI);   // §628: its menu entry's setting
