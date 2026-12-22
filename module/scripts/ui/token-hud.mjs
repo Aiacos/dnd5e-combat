@@ -4,6 +4,12 @@
  * right-click does.
  */
 
+import { loc } from "../runtime/shared.mjs";
+import { MENU_GROUPS } from "../core/table/menu-groups.mjs";
+
+/** The menu entry « Token HUD » of a token, in the last category, before the bug report (MNU-84): pushed before it. */
+export const tokenHudEntry = document => ({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(document), group: MENU_GROUPS.REPORT });
+
 /**
  * Opens Foundry's Token HUD on the token of `document`. Not selected, it becomes the only one; already selected, the selection stays,
  * so that a button acts on all of it. The viewed level stays: switching it redraws the canvas under the HUD.

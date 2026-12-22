@@ -35,7 +35,7 @@ import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { openTokenHud } from "./token-hud.mjs";
+import { tokenHudEntry } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
@@ -122,7 +122,8 @@ export function selfEntries(token) {
   // §102 : les modules voisins ajoutent aussi leurs entrées sur son propre token (hook `tokenMenu`, `target === token`).
   const all = withNeighbourEntries(entries, token, token, false);
   // Le menu remplace le HUD du cœur au clic droit : son propriétaire (pas seulement le MJ) le retrouve par cette entrée.
-  if ( all.length && token.isOwner ) all.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(token), group: MENU_GROUPS.VIEW });
+  // First of all: the last category puts it before the bug report (MNU-84).
+  if ( all.length && token.isOwner ) all.unshift(tokenHudEntry(token));
   return all;
 }
 

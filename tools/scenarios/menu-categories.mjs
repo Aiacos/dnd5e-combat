@@ -3,7 +3,7 @@
  * neighbours add entries through the hooks (one with `group`, one without), after the installed neighbours' are removed.
  *  1. Another creature's menu, a token in hand: the engine's categories, a line between two, none first, last or doubled; the
  *     neighbour's group in one piece although pushed around others; its entry in the engine's `gm` joins the GM tools; the entry
- *     without a group stays last and draws no line; the lines are not focusable, every entry is;
+ *     without a group stays after them and draws no line; « Token HUD » then « Bug report… » come last (MNU-84); the lines are not focusable, every entry is;
  *  2. Shift shows the offensive actions: still sound; on a creature made friendly, the hint line is last with no line before it;
  *  3. the quick-conditions drawer stays the last child, and the Token HUD column the first;
  *  4. a cell: a neighbour without group before the engine's move entries, no line; with a group, one line;
@@ -97,6 +97,10 @@ export default {
     const hud = await ctx.engine("setting", { key: "actorMenuHud", value: true });
     ctx.restore(() => ctx.engine("setting", { key: "actorMenuHud", value: hud.before }));
 
+    // MNU-84: the last category, after every other entry.
+    const words = await script(`return ["DND5ECOMBAT.Menu.Hud", "DND5ECOMBAT.Debogueur.Menu"].map(k => game.i18n.localize(k));`);
+    const closes = menu => JSON.stringify(labels(menu).slice(-2)) === JSON.stringify(words);
+
     // 1. Another creature's menu.
     const probes = [{ label: "T1", group: "das-test" }, { label: "OLD" }, { label: "GM+", group: "gm" }, { label: "T2", group: "das-test" }];
     let r = await script(READ, { me: me.id, target: target.id, probes });
@@ -112,6 +116,7 @@ export default {
     ctx.expect((gm.length > 1) && (gm.at(-1) === "GM+"), `an entry of a neighbour joins the GM tools (${JSON.stringify(gm)})`);
     ctx.expect(labels(r.menu).includes("OLD") && !flat.includes("| · OLD"), "the entry without a category draws no line");
     ctx.expect(JSON.stringify(r.api.map(e => e.label)) === JSON.stringify(labels(r.menu)), "api.ui.tokenMenu: the menu's order");
+    ctx.expect(closes(r.menu), `« ${words.join(" », « ")} » come last, after the neighbours' entries (${JSON.stringify(labels(r.menu).slice(-3))})`);
     ctx.expect(r.api.find(e => e.label === "OLD").group === null, "api.ui.tokenMenu: no `group` on that entry");
 
     // 2, 3. Shift, the hint line, the drawer and the column.
@@ -125,6 +130,7 @@ export default {
     ctx.restore(() => side(target.disposition));
     await side(me.disposition);
     r = await script(READ, { me: me.id, target: target.id, probes });
+    ctx.expect(closes(r.menu) && closes(r.shift), "a friendly target, Shift released or held: they still come last, before the hint");
     const calm = r.menu.map(c => (c.line ? "line" : c.other ?? "entry"));
     const hint = calm.indexOf("hint");
     ctx.expect(hint > 0, `a friendly target: the Shift hint is drawn (${text(r.menu)})`);
@@ -132,6 +138,9 @@ export default {
     ctx.expect(sound(r.menu) && sound(r.shift) && (labels(r.shift).length > labels(r.menu).length), `Shift adds the offensive actions, the lines still sound (${text(r.shift)})`);
     ctx.expect(text(r.released) === text(r.menu), "friendly target, Shift released: the calm menu again");
     await side(target.disposition);
+
+    r = await script(READ, { me: me.id, target: me.id, probes });
+    ctx.expect(sound(r.menu) && closes(r.menu), `one's own token: they come last too (${text(r.menu)})`);
 
     // 4. A cell.
     const grid = await ctx.gridSize();

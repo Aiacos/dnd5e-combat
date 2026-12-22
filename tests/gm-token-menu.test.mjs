@@ -49,15 +49,17 @@ describe("issue #470: a token's entries with no token in hand", () => {
   it("the engine's own listener of the hook is in the test", () => expect(routes.get(HOOK)?.length).toBe(1));
   it("the GM gets Observe, Token HUD and the neighbour's entry; the hook receives `token: null`, `aggressive: false`", () => {
     const labels = menuEntriesFor(target).map(e => e.label);
-    expect(labels.slice(0, 2)).toEqual(["DND5ECOMBAT.Menu.Observer", "DND5ECOMBAT.Menu.Hud"]);
+    expect(labels[0]).toBe("DND5ECOMBAT.Menu.Observer");
     expect(labels).toContain("Neighbour");
     expect(seen).toEqual([{ token: null, target, aggressive: false }]);
   });
   it("each entry says its category, one the neighbour did not give has none (MNU-83)", () => {
     const entries = menuEntriesFor(target);
-    expect(entries.slice(0, 2).map(e => e.group)).toEqual(["view", "view"]);
+    expect(entries[0].group).toBe("view");
     expect(entries.find(e => e.label === "Neighbour")).not.toHaveProperty("group");
-    expect(entries.at(-1).label).toBe("Neighbour");
+    // MNU-84: Token HUD then the bug report, after every other entry, the neighbour's included.
+    expect(entries.slice(-3).map(e => e.label)).toEqual(["Neighbour", "DND5ECOMBAT.Menu.Hud", "DND5ECOMBAT.Debogueur.Menu"]);
+    expect(entries.slice(-2).map(e => e.group)).toEqual(["report", "report"]);
     const named = entries.map(e => e.group).filter(Boolean);
     expect(named.filter((g, i) => g !== named[i - 1])).toEqual([...new Set(named)]);   // each category in one piece
   });

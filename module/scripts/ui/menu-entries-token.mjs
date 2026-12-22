@@ -28,7 +28,7 @@ import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
-import { openTokenHud } from "./token-hud.mjs";
+import { tokenHudEntry } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
@@ -86,10 +86,9 @@ function potionEntries(token, target) {
  */
 export function handlessTokenEntries(target) {
   const entries = [
-    { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) },
-    { icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) }
+    { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW },
+    tokenHudEntry(target)
   ];
-  tagEntries(entries, MENU_GROUPS.VIEW);
   pushGroupRoll(entries, target);
   return withNeighbourEntries(entries, null, target, false);
 }
@@ -128,9 +127,8 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push(...familiarEntries(token, target));
     entries.push(...mountEntries(token, target));
     tagEntries(entries, MENU_GROUPS.ACTION);
-    entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
-    if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) });
-    tagEntries(entries, MENU_GROUPS.VIEW);
+    entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
+    if ( game.user.isGM ) entries.push(tokenHudEntry(target));
     pushGroupRoll(entries, target);
     return entries;
   }
@@ -204,9 +202,8 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   entries.push(...familiarEntries(token, target));
   entries.push(...mountEntries(token, target));
   tagEntries(entries, MENU_GROUPS.ACTION);
-  entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target) });
-  if ( game.user.isGM ) entries.push({ icon: "fa-solid fa-gear", label: loc("Menu.Hud"), run: () => openTokenHud(target) });
-  tagEntries(entries, MENU_GROUPS.VIEW);
+  entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
+  if ( game.user.isGM ) entries.push(tokenHudEntry(target));
   pushGroupRoll(entries, target);
   return entries;
 }

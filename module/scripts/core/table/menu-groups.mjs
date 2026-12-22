@@ -14,10 +14,13 @@ export const MENU_GROUPS = Object.freeze({
   ACTION: "action",   // everything else a creature does: follow, mount, end an effect, one's own token
   MOVE: "move",       // a cell: stairs, move, jump
   DOOR: "door",       // a door: open, close, key, pick, force
-  VIEW: "view",       // Observe, Token HUD
+  VIEW: "view",       // Observe
   GM: "gm",           // the GM's tools
-  REPORT: "report"    // bug report
+  REPORT: "report"    // Token HUD, bug report: always the last category (LAST_GROUP)
 });
+
+/** MNU-84: the category that comes after every other entry, grouped or not, whenever it was pushed. */
+export const LAST_GROUP = MENU_GROUPS.REPORT;
 
 /** The group of an entry, or null: a non-empty string; the hint line never has one. */
 export const groupOf = entry => (!entry?.hint && (typeof entry?.group === "string") && entry.group) || null;
@@ -43,7 +46,7 @@ export function tagEntries(entries, group) {
 /**
  * MNU-80, MNU-82: the entries in the order the menu shows them. A group sits where its first entry was pushed, its entries in the
  * order pushed. An entry without a group stays after everything pushed before it; with no group at all the order is unchanged. The
- * hint line stays last.
+ * entries of `LAST_GROUP` come after all of these (MNU-84), then the hint line.
  * @template {{ group?: string, hint?: boolean }} E
  * @param {E[]} entries
  * @returns {E[]}
@@ -52,10 +55,12 @@ export function arrangeEntries(entries) {
   // One block per group: its entries, then those without a group pushed since it started. The first block has no group.
   const blocks = [{ own: [], loose: [] }];
   const byGroup = new Map();
+  const closing = [];
   const hints = [];
   for ( const entry of entries ) {
     if ( entry.hint ) { hints.push(entry); continue; }
     const group = groupOf(entry);
+    if ( group === LAST_GROUP ) { closing.push(entry); continue; }
     if ( group && !byGroup.has(group) ) {
       byGroup.set(group, { own: [], loose: [] });
       blocks.push(byGroup.get(group));
@@ -63,7 +68,7 @@ export function arrangeEntries(entries) {
     if ( group ) byGroup.get(group).own.push(entry);
     else blocks.at(-1).loose.push(entry);
   }
-  return [...blocks.flatMap(b => [...b.own, ...b.loose]), ...hints];
+  return [...blocks.flatMap(b => [...b.own, ...b.loose]), ...closing, ...hints];
 }
 
 /**
