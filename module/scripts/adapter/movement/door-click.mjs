@@ -77,7 +77,8 @@ const LOOK_MS = 50;
 export async function openOnTheWay(wall) {
   if ( await setDoorState(wall, true) ) return true;
   const doc = wall?.document ?? wall;
-  for ( let waited = 0; waited < OPENING_MS; waited += LOOK_MS ) {
+  const until = Date.now() + OPENING_MS;   // the clock, not the looks counted: a hidden tab slows its timers to one a second
+  while ( Date.now() < until ) {
     await new Promise(resolve => setTimeout(resolve, LOOK_MS));
     if ( doc?.ds === CONST.WALL_DOOR_STATES.OPEN ) return true;
   }

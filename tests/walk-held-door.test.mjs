@@ -70,6 +70,19 @@ describe("a door held closed on the way", () => {
     expect([plans.length, door.document.tries]).toEqual([2, 1]);
   });
 
+  it("a hidden tab, its timers slowed to one a second: the wait is still short", async () => {
+    next = [throughDoor()];
+    const timer = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms) => timer(fn, Math.max(ms, 1000));
+    try {
+      let answer = null;
+      joinToken(tokenAt(0, 0), tokenAt(300, 0)).then(r => { answer = r; });
+      await vi.advanceTimersByTimeAsync(2100);
+      expect(answer).toEqual({ arrived: false, reason: "stopped" });
+    }
+    finally { globalThis.setTimeout = timer; }
+  });
+
   it("opposite: a door that opens at once is not waited for", async () => {
     door.document.update = async function({ ds }) { this.ds = ds; };
     next = [throughDoor(), { arrives: true, waypoints: [] }];
