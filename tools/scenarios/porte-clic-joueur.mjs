@@ -9,7 +9,8 @@
  *  5. a right click never locks: a player has no such right in Foundry, and the menu does not offer it;
  *  6. opposite, the setting off: the very same far click opens.
  *  7. a locked door, far: no handle sound on either client, the sentence of a closed door, word for word; opposite: from close by, the
- *     handle sound on the player's client (Foundry plays it there alone) and no sentence.
+ *     handle sound on the player's client (Foundry plays it there alone) and no sentence;
+ *  8. right click, far: the menu of the locked door is the closed one's, entry for entry; opposite: from close by, « Force it open » is there.
  * Put back: doors, tokens' places, the familiar, ownership, the lent spell, the setting, the pause.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -62,7 +63,7 @@ const menu = document.querySelector(".dnd5e-combat-menu");
 const labels = menu ? [...menu.querySelectorAll(":scope > button")].map(b => b.textContent.trim()) : [];
 menu?.remove();
 return { hit: hit === args.wallId, ds: wall.document.ds, said, sounds: window.dasDoorSounds, labels, lang: game.i18n.lang,
-  lock: game.i18n.localize("DND5ECOMBAT.Menu.Verrouiller"), selected: canvas.tokens.controlled.map(t => t.id) };`;
+  lock: game.i18n.localize("DND5ECOMBAT.Menu.Verrouiller"), force: game.i18n.localize("DND5ECOMBAT.Menu.Forcer"), selected: canvas.tokens.controlled.map(t => t.id) };`;
 
 /** The GM's page: gives the summoned creature to the player; who it was before, and what summoned it. */
 const GIVE = `
@@ -180,12 +181,16 @@ export default {
     r = await click(locked, mage.id);
     ctx.expect(r.hit && (r.ds === LOCKED) && (r.said.length === 1) && (r.said[0] === (SENTENCES[r.lang] ?? SENTENCES.en)[CLOSED]) && !r.sounds.length
       && !r.gmSounds.length, `7. far and locked: the sentence of a closed door, silent (${show(r)})`);
+    const closedMenu = await click(far, mage.id, { button: 2 });
     r = await click(locked, mage.id, { button: 2 });
-    ctx.log(`right click on the far locked door offers: ${r.labels.join(", ") || "nothing"}`);
+    ctx.expect(r.hit && closedMenu.hit && (closedMenu.ds === CLOSED) && r.labels.length && (r.labels.join() === closedMenu.labels.join()),
+      `8. far, right click: closed « ${closedMenu.labels.join(", ")} », locked « ${r.labels.join(", ")} »`);
     await put(pet.id, { x: home.x + (5 * grid), y: home.y + grid });
     await pause(1000);
     r = await click(locked, mage.id);
     ctx.expect(r.hit && (r.ds === LOCKED) && !r.said.length && (r.sounds.join() === "test"), `7. locked, from close by: the handle, no sentence (${show(r)})`);
+    r = await click(locked, mage.id, { button: 2 });
+    ctx.expect(r.hit && r.labels.includes(r.force), `8. from close by, « ${r.force} » is offered (${r.labels.join(", ")})`);
 
     // 6. The setting off: the same far click.
     await put(pet.id, beside);

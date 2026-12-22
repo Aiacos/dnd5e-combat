@@ -6,6 +6,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { stairsDestinations } from "../adapter/movement/movement.mjs";
 import { moveTo, jumpTo, takeStairs } from "../runtime/engine/actions.mjs";
 import { doorState, setDoorOpen, setDoorLocked, pickLock, forceDoor, unlockWithKey, lockEntriesFor, hasLockTries, resetLockTries } from "../runtime/movement/doors.mjs";
+import { mayUseDoor } from "../runtime/movement/door-reach.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { MENU_GROUPS, squareEntries, tagEntries } from "../core/table/menu-groups.mjs";
 import { createOnCanvasActive } from "../runtime/table/create-on-canvas.mjs";
@@ -36,7 +37,8 @@ export function doorEntries(token, wall) {
   if ( token && (state === "open") ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), run: () => setDoorOpen(token, wall, false) });
   else if ( token ) entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), run: () => setDoorOpen(token, wall, true) });
   // §244 : la clé si on la porte, crocheter, forcer (sauf porte qui ne le peut pas) ; un essai déjà fait le dit.
-  if ( token && (state === "locked") ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
+  // MOV-173: from out of reach a player is offered what a closed door offers; the lock's entries, key included, would tell it is locked.
+  if ( token && (state === "locked") && mayUseDoor(game.user, wall.document) ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
     const entry = LOCK_ENTRIES[method];
     const label = loc(entry.label) + (spent ? ` — ${loc("Serrure.Essaye")}` : "");
     entries.push({ icon: entry.icon, label, run: event => entry.run(token, wall, { event }) });
