@@ -2676,7 +2676,7 @@
   "DND5ECOMBAT.Reglage.menuPortraits.Nom": "Portraits des éléments superposés",
   "DND5ECOMBAT.Reglage.menuPortraits.Aide": "Activé : quand plusieurs éléments se trouvent sous le curseur (une créature en vol au-dessus d'une autre, un token sur une porte), le menu contextuel montre à sa gauche un portrait de chacun. Un clic sur un portrait affiche le menu de cet élément, sans le sélectionner. Uniquement les éléments déjà visibles pour vous. Désactivé : le menu ne concerne que l'élément du dessus.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Actions offensives en rouge",
-  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Activé : dans le menu contextuel d'une créature, les attaques et les autres actions offensives (mains nues, Lutte, Bousculade, Soutien, attaque d'un objet piloté) s'affichent en rouge, avec une barre à leur gauche. Votre propre choix, sur tous vos ordinateurs.",
+  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Activé : dans le menu contextuel d'une créature, les attaques et les autres actions offensives (mains nues, Lutte, Bousculade, Soutien, attaque d'un objet piloté) s'affichent en rouge. Votre propre choix, sur tous vos ordinateurs.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Boutons du HUD de token à droite du menu",
   "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "Activé : le menu contextuel d'un personnage ou d'un PNJ montre, à sa droite, les boutons du HUD de token cochés ci-dessous. Ils agissent sur ce token seul, jamais sur les autres tokens sélectionnés. Le choix des boutons se fait dans la vue avancée. Un joueur ne l'a que sur ses propres tokens, avec les boutons de son HUD de token.",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Nom": "Élévation",

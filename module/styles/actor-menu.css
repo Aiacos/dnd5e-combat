@@ -1,15 +1,13 @@
 /* DAS · Core — the actor context menu (issue #460): offensive entries in red, the Token HUD column and its palettes.
  * Its own file: dnd5e-combat.css is over 1,000 lines and does not grow. Loaded after it (module.json `styles`). */
 /* MNU-21, MNU-22 (#460): offensive entries in red, for a user who chose it. The menu on the map is always dark: this red keeps a
- * contrast above 4.5:1 on its three backgrounds (tests/actor-menu.test.mjs); the left bar marks the entry for someone who does not see
- * red. Hovered, the text takes the menu's ink again (the bar stays). A refused entry stays greyed. */
+ * contrast above 4.5:1 on its three backgrounds (tests/actor-menu.test.mjs). Hovered, the text takes the menu's ink again. A refused entry stays greyed. */
 .dnd5e-combat-menu { --das-offensive: #f08878; }
 /* MNU-81: the line between two categories of entries. */
 .dnd5e-combat-menu-separator { height: 1px; margin: 3px 6px; flex: none; background: var(--das-line, rgba(200, 160, 80, 0.3)); }
-.dnd5e-combat-menu button.offensive { color: var(--das-offensive); box-shadow: inset 3px 0 0 var(--das-offensive); }
+.dnd5e-combat-menu button.offensive { color: var(--das-offensive); }
 .dnd5e-combat-menu button.offensive i { color: var(--das-offensive); }
-.dnd5e-combat-menu button.offensive:hover, .dnd5e-combat-menu button.offensive:focus-visible { color: var(--das-ink, #e8e0d0);
-  box-shadow: inset 3px 0 0 var(--das-offensive); }
+.dnd5e-combat-menu button.offensive:hover, .dnd5e-combat-menu button.offensive:focus-visible { color: var(--das-ink, #e8e0d0); }
 /* MNU-31, MNU-40 (#460): the Token HUD controls on the right of an actor's menu (ui/menu-hud-column.mjs) — round buttons in a column
  * laid against the menu's right edge, on the same dark surface; an active toggle (in combat, targeted, hidden, locked) wears the accent. */
 .dnd5e-combat-menu .hud-column {

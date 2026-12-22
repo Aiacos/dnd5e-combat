@@ -525,7 +525,7 @@ la sélection sans rien jouer.
 | `menu-portraits-joueur` |  |  | \| |
 | `menu-portraits-mj` |  |  | stacked elements, one portrait each: the GM's side (MNU-101 to MNU-108) |
 | `menu-portraits-voisin` |  |  | Probe chest |
-| `menu-rouge` |  |  | attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
+| `menu-rouge` |  |  | attacks red, no bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |
 | `meute-invisible` |  | §368 | la meute épargne une créature que le lanceur ne voit pas |
 | `minuterie-couleur` |  |  | the bar wears the theme's accent, light, dark and BG3, for the GM and a player (spec SUI-65) |

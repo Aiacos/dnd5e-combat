@@ -2676,7 +2676,7 @@
   "DND5ECOMBAT.Reglage.menuPortraits.Nom": "Portraits of stacked elements",
   "DND5ECOMBAT.Reglage.menuPortraits.Aide": "On: when several elements lie under the cursor (a flying creature above another, a token on a door), the context menu shows a portrait of each one on its left. A click on a portrait shows that element's menu, without selecting it. Only what you already see gets a portrait. Off: the menu is only about the element on top.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Offensive actions in red",
-  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "On: in the context menu of a creature, attacks and the other offensive actions (unarmed strike, Grapple, Shove, Help, a piloted object's attack) show in red, with a bar on their left. Your own choice, on every computer.",
+  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "On: in the context menu of a creature, attacks and the other offensive actions (unarmed strike, Grapple, Shove, Help, a piloted object's attack) show in red. Your own choice, on every computer.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Token HUD controls on the right of the menu",
   "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "On: the context menu of a player character or an NPC shows, on its right, the Token HUD controls ticked below. They act on that token only, never on the other selected tokens. Choose the controls in the advanced view. A player gets it on their own tokens only, with the controls of their own Token HUD.",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Nom": "Elevation",

@@ -2,8 +2,8 @@
  * Issue #460, spec MENU.md MNU-20 to MNU-22: the user setting "Offensive actions in red" (`actorMenuOffensiveRed`). The GM holds one
  * creature token; the menu of another creature is opened through the public `api.ui.showTokenMenu` and its buttons are read:
  *  1. setting off: no entry is marked, whatever the target;
- *  2. setting on, a hostile creature: the attacks (and the other offensive entries) wear the class and the red, with a bar on their
- *     left; « Observe » and the GM's entries do not; hovered, an offensive entry takes the menu's ink again (its CSS rule read as
+ *  2. setting on, a hostile creature: the attacks (and the other offensive entries) wear the class and the red, with no bar on
+ *     their left; « Observe » and the GM's entries do not; hovered, an offensive entry takes the menu's ink again (its CSS rule read as
  *     loaded: the bench's Chrome has no keyboard focus);
  *  3. setting on, a creature that is not hostile: the calm menu has nothing red; Shift pressed reveals the offensive entries, and
  *     every red entry is one of them (a neighbour module's entry is red only if it says so); Shift released hides them;
@@ -58,7 +58,7 @@ return READ();
 `;
 
 export default {
-  name: "actor menu: « Offensive actions in red » — attacks red with a bar, the rest unchanged, Shift reveals exactly the red ones (issue #460)",
+  name: "actor menu: « Offensive actions in red » — attacks red, no bar, the rest unchanged, Shift reveals exactly the red ones (issue #460)",
 
   async run(ctx) {
     await ctx.scene();
@@ -77,7 +77,7 @@ export default {
       await script(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); canvas.tokens.releaseAll(); return true;`);
     });
     const open = targetId => script(OPEN, { meId: me.id, targetId });
-    const red = row => row.offensive && (row.color === RED) && row.bar.includes(RED);
+    const red = row => row.offensive && (row.color === RED) && (row.bar === "none");
     const names = rows => rows.map(r => r.label).join(" | ");
 
     // 1. Off: nothing marked.
@@ -93,9 +93,9 @@ export default {
     ctx.log(`on, ${foe.name}: red = ${names(offensive)}; other = ${names(r.rows.filter(x => !x.offensive))}`);
     const attacks = r.rows.filter(x => /fa-sword|fa-bow-arrow/.test(x.icon) && !x.refused);
     ctx.expect(attacks.length > 0, `the menu of ${foe.name} has weapon attacks (${attacks.length})`);
-    ctx.expect(attacks.every(red), "each weapon attack is red, its icon too, with a bar on its left");
+    ctx.expect(attacks.every(red), "each weapon attack is red, its icon too, with no bar on its left");
     const quiet = r.rows.filter(x => /fa-eye|fa-gear/.test(x.icon));
-    ctx.expect(quiet.length && quiet.every(x => !x.offensive && (x.color !== RED) && !x.bar.includes(RED)), `« ${names(quiet)} » stay unchanged`);
+    ctx.expect(quiet.length && quiet.every(x => !x.offensive && (x.color !== RED) && (x.bar === "none")), `« ${names(quiet)} » stay unchanged`);
     // Hovered or focused: the bench's Chrome never has the keyboard focus (no :hover, no :focus-visible), so the rule is read as loaded.
     const hovered = await script(`
       // Foundry imports module sheets into a cascade layer ("@import … layer(modules)", core templates/views/layouts): the search
@@ -117,8 +117,8 @@ export default {
         if ( found ) return found;
       }
       return null;`);
-    ctx.expect(hovered && hovered.color.includes("--das-ink") && hovered.bar.includes("--das-offensive"),
-      `hovered or focused, an offensive entry takes the menu's ink and keeps its bar (rule loaded: ${hovered?.color}; ${hovered?.bar})`);
+    ctx.expect(hovered && hovered.color.includes("--das-ink") && !hovered.bar,
+      `hovered or focused, an offensive entry takes the menu's ink, with no bar (rule loaded: ${hovered?.color}; bar « ${hovered?.bar} »)`);
 
     // 4. A refused offensive entry stays greyed.
     const refused = r.rows.find(x => x.offensive && x.refused);

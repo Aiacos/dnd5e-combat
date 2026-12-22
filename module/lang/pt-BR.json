@@ -2146,7 +2146,7 @@
   "DND5ECOMBAT.Reglage.actorMenuGesture.Deconseille": "Não recomendado",
   "DND5ECOMBAT.Reglage.actorMenuGesture.Avertissement": "Não recomendado: Shift + clique direito não faz mais o que o Foundry faz com ele em um personagem ou PdM (seleção, alvos), e o menu do DAS deixa o clique direito simples. Para quem prefere o HUD do token do Foundry. O clique do meio oferece o mesmo sem tirar nada do Foundry.",
   "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Nom": "Ações ofensivas em vermelho",
-  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Ativado: no menu de contexto de uma criatura, os ataques e as outras ações ofensivas (ataque desarmado, Agarrar, Empurrar, Ajudar, ataque de um objeto pilotado) aparecem em vermelho, com uma barra à esquerda. Uma escolha pessoal, em todos os computadores.",
+  "DND5ECOMBAT.Reglage.actorMenuOffensiveRed.Aide": "Ativado: no menu de contexto de uma criatura, os ataques e as outras ações ofensivas (ataque desarmado, Agarrar, Empurrar, Ajudar, ataque de um objeto pilotado) aparecem em vermelho. Uma escolha pessoal, em todos os computadores.",
   "DND5ECOMBAT.Reglage.actorMenuHud.Nom": "Botões do HUD do token à direita do menu",
   "DND5ECOMBAT.Reglage.actorMenuHud.Aide": "Ativado: o menu de contexto de um personagem ou PdM mostra, à direita, os botões do HUD do token marcados abaixo. Eles agem só nesse token, nunca nos outros tokens selecionados. Os botões se escolhem na visão avançada. Um jogador só o tem nos próprios tokens, com os botões do seu HUD do token.",
   "DND5ECOMBAT.Reglage.actorMenuHudElevation.Nom": "Elevação",
