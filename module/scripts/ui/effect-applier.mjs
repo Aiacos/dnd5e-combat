@@ -389,7 +389,7 @@ export function openEffectApplier(tokens=null) {
   return app;
 }
 
-/** The entry of the engine's menu on a creature (ui/pointer-menu.mjs): GM only, absent when the GM removed it (`effectApplierMenu`). */
+/** The entry of the engine's menu on a creature (ui/menu-entries-gm.mjs): GM only, absent when the GM removed it (`effectApplierMenu`). */
 export function effectApplierEntry(target) {
   const doc = target?.document ?? target;
   if ( !game.user.isGM || !doc?.actor ) return null;

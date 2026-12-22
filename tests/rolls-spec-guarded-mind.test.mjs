@@ -86,7 +86,7 @@ describe("ROL-86 — Guarded Mind turns a failed Intelligence, Wisdom or Charism
 });
 
 describe("ROL-72 — the GM gives or removes Heroic Inspiration from a character's token menu; not for an NPC", () => {
-  const menu = readFileSync(new URL("../module/scripts/ui/pointer-menu.mjs", import.meta.url), "utf8");
+  const menu = readFileSync(new URL("../module/scripts/ui/menu-entries-gm.mjs", import.meta.url), "utf8");
   const heroic = readFileSync(new URL("../module/scripts/runtime/rolls/heroic.mjs", import.meta.url), "utf8");
   const entry = menu.slice(menu.indexOf("function heroicEntry"), menu.indexOf("}", menu.indexOf("run: () => setHeroic")) + 1);
 

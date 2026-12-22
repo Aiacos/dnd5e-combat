@@ -6,7 +6,7 @@
  *    ou celui d'où l'on vient ; un point vert pour un joueur connecté), le DD (facultatif, caché ou non aux joueurs), Avantage /
  *    Désavantage, un modificateur fixe et le test de groupe 2024. « Demander » passe à runtime/rolls/group-roll.mjs.
  *  - **Où l'ouvrir** : un dé dans la barre d'outils des tokens, l'entrée « Demander un jet » du menu du moteur sur une créature (MJ,
- *    ui/pointer-menu.mjs), et `api.rolls.open({ actors })`.
+ *    ui/menu-entries-gm.mjs), et `api.rolls.open({ actors })`.
  *  - **Enregistrer en macro** : une macro de script qui refait la même demande (mêmes personnages, même test, mêmes options), d'un clic
  *    dans la barre de macros.
  *  - **Carte** : la carte de demande de dnd5e, complétée — le DD (« caché » pour les joueurs), les réussites que dnd5e ne marque pas
@@ -243,7 +243,7 @@ function withSelection(token=null) {
   return list;
 }
 
-/** L'entrée du menu du moteur sur un personnage (ui/pointer-menu.mjs), MJ seulement. */
+/** L'entrée du menu du moteur sur un personnage (ui/menu-entries-gm.mjs), MJ seulement. */
 export function groupRollEntry(target) {
   if ( !game.user.isGM || !target?.actor?.system?.abilities ) return null;
   return { icon: "fa-solid fa-dice-d20", label: loc("JetGroupe.Menu"), run: () => openGroupRoll({ actors: withSelection(target) }) };

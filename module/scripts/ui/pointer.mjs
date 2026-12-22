@@ -63,7 +63,9 @@ import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacement
 import { areaAim } from "./area-aim.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
-import { closeMenu, onMenuShift, HIGH_JUMP_MENU_SETTING, NONLETHAL_MENU_SETTING } from "./pointer-menu.mjs";
+import { closeMenu, onMenuShift } from "./pointer-menu.mjs";
+import { HIGH_JUMP_MENU_SETTING } from "./menu-entries-place.mjs";
+import { NONLETHAL_MENU_SETTING } from "./menu-entries-self.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollAttack, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
 import { applyTheme } from "./theme.mjs";

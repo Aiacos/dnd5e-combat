@@ -25,7 +25,10 @@ import { showHitChance, showSaveChance, hideHitChance, showBadge, hitChanceShown
 import { showAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
 import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, finishGroup, inCombat, interruptWalk, markTargeting, openRecall, pickTarget, picking, placing, promptTargeting, recalling, setReticleRefused, setting, stopTargeting, targetTypeRefusal, targeting } from "./pointer.mjs";
-import { closeMenu, doorEntries, groundEntries, hasSelfMenu, hoveredDoor, menu, openMenu, openTokenMenu, selfEntries, stairsEntries } from "./pointer-menu.mjs";
+import { closeMenu, menu, openMenu, openTargetMenu } from "./pointer-menu.mjs";
+import { doorEntries, hoveredDoor, stairsEntries } from "./menu-entries-place.mjs";
+import { hasSelfMenu } from "./menu-entries-self.mjs";
+import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
@@ -253,9 +256,9 @@ export function onPointerUp(event) {
   }
 
   const me = actingToken();
-  if ( !me && !hover && gmPlaceClick(event) ) return openPlaceMenu(event);
+  if ( !me && !hover && gmPlaceClick(event) ) return openTargetMenu(event, targetUnder(event, null));
   if ( !me && hover && (start.handless === hover.id) ) {
-    if ( !doubleRightOnToken(hover, null) ) return openTokenMenu(event, null, hover);
+    if ( !doubleRightOnToken(hover, null) ) return openTargetMenu(event, tokenTarget(hover, null));
     closeMenu();
     return hover.sheet?.render(true);
   }
@@ -293,14 +296,17 @@ export function onPointerUp(event) {
     closeMenu();
     return hover.sheet?.render(true);
   }
-  if ( hover && (hover === me) && ownMenu(me) ) {
-    if ( start.me !== me.id ) return;   // le cœur a pris ce clic : sélection et HUD
-    return openMenu(event, selfEntries(me), null, me);
-  }
-  if ( hover && (hover !== me) ) return openTokenMenu(event, me, hover);
-  const door = hover ? null : hoveredDoor();
-  if ( door ) return openMenu(event, doorEntries(me, door));
-  if ( !hover ) openMenu(event, groundEntries(me, scenePoint(event)));
+  // Its own token: with nothing to offer, or when the core took this click (selection and HUD), no menu.
+  if ( (hover === me) && (!ownMenu(me) || (start.me !== me.id)) ) return;
+  openTargetMenu(event, targetUnder(event, me));
+}
+
+/** What a right-click is about: the token under the pointer, else the door, else the square; seen by `me` (null: #470, no token in hand). */
+function targetUnder(event, me) {
+  const hover = hoveredToken();
+  if ( hover ) return tokenTarget(hover, me);
+  const door = hoveredDoor();
+  return door ? doorTarget(door, me) : squareTarget(scenePoint(event), me);
 }
 
 /** #470: is this a plain right-click of the GM with no token in hand, select tool (MNU-60)? */
@@ -311,13 +317,6 @@ const gmPlaceClick = event => opensPlaceMenuWithoutToken({ isGM: game.user.isGM,
 const gmTokenClick = (event, token) => opensTokenMenuWithoutToken({ isGM: game.user.isGM, selected: canvas.tokens.controlled.length,
   placement: !!canvas.regions?._placementContext,
   selecting: !!selecting(), actor: hasActorMenu(token), gesture: menuGesture() }, event);
-
-/** #470: the menu of the door under the pointer, or of the cell, with `token: null`; with no entry, nothing opens. */
-function openPlaceMenu(event) {
-  const door = hoveredDoor();
-  if ( door ) return openMenu(event, doorEntries(null, door));
-  openMenu(event, groundEntries(null, scenePoint(event)));
-}
 
 /** The button and modifier keys of a press, kept until its release (#460: the menu opens on the keys held at the press). */
 const pressKeys = event => ({ button: event.button, shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, altKey: event.altKey,
@@ -344,8 +343,7 @@ function middleUp(event, start) {
   const me = actingToken();
   const hover = hoveredToken();
   if ( !me || (me.id !== start.me) || !hover || !selecting() || !pressOpensMenu(start.keys, hover) ) return;
-  if ( hover !== me ) return openTokenMenu(event, me, hover);
-  if ( ownMenu(me) ) openMenu(event, selfEntries(me), null, me);
+  if ( (hover !== me) || ownMenu(me) ) openTargetMenu(event, tokenTarget(hover, me));
 }
 
 /* ---- aperçu du chemin, en combat ---- */

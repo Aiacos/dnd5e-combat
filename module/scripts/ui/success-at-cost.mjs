@@ -3,7 +3,7 @@
  *  - **pastille** : pendant la pause d'un jet raté de 1 ou 2, une pastille dorée au-dessus du token du lanceur, chez le MJ seul —
  *    « Raté de 1 · Succès à un prix ? », l'anneau de la pause qui se vide. Un clic l'offre ; la croix laisse l'échec tout de suite ;
  *    sans geste, elle part à la fin de la pause. Le token n'est pas sur la scène affichée : en bas à droite de l'écran.
- *  - **menu contextuel** du moteur (MJ) : « Succès à un prix… » sur ce token tant que la pause dure (ui/pointer-menu.mjs).
+ *  - **menu contextuel** du moteur (MJ) : « Succès à un prix… » sur ce token tant que la pause dure (ui/menu-entries-gm.mjs).
  *  - **cartes** : sur un jet de dnd5e portant un DD et sur la ligne d'un jet demandé par le MJ (§242), raté de 1 ou 2, un bouton du MJ ;
  *    un jet accepté porte la marque « Réussite (à un prix) », vue de tous.
  * Côté joueur : rien à offrir (c'est le MJ qui offre) ; la question lui arrive en fenêtre (adapter/rolls/success-at-cost.mjs).

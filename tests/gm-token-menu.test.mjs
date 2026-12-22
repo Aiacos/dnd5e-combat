@@ -28,7 +28,8 @@ beforeAll(async () => {
   globalThis.game = { user: { isGM: true, id: "gm" }, users: [], modules: new Map(), i18n: { localize: k => k, format: k => k, has: () => true },
     settings: { get: () => true, register() {}, settings: new Map() } };
   globalThis.canvas = { ready: true, scene, tokens: { controlled: [] }, hud: { token: { bind: vi.fn() } } };
-  ({ menuEntriesFor, handlessTokenEntries } = await import("../module/scripts/ui/pointer-menu.mjs"));
+  ({ menuEntriesFor } = await import("../module/scripts/ui/pointer-menu.mjs"));
+  ({ handlessTokenEntries } = await import("../module/scripts/ui/menu-entries-token.mjs"));
   const { registerBasics } = await import("../module/scripts/runtime/turn/basics.mjs");
   registerBasics();
 });
