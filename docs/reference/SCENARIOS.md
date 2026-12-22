@@ -544,6 +544,7 @@ la sélection sans rien jouer.
 | `menu-portraits-contour` |  |  | stacked elements: the frame on the scene and the keyboard in the column (MNU-120 to MNU-122) |
 | `menu-portraits-joueur` |  |  | stacked elements, one portrait each: a player sees only what the scene shows them (MNU-101 to MNU-109) |
 | `menu-portraits-mj` |  |  | stacked elements, one portrait each: the GM's side (MNU-101 to MNU-108) |
+| `menu-portraits-selection` |  |  | a right-click on a portrait selects its creature (MNU-110) |
 | `menu-portraits-voisin` |  |  | stacked elements: what a neighbour module declares gets a portrait (MNU-130 to MNU-133) |
 | `menu-rouge` |  |  | attacks red, no bar, the rest unchanged, Shift reveals exactly the red ones (issue #460) |
 | `metres` | metres | §5.7 | une scène à 1,5 m par case : Vitesse, portée, allonge |

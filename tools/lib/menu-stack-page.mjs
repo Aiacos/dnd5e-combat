@@ -108,6 +108,19 @@ document.querySelectorAll(".dnd5e-combat-menu-portraits button")[A.pick]?.click(
 await pause(250);
 return READ();`;
 
+/** Right-clicks the portrait number `A.pick` of the open menu, as a mouse does; `stopped`: the browser's own menu was held back. */
+export const PICK_RIGHT = `${READ}
+const portrait = document.querySelectorAll(".dnd5e-combat-menu-portraits button")[A.pick];
+const box = portrait?.getBoundingClientRect();
+const mouse = { bubbles: true, cancelable: true, clientX: box?.x + 5, clientY: box?.y + 5, button: 2, pointerId: 1, pointerType: "mouse", isPrimary: true };
+const tooltip = portrait?.dataset.tooltipHtml ?? portrait?.dataset.tooltipText ?? null;
+portrait?.dispatchEvent(new PointerEvent("pointerdown", { ...mouse, buttons: 2 }));
+portrait?.dispatchEvent(new PointerEvent("pointerup", { ...mouse, buttons: 0 }));
+const context = new PointerEvent("contextmenu", { ...mouse, buttons: 0 });
+portrait?.dispatchEvent(context);
+await pause(500);
+return { stopped: context.defaultPrevented, tooltip, ...READ() };`;
+
 /** On the GM's page: places one unlinked token of the actor `A.actorId` per item of `A.tokens` (token data), returns their ids. */
 export const PLACE = `
 const actor = game.actors.get(A.actorId);

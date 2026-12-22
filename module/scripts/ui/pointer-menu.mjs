@@ -13,7 +13,7 @@ import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 import { clearMenuOutline, outlinePointed, outlineTarget } from "./menu-outline.mjs";
 import { buildPortraits, buildTargetName, portraitKey } from "./menu-portraits.mjs";
-import { targetOffered } from "./menu-stack.mjs";
+import { stackOf, targetOffered } from "./menu-stack.mjs";
 import { entriesOf, menuOf, tokenTarget } from "./menu-target.mjs";
 import { actingToken, exclusive } from "./pointer.mjs";
 import { clearPreview, previewMenuAttack, refusalFor } from "./pointer-mouse.mjs";
@@ -26,8 +26,8 @@ import { applyTheme } from "./theme.mjs";
 
 export let menu = null;
 /**
- * What the open menu is about, to rebuild it in place: `{ target, stack, point, hidden, shown }` (ui/menu-target.mjs; `stack`:
- * the targets shown as portraits, MNU-101, empty for a single element; `hidden`: §16.44, the
+ * What the open menu is about, to rebuild it in place: `{ target, stack, spot, point, hidden, shown }` (ui/menu-target.mjs; `stack`:
+ * the targets shown as portraits, MNU-101, empty for a single element, and `spot` the point of the scene they lie under; `hidden`: §16.44, the
  * offensive actions of a neutral or friendly creature are left out, Shift held **once the menu is open** shows them; `shown`: they
  * are shown now). Null for a menu of plain entries (a flight of stairs, the unarmed choice).
  */
@@ -82,7 +82,8 @@ export function openTargetMenu(event, target, stack=[]) {
   // MNU-32: a token with no entry still opens its menu for its Token HUD column (Shift + right-click on one's own token).
   if ( !entries.length && !(about && hasHudColumn(about)) ) return;
   clearPreview();
-  menuState = { target, stack, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
+  const spot = stack.length ? canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }) : null;
+  menuState = { target, stack, spot, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
   drawState(entries);
 }
 
@@ -112,6 +113,17 @@ function retarget(target) {
     menuState.stack = stack;
     redraw();
   }
+}
+
+/**
+ * MNU-110: a right-click on a portrait — its creature is selected instead of what was, and the menu, at the same place, becomes its own.
+ * With nothing to offer on itself, it is selected and the menu closes.
+ */
+function selectPortrait({ document }) {
+  if ( !menuState || !document.object?.control({ releaseOthers: true }) ) return;
+  const { point, spot } = menuState;
+  const target = tokenTarget(document, document);
+  openTargetMenu(point, target, stackOf(spot, target));
 }
 
 /** Draws the open menu again, in place. */
@@ -200,7 +212,7 @@ function renderMenu(point, entries, about, portraits=null) {
   if ( column ) menu.prepend(column);
   // The column alone (no entry, no drawer): the menu is just the column, without an empty box beside it.
   if ( column && !entries.length && !drawer && !portraits ) menu.classList.add("hud-only");
-  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, { pick: retarget, point: outlinePointed }));
+  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, { pick: retarget, select: selectPortrait, point: outlinePointed }));
   document.body.append(menu);
   menu.querySelector('.dnd5e-combat-menu-portraits [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   place();

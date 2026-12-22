@@ -79,7 +79,7 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     globalThis.CONST = { WALL_DOOR_TYPES: { NONE: 0, DOOR: 1, SECRET: 2 }, WALL_DOOR_STATES: { CLOSED: 0, OPEN: 1, LOCKED: 2 } };
     globalThis.CONFIG = { Token: { documentClass: { DEFAULT_ICON: "mystery.svg" } } };
     globalThis.PIXI = { Rectangle: class {} };
-    globalThis.foundry = { helpers: { media: { VideoHelper: { hasVideoExtension: src => src.endsWith(".webm") } } } };
+    globalThis.foundry = { utils: { escapeHTML: t => t.replaceAll("<", "&lt;") }, helpers: { media: { VideoHelper: { hasVideoExtension: src => src.endsWith(".webm") } } } };
     M = await import("../module/scripts/ui/menu-stack.mjs");
   });
   afterAll(() => { for ( const [k, v] of Object.entries(kept) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
@@ -168,6 +168,47 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     expect(M.targetOffered(T(one))).toBe(false);
     one.object = null;
     expect(M.targetOffered(T(one))).toBe(false);
+  });
+  describe("MNU-110: a right-click on a portrait", () => {
+    let calls;
+    const element = tag => ({ tag, dataset: {}, listeners: {}, children: [], classList: { add() {} }, setAttribute() {}, append(...c) { this.children.push(...c); },
+      addEventListener(name, fn) { this.listeners[name] = fn; } });
+    const press = (button, name) => {
+      const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+      button.listeners[name](event);
+      expect(event.preventDefault).toHaveBeenCalled();   // never the browser's own menu
+    };
+    const column = async stack => {
+      const { buildPortraits } = await import("../module/scripts/ui/menu-portraits.mjs");
+      calls = [];
+      return buildPortraits(stack, stack[0], { pick: t => calls.push(["pick", t]), select: t => calls.push(["select", t]), point() {} }).children;
+    };
+    beforeEach(() => { globalThis.document = { createElement: element }; });
+    afterAll(() => { delete globalThis.document; });
+
+    it("selects the creature, the chosen portrait's too, and the tooltip says so; the left click is as before", async () => {
+      const stack = [T(token("a", {}, { isOwner: true })), T(token("<b>", {}, { isOwner: true }))];
+      const buttons = await column(stack);
+      expect(buttons[1].dataset.tooltipHtml).toBe("&lt;b><br>Menu.PortraitSelectionner");
+      press(buttons[1], "contextmenu"); press(buttons[0], "contextmenu"); press(buttons[1], "click"); press(buttons[0], "click");
+      expect(calls).toEqual([["select", stack[1]], ["select", stack[0]], ["pick", stack[1]]]);
+    });
+    it("does nothing, and says nothing, on a creature not owned, a door or a neighbour's element", async () => {
+      const wall = door("d");
+      const stack = [T(token("other")), { kind: "door", document: wall.document, wall }, { kind: "declared", id: "chest", declared: { name: "Chest" } }];
+      for ( const button of await column(stack) ) {
+        expect(button.dataset.tooltipHtml).toBeUndefined();
+        press(button, "contextmenu");
+      }
+      expect(calls).toEqual([]);
+    });
+    it("does nothing on one's own creature that left the scene's view since", async () => {
+      const own = token("own", {}, { isOwner: true });
+      const [button] = await column([T(own)]);
+      own.object.visible = false;
+      press(button, "contextmenu");
+      expect(calls).toEqual([]);
+    });
   });
   it("a portrait is the token's image, an icon for a video, the silhouette for a creature not seen", () => {
     const one = token("one");
