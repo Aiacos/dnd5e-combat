@@ -62,3 +62,24 @@ export async function setDoorState(wall, open) {
   if ( !(await clickDoor(wall)) ) await doc.update({ ds: wanted });
   return doc.ds === wanted;
 }
+
+/** How long a walk waits at a door that did not open at once (a neighbour module asking its GM first), and how often it looks. */
+const OPENING_MS = 1500;
+const LOOK_MS = 50;
+
+/**
+ * Open the door a walk has reached. A neighbour module may hold the write back (`preUpdateWall` returning false: a trapped door) and make
+ * it again a moment later: wait for it a little. False when the door stays closed: the walk ends there, and must not look for a way around
+ * a door somebody holds closed (MOV-176).
+ * @param {Wall|WallDocument} wall
+ * @returns {Promise<boolean>}  whether the door is open
+ */
+export async function openOnTheWay(wall) {
+  if ( await setDoorState(wall, true) ) return true;
+  const doc = wall?.document ?? wall;
+  for ( let waited = 0; waited < OPENING_MS; waited += LOOK_MS ) {
+    await new Promise(resolve => setTimeout(resolve, LOOK_MS));
+    if ( doc?.ds === CONST.WALL_DOOR_STATES.OPEN ) return true;
+  }
+  return false;
+}
