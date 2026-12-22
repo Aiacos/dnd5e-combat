@@ -225,3 +225,10 @@ describe("the last of a consumable that summons by itself (its type has no level
     expect(beyondSpellRange(pilotOf(token))).toBe(false);
   });
 });
+
+describe("the copy of a spell, its scroll already deleted", () => {
+  it("kept: dnd5e deletes that copy too, a moment later", () => {
+    actor.items.delete("scroll0000000000");
+    expect(kept(spell)?.system.identifier).toBe("mage-hand");
+  });
+});

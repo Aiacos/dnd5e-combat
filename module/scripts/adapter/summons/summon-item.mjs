@@ -17,8 +17,11 @@ const rebuilt = new WeakMap();
 /** Does dnd5e delete this item with its last use (consumption.mjs, `uses.autoDestroy`)? */
 const usedUp = item => (item?.type === "consumable") && (item.system.uses?.autoDestroy === true);
 
+/** The copy of a spell whose casting item is already deleted: dnd5e deletes that copy a moment later, without waiting for it. */
+const orphan = item => !!item.flags?.dnd5e?.cachedFor && !castItemOf(item);
+
 /** Can this item disappear while what it summoned stays? Used up, the copy of a spell such an item casts, or already gone. */
-const mayVanish = item => usedUp(item) || usedUp(castItemOf(item)) || !item.actor.items.has(item.id);
+const mayVanish = item => usedUp(item) || usedUp(castItemOf(item)) || orphan(item) || !item.actor.items.has(item.id);
 
 /** The summoning spell's range, or the activity's when the item's type has none (a scroll dnd5e makes of a spell). */
 const rangeOf = (item, activity) => (item.system.range?.units ? item.system.range : activity?.range) ?? {};
