@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-896 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+897 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -473,8 +473,10 @@ la sélection sans rien jouer.
 | `issue-461-smite-counterspell-joueur` |  |  | Counterspell against a player's smite, and a player's Counterspell against a smite |
 | `issue-461-smite-counterspell` |  |  | a smite spell chosen on a hit can be answered with Counterspell |
 | `issue-463-consent` |  |  | the target's player says whether it is willing, the GM for an NPC or an absent player |
+| `issue-463-form-again` |  |  | Polymorph used again: the form still to be chosen is asked, nothing is spent |
 | `issue-463-form-ends` |  |  | Polymorph ended by Dispel Magic or Moonbeam, cast from a wand |
 | `issue-463-form` |  |  | Polymorph: the form chosen after a failed save, the true form at the end of the spell |
+| `issue-463-polymorph` |  |  | Polymorph: the form after a failed save, the willing creature |
 | `issue-465-lucky-reaction` | Arène des refus |  | Lucky: imposing Disadvantage costs a Luck Point, not the Reaction |
 | `issue-467-free-cast-forward` | Arène des refus |  | a spell's own free casting does not count as a spell cast with a slot |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
@@ -917,4 +919,3 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `issue-463-polymorph` |  |  | Polymorph: the form after a failed save, the willing creature |
