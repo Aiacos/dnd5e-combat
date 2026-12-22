@@ -87,9 +87,11 @@ export async function reportForced({ actor, item=null, reasons, targets=[], toke
     // §412 : un geste sans objet (un déplacement, une escalade) — « … pour {actor} : {reasons} », sans « — » vide.
     // MNU-109: the reasons were written for the player, who may read « Creature »; the GM reads the names they lack.
     const about = itemName ? targets : targets.filter(name => !reasons.some(r => r.includes(name)));
-    const key = itemName ? (about.length ? "Force.AlerteCibles" : "Force.Alerte") : (about.length ? "Force.AlerteSansObjetCibles" : "Force.AlerteSansObjet");
+    const key = itemName ? (about.length ? "Force.AlerteCibles" : "Force.Alerte") : "Force.AlerteSansObjet";
+    // No text of its own for « about whom » without an item: the sentence every language already has, the names after who acts.
+    const who = (!itemName && about.length) ? `${actor?.name ?? ""} (${about.join(", ")})` : (actor?.name ?? "");
     const text = loc(key, {
-      user: game.user.name, item: itemName, actor: actor?.name ?? "", targets: about.join(", "), reasons: reasons.join(" · ") });
+      user: game.user.name, item: itemName, actor: who, targets: about.join(", "), reasons: reasons.join(" · ") });
     await alertGM({ text, item: itemName || null, actor });
   }
   return true;
