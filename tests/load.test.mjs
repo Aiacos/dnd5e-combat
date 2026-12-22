@@ -44,7 +44,7 @@ describe("chargement du module", () => {
       "plan", "planning", "portent", "potionOptions", "quickConditions", "range", "rangeCheck", "rangedPlacement", "rawMove", "reachCheck", "ready", "reload", "removeItemEffect", "reports", "restoreItem", "rigD20", "rollCard",
       "rollCheck", "rollSave", "runMacro", "saveChance", "scatter", "sceneBright", "screenAfterUpdate", "screenHere", "scrollReading", "sees", "sequencer", "setOwners", "setting", "settingsChanged", "settingsTransfer", "sheetUse", "shortRest", "sightIssues", "skillAid", "skillAids",
       "stairs", "stairsAt", "stand", "stats", "status", "stealth", "storm", "stormStrike", "summonAlert", "summonAt", "summonBlocked", "summonCaptured", "takeStairs", "teleport",
-      "teleportPick", "threats", "timer", "toggleLight", "tokenLight", "transpose", "unfollow", "upkeep", "use", "verdict", "view", "viewScene", "visionMatrix", "waits", "wall", "wallSide", "windows"]);
+      "teleportPick", "threats", "timer", "timers", "toggleLight", "tokenLight", "transpose", "unfollow", "upkeep", "use", "verdict", "view", "viewScene", "visionMatrix", "waits", "wall", "wallSide", "windows"]);
     expect(Object.isFrozen(api.api.mcp)).toBe(true);
   });
 
