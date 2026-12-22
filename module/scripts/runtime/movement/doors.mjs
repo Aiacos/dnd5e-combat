@@ -19,8 +19,8 @@ import { identifierOf } from "../../adapter/content/content.mjs";
 import { GRATE_SETTING } from "../../adapter/attack/cover.mjs";
 import { payAction } from "../effects/action-end.mjs";
 import { approachDoor } from "../engine/actions.mjs";
-import { clickDoor, setDoorState } from "../../adapter/movement/door-click.mjs";
-import { doorInReach, mayUseDoor } from "./door-reach.mjs";
+import { setDoorState } from "../../adapter/movement/door-click.mjs";
+import { doorInReach, mayUseDoor, tryLocked } from "./door-reach.mjs";
 import { log, loc, notice, say, esc, viaActiveGM, rolledAndShown } from "../shared.mjs";
 
 export const LOCK_QUERY = `${MODULE_ID}.doorLock`;
@@ -81,14 +81,7 @@ function mayUse() {
 export async function setDoorOpen(token, wall, open) {
   if ( !mayUse() ) return;
   if ( !(await approachDoor(token, wall)) ) return;
-  if ( doorState(wall) === "locked" ) {
-    // MOV-173: without squares nobody walked up to it. Told what a closed door would answer, and nothing more.
-    if ( !doorInReach(wall.document, "open") ) return;
-    // Core#319: the core's click on a locked door plays the handle sound, and modules that wrap it see the try (Monk's Active Tiles'
-    // "check lock" trigger).
-    if ( !(await clickDoor(wall)) ) wall._playDoorSound?.("test");
-    return ui.notifications.info(loc("Porte.Verrouillee"));
-  }
+  if ( doorState(wall) === "locked" ) return tryLocked(wall);
   await setDoorState(wall, open);
 }
 

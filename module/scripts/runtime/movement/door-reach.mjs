@@ -8,7 +8,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { DOOR_REACH_FEET, boxToSegment } from "../../core/movement/door-reach.mjs";
-import { guardLockedDoors } from "../../adapter/movement/door-click.mjs";
+import { clickDoor, guardLockedDoors, openOnTheWay } from "../../adapter/movement/door-click.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { route } from "../router.mjs";
 import { loc } from "../shared.mjs";
@@ -46,6 +46,25 @@ const SENTENCES = { open: "Porte.TropLoin", close: "Porte.TropLoinFermer", lock:
 export function doorInReach(wall, wish, by=null) {
   if ( mayUseDoor(game.user, wall, by) ) return true;
   ui.notifications.warn(loc(SENTENCES[wish]));
+  return false;
+}
+
+/**
+ * A locked door tried by hand. Core#319: the core's click plays the handle sound, and modules that wrap it see the try (Monk's Active Tiles'
+ * "check lock" trigger). From too far (nobody walks up to a door without squares), only what a closed door would answer (MOV-173).
+ * @param {Wall|WallDocument} wall
+ */
+export async function tryLocked(wall) {
+  const doc = wall.document ?? wall;
+  if ( !doorInReach(doc, "open") ) return;
+  if ( !(await clickDoor(wall)) ) (doc.object ?? wall)._playDoorSound?.("test");
+  ui.notifications.info(loc("Porte.Verrouillee"));
+}
+
+/** The door a walk has reached: opened, or tried if it is locked (MOV-122). False when it stays shut: the walk ends there. */
+export async function openReached(wall) {
+  if ( (wall.document ?? wall).ds !== CONST.WALL_DOOR_STATES.LOCKED ) return openOnTheWay(wall);
+  await tryLocked(wall);
   return false;
 }
 

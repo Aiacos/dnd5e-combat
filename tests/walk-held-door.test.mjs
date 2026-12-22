@@ -90,3 +90,25 @@ describe("a door held closed on the way", () => {
     expect(plans.length).toBe(2);
   });
 });
+
+describe("a locked door on the way of a player's walk (MOV-122)", () => {
+  it("ends in front of it at once: the handle, « This door is locked. », no write, no second path", async () => {
+    const told = [], sounds = [];
+    globalThis.ui.notifications.info = m => told.push(m);
+    door._playDoorSound = kind => sounds.push(kind);
+    door.document.ds = 2;
+    for ( const [name, walk] of Object.entries(WALKS) ) {
+      told.length = sounds.length = plans.length = 0;
+      next = [throughDoor(), { arrives: true, waypoints: [] }];
+      expect(await walk(), name).toEqual({ arrived: false, reason: "stopped" });
+      expect([plans.length, door.document.tries, told, sounds, warned], name).toEqual([1, 0, ["DND5ECOMBAT.Porte.Verrouillee"], ["test"], []]);
+    }
+  });
+
+  it("a follower's own step is planned with the lock known; the player's « join » is not", async () => {
+    next = [null, null];
+    await joinToken(tokenAt(0, 0), tokenAt(300, 0), { follow: true });
+    await joinToken(tokenAt(0, 0), tokenAt(300, 0));
+    expect(plans.map(p => p[2].knowsLocks)).toEqual([true, false]);
+  });
+});

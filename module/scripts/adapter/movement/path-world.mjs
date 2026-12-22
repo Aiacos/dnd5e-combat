@@ -203,18 +203,21 @@ export function noEdgeBetween(edges, from, to, within) {
 }
 
 /**
- * §18.25 : une porte que le chemin peut franchir en l'ouvrant — fermée, non verrouillée, et pour un joueur ni secrète (il
- * ne la voit pas) ni hors de son droit « WALL_DOORS » ou en pause (door-control.mjs, `_onMouseDown`). Le mur (placeable) ou
- * son document : en V14 l'arête d'un mur porte le DOCUMENT (`Edge#object`, client/documents/wall.mjs:164-166).
+ * §18.25: a door the path may go through by opening it: closed, and for a player neither secret (they do not see it) nor beyond their
+ * WALL_DOORS right, nor during a pause (door-control.mjs, `_onMouseDown`). MOV-122, MOV-173: a player's path takes a locked door for a
+ * closed one, or the preview alone would give the lock away; `knowsLocks`: an automatic walk on a player's client, which keeps the truth.
+ * The wall (placeable) or its document: in V14 a wall's edge holds the DOCUMENT (`Edge#object`, client/documents/wall.mjs:164-166).
  */
-export function passableDoor(wall) {
+export function passableDoor(wall, { knowsLocks=false }={}) {
   const doc = wall?.document ?? wall;
-  if ( !doc?.isDoor || (doc.ds !== CONST.WALL_DOOR_STATES.CLOSED) ) return false;
+  const { CLOSED, LOCKED } = CONST.WALL_DOOR_STATES;
+  if ( !doc?.isDoor || ((doc.ds !== CLOSED) && (doc.ds !== LOCKED)) ) return false;
+  if ( (doc.ds === LOCKED) && (knowsLocks || game.user.isGM) ) return false;
   if ( game.user.isGM ) return true;
   return (doc.door !== CONST.WALL_DOOR_TYPES.SECRET) && game.user.can("WALL_DOORS") && !game.paused;
 }
 
-export function worldFor(token, { throughDoors=false }={}) {
+export function worldFor(token, { throughDoors=false, knowsLocks=false }={}) {
   const scene = token.parent;
   const grid = scene.grid;
   const object = token.object;
@@ -344,13 +347,15 @@ export function worldFor(token, { throughDoors=false }={}) {
    */
   const doorCache = new Map();
   const doorBetween = (from, to) => {
+    // Only where `wallBetween` lets a step through a door: neither on another level, nor on the Ethereal Plane, where a door stops nobody.
+    if ( !throughDoors || ethereal || !ownViewed || !isOwn(from) || !isOwn(to) ) return null;
     const id = `${cellKey(from)}>${cellKey(to)}`;
     if ( !doorCache.has(id) ) {
       let door = null;
       const hits = object.checkCollision(center(to), { origin: center(from), type: "move", mode: "all" }) ?? [];
       for ( const hit of hits ) {
         for ( const edge of hit.edges ?? [] ) {
-          if ( !passableDoor(edge.object) ) { door = null; break; }
+          if ( !passableDoor(edge.object, { knowsLocks }) ) { door = null; break; }
           door = edge.object?.document ?? edge.object;   // le WallDocument
         }
         if ( !door ) break;

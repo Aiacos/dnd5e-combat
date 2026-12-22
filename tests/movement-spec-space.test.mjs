@@ -109,14 +109,20 @@ describe("MOV-122 — the path may go through closed doors", () => {
     game.user = { isGM: false, can: perm => perm === "WALL_DOORS" };
     game.paused = false;
     expect(passableDoor(door({}))).toBe(true);
+    // MOV-173: a player's path does not know the lock; an automatic walk does.
+    expect(passableDoor(door({ ds: 2 }))).toBe(true);
+    expect(passableDoor(door({ ds: 2 }), { knowsLocks: true })).toBe(false);
+    expect(passableDoor(door({}), { knowsLocks: true })).toBe(true);
   });
 
-  it("opposite: a locked door, a wall, a secret door or a paused game for a player, a player without the door right", () => {
+  it("opposite: a locked door for the GM, a wall, a secret door or a paused game for a player, a player without the door right", () => {
     game.user = { isGM: true, can: () => true };
     expect(passableDoor(door({ ds: 2 }))).toBe(false);
     expect(passableDoor({ document: { isDoor: false, ds: 0 } })).toBe(false);
     game.user = { isGM: false, can: perm => perm === "WALL_DOORS" };
     expect(passableDoor(door({ door: 2 }))).toBe(false);
+    expect(passableDoor(door({ ds: 2, door: 2 }))).toBe(false);
+    expect(passableDoor(door({ ds: 1 }))).toBe(false);
     game.paused = true;
     expect(passableDoor(door({}))).toBe(false);
     game.paused = false;

@@ -593,6 +593,7 @@ la sélection sans rien jouer.
 | `pnj-actions-base-jetons` |  | §15.2 | twenty unlinked tokens of one actor: on each token, never on the directory actor |
 | `pnj-actions-base-menu` |  | §15.2 | the GM's token-menu entry; not in mode never, not for a character, not for a player |
 | `pnj-actions-base-usage` |  | §15.2 | an NPC Dodges, Shoves, Readies, Hides, Helps and Escapes |
+| `porte-chemin-joueur` |  |  | a player's path, drawn then walked, is the same to a far closed door and to a far locked one (MOV-122, MOV-173) |
 | `porte-clic-joueur` |  |  | a player's real left click on a door icon: refused from afar, their summon selected too; from close by it opens (MOV-172) |
 | `porte-passager` |  | §264 | le passager suit le lanceur |
 | `porte-portee-joueur` |  |  | a player opens or closes a door only from close by; the GM, or the setting off: from anywhere (MOV-172) |

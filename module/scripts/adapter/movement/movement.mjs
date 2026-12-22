@@ -127,16 +127,16 @@ export function legsOf(cells) {
  * cible à approcher (sur son niveau). Les escaliers relient les niveaux (voir en tête de fichier).
  * @param {TokenDocument} token
  * @param {{cell?: {i,j}, cells?: {i,j}[], level?: string, target?: TokenDocument, reachCells?: number, seeing?: boolean}} to
- * @param {{maxCost?: number, throughDoors?: boolean}} [options]  Plafond de coût du tour (historique compris), unité de la
+ * @param {{maxCost?: number, throughDoors?: boolean, knowsLocks?: boolean}} [options]  Plafond de coût du tour (historique compris), unité de la
  *   grille ; §18.25 : `throughDoors`, le chemin peut franchir une porte fermée (`passableDoor`) — il s'arrête alors devant
- *   la première, et `door` dit laquelle ouvrir avant de replanifier.
+ *   la première, et `door` dit laquelle ouvrir avant de replanifier. `knowsLocks`: see `passableDoor`.
  * @returns {{waypoints: object[], beyond: object[], arrives: boolean, door?: WallDocument}|null}
  *   `waypoints` : ce qu'on peut parcourir (les changements de niveau sont des points `displace` avec
  *   `level`) ; `beyond` : la suite du chemin, hors budget ; null : aucun chemin.
  */
-export function planPath(token, to, { maxCost=Infinity, throughDoors=false }={}) {
+export function planPath(token, to, { maxCost=Infinity, throughDoors=false, knowsLocks=false }={}) {
   if ( !token.object || token.parent.grid.isGridless || !token.parent.grid.isSquare ) return null;
-  const world = worldFor(token, { throughDoors });
+  const world = worldFor(token, { throughDoors, knowsLocks });
   const start = { ...cellOf(token), level: world.ownLevel };
   let goal;
   if ( to.target ) {
