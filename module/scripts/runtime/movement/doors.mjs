@@ -88,7 +88,7 @@ export async function setDoorOpen(token, wall, open) {
 /** MJ : verrouiller une porte fermée, ou la déverrouiller. Les essais déjà faits sur la serrure repartent de zéro. */
 export async function setDoorLocked(wall, locked) {
   if ( !game.user.isGM || (doorState(wall) === "open") ) return;
-  await wall.document.update({ ds: locked ? states().LOCKED : states().CLOSED, [`flags.${MODULE_ID}.-=${LOCK_TRIES_FLAG}`]: null });
+  await wall.document.update({ ds: locked ? states().LOCKED : states().CLOSED, [`flags.${MODULE_ID}.${LOCK_TRIES_FLAG}`]: new foundry.data.operators.ForcedDeletion() });
 }
 
 /** MJ : remettre à zéro les essais faits sur cette serrure (réglage « un essai par personnage »). */
@@ -230,7 +230,7 @@ async function handleLockQuery({ wall: wallUuid, token: tokUuid, method, total }
   }
   const key = keyItemFor(actor, lock);
   const ds = (stateAfter(method) === "open") ? states().OPEN : states().CLOSED;
-  await wall.update({ ds, [`flags.${MODULE_ID}.-=${LOCK_TRIES_FLAG}`]: null });
+  await wall.update({ ds, [`flags.${MODULE_ID}.${LOCK_TRIES_FLAG}`]: new foundry.data.operators.ForcedDeletion() });
   const text = { pick: "Serrure.Crochetee", force: "Serrure.Forcee", key: "Serrure.OuverteCle" }[method];
   await say(speaker, loc(text, { name, key: esc(key?.name ?? "") }));
   notice(token, { key: "Serrure.Deverrouillee" }, "gain", { all: true, action: method, outcome: "success" });   // §252 : chez tous, avec son
