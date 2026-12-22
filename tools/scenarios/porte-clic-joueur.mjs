@@ -63,16 +63,9 @@ menu?.remove();
 return { hit: hit === args.wallId, ds: wall.document.ds, said, sounds: window.dasDoorSounds, labels, lang: game.i18n.lang,
   lock: game.i18n.localize("DND5ECOMBAT.Menu.Verrouiller"), selected: canvas.tokens.controlled.map(t => t.id) };`;
 
-/** The GM's page: the familiar summoned by the activity at `args.at`, given to the player (dnd5e's own clicks replaced). */
-const SUMMON = `
-const item = canvas.scene.tokens.get(args.caster)?.actor?.items.get(args.item);
-const activity = item?.system.activities.find(a => a.type === "summon");
-if ( !activity ) return { error: "no summon activity" };
-await activity.use({ consume: false, create: { summons: false }, "dnd5e-combat": { confirmed: true, autoReact: "none", placeSummons: false } }, { configure: false });
-activity.getPlacement = async () => [{ x: args.at.x, y: args.at.y, elevation: 0, rotation: 0 }];
-let made;
-try { made = await activity.placeSummons({ profile: activity.profiles[0]?._id }); } finally { delete activity.getPlacement; }
-const token = made?.[0], base = token?.baseActor ?? token?.actor;
+/** The GM's page: gives the summoned creature to the player; who it was before, and what summoned it. */
+const GIVE = `
+const token = canvas.scene.tokens.get(args.id), base = token?.baseActor ?? token?.actor;
 if ( !base ) return { error: "nothing summoned" };
 const ownership = { ...base.ownership };
 await base.update({ ["ownership." + args.player]: 3 });
@@ -108,10 +101,15 @@ export default {
     // The familiar, really summoned, beside the Wizard.
     const spell = await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplFindFamili");
     const beside = { x: home.x, y: home.y + grid };
-    const pet = await gm(SUMMON, { caster: mage.id, item: spell, at: beside, player: who.id });
+    const before0 = new Set((await ctx.liveTokens()).map(t => t.id));
+    ctx.restore(async () => {
+      for ( const t of await ctx.liveTokens() ) if ( !before0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
+    });
+    const made = await ctx.engine("summonAt", { tokenId: mage.id, itemId: spell, ...beside, actorUuid: "Actor.mmStirge00000000" });
+    await pause(2000);
+    const pet = await gm(GIVE, { id: made?.tokens?.[0]?.id ?? "", player: who.id });
     if ( pet?.id ) {
       ctx.restore(async () => {
-        await ctx.call("delete-scene-object", { type: "Token", objectId: pet.id }).catch(() => {});
         await gm("await game.actors.get(args.id)?.update({ ownership: args.ownership }, { diff: false, recursive: false }); return true;", { id: pet.actor, ownership: pet.ownership }).catch(() => {});
       });
     }
