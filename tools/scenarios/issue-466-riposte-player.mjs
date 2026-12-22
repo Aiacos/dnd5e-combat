@@ -66,7 +66,7 @@ export default {
       await unrig(ctx);
       const gm = (await watch.stop()).filter(w => /Riposte|Which weapon|quelle arme/i.test(`${w.title} ${w.text} ${w.buttons.join(" ")}`));
       const ids = (await ctx.messagesSince(since)).filter(m => (m.type === "attack") && (m.alias === fighter.name)).map(m => m.id);
-      const attacks = await script(`return args.ids.map(id => { const m = game.messages.get(id); return { weapon: m.getAssociatedItem?.()?.name ?? null, author: m.author?.name ?? null }; });`, { ids });
+      const attacks = await script(`return args.ids.map(id => { const m = game.messages.get(id); return { weapon: m.getAssociatedItem?.()?.name ?? null, author: m.author?.name ?? null, targets: (m.system?.targets ?? []).map(t => t.token) }; });`, { ids });
       const dice = await script(`return canvas.tokens.get(args.t).actor.items.get(args.p).system.uses.spent;`, { t: fighter.id, p: pool });
       const out = { error: use?.error ?? null, hit: settled?.targets?.find(t => t.name === fighter.name)?.hit ?? null, seen: side?.seen ?? [], gm, attacks, dice, reaction: (await fight.budgetOf(fighter)).reaction };
       ctx.log(`${accept ? `pick ${pick}` : "decline"}: ${JSON.stringify(out)}`);
@@ -79,11 +79,12 @@ export default {
       ctx.expect((r.seen.length === 2) && (r.seen[0].kind === "reaction") && !!choice, `${n}. on the player's client: the reaction, then the weapon (${r.seen.map(w => w.kind).join(", ") || "nothing"})`);
       ctx.expect((choice?.labels.length === held.order.length) && (choice?.labels.at(-1) === held.unarmed), `${n}. every melee attack, the Unarmed Strike last (${choice?.labels.join(", ") ?? "no window"})`);
       ctx.expect(!r.gm.length, `${n}. nothing of it on the GM's client (${r.gm.map(w => w.title).join(", ") || "none"})`);
-      ctx.expect((r.attacks.length === 1) && (r.attacks[0].weapon === pick) && (r.attacks[0].author === owner.name), `${n}. the weapon picked attacks, rolled by the player (${JSON.stringify(r.attacks)})`);
+      ctx.expect((r.attacks.length === 1) && (r.attacks[0].weapon === pick) && (r.attacks[0].author === owner.name) && r.attacks[0].targets[0]?.endsWith(`.Token.${bandit.id}`),
+        `${n}. the weapon picked attacks the Bandit, rolled by the player (${JSON.stringify(r.attacks)})`);
       ctx.expect((r.dice === 1) && (r.reaction === 0), `${n}. one die and the Reaction spent (${r.dice}, reaction left ${r.reaction})`);
     }
     const r = await attacked({ accept: false });
-    ctx.expect((r.seen.length === 1) && !r.attacks.length && (r.dice === 0) && (r.reaction === 1), `3. declined: no weapon window, no attack, nothing spent (${r.seen.length} window, ${r.attacks.length} attack, ${r.dice} die, reaction ${r.reaction})`);
+    ctx.expect((r.seen.length === 1) && (r.seen[0].kind === "reaction") && !r.attacks.length && (r.dice === 0) && (r.reaction === 1), `3. declined: no weapon window, no attack, nothing spent (${r.seen.length} window, ${r.attacks.length} attack, ${r.dice} die, reaction ${r.reaction})`);
     await ctx.endCombat();
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

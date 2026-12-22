@@ -22,7 +22,8 @@ export async function chosenMeleeAttack(actor, attacks, item, { auto=false }={})
   if ( attacks.length < 2 ) return attacks[0]?.activity ?? null;
   const ordered = unarmedLast(attacks, isUnarmed);
   if ( auto ) return ordered[0].activity;
+  // `preselect`: past six attacks the window is an alphabetical list, which opens on the first weapon.
   const answer = await askChoice(actor, { actor: actor.uuid, item, prompt: game.i18n.localize("DND5ECOMBAT.ChoixArme"),
-    options: ordered.map((a, i) => ({ id: `w${i}`, label: a.name, icon: "fa-solid fa-hand-fist" })) });
+    options: ordered.map((a, i) => ({ id: `w${i}`, label: a.name, icon: "fa-solid fa-hand-fist", preselect: i === 0 })) });
   return ordered[Number(String(answer?.id ?? "w0").slice(1))]?.activity ?? ordered[0].activity;
 }

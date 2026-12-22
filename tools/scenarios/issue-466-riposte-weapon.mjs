@@ -102,11 +102,13 @@ export default {
       await unrig(ctx);
       const mine = (await ctx.messagesSince(since)).filter(m => m.alias === fighter.name);
       const cards = await script(`return args.ids.map(id => { const m = game.messages.get(id);
-        return { type: m.type, weapon: m.getAssociatedItem?.()?.name ?? null, formulas: m.rolls.map(r => r.formula) }; });`, { ids: mine.map(m => m.id) });
+        return { type: m.type, weapon: m.getAssociatedItem?.()?.name ?? null, formulas: m.rolls.map(r => r.formula),
+          targets: (m.system?.targets ?? []).map(t => t.token) }; });`, { ids: mine.map(m => m.id) });
       const isWeapon = w => WEAPON_WINDOW.test(`${w.title} ${w.text}`);
       return { hit: settled?.targets?.find(t => t.name === fighter.name)?.hit ?? null, windows,
         offered: windows.filter(w => !isWeapon(w) && /Riposte/i.test(`${w.title} ${w.text} ${w.buttons.join(" ")}`)).length,
         weapons: windows.filter(isWeapon), attacks: cards.filter(c => c.type === "attack").map(c => c.weapon),
+        aimed: cards.filter(c => c.type === "attack").flatMap(c => c.targets),
         damage: cards.filter(c => c.type === "damage").flatMap(c => c.formulas), dice: (await spent()) - used,
         reaction: (await fight.budgetOf(fighter)).reaction };
     };
@@ -120,6 +122,7 @@ export default {
     ctx.expect(r.weapons[0]?.buttons.at(-1) === held.unarmed, `the Unarmed Strike is the last button (${r.weapons[0]?.buttons.join(", ") ?? "no window"})`);
     ctx.expect(held.order.every(n => r.weapons[0]?.buttons.includes(n)), `every melee attack at hand is in it (${r.weapons[0]?.buttons.join(", ") ?? "no window"})`);
     ctx.expect((r.attacks.length === 1) && (r.attacks[0] === held.sword), `the attack is made with the weapon picked (${r.attacks.join(", ") || "no attack"})`);
+    ctx.expect((r.aimed.length === 1) && r.aimed[0].endsWith(`.Token.${bandit.id}`), `against the creature that missed (${r.aimed.join(", ") || "no target"})`);
     // Savage Attacker may roll the weapon's die twice ({1d8,1d8}kh): one weapon formula, and the Superiority Die apart.
     ctx.expect((r.damage.length === 2) && /1d8/.test(r.damage[0]) && (r.damage[1] === "1d8"), `it hits: the Longsword's d8 and the Superiority Die (${r.damage.join(" | ") || "no damage"})`);
     ctx.expect((r.dice === 1) && (r.reaction === 0), `one Superiority Die and the Reaction are spent (${r.dice}, reaction left ${r.reaction})`);
@@ -128,6 +131,7 @@ export default {
     r = await attacked({ pick: held.unarmed });
     ctx.log(`Unarmed Strike wanted: ${brief(r)}`);
     ctx.expect((r.weapons.length === 1) && (r.attacks.length === 1) && (r.attacks[0] === held.unarmed), `the Unarmed Strike picked in the window attacks (windows ${r.weapons.length}, ${r.attacks.join(", ")})`);
+    ctx.expect((r.dice === 1) && (r.reaction === 0) && (r.damage[1] === "1d8"), `Unarmed Strike: one die, joined to the damage, and the Reaction (${r.dice}, ${r.damage.join(" | ")}, reaction left ${r.reaction})`);
 
     // The window's delay (`combatWindowSeconds`, 10 s for the pass) runs out.
     r = await attacked({ pick: null, wait: 16000 });
