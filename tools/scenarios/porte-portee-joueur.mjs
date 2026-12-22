@@ -71,7 +71,7 @@ export default {
       ctx.restore(() => ctx.call("delete-scene-object", { type: "Wall", objectId: id }).catch(() => {}));
       return id;
     };
-    const put = (id, { x, y }) => script("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); return true;", { id, x, y });
+    const put = (id, { x, y }) => script("await canvas.scene.tokens.get(args.id).move({ x: args.x, y: args.y, action: 'displace' }, { animate: false }); return true;", { id, x, y });
     ctx.restore(async () => { for ( const t of owner.others ) await put(t.id, t).catch(() => {}); });
     for ( const t of owner.others ) await put(t.id, { x: home.x - grid, y: home.y });
     const goHome = async () => { await ctx.call("move-token", { tokenId: mage.id, ...home }).catch(() => {}); await pause(1200); };

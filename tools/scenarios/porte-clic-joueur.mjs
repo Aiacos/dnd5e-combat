@@ -95,7 +95,7 @@ export default {
 
     const grid = await ctx.gridSize();
     const home = await ctx.position(mage);
-    const put = (id, { x, y }) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); return true;", { id, x, y });
+    const put = (id, { x, y }) => gm("await canvas.scene.tokens.get(args.id).move({ x: args.x, y: args.y, action: 'displace' }, { animate: false }); return true;", { id, x, y });
     ctx.restore(async () => { for ( const t of who.others ) await put(t.id, t).catch(() => {}); });
     for ( const t of who.others ) await put(t.id, { x: home.x - grid, y: home.y });
     ctx.restore(() => put(mage.id, home).catch(() => {}));

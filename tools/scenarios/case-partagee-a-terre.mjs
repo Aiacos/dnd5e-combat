@@ -35,8 +35,11 @@ export default {
     };
     /** The Zombi on the Guerrier's square, or `dx` squares to the right, `up` feet above. */
     const together = async ({ dx=0, up=0 }={}) => {
-      await script(`${HEAD} const at = args.at, still = { animate: false, teleport: true }; await o.update({ x: at.x, y: at.y, elevation: 0 }, still);
-        await m.update({ x: at.x + args.dx, y: at.y, elevation: args.up, movementAction: args.up ? "fly" : "walk" }, still); return true;`, { ...ids, at: was.o, dx: dx * grid, up });
+      await script(`${HEAD} const at = args.at, still = { animate: false }; await o.move({ x: at.x, y: at.y, elevation: 0, action: "displace" }, still);
+        // The mode first, as the GM picks it: the engine grants the Fly Speed the Zombi lacks. Written with the position, it falls at once.
+        const mode = args.up ? "fly" : "walk";
+        if ( m._source.movementAction !== mode ) { await m.update({ movementAction: mode }); await new Promise(r => setTimeout(r, 1200)); }
+        await m.move({ x: at.x + args.dx, y: at.y, elevation: args.up, action: "displace" }, still); return true;`, { ...ids, at: was.o, dx: dx * grid, up });
       await pause(700);
     };
     const ride = on => script(`${HEAD} if ( args.on ) await o.setFlag("dnd5e-combat", "mountedOn", m.id); else await o.unsetFlag("dnd5e-combat", "mountedOn"); return true;`, { ...ids, on });
@@ -56,7 +59,7 @@ export default {
       await ride(false).catch(() => {});
       for ( const [t, s] of [[other, "dead"], [other, "unconscious"], [other, "invisible"], [mover, "grappled"], [other, "prone"], [mover, "prone"]] ) await ctx.removeStatusEffects(t, s).catch(() => {});
       await size(was.size).catch(() => {});
-      await script(`${HEAD} await m.update(args.was.m, { animate: false, teleport: true }); await o.update(args.was.o, { animate: false, teleport: true }); return true;`, { ...ids, was });
+      await script(`${HEAD} await m.move({ ...args.was.m, action: "displace" }, { animate: false }); await o.move({ ...args.was.o, action: "displace" }, { animate: false }); return true;`, { ...ids, was });
     });
 
     for ( const t of [mover, other] ) for ( const s of ["prone", "dead", "unconscious"] ) await ctx.removeStatusEffects(t, s).catch(() => {});
@@ -82,7 +85,7 @@ export default {
       await ctx.nextTurn();
       await pause(2500);
       const end = await ctx.position(mover);
-      return { mark, prone: await prone(mover), still: (at.x === end.x) && (at.y === end.y) && ((at.elevation ?? 0) === (end.elevation ?? 0)), reason: (await said(mark, text.reason)).length, plain: (await said(mark, text.plain)).length };
+      return { mark, up: at.elevation ?? 0, prone: await prone(mover), still: (at.x === end.x) && (at.y === end.y) && ((at.elevation ?? 0) === (end.elevation ?? 0)), reason: (await said(mark, text.reason)).length, plain: (await said(mark, text.plain)).length };
     };
 
     // 1. and 2.
@@ -138,7 +141,7 @@ export default {
     await script(`${HEAD} await o.update({ width: 1, height: 1 }); return true;`, ids);
     const hp = await ctx.hp(mover);
     r = await endTurn("standing", { up: 5 });
-    ctx.expect(!r.prone && r.still && !r.reason && ((await ctx.hp(mover)) === hp), `6. flying 5 ft up, just above a Medium creature: nothing, no fall (${JSON.stringify(r)})`);
+    ctx.expect((r.up === 5) && !r.prone && r.still && !r.reason && ((await ctx.hp(mover)) === hp), `6. flying 5 ft up, just above a Medium creature: nothing, no fall (${JSON.stringify(r)})`);
 
     // 7. The grapple.
     const held = await script(`${HEAD} const activity = o.actor.items.map(i => i.system.activities?.contents?.[0]).find(Boolean); if ( !activity ) return null;
@@ -158,7 +161,7 @@ export default {
       const placed = made?.tokens?.[0];
       if ( !ctx.expect(!!placed, `8. ${label} is placed (${placed?.name ?? "nothing"})`) ) continue;
       // The Zombi two squares to the right of the Guerrier's, and the summoned token with it.
-      await script("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y, elevation: 0 }, { animate: false, teleport: true }); return true;", { id: placed.id, x: away.x + (2 * grid), y: away.y });
+      await script("await canvas.scene.tokens.get(args.id).move({ x: args.x, y: args.y, elevation: 0, action: 'displace' }, { animate: false }); return true;", { id: placed.id, x: away.x + (2 * grid), y: away.y });
       r = await endTurn("standing", { dx: 2 });
       ctx.expect((r.prone === falls) && (r.reason === (falls ? 1 : 0)), `8. on the square of ${label}: ${falls ? "Prone" : "nothing"} (${JSON.stringify(r)})`);
       await clearSummons();

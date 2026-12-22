@@ -53,7 +53,7 @@ export default {
     const home = await ctx.position(mage), zombiHome = await ctx.position(zombi);
     const row = home.y + (3 * grid);   // away from its reader: the sphere burns whoever ends a turn next to it
     const there = new Set(tokens.map(t => t.id));
-    const put = (id, x, y) => gm("await canvas.scene.tokens.get(args.id)?.update({ x: args.x, y: args.y }, { animate: false, teleport: true }); return true;", { id, x, y });
+    const put = (id, x, y) => gm("await canvas.scene.tokens.get(args.id)?.move({ x: args.x, y: args.y, action: 'displace' }, { animate: false }); return true;", { id, x, y });
     const clear = async () => {
       await gm("const a = canvas.scene.tokens.get(args.id).actor; if ( a.concentration?.effects?.size ) await a.endConcentration(); return true;", { id: mage.id });
       await pause(1200);

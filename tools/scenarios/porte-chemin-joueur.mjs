@@ -93,7 +93,7 @@ export default {
     const doorId = (await gm("return canvas.scene.walls.filter(w => args.ids.includes(w.id) && w.door).map(w => w.id);", { ids }))?.[0];
     if ( !ctx.expect(!!doorId, `the wall and its door (${ids.length})`) ) return;
 
-    const place = () => gm(`const t = canvas.scene.tokens.get(args.id); await t.update({ x: args.x, y: args.y }, { animate: false, teleport: true });
+    const place = () => gm(`const t = canvas.scene.tokens.get(args.id); await t.move({ x: args.x, y: args.y, action: "displace" }, { animate: false });
       await t.clearMovementHistory?.(); return true;`, { id: mage.id, x: home.x, y: home.y });
     ctx.restore(place);
     const start = async ds => {

@@ -17,7 +17,7 @@ export default {
     const gm = (code, args={}) => ctx.call("run-script", { code, args, waitMs: 20000 }).then(r => r?.result);
     const grid = await ctx.gridSize();
     const home = await ctx.position(mage), zombiHome = await ctx.position(zombi), hp = await ctx.hp(zombi);
-    const put = (x, y) => gm("const t = canvas.scene.tokens.get(args.id); await t.update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await t.clearMovementHistory?.(); return true;",
+    const put = (x, y) => gm("const t = canvas.scene.tokens.get(args.id); await t.move({ x: args.x, y: args.y, action: 'displace' }, { animate: false }); await t.clearMovementHistory?.(); return true;",
       { id: zombi.id, x, y });
     const mark = on => gm(`const t = canvas.scene.tokens.get(args.id); if ( args.on ) await t.setFlag("dnd5e-combat", "vanilla", true); else await t.unsetFlag("dnd5e-combat", "vanilla");
       return true;`, { id: zombi.id, on });
