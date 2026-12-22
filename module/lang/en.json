@@ -948,6 +948,8 @@
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.Aide": "Out of combat, a player may end a move on a space held only by allies, without the warning window. A creature that is not an ally on the space, or a combat that has started: the warning stays. Refused: the warning window appears everywhere, as before.",
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.allowed": "Allowed",
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.refused": "Refused",
+  "DND5ECOMBAT.Reglage.sharedSpaceProne.Nom": "Prone in another creature's space",
+  "DND5ECOMBAT.Reglage.sharedSpaceProne.Aide": "In a started combat, a creature that ends its turn in another creature's space falls Prone, unless it is Tiny or larger than the other one (2024 rules). Corpses, objects, swarms, a mount and its rider, a grappler and its victim do not count. Turn it off if tokens are often stacked by hand at your table.",
   "DND5ECOMBAT.Reglage.lockFailure.Aide": "Picking or forcing a locked door that has a DC (wall configuration, \"DAS · Lock\" section). No cost: one may try again (in combat, each attempt costs the action). One attempt: each character tries each way only once, until the GM resets the attempts (door menu).",
   "DND5ECOMBAT.Reglage.lockFailure.free": "No cost, try again",
   "DND5ECOMBAT.Reglage.lockFailure.once": "One attempt per character",

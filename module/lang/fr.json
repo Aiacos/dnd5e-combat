@@ -948,6 +948,8 @@
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.Aide": "Hors combat, un joueur peut finir son déplacement sur une case où ne se trouvent que des alliés, sans la fenêtre d'avertissement. Une créature non alliée sur la case, ou un combat commencé : l'avertissement reste. Refusée : la fenêtre apparaît partout, comme avant.",
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.allowed": "Autorisée",
   "DND5ECOMBAT.Reglage.allySpaceOutOfCombat.refused": "Refusée",
+  "DND5ECOMBAT.Reglage.sharedSpaceProne.Nom": "À terre dans l'espace d'une autre créature",
+  "DND5ECOMBAT.Reglage.sharedSpaceProne.Aide": "Dans un combat commencé, une créature qui termine son tour dans l'espace d'une autre tombe À terre, sauf si elle est de taille Très petite ou plus grande que l'autre (règles 2024). Les cadavres, les objets, les nuées, une monture et son cavalier, un agrippeur et sa victime ne comptent pas. À désactiver si les tokens sont souvent empilés à la main à votre table.",
   "DND5ECOMBAT.Reglage.lockFailure.Aide": "Crocheter ou forcer une porte verrouillée qui a un DD (configuration du mur, section « DAS · Serrure »). Sans coût : on peut réessayer (en combat, chaque essai coûte l'action). Un essai : chaque personnage n'essaie qu'une fois chaque façon, jusqu'à ce que le MJ remette les essais à zéro (menu de la porte).",
   "DND5ECOMBAT.Reglage.lockFailure.free": "Sans coût, on peut réessayer",
   "DND5ECOMBAT.Reglage.lockFailure.once": "Un essai par personnage",

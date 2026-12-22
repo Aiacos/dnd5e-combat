@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-190 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+191 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -91,6 +91,7 @@ avec l'interrupteur « Règles maison ».
 | `highJumpMenu` | « Sauter en hauteur ici » dans le menu (bêta) | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
 | `lockFailure` | Serrures : après un échec | world | String | `"free"` | free, once | règle maison | `runtime/movement/doors.mjs` |
 | `pathPreview` | Aperçu du chemin en combat | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
+| `sharedSpaceProne` | À terre dans l'espace d'une autre créature | world | Boolean | `true` |  | avancé | `runtime/movement/shared-space.mjs` |
 | `teleportPlanning` | Téléportation : choisir la destination aussitôt | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `volumes` | Élévation et volumes | world | Boolean | `true` |  | avancé | `runtime/movement/space.mjs` |
 

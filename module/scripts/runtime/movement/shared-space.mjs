@@ -3,18 +3,21 @@
  * (core/movement/shared-space.mjs has the rule). Played by the active GM; one line in the chat gives the reason.
  */
 
-import { proneFrom } from "../../core/movement/shared-space.mjs";
+import { MODULE_ID } from "../../constants.mjs";
+import { heightsCross, proneFrom, summonHasBody } from "../../core/movement/shared-space.mjs";
 import { footprintGap } from "../../core/movement/movement.mjs";
-import { overlapsVertically } from "../../core/movement/space.mjs";
+import { verticalExtent } from "../../core/movement/space.mjs";
 import { turnWentBack } from "../../core/turn/turn.mjs";
 import { grappleEffectsOf, grapplerOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
+import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { immuneTo } from "../../adapter/effects/effect-applier.mjs";
 import { setStatus } from "../../adapter/effects/conditions.mjs";
 import { swallowerOf } from "../../adapter/monsters/swallow.mjs";
-import { footprintOf, isDefeated } from "../../adapter/movement/movement.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { cellKey, footprintOf, isDefeated } from "../../adapter/movement/movement.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
 import { mountOf } from "../../adapter/summons/mount.mjs";
-import { isIntangible } from "../../adapter/summons/pilot.mjs";
+import { summonItemOf } from "../../adapter/summons/summons.mjs";
 import { positionOf } from "../../adapter/turn/turn.mjs";
 import { isHidden } from "../../adapter/vision/stealth.mjs";
 import { enqueue } from "../queue.mjs";
@@ -22,12 +25,15 @@ import { route } from "../router.mjs";
 import { locEsc, log, say } from "../shared.mjs";
 import { publicName } from "../table/shown-name.mjs";
 
+export const SHARED_SPACE_SETTING = "sharedSpaceProne";
+
 /**
- * A living creature that takes its space: no object, trap, container, vehicle nor corpse, no swarm
- * (it shares its space), and not one inside its swallower.
+ * A living creature that takes its space: no object, trap, container, vehicle nor corpse, no swarm (it shares its space), nothing a spell
+ * placed that has no body, and not one inside its swallower.
  */
-const inTheWay = token => (token?.actor?.system?.isCreature === true) && !isIntangible(token)
-  && !isDefeated(token) && !token.actor.system.details?.type?.swarm && !swallowerOf(token);
+const inTheWay = token => (token?.actor?.system?.isCreature === true) && !isObjectToken(token)
+  && !isDefeated(token) && summonHasBody(summonRuleOf(summonItemOf(token)))
+  && !token.actor.system.details?.type?.swarm && !swallowerOf(token);
 
 /** Is one of the two carried by the other: rider and mount, grappler and victim? */
 function heldTogether(a, b) {
@@ -36,14 +42,24 @@ function heldTogether(a, b) {
   return holds(a, b) || holds(b, a);
 }
 
-/** The creatures in the space of this one, unseen ones included. A gridless scene has no spaces to compare: none. */
+/** Do these two tokens have a space of the grid in common? On hexagons, the spaces the core gives them: a rectangle of them is wrong. */
+function commonSpace(a, b) {
+  if ( !a.parent.grid.isHexagonal ) return footprintGap(footprintOf(a), footprintOf(b)) === 0;
+  const cells = token => token.getOccupiedGridSpaceOffsets(token._source).map(cellKey);
+  const mine = new Set(cells(a));
+  return cells(b).some(key => mine.has(key));
+}
+
+/**
+ * The creatures in the space of this one, invisible and hiding ones included; what the GM hid is out of play. A gridless scene has no
+ * spaces to compare: none.
+ */
 function sharing(token) {
   const scene = token.parent;
   if ( !scene || scene.grid.isGridless ) return [];
-  const mine = footprintOf(token);
-  const slice = positionOf(token._source);
-  return scene.tokens.filter(other => (other !== token) && (other._source.level === token._source.level)
-    && (footprintGap(mine, footprintOf(other)) === 0) && overlapsVertically(slice, positionOf(other._source), scene.grid.distance)
+  const extent = t => verticalExtent(positionOf(t._source), scene.grid.distance);
+  return scene.tokens.filter(other => (other !== token) && !other.hidden && (other._source.level === token._source.level)
+    && heightsCross(extent(token), extent(other)) && commonSpace(token, other)
     && inTheWay(other) && !sharesSpaceWith(token, other) && !heldTogether(token, other));
 }
 
@@ -59,23 +75,28 @@ async function fall(token) {
   if ( immuneTo(actor, ["prone"]).length ) return void log(`${token.name}: ends its turn in another creature's space, immune to Prone`);
   await setStatus(actor, "prone", true);
   if ( !actor.statuses.has("prone") ) return;
+  const shown = inPlainSight(token);
   const gms = game.users.filter(u => u.isGM).map(u => u.id);
   const seen = from.some(f => inPlainSight(f.token));
-  const name = publicName(token);
+  const name = shown ? publicName(token) : token.name;   // the line of an unseen creature goes to the GMs, who read its name
   // A creature hidden from the table is not told of: the line then gives no reason, and the GMs get theirs apart.
   await say({ alias: name }, locEsc(seen ? "EspacePartage.ATerre" : "EspacePartage.ATerreSansRaison", { name }), null,
-    inPlainSight(token) ? {} : { whisper: gms });
+    shown ? {} : { whisper: gms });
   if ( !seen ) await say({ alias: token.name }, locEsc("EspacePartage.PourLeMJ", { name: token.name, other: from[0].token.name }), null, { whisper: gms });
   log(`${token.name}: ends its turn in the space of ${from.map(f => f.token.name).join(", ")}, Prone`);
 }
 
 function onTurnChange(combat, prior, current) {
-  if ( !combat.started || turnWentBack(prior, current) ) return;
+  if ( !combat.started || !game.settings.get(MODULE_ID, SHARED_SPACE_SETTING) || turnWentBack(prior, current) ) return;
   const token = combat.combatants.get(prior?.combatantId)?.token;
   if ( !token?.actor ) return;
   return enqueue(`sharedSpace:${token.uuid}`, () => fall(token));
 }
 
 export function registerSharedSpace() {
+  game.settings.register(MODULE_ID, SHARED_SPACE_SETTING, {
+    name: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SHARED_SPACE_SETTING}.Aide`,
+    scope: "world", config: true, type: Boolean, default: true
+  });
   route("combatTurnChange", onTurnChange, { executor: true, label: "turn ended in another creature's space: Prone not judged" });
 }

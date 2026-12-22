@@ -5,8 +5,14 @@
  *  2. Already Prone: no line.
  *  3. Opposites, nothing happens: the Zombi Tiny; the Zombi Large; the Guerrier dead; the Guerrier riding the Zombi; « previous turn ».
  *  4. The Guerrier unconscious: Prone all the same.
- *  5. The Guerrier hidden by the GM: Prone, the public line does not tell of a creature, the GM gets the reason apart.
- * Put back: places, size, disposition, statuses, flags, the combat.
+ *  5. The Guerrier Invisible: Prone, the public line does not tell of a creature, the GM gets the reason apart. Opposite: hidden by the GM
+ *     (out of play), nothing.
+ *  6. The Guerrier on four squares, the Zombi on one of them: Prone. Opposite: the Zombi flying just above his head, nothing, no fall.
+ *  7. The Zombi Grappled by the Guerrier on the same square (the Grappled effect with one of his activities for origin): nothing.
+ *  8. What the Magicien's spells place, on the Zombi's square: a real Spiritual Weapon, a real conjured elemental: nothing. Opposite: his
+ *     Large steed, a creature: Prone.
+ *  9. The setting `sharedSpaceProne` off: nothing.
+ * Put back: the summons, the setting, places, size, disposition, statuses, flags, the combat.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -14,7 +20,8 @@ export default {
   name: "shared space: Prone at the end of a turn in another creature's space (MOV-178)",
 
   async run(ctx) {
-    const mover = await ctx.token("Zombi"), other = await ctx.token("Guerrier");
+    const mover = await ctx.token("Zombi"), other = await ctx.token("Guerrier"), mage = await ctx.token("Magicien");
+    const grid = await ctx.gridSize();
     const script = async (code, args) => (await ctx.call("run-script", { code, args: args ?? {} }))?.result;
     const ids = { m: mover.id, o: other.id };
     const HEAD = "const s = canvas.scene, m = s.tokens.get(args.m), o = s.tokens.get(args.o); ";
@@ -25,16 +32,28 @@ export default {
       await script(`${HEAD} await m.actor.update({ "system.traits.size": args.value }); return true;`, { ...ids, value });
       await pause(1200);
     };
-    const together = async () => {
-      await script(`${HEAD} const at = args.at; for ( const t of [m, o] ) await t.update({ x: at.x, y: at.y, elevation: 0 }, { animate: false, teleport: true }); return true;`, { ...ids, at: was.o });
+    /** The Zombi on the Guerrier's square, or `dx` squares to the right, `up` feet above. */
+    const together = async ({ dx=0, up=0 }={}) => {
+      await script(`${HEAD} const at = args.at, still = { animate: false, teleport: true }; await o.update({ x: at.x, y: at.y, elevation: 0 }, still);
+        await m.update({ x: at.x + args.dx, y: at.y, elevation: args.up, movementAction: args.up ? "fly" : "walk" }, still); return true;`, { ...ids, at: was.o, dx: dx * grid, up });
       await pause(700);
     };
     const ride = on => script(`${HEAD} if ( args.on ) await o.setFlag("dnd5e-combat", "mountedOn", m.id); else await o.unsetFlag("dnd5e-combat", "mountedOn"); return true;`, { ...ids, on });
     const prone = async token => script("return canvas.scene.tokens.get(args.id).actor.statuses.has('prone');", { id: token.id });
+    const setting = await ctx.engine("setting", { key: "sharedSpaceProne", value: true });
+    const there = new Set((await ctx.liveTokens()).map(t => t.id));
+    const clearSummons = async () => {
+      await script("const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;", { id: mage.id }).catch(() => {});
+      await pause(800);
+      for ( const t of await ctx.liveTokens() ) if ( !there.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
+      await pause(500);
+    };
+    ctx.restore(() => ctx.engine("setting", { key: "sharedSpaceProne", value: setting.before }));
     ctx.restore(async () => {
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
+      await clearSummons();
       await ride(false).catch(() => {});
-      for ( const [t, s] of [[other, "dead"], [other, "unconscious"], [other, "prone"], [mover, "prone"]] ) await ctx.removeStatusEffects(t, s).catch(() => {});
+      for ( const [t, s] of [[other, "dead"], [other, "unconscious"], [other, "invisible"], [mover, "grappled"], [other, "prone"], [mover, "prone"]] ) await ctx.removeStatusEffects(t, s).catch(() => {});
       await size(was.size).catch(() => {});
       await script(`${HEAD} await m.update(args.was.m, { animate: false, teleport: true }); await o.update(args.was.o, { animate: false, teleport: true }); return true;`, { ...ids, was });
     });
@@ -53,16 +72,16 @@ export default {
     for ( const c of (await state()).combatants ) await ctx.call("set-initiative", { combatId: ctx.ownCombat, combatantId: c.id, value: (c.tokenId === mover.id) ? 5 : 15 });
     await pause(800);
     /** The Zombi's turn, both on the same square; its turn ends. What the table and the Zombi got. */
-    const endTurn = async (before = "standing") => {
-      for ( let i = 0; (i < 3) && ((await current()) !== mover.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
+    const endTurn = async (before = "standing", where = {}) => {
+      for ( let i = 0; (i < 6) && ((await current()) !== mover.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
       if ( before === "standing" ) await ctx.removeStatusEffects(mover, "prone");
-      await together();
+      await together(where);
       const mark = await ctx.lastMessageId();
       const at = await ctx.position(mover);
       await ctx.nextTurn();
       await pause(2500);
       const end = await ctx.position(mover);
-      return { mark, prone: await prone(mover), still: (at.x === end.x) && (at.y === end.y), reason: (await said(mark, text.reason)).length, plain: (await said(mark, text.plain)).length };
+      return { mark, prone: await prone(mover), still: (at.x === end.x) && (at.y === end.y) && ((at.elevation ?? 0) === (end.elevation ?? 0)), reason: (await said(mark, text.reason)).length, plain: (await said(mark, text.plain)).length };
     };
 
     // 1. and 2.
@@ -97,17 +116,60 @@ export default {
     await status(other, "unconscious", false);
     await ctx.removeStatusEffects(other, "prone");
 
-    // 5. A hidden occupant.
-    await script(`${HEAD} await o.update({ hidden: true }); return true;`, ids);
+    // 5. An Invisible occupant, then one out of play.
+    await status(other, "invisible", true);
+    await pause(500);
     r = await endTurn();
     const lines = await script("return game.messages.contents.slice(-6).map(m => ({ text: m.content, whisper: m.whisper.length }));");
     const open = lines.filter(l => !l.whisper).map(l => l.text).join(" ");
-    ctx.expect(r.prone && !r.reason && (r.plain === 1), `5. on a hidden creature's square: Prone, a line without the reason (${JSON.stringify(r)})`);
+    ctx.expect(r.prone && !r.reason && (r.plain === 1), `5. on an Invisible creature's square: Prone, a line without the reason (${JSON.stringify(r)})`);
     ctx.expect(lines.some(l => l.whisper && l.text.includes(other.name)) && !open.includes(other.name), "5. the reason goes to the GM alone");
+    await ctx.removeStatusEffects(other, "invisible");
+    await script(`${HEAD} await o.update({ hidden: true }); return true;`, ids);
+    r = await endTurn();
+    ctx.expect(!r.prone && !r.reason && !r.plain, `5. on the square of a creature the GM hid: nothing (${JSON.stringify(r)})`);
     await script(`${HEAD} await o.update({ hidden: false }); return true;`, ids);
 
+    // 6. Four squares, and the height.
+    await script(`${HEAD} await o.update({ width: 2, height: 2 }); return true;`, ids);
+    r = await endTurn("standing", { dx: 1 });
+    ctx.expect(r.prone && r.still && (r.reason === 1), `6. on one of the four squares of a creature: Prone (${JSON.stringify(r)})`);
+    await script(`${HEAD} await o.update({ width: 1, height: 1 }); return true;`, ids);
+    const hp = await ctx.hp(mover);
+    r = await endTurn("standing", { up: 5 });
+    ctx.expect(!r.prone && r.still && !r.reason && ((await ctx.hp(mover)) === hp), `6. flying 5 ft up, just above a Medium creature: nothing, no fall (${JSON.stringify(r)})`);
+
+    // 7. The grapple.
+    const held = await script(`${HEAD} const activity = o.actor.items.map(i => i.system.activities?.contents?.[0]).find(Boolean); if ( !activity ) return null;
+      const [e] = await m.actor.createEmbeddedDocuments("ActiveEffect", [{ name: "DAS test grapple", statuses: ["grappled"], origin: activity.uuid }]); return e.id;`, ids);
+    r = await endTurn();
+    const still = await script(`${HEAD} return m.actor.effects.some(e => e.statuses.has("grappled"));`, ids);
+    ctx.expect(!!held && still && !r.prone && !r.reason, `7. Grappled by the creature of the square: nothing (${JSON.stringify({ held, still, ...r })})`);
+    await ctx.removeStatusEffects(mover, "grappled");
+
+    // 8. What spells place: the Guerrier away, the Zombi alone with it.
+    const spells = "Compendium.dnd-players-handbook.spells.Item.";
+    const away = { x: was.o.x, y: was.o.y };
+    for ( const [label, id, falls] of [["a Spiritual Weapon", "phbsplSpiritualW", false], ["a conjured elemental", "phbsplConjureEle", false], ["a steed", "phbsplFindSteed0", true]] ) {
+      const made = await ctx.engine("summonAt", { tokenId: mage.id, itemId: await ctx.ensureItem(mage, spells + id), ...away });
+      await pause(1500);
+      const placed = made?.tokens?.[0];
+      if ( !ctx.expect(!!placed, `8. ${label} is placed (${placed?.name ?? "nothing"})`) ) continue;
+      // The Zombi two squares to the right of the Guerrier's, and the summoned token with it.
+      await script("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y, elevation: 0 }, { animate: false, teleport: true }); return true;", { id: placed.id, x: away.x + (2 * grid), y: away.y });
+      r = await endTurn("standing", { dx: 2 });
+      ctx.expect((r.prone === falls) && (r.reason === (falls ? 1 : 0)), `8. on the square of ${label}: ${falls ? "Prone" : "nothing"} (${JSON.stringify(r)})`);
+      await clearSummons();
+    }
+
+    // 9. The setting.
+    await ctx.engine("setting", { key: "sharedSpaceProne", value: false });
+    r = await endTurn();
+    ctx.expect(!r.prone && !r.reason, `9. the setting off: nothing (${JSON.stringify(r)})`);
+    await ctx.engine("setting", { key: "sharedSpaceProne", value: true });
+
     // 3. (last) A turn taken back ends no turn.
-    for ( let i = 0; (i < 3) && ((await current()) !== mover.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
+    for ( let i = 0; (i < 6) && ((await current()) !== mover.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
     await ctx.removeStatusEffects(mover, "prone");
     await together();
     await ctx.call("previous-turn", { combatId: ctx.ownCombat });

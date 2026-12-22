@@ -1,6 +1,7 @@
 /** MOV-178 to MOV-181: a creature that ends its turn in another creature's space falls Prone (runtime/movement/shared-space.mjs). */
 import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
-import { proneFrom } from "../module/scripts/core/movement/shared-space.mjs";
+import { heightsCross, proneFrom, summonHasBody } from "../module/scripts/core/movement/shared-space.mjs";
+import { SUMMONS } from "../module/scripts/content/summons.mjs";
 import { atLeast, featureLevel } from "../module/scripts/core/engine/levels.mjs";
 
 const routes = [];
@@ -12,13 +13,16 @@ vi.mock("../module/scripts/adapter/monsters/swallow.mjs", async original => ({ .
 
 const SIZES = { tiny: 0, sm: 1, med: 2, lg: 3, huge: 4 };
 const said = [];
-let scene;
+let scene, on;
+/** What a spell placed: the summoning item, by its identifier, as dnd5e notes it on the summoned actor. */
+const SPELL = "Actor.Caster.Item.";
 
 /** A creature's token on the square (0, 0) unless told otherwise, put on the scene. */
 function creature(name, { size="med", x=0, y=0, elevation=0, level="L1", width=1, statuses=[], immune=[], hidden=false, disposition=1, flags={},
-  effects=[], items=[], type="npc", isCreature=true, swarm="" }={}) {
+  effects=[], items=[], type="npc", isCreature=true, swarm="", summonedBy=null }={}) {
   const actor = { documentName: "Actor", name, uuid: `Actor.${name}`, type, statuses: new Set(statuses), items, effects, flags: {},
     system: { isCreature, details: { type: { swarm } }, traits: { size, ci: { value: new Set(immune) } } } };
+  actor.getFlag = (scope, key) => ((summonedBy && (key === "summon.origin")) ? `${SPELL}${summonedBy}` : undefined);
   actor.toggleStatusEffect = vi.fn(async id => { actor.statuses.add(id); });
   const token = { id: name, uuid: `Token.${name}`, name, actor, hidden, disposition, displayName: 50, parent: scene, flags: { "dnd5e-combat": flags },
     getFlag: (scope, key) => (scope === "dnd5e-combat" ? flags[key] : undefined), _source: { x, y, elevation, level, width, height: width } };
@@ -36,11 +40,11 @@ beforeAll(async () => {
   globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
   globalThis.CONST = { ...globalThis.CONST, TOKEN_DISPOSITIONS: { SECRET: -2, HOSTILE: -1, NEUTRAL: 0, FRIENDLY: 1 },
     TOKEN_DISPLAY_MODES: { NONE: 0, CONTROL: 10, OWNER_HOVER: 20, HOVER: 30, OWNER: 40, ALWAYS: 50 } };
-  globalThis.game = { settings: { get: () => undefined, register() {} }, user: { isGM: true }, modules: { get: () => null },
+  globalThis.game = { settings: { get: (scope, key) => ((key === "sharedSpaceProne") ? on : undefined), register() {} }, user: { isGM: true }, modules: { get: () => null },
     users: [{ id: "gm", isGM: true }, { id: "player", isGM: false }],
     i18n: { localize: k => k, format: (k, d) => `${k} ${JSON.stringify(d)}`, lang: "en" } };
   globalThis.foundry = { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false, escapeHTML: s => s } };
-  globalThis.fromUuidSync = uuid => scene?.tokens.find(t => t.actor.uuid === uuid)?.actor ?? null;
+  globalThis.fromUuidSync = uuid => (uuid?.startsWith(SPELL) ? { type: "spell", name: "", flags: {}, getFlag: () => undefined, system: { identifier: uuid.slice(SPELL.length) } } : null) ?? scene?.tokens.find(t => t.actor.uuid === uuid)?.actor ?? null;
   globalThis.CONFIG = { DND5E: { actorSizes: Object.fromEntries(Object.entries(SIZES).map(([k, numerical]) => [k, { numerical }])) },
     specialStatusEffects: { DEFEATED: "dead" }, queries: {}, Token: { movement: { actions: {} } } };
   globalThis.canvas = { tokens: {} };
@@ -51,7 +55,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   said.length = 0;
-  const grid = { sizeX: 100, sizeY: 100, distance: 5, isGridless: false, getOffset: p => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }) };
+  on = true;
+  const grid = { sizeX: 100, sizeY: 100, distance: 5, isGridless: false, isHexagonal: false, getOffset: p => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }) };
   scene = { grid, tokens: [] };
 });
 
@@ -65,6 +70,26 @@ describe("the rule (SRD 5.2, Moving Around Other Creatures)", () => {
 
   it("with several creatures there, one it is not larger than is enough", () => {
     expect(proneFrom(SIZES.lg, [{ size: SIZES.med }, { size: SIZES.lg }])).toEqual([{ size: SIZES.lg }]);
+  });
+});
+
+describe("what a spell places", () => {
+  it("has no body: a piloted object, a zone, an image, a sensor, a light", () => {
+    for ( const id of ["spiritual-weapon", "flaming-sphere", "mordenkainens-sword", "conjure-fey", "bigbys-hand", "conjure-elemental", "guardian-of-faith",
+      "mordenkainens-faithful-hound", "silent-image", "clairvoyance", "light"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, false]);
+  });
+
+  it("opposite: a summoned creature has one, a servant or a steed that stays out of combat too, and so has what no rule describes", () => {
+    for ( const id of ["summon-beast", "find-familiar", "find-steed", "animate-dead", "unseen-servant", "phantom-steed"] ) expect([id, summonHasBody(SUMMONS[id])]).toEqual([id, true]);
+    expect(summonHasBody(null)).toBe(true);
+  });
+});
+
+describe("the height", () => {
+  it("feet on a head are not in the same space; one foot lower they are", () => {
+    expect(heightsCross({ bottom: 5, top: 10 }, { bottom: 0, top: 5 })).toBe(false);
+    expect(heightsCross({ bottom: 4, top: 9 }, { bottom: 0, top: 5 })).toBe(true);
+    expect(heightsCross({ bottom: 0, top: 5 }, { bottom: 5, top: 10 })).toBe(false);
   });
 });
 
@@ -93,10 +118,13 @@ describe("at the end of a turn", () => {
 
   it.each([
     ["alone on its square", { x: 100 }],
-    ["above it", { elevation: 10 }],
+    ["just under a flier at 5 ft", { elevation: 5 }],
+    ["with a creature the GM hid (out of play)", { hidden: true }],
+    ["with a real Spiritual Weapon", { summonedBy: "spiritual-weapon" }],
+    ["with a conjured elemental's zone", { summonedBy: "conjure-elemental" }],
     ["on another level", { level: "L2" }],
     ["with a corpse", { statuses: ["dead"] }],
-    ["with a piloted object", { flags: { object: true } }],
+    ["with an object of the scene", { flags: { object: true } }],
     ["with a container's token (a group)", { type: "group", isCreature: false }],
     ["with a vehicle", { type: "vehicle", isCreature: false }],
     ["with a creature inside it (swallowed, engulfed)", { flags: { insideTest: true } }],
@@ -109,6 +137,36 @@ describe("at the end of a turn", () => {
     scene.tokens.get = id => scene.tokens.find(t => t.id === id) ?? null;
     expect(await endTurn(hero)).toBe(false);
     expect(said).toHaveLength(0);
+  });
+
+  it("a flier just above: 5 ft over a Medium creature, 10 ft over a Large one, nothing; lower than its head, Prone", async () => {
+    creature("Goblin", { size: "med" });
+    creature("Ogre", { size: "lg", x: 500, width: 2 });
+    expect(await endTurn(creature("Over the goblin", { elevation: 5 }))).toBe(false);
+    expect(await endTurn(creature("Over the ogre", { x: 600, elevation: 10 }))).toBe(false);
+    expect(await endTurn(creature("In the ogre", { x: 600, elevation: 5 }))).toBe(true);
+  });
+
+  it("a summoned creature counts", async () => {
+    creature("Wolf", { summonedBy: "summon-beast" });
+    expect(await endTurn(creature("Hero"))).toBe(true);
+  });
+
+  it("on hexagons, the spaces the core gives the tokens decide", async () => {
+    scene.grid.isHexagonal = true;
+    const big = creature("Ogre", { size: "lg", width: 2 }), beside = creature("Beside", { x: 100, y: 100 }), inside = creature("Inside", { x: 100 });
+    big.getOccupiedGridSpaceOffsets = () => [{ i: 0, j: 0 }, { i: 0, j: 1 }, { i: 1, j: 0 }];
+    beside.getOccupiedGridSpaceOffsets = () => [{ i: 1, j: 1 }];
+    inside.getOccupiedGridSpaceOffsets = () => [{ i: 0, j: 1 }];
+    expect(await endTurn(beside)).toBe(false);
+    expect(await endTurn(inside)).toBe(true);
+  });
+
+  it("opposite: the setting off, nothing", async () => {
+    const hero = creature("Hero");
+    creature("Friend");
+    on = false;
+    expect(await endTurn(hero)).toBe(false);
   });
 
   it("opposite: the mount with its rider, nothing", async () => {
@@ -152,7 +210,7 @@ describe("at the end of a turn", () => {
 });
 
 describe("what the table is told", () => {
-  it.each([["hidden by the GM", { hidden: true }], ["Invisible", { statuses: ["invisible"] }], ["of a Secret disposition", { disposition: -2 }]])(
+  it.each([["Invisible", { statuses: ["invisible"] }], ["of a Secret disposition", { disposition: -2 }]])(
     "an occupant %s: Prone, the public line gives no reason, the GM gets it apart", async (label, options) => {
       const hero = creature("Hero");
       creature("Lurker", options);
@@ -164,12 +222,14 @@ describe("what the table is told", () => {
       expect(said[1].content).toContain("Lurker");
     });
 
-  it("a hidden creature that falls: the line goes to the GM alone", async () => {
+  it("a hidden creature that falls: the line goes to the GM alone, with its real name", async () => {
     const lurker = creature("Lurker", { hidden: true });
+    lurker.displayName = 0;
     creature("Friend");
     await endTurn(lurker);
     expect(said).toHaveLength(1);
     expect(said[0].whisper).toEqual(["gm"]);
+    expect(said[0].content).toContain("Lurker");
   });
 
   it("a name the players may not read is not written in the public line", async () => {
