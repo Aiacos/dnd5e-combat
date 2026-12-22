@@ -136,7 +136,7 @@ avec l'interrupteur « Règles maison ».
 
 | Clé | Libellé | Portée | Type | Défaut | Choix | Classe | Fichier |
 |---|---|---|---|---|---|---|---|
-| `actorMenuGesture` | Ouverture du menu DAS | user | String | `"right"` | right, shift, middle | simple | `ui/actor-menu.mjs` |
+| `actorMenuGesture` | Ouverture du menu DAS | user | String | `"right"` | right, shift, middle, hud | simple | `ui/actor-menu.mjs` |
 | `actorMenuHud` | Boutons du HUD de token à droite du menu | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
 | `actorMenuHudBars` | Barres d'attributs | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudCombat` | Combat | user | Boolean | `true` |  | avancé | `ui/actor-menu.mjs` |

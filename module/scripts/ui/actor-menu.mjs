@@ -3,7 +3,8 @@
  * The rules are in core/table/actor-menu.mjs; this file reads the token and the user's setting.
  *
  * Setting: `actorMenuGesture` (user: each person's own, found on any machine): the press that opens the menu of a player
- * character's or an NPC's token — right-click (default), Shift + right-click, middle click (MNU-10 to MNU-14). The former box
+ * character's or an NPC's token — right-click (default), Shift + right-click, middle click (MNU-10 to MNU-14), or right-click with
+ * the middle click for Foundry's Token HUD (MNU-17). The former box
  * `actorMenuShiftOnly` stays registered, hidden, only to carry a ticked box over to Shift + right-click (MNU-15).
  * Setting: `actorMenuOffensiveRed` (user, off by default). On, the offensive entries of a token's menu show in red (MNU-21).
  * Setting: `menuPortraits` (user, on by default): with several elements under the pointer, one portrait each (ui/menu-stack.mjs, MNU-108).
@@ -13,7 +14,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { isObjectToken } from "../adapter/movement/bodies.mjs";
-import { MENU_GESTURES, gestureFromFormerBox, gestureWarned, isActorMenuToken, menuGestureOf, opensMenu } from "../core/table/actor-menu.mjs";
+import { MENU_GESTURES, gestureFromFormerBox, gestureWarned, isActorMenuToken, leavesRightClick, menuGestureOf, opensMenu, opensTokenHud } from "../core/table/actor-menu.mjs";
 import { offeredControls } from "../core/table/hud-controls.mjs";
 import { route } from "../runtime/router.mjs";
 import { esc, loc, log } from "../runtime/shared.mjs";
@@ -27,11 +28,14 @@ export const HUD_ENTRY_SETTING = "tokenHudMenu";
 
 let registered = false;
 const userFlag = key => registered && (game.settings.get(MODULE_ID, key) === true);
-/** MNU-10: the press this user opens an actor's menu with: "right", "shift" or "middle". */
+/** MNU-10: the press this user opens an actor's menu with: "right", "shift", "middle" or "hud" (right-click, MNU-17). */
 export const menuGesture = () => (registered ? menuGestureOf(game.settings.get(MODULE_ID, GESTURE_SETTING)) : "right");
 
 /** MNU-11, MNU-14: does a plain right-click on this user's actors go to Foundry (Shift + right-click or middle click chosen)? */
-export const rightClickToFoundry = () => menuGesture() !== "right";
+export const rightClickToFoundry = () => leavesRightClick(menuGesture());
+
+/** MNU-17: does this press ask for Foundry's Token HUD? */
+export const pressOpensHud = event => opensTokenHud(event, menuGesture());
 
 /** MNU-21: does this user want the offensive entries of a token's menu in red? */
 export const offensiveInRed = () => userFlag(OFFENSIVE_RED_SETTING);

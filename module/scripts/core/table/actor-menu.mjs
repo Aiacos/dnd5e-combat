@@ -14,15 +14,18 @@ export function isActorMenuToken({ actorType, object=false, dead=false }={}) {
   return ACTOR_MENU_TYPES.includes(actorType) && !object && !dead;
 }
 
-/** MNU-10: the gestures that may open an actor's menu, the first being the default. */
-export const MENU_GESTURES = Object.freeze(["right", "shift", "middle"]);
+/**
+ * MNU-10: the gestures that may open an actor's menu, the first being the default. "hud" opens it as "right" does, and gives the middle
+ * click to Foundry's Token HUD (MNU-17).
+ */
+export const MENU_GESTURES = Object.freeze(["right", "shift", "middle", "hud"]);
 
 /** MNU-10: a stored gesture, or the default when it is not one of them. */
 export const menuGestureOf = value => (MENU_GESTURES.includes(value) ? value : MENU_GESTURES[0]);
 
 /**
  * MNU-10 to MNU-14: does this press on a token open the engine's menu? Ctrl, Alt or Meta never do. On an actor's token, the
- * user's gesture decides: a plain right-click ("right"), Shift + right-click ("shift"), a plain middle click ("middle").
+ * user's gesture decides: a plain right-click ("right", "hud"), Shift + right-click ("shift"), a plain middle click ("middle").
  * Everywhere else (another token), a plain right-click, whatever the gesture (the core's Shift + right-click stays the core's).
  * @param {{ button?: number, shiftKey?: boolean, ctrlKey?: boolean, altKey?: boolean, metaKey?: boolean }} keys  the press: its
  *   button (0 left, 1 middle, 2 right) and its modifier keys
@@ -34,6 +37,13 @@ export function opensMenu({ button=2, shiftKey=false, ctrlKey=false, altKey=fals
   if ( chosen === "middle" ) return (button === 1) && !shiftKey;
   return (button === 2) && (shiftKey === (chosen === "shift"));
 }
+
+/** MNU-11, MNU-14: with this gesture, is a plain right-click on an actor's token left to Foundry? */
+export const leavesRightClick = gesture => ["shift", "middle"].includes(menuGestureOf(gesture));
+
+/** MNU-17: does this press open Foundry's Token HUD? A plain middle click, for a user who chose it. */
+export const opensTokenHud = ({ button=2, shiftKey=false, ctrlKey=false, altKey=false, metaKey=false }={}, gesture="right") =>
+  (menuGestureOf(gesture) === "hud") && (button === 1) && !shiftKey && !ctrlKey && !altKey && !metaKey;
 
 /** MNU-15: the gesture a user gets from the former box "Menu only with Shift" — only when they never chose one; else null. */
 export const gestureFromFormerBox = ({ formerOn=false, chosen=false }={}) => ((formerOn === true) && !chosen ? "shift" : null);

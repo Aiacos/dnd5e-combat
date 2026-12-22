@@ -32,7 +32,8 @@ import { hasSelfMenu } from "./menu-entries-self.mjs";
 import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { stackOf, targetBelow } from "./menu-stack.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
-import { hasActorMenu, menuGesture, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
+import { hasActorMenu, menuGesture, pressOpensHud, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
+import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 
@@ -347,8 +348,10 @@ const pressKeys = event => ({ button: event.button, shiftKey: event.shiftKey, ct
  * Anything else (another gesture, no token under the pointer, an aiming in progress) is left alone.
  */
 function middleDown(event) {
-  if ( (menuGesture() !== "middle") || aimingByClick() || targeting || picking || !selecting() ) return;
+  if ( aimingByClick() || !selecting() ) return;
   const hover = hoveredToken();
+  if ( pressOpensHud(event) ) return hudDown(event, hover);
+  if ( menuGesture() !== "middle" ) return;
   if ( !hover || !pressOpensMenu(event, hover) ) return;
   if ( !actingToken() && hover.isOwner ) hover.object?.control({ releaseOthers: true });
   const me = actingToken();
@@ -361,8 +364,22 @@ function middleDown(event) {
 function middleUp(event, start) {
   const me = actingToken();
   const hover = hoveredToken();
+  if ( start.hud ) return hudUp(event, start, hover);
   if ( !me || (me.id !== start.me) || !hover || !selecting() || !pressOpensMenu(start.keys, hover) ) return;
   openAt(event, clickTarget(event, me, start.keys));
+}
+
+/** MNU-17: the middle press on a token whose Token HUD this user may open — the engine takes it; any other is left alone. */
+function hudDown(event, hover) {
+  if ( !hover || !mayOpenHud(hover, event) ) return;
+  down = { x: event.clientX, y: event.clientY, button: 1, at: Date.now(), me: null, keys: pressKeys(event), hud: hover.id };
+  swallow(event);
+}
+
+/** MNU-17: its release on the same token — Foundry's Token HUD opens there, or closes. */
+function hudUp(event, start, hover) {
+  if ( (hover?.id !== start.hud) || aimingByClick() || !selecting() || !mayOpenHud(hover, event) ) return;
+  toggleTokenHud(hover);
 }
 
 /* ---- aperçu du chemin, en combat ---- */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { isActorMenuToken, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned, opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../module/scripts/core/table/actor-menu.mjs";
+import { isActorMenuToken, leavesRightClick, opensTokenHud, opensMenu, menuShiftEvent, offensiveFlags, MENU_GESTURES, gestureFromFormerBox, gestureWarned, opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../module/scripts/core/table/actor-menu.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #460: which tokens have an actor's menu (MNU-01)", () => {
@@ -19,7 +19,7 @@ describe("issue #460: which tokens have an actor's menu (MNU-01)", () => {
 describe("issue #460: which press opens the menu (MNU-10 to MNU-14)", () => {
   const right = { button: 2 }, shift = { button: 2, shiftKey: true }, middle = { button: 1 }, left = { button: 0 };
   it("right-click (the default): a plain right-click opens it, Shift + right-click and the middle click are left to the core", () => {
-    for ( const gesture of ["right", undefined, "unknown"] ) {
+    for ( const gesture of ["right", undefined, "unknown", "hud"] ) {
       expect(opensMenu(right, { actor: true, gesture })).toBe(true);
       expect(opensMenu(shift, { actor: true, gesture })).toBe(false);
       expect(opensMenu(middle, { actor: true, gesture })).toBe(false);
@@ -35,6 +35,17 @@ describe("issue #460: which press opens the menu (MNU-10 to MNU-14)", () => {
     expect(opensMenu({ ...middle, shiftKey: true }, { actor: true, gesture: "middle" })).toBe(false);
     expect(opensMenu(right, { actor: true, gesture: "middle" })).toBe(false);
     expect(opensMenu(shift, { actor: true, gesture: "middle" })).toBe(false);
+  });
+  it("right-click, and middle click for the Token HUD: only the plain middle click asks for the HUD, never the default (MNU-17)", () => {
+    expect(MENU_GESTURES[0]).toBe("right");
+    expect(opensTokenHud(middle, "hud")).toBe(true);
+    for ( const key of ["shiftKey", "ctrlKey", "altKey", "metaKey"] ) expect(opensTokenHud({ ...middle, [key]: true }, "hud")).toBe(false);
+    for ( const press of [right, shift, left] ) expect(opensTokenHud(press, "hud")).toBe(false);
+    for ( const gesture of ["right", "shift", "middle", undefined, "unknown"] ) expect(opensTokenHud(middle, gesture)).toBe(false);
+  });
+  it("the plain right-click is Foundry's with Shift + right-click or the middle click only (MNU-11, MNU-14)", () => {
+    expect(MENU_GESTURES.filter(leavesRightClick)).toEqual(["shift", "middle"]);
+    expect(leavesRightClick(undefined)).toBe(false);
   });
   it("on a token that is not an actor: a plain right-click, whatever the gesture", () => {
     for ( const gesture of MENU_GESTURES ) {
@@ -62,7 +73,7 @@ describe("issue #460: the former box and the warning (MNU-15, MNU-16)", () => {
   });
   it("only Shift + right-click is warned against", () => {
     expect(gestureWarned("shift")).toBe(true);
-    for ( const gesture of ["right", "middle", undefined] ) expect(gestureWarned(gesture)).toBe(false);
+    for ( const gesture of ["right", "middle", "hud", undefined] ) expect(gestureWarned(gesture)).toBe(false);
   });
 });
 

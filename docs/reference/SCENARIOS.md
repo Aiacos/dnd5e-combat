@@ -512,7 +512,7 @@ la sélection sans rien jouer.
 | `marque-du-sacrifice` |  | §456 | retirée, elle laisse son Désavantage de Sagesse (leavesEffects) |
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
 | `menu-categories` |  |  | the entries come in categories, with a line between two (spec MNU-80 to MNU-83) |
-| `menu-clic-milieu` |  |  | the middle click opens the menu, every right-click on an actor is Foundry's (issue #460) |
+| `menu-clic-milieu` |  |  | DAS probe |
 | `menu-creer-sur-la-scene` |  |  | the GM's « Create on canvas » button (spec MNU-90 to MNU-95) |
 | `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
 | `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |

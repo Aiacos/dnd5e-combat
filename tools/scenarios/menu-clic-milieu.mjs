@@ -7,21 +7,30 @@
  *  2. every right-click on a creature is left to Foundry: a plain one opens its Token HUD, Shift + right-click opens no engine menu;
  *  3. a dead creature (a corpse is loot) and an empty cell keep their plain right-click menu; a middle click on an empty cell opens
  *     nothing;
- *  4. MNU-15: with no gesture stored for the GM and the former box « Menu only with Shift » ticked, the carry-over sets Shift +
+ *  4. MNU-17, the gesture « right-click, and middle click for the Token HUD »: the right-click opens the menu; the middle click selects
+ *     the token and opens Foundry's Token HUD on it, a second one closes it; two selected tokens stay selected; of two tokens stacked,
+ *     the top one; while aiming, while placing a region, with Shift, after a drag or a long press: nothing;
+ *  5. MNU-15: with no gesture stored for the GM and the former box « Menu only with Shift » ticked, the carry-over sets Shift +
  *     right-click and clears the former box; with a gesture already chosen, it changes nothing.
- * Restored: the gesture as it was stored (or not stored), the former box, the dead status, the menu and the Token HUD closed.
+ * Restored: the placed token, the gesture as it was stored (or not stored), the former box, the dead status, the menu and the Token HUD closed.
  */
+import { PLACE } from "../lib/menu-stack-page.mjs";
+
 const SETTING = "actorMenuGesture";
 
-/** Hovers `targetId` (or the scene point `point`) and presses `button` (1 middle, 2 right) there for `hold` ms, `shift` held. */
+/** Hovers `targetId` (or the scene point `point`) and presses `button` (1 middle, 2 right) there for `hold` ms, `shift` held. `also`: tokens selected
+ * with `meId`; `again`: everything stays as the last click left it; `drag`; `aim`: during an aiming; `place`: during a region placement. */
 const CLICK = `
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const view = canvas.app.view;
-document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-canvas.hud.token?.close?.();
-await pause(150);
-canvas.tokens.releaseAll();
-canvas.tokens.get(A.meId).control({ releaseOthers: true });
+if ( !A.again ) {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  canvas.hud.token?.close?.();
+  await pause(150);
+  canvas.tokens.releaseAll();
+  canvas.tokens.get(A.meId).control({ releaseOthers: true });
+  for ( const id of A.also ?? [] ) canvas.tokens.get(id).control({ releaseOthers: false });
+}
 const target = A.targetId ? canvas.tokens.get(A.targetId) : null;
 const at = canvas.clientCoordinatesFromCanvas(target ? target.center : A.point);
 const base = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, pointerId: 1, pointerType: "mouse", isPrimary: true, shiftKey: !!A.shift };
@@ -30,14 +39,32 @@ await pause(80);
 view.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: 0 }));
 await pause(150);
 const hover = canvas.tokens.hover?.id ?? null;
+const pointer = A.aim ? await import("/modules/dnd5e-combat/scripts/ui/pointer.mjs") : null;
+if ( A.aim ) {
+  const { basicAttack } = await import("/modules/dnd5e-combat/scripts/runtime/engine/actions.mjs");
+  const token = canvas.tokens.get(A.meId).document;
+  pointer.openTargeting(token, basicAttack(token.actor).activity, [{}, {}, {}], { prompt: "DAS probe" });
+}
+if ( A.place ) {
+  canvas.regions.placeRegion({ name: "DAS probe", shapes: [{ type: "circle", x: target.center.x, y: target.center.y, radius: 200 }] },
+    { create: false, allowEmpty: true, attachToToken: true }).catch(err => console.warn(err));
+  await pause(300);
+}
+// Before the press: Foundry's own placement ends on any button but the left one (it skips the shape).
+const during = { aiming: !!game.modules.get("dnd5e-combat").api.ui.targeting(), placing: !!canvas.regions._placementContext };
 const down = new PointerEvent("pointerdown", { ...base, button: A.button, buttons: A.button === 1 ? 4 : 2 });
 view.dispatchEvent(down);
 await pause(A.hold ?? 60);
-view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: A.button, buttons: 0 }));
+const end = A.drag ? { clientX: at.x + 60, clientY: at.y + 40 } : {};
+if ( A.drag ) view.dispatchEvent(new PointerEvent("pointermove", { ...base, ...end, button: -1, buttons: 4 }));
+view.dispatchEvent(new PointerEvent("pointerup", { ...base, ...end, button: A.button, buttons: 0 }));
 await pause(300);
 const menu = document.querySelector(".dnd5e-combat-menu");
 const hud = canvas.hud.token;
-return { hover, taken: down.defaultPrevented, menu: !!menu, entries: menu ? menu.querySelectorAll(":scope > button").length : 0,
+if ( A.aim ) during.aiming &&= !!game.modules.get("dnd5e-combat").api.ui.targeting();   // still open after the click
+if ( A.aim ) pointer.stopTargeting();
+if ( A.place && canvas.regions._placementContext ) canvas.regions._cancelPlacement();
+return { hover, during, controlled: canvas.tokens.controlled.map(t => t.id), taken: down.defaultPrevented, menu: !!menu, entries: menu ? menu.querySelectorAll(":scope > button").length : 0,
   hud: (hud?.rendered && hud.object) ? hud.object.id : null };
 `;
 
@@ -124,7 +151,32 @@ export default {
     }
     else ctx.log("no free cell found near the token in hand: cell cases not played");
 
-    // 4. MNU-15: the former box carried over.
+    // 4. MNU-17: the middle click is for Foundry's Token HUD.
+    await ctx.engine("setting", { key: SETTING, value: "hud" });
+    r = await click({ targetId: other.id, button: 2 });
+    ctx.expect(r.menu && (r.hud === null), `« hud » chosen, a plain right-click on ${other.name}: the engine's menu, as by default`);
+    const said = x => JSON.stringify({ hover: x.hover, taken: x.taken, menu: x.menu, hud: x.hud, controlled: x.controlled, ...x.during });
+    r = await click({ targetId: other.id });
+    ctx.expect(r.taken && !r.menu && (r.hud === other.id) && (r.controlled.join() === other.id), `a middle click on it: selected alone, Foundry's Token HUD on it (${said(r)})`);
+    r = await click({ targetId: other.id, again: true });
+    ctx.expect(!r.menu && (r.hud === null) && (r.controlled.join() === other.id), `a second middle click closes the HUD, the token stays selected (${said(r)})`);
+    r = await click({ targetId: other.id, also: [other.id] });
+    ctx.expect((r.hud === other.id) && (r.controlled.length === 2) && r.controlled.includes(me.id), `two selected tokens, a middle click on one: the HUD, both stay selected (${said(r)})`);
+    for ( const [what, args, still] of [["Shift held", { shift: true }], ["a long press", { hold: 700 }], ["a drag", { drag: true }],
+      ["while aiming", { aim: true }, "aiming"], ["while placing a region", { place: true }, "placing"]] ) {
+      r = await click({ targetId: other.id, ...args });
+      ctx.expect((r.hover === other.id) && !r.menu && (r.hud === null) && (r.controlled.join() === me.id) && (!still || r.during[still]), `${what}: nothing (${said(r)})`);
+    }
+    // Two tokens stacked: the one the pointer is on, that is the top one.
+    const [top] = await script(`const o = canvas.tokens.get(A.id).document; A.actorId = o.actorId;
+      A.tokens = [{ x: o.x, y: o.y, width: o.width, height: o.height, elevation: o.elevation + 10, name: "Stacked" }]; ${PLACE}`, { id: other.id });
+    ctx.restore(() => script(`if ( canvas.scene.tokens.has(A.id) ) await canvas.scene.tokens.get(A.id).delete(); return true;`, { id: top.id }));
+    await pause(500);
+    r = await click({ targetId: other.id });
+    ctx.expect((r.hover === top.id) && (r.hud === top.id) && !r.menu, `two tokens stacked: the HUD of the top one (${said(r)})`);
+    await script(`canvas.hud.token.close(); await canvas.scene.tokens.get(A.id).delete(); return true;`, { id: top.id });
+
+    // 5. MNU-15: the former box carried over.
     r = await script(PREPARE, { gesture: null, former: true, carry: true });
     ctx.log(`carry, no gesture stored: ${JSON.stringify(r)}`);
     ctx.expect((r.stored === "shift") && (r.former === false), "the former box ticked, no gesture chosen: Shift + right-click, the former box cleared");

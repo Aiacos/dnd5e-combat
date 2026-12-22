@@ -13,6 +13,8 @@
  *     right-click the menu with the column; with no entry at all (neighbours' entries emptied), Shift + right-click opens the column
  *     alone; « middle click » (MNU-14), the middle click opens the menu with the column (the token taken in hand if it was not), and
  *     neither right-click opens DAS's menu.
+ *     « right-click, and middle click for the Token HUD » (MNU-17), the middle click opens Foundry's Token HUD on their own token and
+ *     nothing on one they do not own.
  * Restored: the player's settings, the Wizard's target, Prone, elevation, movement action and combat, the menu and the HUD closed.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -126,7 +128,7 @@ if ( !args.free ) me.control({ releaseOthers: true });
 // args.button: 2 (right, the default) or 1 (middle).
 const button = args.button ?? 2;
 const view = canvas.app.view;
-const at = canvas.clientCoordinatesFromCanvas(me.center);
+const at = canvas.clientCoordinatesFromCanvas(canvas.tokens.get(args.on ?? args.token).center);
 const base = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, pointerId: 1, pointerType: "mouse", isPrimary: true, shiftKey: !!args.shift };
 view.dispatchEvent(new PointerEvent("pointermove", { ...base, clientX: 5, clientY: 5, button: -1, buttons: 0 }));
 await pause(80);
@@ -300,6 +302,14 @@ export default {
     ctx.expect(!r.menu && (r.hud === mage.id), `middle click chosen, plain right-click on their own token: Foundry's Token HUD (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
     r = await player(RIGHT, { shift: true });
     ctx.expect(!r.menu, `middle click chosen, Shift + right-click on their own token: no DAS menu (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
+    // MNU-17: the middle click for Foundry's Token HUD — theirs only.
+    await player(SETUP, { settings: { actorMenuGesture: "hud" } });
+    r = await player(RIGHT, { button: 1, free: true });
+    ctx.expect((r.hover === mage.id) && !r.menu && (r.hud === mage.id) && (r.controlled.join() === mage.id), `middle click for the HUD, on their own token: selected, Foundry's Token HUD (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud, controlled: r.controlled })})`);
+    r = await player(RIGHT, { button: 1, on: foe.id });
+    ctx.expect((r.hover === foe.id) && !r.menu && !r.hud && (r.controlled.join() === mage.id), `on ${foe.name}, not theirs: nothing (${JSON.stringify({ hover: r.hover, menu: r.menu, hud: r.hud, controlled: r.controlled })})`);
+    r = await player(RIGHT, {});
+    ctx.expect(r.menu && !r.hud, `… and the plain right-click still opens DAS's menu (${JSON.stringify({ menu: r.menu, hud: r.hud })})`);
     }
   }
 };
