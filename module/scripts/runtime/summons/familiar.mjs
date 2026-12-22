@@ -107,10 +107,6 @@ export async function handlePocket({ token: tokenUuid }, { user }={}) {
     .map(id => token.actor.items.get(id)).filter(Boolean);
   const dropped = carried.length ? await droppedByNeighbour(token, carried) : false;
   if ( carried.length ) log(`${token.name}: ${carried.map(i => i.name).join(", ")} ${dropped ? "dropped on the ground" : "kept with it (no module drops items on the ground)"}`);
-  for ( const combat of game.combats ) {
-    const gone = combat.combatants.filter(c => (c.sceneId === token.parent.id) && (c.tokenId === token.id)).map(c => c.id);
-    if ( gone.length ) await combat.deleteEmbeddedDocuments("Combatant", gone);
-  }
   await storeInPocket(master, token);
   await token.delete();
   await spendBudget(master, POCKET_COST);

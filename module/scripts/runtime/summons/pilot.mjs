@@ -36,6 +36,7 @@ import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
+import { arriving } from "./arrival.mjs";
 
 /** Une écriture à la fois par objet. */
 const queues = new Map();
@@ -177,10 +178,6 @@ async function onCreateToken(tokenDoc) {
 async function onDeleteToken(tokenDoc) {
   const effectUuid = tokenDoc.getFlag(MODULE_ID, "summonedBy");
   if ( !effectUuid || !tokenDoc.getFlag(MODULE_ID, "endsSpell") ) return;
-  for ( const combat of game.combats ) {
-    const gone = combat.combatants.filter(c => (c.tokenId === tokenDoc.id) && (c.sceneId === tokenDoc.parent?.id)).map(c => c.id);
-    if ( gone.length ) await combat.deleteEmbeddedDocuments("Combatant", gone);
-  }
   const others = game.scenes.some(s => s.tokens.some(t => (t.id !== tokenDoc.id) && (t.getFlag(MODULE_ID, "summonedBy") === effectUuid)));
   if ( others ) return;
   const effect = fromUuidSync(effectUuid, { strict: false });
@@ -312,14 +309,10 @@ async function pulseOnMove(tokenDoc, movement) {
   }
 }
 
-/** §259 : une créature invoquée qui disparaît — un texte flottant et un son chez toute la table (§252), puis son combattant et son token. */
+/** §259: a summoned creature vanishes: a floating text and a sound for the whole table (§252), then its token (the core removes its combatant). */
 export async function vanish(token, { reason="at 0 HP", text={ key: "Retour.Disparait" } }={}) {
   log(`${token.name} ${reason}: vanishes`);
   notice(token, text, "ended", { all: true, action: "spellEnds", outcome: "success" });
-  for ( const combat of game.combats ) {
-    const gone = combat.combatants.filter(c => (c.sceneId === token.parent?.id) && (c.tokenId === token.id)).map(c => c.id);
-    if ( gone.length ) await combat.deleteEmbeddedDocuments("Combatant", gone);
-  }
   if ( token.parent?.tokens?.has(token.id) ) await token.delete();
 }
 
@@ -452,7 +445,7 @@ export function registerPilot() {
   route("updateActor", onUpdateActor, { executor: true, label: "piloted object: spell ends at 0 HP" });
   route(`${MODULE_ID}.resolution`, resolution => enqueue(`pulseCap:${resolution?.id}`, () => onPulseResolution(resolution)),
     { executor: true, label: "summoned object: damage cap not counted" });
-  route("createToken", onCreateToken, { executor: true, label: "piloted object: command on cast" });
+  route("createToken", arriving(onCreateToken), { executor: true, label: "piloted object: command on cast" });
   route("moveToken", onMoveToken, { executor: true, label: "piloted object: command not paid" });
   route("moveToken", pulseOnMove, { executor: true, label: "summoned object: arriving within range" });
   route("deleteToken", onDeleteToken, { executor: true, label: "piloted object: spell not ended" });

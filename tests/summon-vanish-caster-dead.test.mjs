@@ -19,12 +19,12 @@ beforeEach(() => {
   pending = [];
   const tokens = new Map();
   scene = { id: "scene", tokens: { has: id => tokens.has(id), [Symbol.iterator]: () => tokens.values() } };
-  token = { id: "summon", name: "Invocation", parent: scene, delete: vi.fn(async () => { tokens.delete("summon"); }) };
+  token = { id: "summon", name: "Invocation", parent: scene, delete: vi.fn(() => new Promise(resolve => pending.push(() => { tokens.delete("summon"); resolve(); }))) };
   tokens.set(token.id, token);
-  // The combatant removal is slow: both passes are in flight at the same time.
+  // The removal is slow: both passes are in flight at the same time.
   combat = {
     combatants: [{ id: "c1", sceneId: "scene", tokenId: "summon" }],
-    deleteEmbeddedDocuments: vi.fn(() => new Promise(resolve => pending.push(resolve)))
+    deleteEmbeddedDocuments: vi.fn(async () => {})
   };
   globalThis.game = { scenes: [scene], combats: [combat] };
   globalThis.CONFIG = { queries: {} };
@@ -39,10 +39,9 @@ describe("#435: summon that vanishes with its dead caster", () => {
     const runs = [];
     for ( const name of ["Mort", "Inconscient"] ) for ( const handler of onCreate ) runs.push(handler({ name, parent: caster }));
     for ( let i = 0; i < 10; i++ ) await Promise.resolve();
-    combat.combatants = [];
     pending.forEach(resolve => resolve());
     await Promise.all(runs);
-    expect(combat.deleteEmbeddedDocuments).toHaveBeenCalledTimes(1);
+    expect(combat.deleteEmbeddedDocuments).not.toHaveBeenCalled();   // the core removes the combatant of a deleted token
     expect(token.delete).toHaveBeenCalledTimes(1);
   });
 });

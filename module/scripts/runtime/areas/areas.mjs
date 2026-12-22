@@ -22,6 +22,7 @@ import { alliedSides } from "../../core/table/factions.mjs";
 import { castLevelUsage } from "../../core/engine/usage.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { burnTick } from "./flammable.mjs";
+import { arriving } from "../summons/arrival.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { tokenArt } from "../../adapter/support/token-art.mjs";
@@ -393,13 +394,9 @@ function releaseZoneBound(scene, tokens=null) {
   });
 }
 
-/** Une invocation renvoyée : ses combattants, puis son token. MJ actif. */
+/** A summon sent away: its token (the core removes its combatant). Active GM. */
 async function dismissSummon(token, why) {
   const name = token.name;
-  for ( const combat of game.combats ) {
-    const gone = combat.combatants.filter(c => (c.sceneId === token.parent.id) && (c.tokenId === token.id)).map(c => c.id);
-    if ( gone.length ) await combat.deleteEmbeddedDocuments("Combatant", gone);
-  }
   await token.delete();
   log(`${name}: ${why}, dismissed`);
 }
@@ -468,10 +465,10 @@ export function registerAreas() {
     // Comme `syncZoneEffects` : une seconde plus tard, le déplacement est tout à fait posé.
     setTimeout(() => releaseZoneBound(token.parent, [token])?.catch(err => console.error(`${MODULE_ID} | bound effects`, err)), 1000);
   }, { executor: true, label: "area: bound effects not removed" });
-  route("createToken", async tokenDoc => {
+  route("createToken", arriving(async tokenDoc => {
     const at = await noteSummonExpiry(tokenDoc);
     if ( at !== null ) log(`${tokenDoc.name}: dismissed at world time ${at} (in ${at - game.time.worldTime} s)`);
-  }, { executor: true, label: "summon: duration not recorded" });
+  }), { executor: true, label: "summon: duration not recorded" });
   // §230 : Appel de destrier — le nouveau destrier remplace l'ancien.
   route("createToken", async tokenDoc => {
     for ( const token of replacedSummons(tokenDoc) ) await dismissSummon(token, `replaced by ${tokenDoc.name}`);

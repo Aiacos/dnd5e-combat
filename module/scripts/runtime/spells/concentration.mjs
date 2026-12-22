@@ -10,6 +10,7 @@ import { wakeSummon } from "../../adapter/summons/wake.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { expiresByItself } from "../../adapter/effects/traces.mjs";
 import { route } from "../router.mjs";
+import { arriving } from "../summons/arrival.mjs";
 import { log, notice, sleep, tokenOfActor, waitForDice } from "../shared.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
@@ -193,7 +194,7 @@ export function registerConcentration() {
   }, { executor: true, label: "concentration disabled: not ended" });
   // §16.13 : une créature invoquée (activité « summon » de dnd5e) est rattachée à la concentration de son invocateur,
   // et entre au combat selon le contenu de l'item.
-  route("createToken", async tokenDoc => {
+  route("createToken", arriving(async tokenDoc => {
     const item = summonItemOf(tokenDoc);
     if ( !item ) return;
     // O8f (§349) : une invocation hostile (Le Crâne, Parchemin d'invocation de titan).
@@ -205,5 +206,5 @@ export function registerConcentration() {
     if ( effect ) log(`${tokenDoc.name}: sustained by ${item.actor?.name}'s concentration (${item.name})`);
     const combatant = await joinSummonerCombat(tokenDoc);
     if ( combatant ) log(`${tokenDoc.name}: in combat (initiative ${combatant.initiative ?? "to roll"})`);
-  }, { executor: true, label: "summon: creature not attached" });
+  }), { executor: true, label: "summon: creature not attached" });
 }

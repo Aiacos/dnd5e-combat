@@ -14,6 +14,7 @@ import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
+import { arrived } from "./arrival.mjs";
 import { vanish } from "./pilot.mjs";
 
 /** One removal at a time per object: a caster's walk in several segments asks for it several times. */
@@ -47,9 +48,12 @@ async function onMoveToken(tokenDoc) {
   }
 }
 
+/** Placed out of range, the object leaves once the engine has written on it all that its creation asks for. */
 async function onCreateToken(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
-  if ( pilot ) await checkObject(pilot);
+  if ( !pilot?.rule.leash || !beyondSpellRange(pilot) ) return;
+  await arrived(tokenDoc);
+  await checkObject(pilot);
 }
 
 /** A caster's token leaves its scene (region teleport, removal): its objects there go, unless another of its tokens remains in range. */
