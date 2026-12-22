@@ -90,31 +90,43 @@ function costOf(pilot, combatant) {
   return commandCost(pilot.rule, { carries: pilot.summoner.items.some(i => identifierOf(i).id === bonusWith), bonusLeft: readBudget(combatant).bonus ?? 0 });
 }
 
-/** Is the object beyond its spell's range, measured from its caster on the same scene (which the GM may not be viewing)? */
+/**
+ * The tokens an actor has on a scene: its own when it is a token's actor; else the linked ones, or the unlinked ones made from it (a
+ * spell cast from the world actor's sheet).
+ */
+export function tokensOfActorOn(actor, scene) {
+  if ( actor.isToken ) return (actor.token?.parent === scene) && scene.tokens.has(actor.token.id) ? [actor.token] : [];
+  const mine = scene.tokens.filter(t => t.actorId === actor.id);
+  const linked = mine.filter(t => t.actorLink);
+  return linked.length ? linked : mine;
+}
+
+/** Is the object beyond its spell's range, measured from the nearest token of its caster on its scene (which the GM may not be viewing)? */
 export function beyondSpellRange(pilot) {
-  const actor = pilot.summoner;
-  const caster = actor.isToken ? actor.token : pilot.token.parent?.tokens.find(t => t.actorLink && (t.actorId === actor.id));
   const range = pilot.item.system.range ?? {};
-  if ( !caster || (caster.parent !== pilot.token.parent) || !Number.isFinite(Number(range.value)) ) return false;
+  if ( !Number.isFinite(Number(range.value)) ) return false;
+  const casters = tokensOfActorOn(pilot.summoner, pilot.token.parent);
+  if ( !casters.length ) return false;
   const limit = lengthIn(Number(range.value), range.units, pilot.token.parent.grid.units);
-  return distanceBetween(caster, pilot.token).value > limit + 1e-6;
+  return casters.every(caster => distanceBetween(caster, pilot.token).value > limit + 1e-6);
 }
 
 /**
- * The `leash` objects this actor summoned, on every scene, with the item each comes from. Read from the documents' source: `token.actor`
- * would build the actor of every unlinked token of the world at each step of a caster.
+ * The `leash` objects summoned by the actor of this token (or by the world actor an unlinked token is made from), on every scene. Read
+ * from the documents' source: `token.actor` would build the actor of every unlinked token of the world at each step of a caster.
  * @returns {{token: TokenDocument, item: Item}[]}
  */
-export function leashedObjectsOf(actor) {
+export function leashedObjectsOf(casterToken) {
+  const actors = [casterToken.actor, casterToken.actorLink ? null : game.actors.get(casterToken.actorId)].filter(a => a?.items?.size);
   const out = [];
-  if ( !actor?.items?.size ) return out;
+  if ( !actors.length ) return out;
   for ( const scene of game.scenes ) {
     for ( const token of scene.tokens ) {
       const flags = token.actorLink ? game.actors.get(token.actorId)?.flags : token._source.delta?.flags;
       const origin = flags?.dnd5e?.summon?.origin;
-      if ( !origin?.startsWith(`${actor.uuid}.`) ) continue;
-      const item = actor.items.get(origin.split(".").at(-1));
-      if ( summonRuleOf(item)?.pilot?.leash ) out.push({ token, item });
+      const actor = origin ? actors.find(a => origin.startsWith(`${a.uuid}.`)) : null;
+      const item = actor?.items.get(origin.split(".").at(-1));
+      if ( item && summonRuleOf(item)?.pilot?.leash ) out.push({ token, item });
     }
   }
   return out;

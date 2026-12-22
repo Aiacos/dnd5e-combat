@@ -10,7 +10,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { initiativeAfter } from "../../core/turn/turn.mjs";
-import { summonRuleOf } from "../content/content.mjs";
+import { identifierOf, summonRuleOf } from "../content/content.mjs";
 import { expiryTime } from "../../core/areas/area.mjs";
 import { readTimeFactors } from "../areas/areas.mjs";
 import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../../core/summons/summon.mjs";
@@ -198,8 +198,11 @@ export function expiredSummons(now=game.time.worldTime) {
   return out;
 }
 
+/** The same spell of the same caster, known from two sources (a class and a feat: two items, one identifier)? */
+const sameSpell = (a, b) => !!a?.actor && (a.actor === b.actor) && (identifierOf(a).id === identifierOf(b).id);
+
 /**
- * §230 : les invocations qu'une nouvelle remplace — celles du même item (`flags.dnd5e.summon.origin`, documents/activity/summon.mjs:264),
+ * §230 : les invocations qu'une nouvelle remplace — celles du même item, ou du même sort du même lanceur (`flags.dnd5e.summon.origin`, documents/activity/summon.mjs:264),
  * créées avant elle, sur toutes les scènes, quand le contenu de l'item dit `summon.replaces` (Appel de destrier). MJ actif.
  * @param {TokenDocument} tokenDoc  Le token qui vient d'être créé.
  * @returns {TokenDocument[]}
@@ -213,7 +216,8 @@ export function replacedSummons(tokenDoc) {
   for ( const scene of game.scenes ) {
     for ( const token of scene.tokens ) {
       if ( (token === tokenDoc) || (token.id === tokenDoc.id) ) continue;
-      if ( token.actor?.getFlag?.("dnd5e", "summon.origin") !== origin ) continue;
+      const other = token.actor?.getFlag?.("dnd5e", "summon.origin");
+      if ( !other || ((other !== origin) && !sameSpell(fromUuidSync(other, { strict: false }), item)) ) continue;
       if ( (token._stats?.createdTime ?? 0) < born ) out.push(token);
     }
   }

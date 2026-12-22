@@ -9,7 +9,7 @@
  *    token is created (`dnd5e.preSummonToken`, documents/activity/summon.mjs), on the summoning client.
  */
 
-import { pilotOf, beyondSpellRange, leashedObjectsOf } from "../../adapter/summons/pilot.mjs";
+import { pilotOf, beyondSpellRange, leashedObjectsOf, tokensOfActorOn } from "../../adapter/summons/pilot.mjs";
 import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { enqueue } from "../queue.mjs";
@@ -29,14 +29,21 @@ async function checkObject(pilot) {
   if ( pilot.rule.leash && beyondSpellRange(pilot) ) await leaveRange(pilot.token, pilot.item, `out of range of ${pilot.item.name}`);
 }
 
-/** A token moved: an object checks its own distance; a caster, those of its objects (one left on another scene is out of range). */
+/**
+ * A token moved: an object checks its own distance; a caster, those of its objects. An object on another scene is left behind when its
+ * caster has no token there any more, or plays on the active scene while the object's is no longer it — a token the GM only moves on a
+ * scene being prepared leaves it alone.
+ */
 async function onMoveToken(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
   if ( pilot ) return checkObject(pilot);
-  for ( const { token, item } of leashedObjectsOf(tokenDoc.actor) ) {
-    const own = (token.parent === tokenDoc.parent) ? pilotOf(token) : null;
-    if ( own ) await checkObject(own);
-    else if ( token.parent !== tokenDoc.parent ) await leaveRange(token, item, "left on another scene by its caster");
+  const scene = tokenDoc.parent;
+  for ( const { token, item } of leashedObjectsOf(tokenDoc) ) {
+    if ( token.parent === scene ) {
+      const own = pilotOf(token);
+      if ( own ) await checkObject(own);
+    }
+    else if ( scene.active || !tokensOfActorOn(item.actor, token.parent).length ) await leaveRange(token, item, "left on another scene by its caster");
   }
 }
 
@@ -45,14 +52,16 @@ async function onCreateToken(tokenDoc) {
   if ( pilot ) await checkObject(pilot);
 }
 
-/** A caster's token leaves its scene (region teleport, removal): its objects there go, unless another of its tokens remains. */
+/** A caster's token leaves its scene (region teleport, removal): its objects there go, unless another of its tokens remains in range. */
 async function onDeleteToken(tokenDoc) {
-  const { actor, parent: scene } = tokenDoc;
-  if ( !actor ) return;
-  for ( const { token, item } of leashedObjectsOf(actor) ) {
+  const { parent: scene } = tokenDoc;
+  for ( const { token, item } of leashedObjectsOf(tokenDoc) ) {
     if ( (token.parent !== scene) || (token.id === tokenDoc.id) ) continue;
-    if ( tokenDoc.actorLink && scene.tokens.some(t => (t.id !== tokenDoc.id) && t.actorLink && (t.actorId === tokenDoc.actorId)) ) continue;
-    await leaveRange(token, item, "its caster left the scene");
+    if ( !tokensOfActorOn(item.actor, scene).length ) await leaveRange(token, item, "its caster left the scene");
+    else {
+      const own = pilotOf(token);
+      if ( own ) await checkObject(own);
+    }
   }
 }
 

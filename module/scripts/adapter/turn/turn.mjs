@@ -486,8 +486,10 @@ function occupiedCenters(token, pos) {
     return [{ x: pos.x + ((width * grid.sizeX) / 2), y: pos.y + ((height * grid.sizeY) / 2) }];
   }
   const centers = [];
+  // A token smaller than a square (a Tiny one snaps to quarters of a square) stands in the square that holds its own centre.
+  const [inX, inY] = [Math.min(width, 1) / 2, Math.min(height, 1) / 2];
   for ( let i = 0; i < Math.ceil(height); i++ ) for ( let j = 0; j < Math.ceil(width); j++ ) {
-    centers.push(grid.getCenterPoint({ x: pos.x + ((j + 0.5) * grid.sizeX), y: pos.y + ((i + 0.5) * grid.sizeY) }));
+    centers.push(grid.getCenterPoint({ x: pos.x + ((j + inX) * grid.sizeX), y: pos.y + ((i + inY) * grid.sizeY) }));
   }
   return centers;
 }
