@@ -207,7 +207,10 @@ export default {
       ctx.expect(!!counter, "Riposte : le Guerrier attaque le Bandit avec son arme");
       if ( dmg ) {
         const formula = (dmg.rolls ?? []).map(x => x.formula).join(" | ");
-        ctx.expect(/1d8/.test(formula), `Riposte qui touche : +1d8 aux dégâts (${formula})`);
+        // The die alone, doubled when the Riposte's own attack roll is a critical hit (read on the roll, not deduced from the damage).
+        const critical = (await ctx.call("run-script", { args: { id: counter.id }, code: "return game.messages.get(args.id)?.rolls[0]?.isCritical ?? null;" }))?.result;
+        const die = (dmg.rolls ?? []).at(-1)?.formula ?? null;
+        ctx.expect((typeof critical === "boolean") && (die === (critical ? "2d8" : "1d8")), `Riposte that hits: ${critical ? "critical, 2d8" : "1d8"} added to the damage (${formula})`);
       } else ctx.log("la Riposte a raté : pas de jet de dégâts à contrôler");
     }
 
