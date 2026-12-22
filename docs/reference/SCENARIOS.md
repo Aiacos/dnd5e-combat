@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-893 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+894 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -915,3 +915,4 @@ la sélection sans rien jouer.
 |---|---|---|---|
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
 | `issue-463-polymorph` |  |  | Polymorph: the form after a failed save, the willing creature |
+| `shillelagh-weapon-ability` |  |  | Topple's DC and Pole Strike follow the ability of a Shillelagh or pact weapon |
