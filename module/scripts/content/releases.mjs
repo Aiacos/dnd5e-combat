@@ -25,20 +25,29 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // `tested`: NO full bench pass since 0.307.0 (a full pass runs only when the user asks). Each piece was played on the bench with
-    // its own scenarios on 2026-12-21: reglages-imposes, -ecran, -defauts, -voisin, -clic; menu-mj-sans-token; tenaille; critiques,
-    // critique-par-cible; abri; case-alliee-hors-combat; crane-des-morts; faerun-f8-a-bladesong (journal §776–§785). The versions
-    // below are those of 0.307.0. The flanking +2 takes over JRII972's PR #302 (co-author of e7bf1be7).
-    // Loot & Trade's click-to-loot is NOT part of this note: the Core alone ships the six settings; Loot declares its own later.
+    // `tested`: NO full bench pass since 0.307.0 (a full pass runs only when the user asks). Each piece was played on the bench with its
+    // own scenarios from 2026-12-21 to 2026-12-23. Widest pass: 2026-12-23 15:10, bench 2, Core 344d5f47 — 99 played, 97 held at first
+    // try, 2 at the second (resume-2026-12-23-14-10-banc2.md); versions below read from it. It loaded the main branches of Combat UI
+    // (aadc6f9) and Animations (93ada3c), 5 and 6 commits after their tags 0.45.0 and 0.20.0, and Loot & Trade before its 0.28.0 bump.
+    // Loot & Trade 0.28.0 is released with this Core and needs it. Screenshot missing: viseePile.
+    // The flanking +2 takes over JRII972's PR #302 (co-author of e7bf1be7).
     version: "0.308.0",
     features: [
-      { id: "reglagesImposes", image: "docs/releases/0.308.0/players-tab.webp" },
-      { id: "menuMjSansToken", refs: ["#470"], image: "docs/releases/0.308.0/gm-place-menu.webp" }
+      { id: "menuPortraits", image: "docs/releases/0.308.0/menu-portraits.webp" },
+      { id: "viseePile" },
+      { id: "menuMjSansToken", refs: ["#470"], image: "docs/releases/0.308.0/gm-place-menu.webp" },
+      { id: "reglagesImposes", image: "docs/releases/0.308.0/players-tab.webp" }
     ],
-    fixes: ["chansonDeLameInt"],
+    fixes: [
+      { id: "metamorphose", refs: ["#463"] }, "cibleConsentante", { id: "contresortChatiment", refs: ["#461"] },
+      { id: "riposteArme", refs: ["#466"] }, { id: "reactionsGratuites", refs: ["#465", "#467"] }, { id: "shillelagh", refs: ["#474"] },
+      "chansonDeLameInt", { id: "harmonisationElementaire", refs: ["#172"] }, { id: "viseeNiveaux", refs: ["#473"] }, "peurSource",
+      "etatsVol", "lanceurAutreScene", "mainDuMage", "opportuniteBoucle", "chasseCroise", "clicCadavre", "cavalierDessus", "nomsCaches"
+    ],
     changes: [
-      { id: "optionTenailleBonus", refs: ["#279", "#302"] }, { id: "optionCritiqueMaxDes", refs: ["#278"] },
-      "optionAbriCreatures", "optionCaseAllieeHorsCombat", "optionCraneDesMorts"
+      "optionPorteDePres", "optionEspacePartage", "optionCaseAllieeHorsCombat", { id: "optionTenailleBonus", refs: ["#279", "#302"] },
+      { id: "optionCritiqueMaxDes", refs: ["#278"] }, "optionAbriCreatures", "optionCraneDesMorts", "menuReglages", "sansDasInvocations",
+      "apiMenus"
     ],
     tested: {
       foundry: "14.371",
@@ -48,11 +57,11 @@ export const RELEASES = Object.freeze([
         "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
       },
       modules: {
-        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.27.2", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.20.0",
+        "darsh-dnd-ui": "0.45.0", "darsh-loot": "0.28.0", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.20.0",
         "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
       }
     },
-    risks: [{ id: "caseAllieeAutorisee" }, { id: "porteClicDroitMj" }, { id: "verrousTiers" }],
+    risks: [{ id: "porteDePres" }, { id: "espacePartage" }, { id: "porteClicDroitMj" }, { id: "caseAllieeAutorisee" }, { id: "verrousTiers" }],
     checks: []
   },
   {
