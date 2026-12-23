@@ -173,9 +173,11 @@ async function onCreateToken(tokenDoc) {
 /**
  * L'objet retiré de la scène (supprimé à la main, détruit) : si le sort le déclare (`endsSpell`), sa concentration prend
  * fin — sauf s'il en reste un autre du même sort. La concentration qui tombe retire elle-même ses objets
- * (runtime/spells/concentration.mjs) : l'effet est alors déjà parti, rien à faire ici.
+ * (runtime/spells/concentration.mjs) : l'effet est alors déjà parti, rien à faire ici. A token that goes to another scene (region teleport,
+ * cut and paste) is created there, then deleted here: `replacements` says so, and the spell goes on.
  */
-async function onDeleteToken(tokenDoc) {
+async function onDeleteToken(tokenDoc, { replacements }={}) {
+  if ( replacements?.[tokenDoc.id] ) return;
   const effectUuid = tokenDoc.getFlag(MODULE_ID, "summonedBy");
   if ( !effectUuid || !tokenDoc.getFlag(MODULE_ID, "endsSpell") ) return;
   const others = game.scenes.some(s => s.tokens.some(t => (t.id !== tokenDoc.id) && (t.getFlag(MODULE_ID, "summonedBy") === effectUuid)));
