@@ -93,6 +93,25 @@ describe("the source took another form: its token is the form's", () => {
   });
 });
 
+describe("the source the creature may not move closer to (`fearSources`)", () => {
+  it("in another form: its form's token, whichever scene is viewed", () => {
+    const wolf = stand(sheet("wolf", "priest"), here);
+    expect(fearSources(bearer(by(priest)))).toEqual([wolf]);
+    sight.viewed = away;
+    expect(fearSources(bearer(by(priest)))).toEqual([wolf]);
+  });
+
+  it("a form on another scene, another creature's form, an unlinked copy of the sheet: none", () => {
+    stand(sheet("wolf", "priest"), away);
+    sheet("druid");
+    stand(sheet("bear", "druid"), here);
+    expect(fearSources(bearer(by(priest)))).toEqual([]);
+    stand(priest, here).actorLink = false;
+    sight.viewed = away;
+    expect(fearSources(bearer(by(priest)))).toEqual([]);
+  });
+});
+
 describe("the source never had a token: unknown, the effect goes on", () => {
   it("its usage card noted none, or is gone and no scene has it", () => {
     expect(both(by(priest, null))).toEqual([null, true]);

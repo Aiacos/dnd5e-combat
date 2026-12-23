@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-920 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+921 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -258,6 +258,7 @@ la sélection sans rien jouer.
 | `effects-template-expiry` |  |  | a timed effect template on an item is not deleted by V14's expiry (Strike Fear, a Monster Manual creature) |
 | `effects-turn-markers` |  | §6 §15.2 | turn markers (Reaction used, Dashing, Disengaged, Readied, Dodging) follow the budget and leave with the combat |
 | `effet-concentration-lanceur` |  | §616 §611 | the caster's concentration effect is not the spell's effect (Faerie Fire, Compelled Duel, Shining Smite, Phantasmal Killer, Heat Metal, Ray of Enfeeblement) |
+| `effraye-source-transformee-joueur` |  |  | Frightened, its source in a Wild Shape: the player is held when moving closer to the Wolf, not when moving away |
 | `egide-abjurateur` | Arène de l'abjuration | §414 §16.11 §38 §156 | création, absorption, recharge, Lien protecteur, Égide projetée |
 | `egide-apres-repos` | Arène de l'abjuration | §410 §607 | after a Long Rest it can be created again, and an Abjuration spell offers to create it |
 | `egide-non-creee` | Arène de l'abjuration | §42.1 §16.11 | a plain click creates it first, then refills it; damage absorbed only once created |

@@ -20,7 +20,7 @@ import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEne
 import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly, flankingMode } from "../attack/flanking.mjs";
-import { seesEffectSource } from "./effect-source.mjs";
+import { seesEffectSource, sourceTokensOn } from "./effect-source.mjs";
 import { spellCommandOf } from "../summons/pilot.mjs";
 import { declaredAttackModifiers } from "../engine/triggers.mjs";
 import { isDeadActor } from "../health/death.mjs";
@@ -57,13 +57,15 @@ export function frightenedSourceSeen(origin) {
  */
 export const casterInSight = (token, effect, caster) => seesEffectSource(token, effect, caster) !== false;
 
-/** §17.3 : les tokens sources des effets Effrayé de cet acteur (connus et sur la scène de `token`). */
+/** §17.3: the tokens of the known sources of this actor's Frightened effects, on the scene of `token` — a linked one in another form included. */
 export function fearSources(token) {
   const out = [];
   for ( const effect of token?.actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed || !effect.statuses?.has("frightened") ) continue;
-    const source = tokenOnViewedScene(originItemOf(effect)?.actor);
-    if ( source && (source.parent === token.parent) && (source !== token) ) out.push(source);
+    const actor = originItemOf(effect)?.actor;
+    const viewed = tokenOnViewedScene(actor);
+    const source = (viewed?.parent === token.parent) ? viewed : (actor && sourceTokensOn(actor, token.parent).find(t => t.actorLink));
+    if ( source && (source !== token) ) out.push(source);
   }
   return out;
 }
