@@ -23,10 +23,10 @@ export function overrideFormerCast({ actor, tokenUpdates }) {
   }
 }
 
-/** `dnd5e.summonToken`: the data of the token about to be made, the prototype's flags and the cast's own in it. */
+/** `dnd5e.summonToken`: the data of the token about to be made, the prototype's flags and the cast's own in it; what was overridden goes. */
 export function freshSummon(tokenData) {
   const flags = flagsOf(tokenData);
-  for ( const key of Object.keys(flags) ) if ( !CHOSEN.includes(key) && !CAST.includes(key) ) delete flags[key];
+  for ( const key of Object.keys(flags) ) if ( (flags[key] === null) || (!CHOSEN.includes(key) && !CAST.includes(key)) ) delete flags[key];
 }
 
 /** Takes out of an actor's prototype the marks of the token it was assigned from. */

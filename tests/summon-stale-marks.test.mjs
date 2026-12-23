@@ -40,6 +40,12 @@ describe("a new summon made from a prototype that carries another token's marks"
     expect(c.tokenUpdates).toEqual({ "flags.dnd5e-combat.vanilla": null, "flags.dnd5e-combat.summonItem": null, "flags.dnd5e-combat.noBody": null });
   });
 
+  it("a mark overridden leaves nothing on the new token", () => {
+    const data = { flags: { "dnd5e-combat": { vanilla: null, summonItem: null, noBody: true } } };
+    call("dnd5e.summonToken", {}, {}, data, {});
+    expect(data.flags["dnd5e-combat"]).toEqual({ noBody: true });
+  });
+
   it("opposite: those this cast has already written stay", () => {
     const c = config({ "flags.dnd5e-combat.vanilla": true, "flags.dnd5e-combat.summonItem": { name: "New" }, "flags.dnd5e-combat.noBody": true });
     const before = { ...c.tokenUpdates };
