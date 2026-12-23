@@ -73,3 +73,7 @@
 .dnd5e-combat-menu .dnd5e-combat-menu-portraits i { width: auto; font-size: 18px; }
 .dnd5e-combat-menu-target { max-width: 260px; margin-bottom: 2px; padding: 3px 10px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-weight: bold; color: var(--das-accent, #c8a050); border-bottom: 1px solid var(--das-line, rgba(200, 160, 80, 0.3)); }
+
+/* MNU-154: the aim's banner gains a line while the pointer is over a pile — the token the click will take, its rank, the key. */
+.dnd5e-combat-banner:has(.pile) { flex-wrap: wrap; justify-content: center; }
+.dnd5e-combat-banner .pile { flex-basis: 100%; text-align: center; font-weight: 500; opacity: 0.9; }

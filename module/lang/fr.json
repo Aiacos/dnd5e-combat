@@ -340,6 +340,8 @@
   "DND5ECOMBAT.Deplacement.CibleHorsDeVue": "Aucune case atteignable d'où voir {name}.",
   "DND5ECOMBAT.Visee.Choisir": "{name} : cliquez sur la cible (clic droit ou Échap pour annuler).",
   "DND5ECOMBAT.Visee.Annulee": "Action annulée.",
+  "DND5ECOMBAT.Visee.Pile": "{name} ({rank}/{count}) — Tab : cible suivante",
+  "DND5ECOMBAT.Visee.PileTouche": "Tab : cible suivante",
   "DND5ECOMBAT.Menu.SeDeplacer": "Se déplacer ici",
   "DND5ECOMBAT.Menu.Sauter": "Sauter ici",
   "DND5ECOMBAT.Menu.SeRelever": "Se relever (moitié du déplacement)",

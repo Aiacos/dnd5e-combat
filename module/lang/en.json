@@ -340,6 +340,8 @@
   "DND5ECOMBAT.Deplacement.CibleHorsDeVue": "No reachable space with a line of sight to {name}.",
   "DND5ECOMBAT.Visee.Choisir": "{name}: click the target (right-click or Esc to cancel).",
   "DND5ECOMBAT.Visee.Annulee": "Action cancelled.",
+  "DND5ECOMBAT.Visee.Pile": "{name} ({rank}/{count}) — Tab: next target",
+  "DND5ECOMBAT.Visee.PileTouche": "Tab: next target",
   "DND5ECOMBAT.Menu.SeDeplacer": "Move here",
   "DND5ECOMBAT.Menu.Sauter": "Jump here",
   "DND5ECOMBAT.Menu.SeRelever": "Stand up (half movement)",
