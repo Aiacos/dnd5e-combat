@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-911 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+912 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -575,6 +575,7 @@ la sélection sans rien jouer.
 | `nuee-espace` |  | §505 | nuée : aucun PV temporaire reçu ; une capacité réservée aux créatures dans son espace, refusée (forçable) hors de lui (§505, brique B25) |
 | `objet-pilote-autre-scene` |  |  | Spiritual Weapon taken to another scene (region teleport): the concentration goes on; deleted by hand, it ends |
 | `objet-pilote-dernier-ordre` |  |  | a turn passed over at the end of the round (piloted object, defeated NPC) does not come back: the next round starts and stays |
+| `objet-pilote-lanceur-non-lie` |  |  | an unlinked caster changes scene: what it summoned stays its own and ends with its concentration |
 | `objet-pilote-portail-commande` |  |  | a piloted object through a portal during its caster's turn: no free command, the paid one is kept |
 | `occultiste` |  | §29 | Décharge répulsive, Buveuse de vie, Âme radieuse, Défenses envoûtantes |
 | `ombre-ravenloft` |  | §447 | voir normalement à travers ses propres Ténèbres (Arène de la vision) |

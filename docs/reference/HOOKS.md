@@ -602,9 +602,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 5. area: carried effects not kept in step _(MJ)_
 6. auras: recalculation requested
 7. grapple: does it still hold? _(MJ)_
-8. summoned object: caster gone, not removed _(MJ)_
-9. perception: Devil's Sight or blind hearing not granted after an update
-10. sneak: cones redrawn
+8. summoned object: caster on another scene, not told _(MJ)_
+9. summoned object: caster gone, not removed _(MJ)_
+10. perception: Devil's Sight or blind hearing not granted after an update
+11. sneak: cones redrawn
 
 ### `deleteWall`
 
