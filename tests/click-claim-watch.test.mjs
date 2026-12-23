@@ -8,8 +8,9 @@ import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 const routes = new Map();
 const moves = [];
 const mouse = { lastPointer: null, lastStruck: null };
+vi.mock("../module/scripts/ui/click-attack.mjs", () => ({ lastStruck: () => mouse.lastStruck }));
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, options) => routes.set(hook, { handler, options }) }));
-vi.mock("../module/scripts/ui/pointer-mouse.mjs", () => ({ get lastPointer() { return mouse.lastPointer; }, get lastStruck() { return mouse.lastStruck; },
+vi.mock("../module/scripts/ui/pointer-mouse.mjs", () => ({ get lastPointer() { return mouse.lastPointer; },
   onPointerMove: event => moves.push(event) }));
 
 const saved = { foundry: globalThis.foundry, canvas: globalThis.canvas };

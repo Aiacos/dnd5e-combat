@@ -101,6 +101,18 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     const target = T(high);
     expect(M.stackOf(at, target)[0]).toBe(target);   // the chosen one is recognised by identity
   });
+  it("equal elevation and sort: the reader gives the token drawn on top first — the later one of the layer, as Foundry draws and hovers them", () => {
+    const first = token("first"), second = token("second"), third = token("third");
+    // The quadtree keeps no such order: here it answers first, second, third; the layer (bottom to top) says second, first, third.
+    canvas.tokens.placeables = [second, first, third].map(d => d.object);
+    expect(M.tokensAt(at).map(t => t.document.id)).toEqual(["third", "first", "second"]);
+    // The portraits: the pointed one first, then from the top.
+    expect(ids(M.stackOf(at, T(first)))).toEqual(["first", "third", "second"]);
+    // Elevation and sort still come first (core/table/menu-stack.mjs): the layer's order only settles what they leave equal.
+    const high = token("high", {}, { elevation: 20 });
+    canvas.tokens.placeables = [high, second, first, third].map(d => d.object);
+    expect(ids(M.stackOf(at, T(first)))).toEqual(["first", "high", "third", "second"]);
+  });
   it("alone, on a square, or with the setting off: nothing", () => {
     const one = token("one");
     expect(M.stackOf(at, T(one))).toEqual([]);

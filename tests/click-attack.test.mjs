@@ -14,13 +14,14 @@ vi.mock("../module/scripts/ui/pointer.mjs", () => ({ actingToken: () => world.me
 vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({ hostileTo: (a, b) => world.hostile(a, b), basicAttack: () => world.attack }));
 vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: actor => { world.asked.push(actor); return !!actor?.dead; } }));
 // The menu's reader of what lies under a point (the tokens this user sees and may point at, by their own shape): here, the tokens the
-// test placed at the mouse point with a shape that holds it.
-vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => canvas.tokens.placeables.filter(t => t.offered && t.shape) }));
+// test placed at the mouse point with a shape that holds it — the one drawn on top first, as the reader gives them (the layer's own
+// order runs from the bottom to the top).
+vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => canvas.tokens.placeables.filter(t => t.offered && t.shape).reverse() }));
 
 const saved = { game: globalThis.game, canvas: globalThis.canvas };
 globalThis.game = { user: { isGM: false } };
 globalThis.canvas = { tokens: { placeables: [] } };
-const { clickAttackApplies, clickAttacks, clickAttackTarget, clickAttackAt } = await import("../module/scripts/ui/click-attack.mjs");
+const { clickAttackApplies, clickAttacks, clickAttackTarget, clickAttackAt, hoverStrike, lastStruck } = await import("../module/scripts/ui/click-attack.mjs");
 afterAll(() => Object.assign(globalThis, saved));
 
 const token = (id, actor={}) => ({ id, actor: { name: id, ...actor } });
@@ -100,7 +101,7 @@ describe("api.ui.clickAttacks — would a plain click of this client on that tok
     const read = file => readFileSync(join(import.meta.dirname, "..", "module/scripts/ui", file), "utf8");
     expect(read("api.mjs")).toMatch(/import \{[^}]*\bclickAttacks\b[^}]*\} from "\.\/click-attack\.mjs";/);
     const mouse = read("pointer-mouse.mjs");
-    expect(mouse).toMatch(/import \{ clickAttackTarget \} from "\.\/click-attack\.mjs";/);
+    expect(mouse).toMatch(/import \{ clickAttackTarget, hoverStrike \} from "\.\/click-attack\.mjs";/);
     expect(mouse).not.toContain("clickAttackApplies");
     expect(mouse).not.toMatch(/function clickAttackApplies|function clickAttackAllowed/);
   });
@@ -137,15 +138,39 @@ describe("§813 — what a click attack strikes at a point", () => {
     canvas.tokens.placeables = [placed(enemy), placed(ally)];
     expect(clickAttackTarget(me, ally, POINT)).toBe(null);
   });
+  // The layer's order: from the bottom to the top.
+  it("fourth review — under the corpse, only the dead are passed: an ally standing on the enemy hides it (corpse / ally / enemy)", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(ally), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(null);
+  });
+  it("fourth review — the player's own token in that pile: no attack, above the enemy (corpse / hero / enemy) or under it", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(me), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(null);
+    canvas.tokens.placeables = [placed(me), placed(enemy), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(null);
+  });
+  it("opposite: a second corpse is passed too (corpse / corpse / enemy), and an ally UNDER the enemy changes nothing (corpse / enemy / ally)", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(token("bones", { dead: true })), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(enemy);
+    canvas.tokens.placeables = [placed(ally), placed(enemy), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(enemy);
+  });
+  it("the hover's own question keeps its answer for the watch (ui/click-claim-watch.mjs): the enemy struck under a corpse, then nothing", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(corpse)];
+    expect(hoverStrike(me, corpse, POINT)).toBe(enemy);
+    expect(lastStruck()).toBe(enemy);
+    expect(hoverStrike(null, corpse, POINT)).toBe(null);   // an aim, a pick: nothing is struck
+    expect(lastStruck()).toBe(null);
+  });
   it("the mouse: the press, the release and the hover ask this one function, and its answer is part of the hover's key", () => {
     const mouse = readFileSync(join(import.meta.dirname, "..", "module/scripts/ui/pointer-mouse.mjs"), "utf8");
     const hover = mouse.slice(mouse.indexOf("export const onPointerMove"), mouse.indexOf("export let lastPointer"));
     expect(mouse.slice(mouse.indexOf("export function onPointerDown"), mouse.indexOf("export function onPointerUp"))).toContain("attackClick(event) && clickAttackTarget(me, hover, scenePoint(event))");
     expect(mouse.slice(mouse.indexOf("export function onPointerUp"), mouse.indexOf("function middleDown"))).toContain("const struck = (left && attackClick(event)) ? clickAttackTarget(me, hover, scenePoint(event)) : null;");
     // An aim keeps the token Foundry hovers: a spell that targets a corpse takes it.
-    expect(hover).toContain("const struck = lastStruck = (targeting || picking) ? null : clickAttackTarget(me, hoveredToken(), point);");
-    // Third review: the struck token is kept for the watch (ui/click-claim-watch.mjs), and forgotten by every hover that previews nothing.
-    expect(hover).toMatch(/^export const onPointerMove = foundry\.utils\.throttle\(event => \{\n  lastStruck = null;\n/);
+    // Third review: the answer is kept for the watch (ui/click-claim-watch.mjs) by `hoverStrike` — in ui/click-attack.mjs, not here.
+    expect(hover).toContain("const struck = hoverStrike((targeting || picking) ? null : me, hoveredToken(), point);");
+    expect(mouse).not.toContain("lastStruck");
     expect(hover.indexOf("const struck =")).toBeLessThan(hover.indexOf("if ( id === lastHoverKey ) return;"));
     expect(hover).toMatch(/const id = `[^\n]*\|\$\{struck\?\.id \?\? ""\}`;/);
     expect(hover).toContain("(struck ? basicAttack(me.actor).activity : null)");
@@ -173,6 +198,13 @@ describe("§813, third review — what lies under the mouse is read as the menu 
     expect(clickAttackTarget(me, corpse, POINT)).toBe(flier);
     canvas.tokens.placeables = [placed(flier), placed(front), placed(low), placed(corpse)];
     expect(clickAttackTarget(me, corpse, POINT)).toBe(flier);
+  });
+  it("fourth review — two enemies at equal elevation and sort under a corpse: the one drawn on top (the later of the layer) is struck", () => {
+    const first = at("first", 0, 0), second = at("second", 0, 0);
+    canvas.tokens.placeables = [placed(first), placed(second), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(second);
+    canvas.tokens.placeables = [placed(second), placed(first), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(first);
   });
 });
 
@@ -203,6 +235,12 @@ describe("§813 — api.ui.clickAttackAt: what a plain click of this client stri
     expect(clickAttackAt(POINT)).toBe(top);
     hovered(null);
     expect(clickAttackAt(POINT)).toBe(top);
+  });
+  it("fourth review — Foundry's hover is not at that point and two enemies are equal there: the one drawn on top is read", () => {
+    const first = { ...token("first"), elevation: 0, sort: 0 }, second = { ...token("second"), elevation: 0, sort: 0 };
+    canvas.tokens.placeables = [placed(first), placed(second)];
+    canvas.tokens.hover = null;
+    expect(clickAttackAt(POINT)).toBe(second);
   });
   it("nothing: no token there, the token in hand alone, no token in hand, no point, the GM", () => {
     expect(clickAttackAt(POINT)).toBe(null);

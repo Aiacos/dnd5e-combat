@@ -31,9 +31,10 @@ export function clickAttackApplies(me, other) {
 }
 
 /**
- * The tokens under a point of the scene, the topmost first (elevation, then sort), as the context menu reads them (ui/menu-stack.mjs):
- * only those this user sees and may point at — never a « secret » one, which nothing must reveal — and by their own shape, the
- * hexagon of a hex grid, as Foundry's hover does (not their rectangle, which reaches into the neighbouring hexes).
+ * The tokens under a point of the scene, the topmost first (elevation, then sort, then the one Foundry draws on top), as the context
+ * menu reads them (ui/menu-stack.mjs): only those this user sees and may point at — never a « secret » one, which nothing must
+ * reveal — and by their own shape, the hexagon of a hex grid, as Foundry's hover does (not their rectangle, which reaches into the
+ * neighbouring hexes).
  */
 function under(point) {
   const docs = tokensAt(point).map(t => t.document);
@@ -42,16 +43,31 @@ function under(point) {
 
 /**
  * §813: the token a click attack of `me` strikes here, or null. The token Foundry hovers when the attack applies to it; when that one
- * is dead, the topmost living enemy standing at the same point — a corpse can be drawn above a creature (at equal elevation and sort,
- * Foundry puts the later-created token on top), and the neighbour that would open the corpse has left the click to that creature.
- * A living creature the click does not attack (an ally) hides what stands under it.
+ * is dead, the first living creature standing under it at the same point, if the attack applies to it — a corpse can be drawn above
+ * a creature (at equal elevation and sort, Foundry puts the later-created token on top), and the neighbour that would open the
+ * corpse has left the click to that creature. Only the dead are passed: a living creature the click does not attack (an ally) hides
+ * what stands under it, and with the token in hand itself in that pile the click is no attack (one's own token wins).
  * `hover`: the hovered token's document; `point`: the mouse, in scene coordinates.
  */
 export function clickAttackTarget(me, hover, point) {
   if ( !me || !hover || (hover === me) ) return null;
   if ( clickAttackApplies(me, hover) ) return hover;
   if ( !isDeadActor(hover.actor) ) return null;
-  return under(point).find(doc => (doc !== hover) && (doc !== me) && clickAttackApplies(me, doc)) ?? null;
+  const pile = under(point);
+  if ( pile.includes(me) ) return null;
+  const below = pile.find(doc => (doc !== hover) && !isDeadActor(doc.actor)) ?? null;
+  return (below && clickAttackApplies(me, below)) ? below : null;
+}
+
+/**
+ * The hover's own question (ui/pointer-mouse.mjs): `clickAttackTarget`, whose answer is kept — the struck token may stand under the
+ * hovered corpse, and the watch (ui/click-claim-watch.mjs) asks the hover again when that creature changes. No `me`: nothing is struck
+ * (an aim, a pick). A hover that previews nothing (a menu open) keeps the last answer: at worst the hover is asked again for nothing.
+ */
+let struckNow = null;
+export const lastStruck = () => struckNow;
+export function hoverStrike(me, hover, point) {
+  return (struckNow = clickAttackTarget(me, hover, point));
 }
 
 /**

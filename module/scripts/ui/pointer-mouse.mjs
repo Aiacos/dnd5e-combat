@@ -38,7 +38,7 @@ import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { claimedByNeighbour } from "./click-claim.mjs";
-import { clickAttackTarget } from "./click-attack.mjs";
+import { clickAttackTarget, hoverStrike } from "./click-attack.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -650,7 +650,6 @@ function teleportHover(event) {
  * clic ferait d'abord approcher, la chance est calculée depuis la case d'arrivée, comme `engage`.
  */
 export const onPointerMove = foundry.utils.throttle(event => {
-  lastStruck = null;
   if ( menu ) return;   // #33 : menu ouvert, sa pastille (survol d'une attaque) reste ; le canevas ne prévisualise rien
   if ( onBoard(event) && teleportHover(event) ) return;
   if ( dashing ) return onBoard(event) ? dashHover(event) : undefined;
@@ -663,7 +662,7 @@ export const onPointerMove = foundry.utils.throttle(event => {
   const point = scenePoint(event);
   // §813: what the click attack strikes here (never a dead creature; under a corpse drawn on top, the living enemy) — part of the key:
   // the hovered creature dies or is raised under a still mouse.
-  const struck = lastStruck = (targeting || picking) ? null : clickAttackTarget(me, hoveredToken(), point);
+  const struck = hoverStrike((targeting || picking) ? null : me, hoveredToken(), point);
   const hover = struck ?? hoveredToken();
   const cell = cellUnder(me, point);
   const keys = heldKeys(event);
@@ -747,8 +746,6 @@ export const onPointerMove = foundry.utils.throttle(event => {
 
 /** Alt ou Ctrl pressé ou relâché sans bouger la souris : la chance affichée suit (après que Foundry a noté la touche). */
 export let lastPointer = null;
-/** §813: the token the click attack strikes under the mouse, as the last hover read it — it may stand under the hovered corpse (ui/click-claim-watch.mjs). */
-export let lastStruck = null;
 /** Le dernier mouvement de la souris, pour rejouer le survol quand une touche change (`onModifierKey`). */
 export function trackPointer(event) {
   lastPointer = event;

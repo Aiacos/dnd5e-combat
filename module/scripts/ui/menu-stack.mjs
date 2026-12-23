@@ -53,14 +53,20 @@ const hasMenu = target => (entriesOf(target).length > 0) || ((target.kind === "t
 
 /**
  * MNU-107, MNU-140: the tokens under a point of the scene that this user sees and may point at — the one reader of the menu's
- * portraits and of the aim's pile (ui/aim-stack.mjs). `kept`: the documents of the tokens that stay in the list seen or not.
+ * portraits, of the aim's pile (ui/aim-stack.mjs) and of the click attack (ui/click-attack.mjs). `kept`: the documents of the tokens
+ * that stay in the list seen or not. The one Foundry draws on top comes first: its layer's own order (placeables-layer.mjs: elevation,
+ * sort, then the later one of the layer), which settles what elevation and sort leave equal (`orderStack` keeps the order of equals)
+ * — the quadtree keeps no such order.
  * @param {{ x: number, y: number }} point
  * @param {Set<TokenDocument>} [kept]
  * @returns {Token[]}
  */
 export function tokensAt(point, kept=new Set()) {
   const spot = new PIXI.Rectangle(point.x, point.y, 0, 0);
-  return Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => (tokenOffered(t) || kept.has(t.document)) && inside(t, point) }) ?? []);
+  const found = Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => (tokenOffered(t) || kept.has(t.document)) && inside(t, point) }) ?? []);
+  const drawn = canvas.tokens.placeables ?? [];
+  const rank = new Map(found.map(t => [t, drawn.indexOf(t)]));
+  return found.sort((a, b) => rank.get(b) - rank.get(a));
 }
 
 /**

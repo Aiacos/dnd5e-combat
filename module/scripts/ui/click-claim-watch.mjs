@@ -6,8 +6,9 @@
  * again unless the answer changed (it is part of the hover's key, ui/pointer-mouse.mjs).
  */
 import { route } from "../runtime/router.mjs";
+import { lastStruck } from "./click-attack.mjs";
 import { concerns } from "./click-claim.mjs";
-import { lastPointer, lastStruck, onPointerMove } from "./pointer-mouse.mjs";
+import { lastPointer, onPointerMove } from "./pointer-mouse.mjs";
 
 const WATCHED = ["updateActor", "createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"];
 
@@ -19,6 +20,6 @@ const replay = foundry.utils.debounce(() => {
 
 /** To register after the mouse (`registerPointer`). */
 export function registerClaimWatch() {
-  const watched = doc => concerns(doc, canvas.tokens?.hover?.actor) || concerns(doc, lastStruck?.actor);
+  const watched = doc => concerns(doc, canvas.tokens?.hover?.actor) || concerns(doc, lastStruck()?.actor);
   for ( const hook of WATCHED ) route(hook, doc => { if ( watched(doc) ) replay(); }, { label: "hover: a neighbour's claim asked again" });
 }
