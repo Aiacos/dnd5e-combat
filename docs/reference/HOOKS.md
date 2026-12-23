@@ -1007,9 +1007,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preSummonToken`
 
 1. without DAS: summon not marked
-2. summon: its item not kept
-3. summon: not marked as having no body
-4. summon: not placed in flight
+2. summon: a former cast's marks kept
+3. summon: its item not kept
+4. summon: not marked as having no body
+5. summon: not placed in flight
 
 ### `dnd5e.preUseActivity`
 
@@ -1264,9 +1265,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `preUpdateActor`
 
-1. prototype token: a summon's marks kept
-2. weapon mastery choice not checked _(stop)_
-3. Exhaustion lock not applied _(stop)_
+1. weapon mastery choice not checked _(stop)_
+2. Exhaustion lock not applied _(stop)_
 
 ### `preUpdateCombat`
 
@@ -1443,31 +1443,32 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `updateActor`
 
-1. piloted object: spell ends at 0 HP _(MJ)_
-2. Dead / Unconscious / Stable not applied or not removed _(MJ)_
-3. second phase not played _(MJ)_
-4. follow: a follower that dies stops following
-5. mount: fall at 0 HP not checked _(MJ)_
-6. menu HUD column: not repainted
-7. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
-8. vision: sources to rebuild
-9. auras: recalculation requested
-10. Undead Fortitude: saving throw not rolled _(MJ)_
-11. feat effect not synced _(MJ)_
-12. rise at 0 Hit Points not played _(MJ)_
-13. Bloodied / drop to 0 windows not opened _(MJ)_
-14. effect end at 0 HP: not played _(MJ)_
-15. seesBloodied window not opened _(MJ)_
-16. Relentless Rage not played _(MJ)_
-17. knocked out: not woken up _(MJ)_
-18. armor training: shield AC not updated _(MJ)_
-19. granted speed not synced _(MJ)_
-20. hearing: ranges to read again
-21. Wild Shape: end at 0 Hit Points _(MJ)_
-22. floating texts: hit points changed by the engine
-23. perception: Devil's Sight or blind hearing not granted after an update
-24. weapon mastery window not refreshed
-25. sneak: cones redrawn
+1. prototype token: another token's marks kept
+2. piloted object: spell ends at 0 HP _(MJ)_
+3. Dead / Unconscious / Stable not applied or not removed _(MJ)_
+4. second phase not played _(MJ)_
+5. follow: a follower that dies stops following
+6. mount: fall at 0 HP not checked _(MJ)_
+7. menu HUD column: not repainted
+8. Dodge not ended (Incapacitated or Speed 0) _(MJ)_
+9. vision: sources to rebuild
+10. auras: recalculation requested
+11. Undead Fortitude: saving throw not rolled _(MJ)_
+12. feat effect not synced _(MJ)_
+13. rise at 0 Hit Points not played _(MJ)_
+14. Bloodied / drop to 0 windows not opened _(MJ)_
+15. effect end at 0 HP: not played _(MJ)_
+16. seesBloodied window not opened _(MJ)_
+17. Relentless Rage not played _(MJ)_
+18. knocked out: not woken up _(MJ)_
+19. armor training: shield AC not updated _(MJ)_
+20. granted speed not synced _(MJ)_
+21. hearing: ranges to read again
+22. Wild Shape: end at 0 Hit Points _(MJ)_
+23. floating texts: hit points changed by the engine
+24. perception: Devil's Sight or blind hearing not granted after an update
+25. weapon mastery window not refreshed
+26. sneak: cones redrawn
 
 ### `updateAmbientLight`
 

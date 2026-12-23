@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-912 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+913 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -906,6 +906,7 @@ la sélection sans rien jouer.
 | `zone-hauteur-etiquettes` |  |  | while a key is held, each area shows how high and how low it reaches (#416) |
 | `zone-hauteur-marques` |  |  | while a key is held, each token in an area is marked with why it is reached or not (#416 step H2) |
 | `zone-hauteurs-visee` |  |  | H held while aiming shows the aimed area's heights by square (#380) |
+| `zone-lanceur-non-lie` |  |  | an unlinked caster changes scene: its areas and its spells' traces end with its concentration |
 | `zone-multi-niveaux` | keep |  | an instant area crosses into another level only where it reaches it, cut by walls (#380 step 9a amended) |
 | `zone-murs-accord` |  |  | the engine's wall cut takes the same creatures as the core's, wall by wall (#380 step 9a) |
 | `zone-niveau-visee` | keep |  | a Fireball from a balcony at the courtyard below lands on the lower level (#380 step 4) |

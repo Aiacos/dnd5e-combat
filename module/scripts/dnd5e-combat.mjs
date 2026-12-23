@@ -10,6 +10,7 @@ import { registerContest } from "./runtime/rolls/contest.mjs";
 import { registerConcentration } from "./runtime/spells/concentration.mjs";
 import { registerSpellWeapons } from "./runtime/spells/spell-weapons.mjs";
 import { registerPilot } from "./runtime/summons/pilot.mjs";
+import { registerStaleMarks } from "./runtime/summons/stale-marks.mjs";
 import { registerLeash } from "./runtime/summons/leash.mjs";
 import { registerDeath } from "./runtime/health/death.mjs";
 import { registerCoven } from "./runtime/monsters/coven.mjs";
@@ -470,6 +471,7 @@ Hooks.once("init", () => {
   gated(registerEngine);
   gated(registerConcentration);
   gated(registerSpellWeapons);   // §554: spell weapons in the favorites, hook for neighbours (after concentration removes the traces)
+  gated(registerStaleMarks);   // before anything is written on a summoned token
   gated(registerPilot);   // après la concentration : l'objet créé y est d'abord rattaché
   gated(registerReduction);   // avant les 0 PV : ce que la réserve absorbe n'atteint pas la créature
   gated(registerDeath);
