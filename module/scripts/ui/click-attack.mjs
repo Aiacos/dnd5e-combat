@@ -9,6 +9,8 @@
  */
 import { hostileTo, basicAttack } from "../runtime/engine/actions.mjs";
 import { isDeadActor } from "../adapter/health/death.mjs";
+import { orderStack } from "../core/table/menu-stack.mjs";
+import { tokensAt } from "./menu-stack.mjs";
 import { actingToken, inCombat, setting } from "./pointer.mjs";
 
 /** Does the click attack count now? A boolean stored by the former checkbox (true = in combat only) is read as such. */
@@ -29,24 +31,50 @@ export function clickAttackApplies(me, other) {
 }
 
 /**
+ * The tokens under a point of the scene, the topmost first (elevation, then sort), as the context menu reads them (ui/menu-stack.mjs):
+ * only those this user sees and may point at — never a « secret » one, which nothing must reveal — and by their own shape, the
+ * hexagon of a hex grid, as Foundry's hover does (not their rectangle, which reaches into the neighbouring hexes).
+ */
+function under(point) {
+  const docs = tokensAt(point).map(t => t.document);
+  return orderStack(docs.map(doc => ({ id: doc.id, elevation: doc.elevation, sort: doc.sort, doc }))).map(e => e.doc);
+}
+
+/**
  * §813: the token a click attack of `me` strikes here, or null. The token Foundry hovers when the attack applies to it; when that one
- * is dead, a living enemy standing at the same point — a corpse can be drawn above a creature (at equal elevation and sort, Foundry
- * puts the later-created token on top), and the neighbour that would open the corpse has left the click to that creature.
+ * is dead, the topmost living enemy standing at the same point — a corpse can be drawn above a creature (at equal elevation and sort,
+ * Foundry puts the later-created token on top), and the neighbour that would open the corpse has left the click to that creature.
+ * A living creature the click does not attack (an ally) hides what stands under it.
  * `hover`: the hovered token's document; `point`: the mouse, in scene coordinates.
  */
 export function clickAttackTarget(me, hover, point) {
   if ( !me || !hover || (hover === me) ) return null;
   if ( clickAttackApplies(me, hover) ) return hover;
   if ( !isDeadActor(hover.actor) ) return null;
-  const below = (canvas.tokens?.placeables ?? []).find(t => (t.document !== hover) && (t.document !== me) && t.visible
-    && t.bounds.contains(point.x, point.y) && clickAttackApplies(me, t.document));
-  return below?.document ?? null;
+  return under(point).find(doc => (doc !== hover) && (doc !== me) && clickAttackApplies(me, doc)) ?? null;
+}
+
+/**
+ * §813: `clickAttackAt(point)` — the token (its document) that a plain left click of this client at this point of the scene would
+ * attack with the engine's click attack, for the token in hand; null when that click is no attack (nothing there, an ally on top, a
+ * dead creature alone, the setting off, the GM, no token in hand). The same answer as the engine's own click and preview: the token
+ * Foundry hovers when it lies at that point — else the topmost one there —, or the living enemy under a hovered corpse.
+ * For a neighbour module: what it would open there leaves the click to that creature, and shows no cursor of its own.
+ * @param {{ x: number, y: number }} point  in scene coordinates
+ * @returns {TokenDocument|null}
+ */
+export function clickAttackAt(point) {
+  const me = actingToken();
+  if ( !me || !point ) return null;
+  const there = under(point);
+  const hovered = canvas.tokens?.hover?.document ?? null;
+  return clickAttackTarget(me, there.includes(hovered) ? hovered : (there[0] ?? null), point);
 }
 
 /**
  * §813: `clickAttacks(target)` — would a plain left click of this client on that token (a Token or its document) be the engine's click
  * attack, for the token in hand? True for a living enemy while the setting allows it; false for a dead creature, an ally, the GM, or
- * with no token in hand. For a neighbour module: what lies under such a creature leaves it the click, and shows no cursor of its own.
+ * with no token in hand. It says nothing of what is drawn above that token: `clickAttackAt(point)` answers for a point of the scene.
  */
 export function clickAttacks(target) {
   const me = actingToken(), other = target?.document ?? target;

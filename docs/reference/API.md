@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-404 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
+405 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -551,6 +551,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.carriedLight` | `(item)` | `ui/api.mjs` | L'état d'une source de lumière portée (item ou uuid) : `{ uuid, name, img, lit, left, full, fuel }`, ou null si l'item n'en est pas une. |
 | `api.ui.carriedLights` | `(actor)` | `ui/api.mjs` | §121 : `carriedLights(actor)` — les sources de lumière portées de l'acteur : `{ uuid, name, img, lit, left, full, fuel }` (`left`, `full` en secondes ou null ; `fuel` : `{ identifier, name, quantity }` ou null). `toggle… |
 | `api.ui.cell` | `(activity)` | `ui/api.mjs` | §205 : les raisons (`issues`) et le coût (`cost`) d'une case d'interface en un seul calcul. Les deux passent par `useIssues` : une barre qui les demandait séparément le faisait deux fois par case (28 cases : ~14 ms chac… |
+| `api.ui.clickAttackAt` | `(point)` | `ui/click-attack.mjs` | §813: `clickAttackAt(point)` — the token (its document) that a plain left click of this client at this point of the scene would attack with the engine's click attack, for the token in hand; null when that click is no at… |
 | `api.ui.clickAttacks` | `(target)` | `ui/click-attack.mjs` | §813: `clickAttacks(target)` — would a plain left click of this client on that token (a Token or its document) be the engine's click attack, for the token in hand? True for a living enemy while the setting allows it; fa… |
 | `api.ui.cost` | `(activity)` | `ui/api.mjs` | §137 : ce que coûterait cette activité au budget du tour, tel que le moteur le jugera — « action », « bonus », « reaction », autre chose ou null. Diffère de l'activation de la donnée quand une règle la change (Observate… |
 | `api.ui.cover` | `(attacker, target, activity, options={})` | `ui/api.mjs` | #33 : l'abri qu'aurait `target` contre une attaque de `attacker` avec `activity`, tel que CE client peut le montrer — le calcul du verdict, mais un joueur ne compte que les créatures qu'il voit (l'invisible ne se trahit… |

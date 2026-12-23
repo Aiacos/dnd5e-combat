@@ -1,12 +1,13 @@
 /**
  * §39.3 — the answer to « is the click here a neighbour's? » changes under a still mouse: the creature under it dies (the neighbour's
  * cursor appears, the engine's hit chance must go), or is raised, or its corpse is emptied (the engine's click is back, its preview too).
- * The hover is asked again when the actor of the token under the mouse changes — that token only, and nothing is drawn again unless the
- * answer changed (it is part of the hover's key, ui/pointer-mouse.mjs).
+ * The hover is asked again when the actor of the token under the mouse changes, or the actor of the token the click attack strikes
+ * there (a living enemy under a hovered corpse: killed by someone else, its hit chance must go) — those only, and nothing is drawn
+ * again unless the answer changed (it is part of the hover's key, ui/pointer-mouse.mjs).
  */
 import { route } from "../runtime/router.mjs";
 import { concerns } from "./click-claim.mjs";
-import { lastPointer, onPointerMove } from "./pointer-mouse.mjs";
+import { lastPointer, lastStruck, onPointerMove } from "./pointer-mouse.mjs";
 
 const WATCHED = ["updateActor", "createItem", "updateItem", "deleteItem", "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"];
 
@@ -18,5 +19,6 @@ const replay = foundry.utils.debounce(() => {
 
 /** To register after the mouse (`registerPointer`). */
 export function registerClaimWatch() {
-  for ( const hook of WATCHED ) route(hook, doc => { if ( concerns(doc, canvas.tokens?.hover?.actor) ) replay(); }, { label: "hover: a neighbour's claim asked again" });
+  const watched = doc => concerns(doc, canvas.tokens?.hover?.actor) || concerns(doc, lastStruck?.actor);
+  for ( const hook of WATCHED ) route(hook, doc => { if ( watched(doc) ) replay(); }, { label: "hover: a neighbour's claim asked again" });
 }

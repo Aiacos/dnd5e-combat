@@ -380,6 +380,7 @@
     "ui.carriedLight",
     "ui.carriedLights",
     "ui.cell",
+    "ui.clickAttackAt",
     "ui.clickAttacks",
     "ui.cost",
     "ui.cover",
