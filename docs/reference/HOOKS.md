@@ -1308,30 +1308,31 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 12. resuming pending resolutions _(MJ)_
 13. DDB Importer: Arcane Ward automation not turned off _(MJ)_
 14. movement modes: Better Levels setting
-15. mouse: listeners not attached
-16. actor menu: former Shift box not carried over
-17. real-time clock: not started
-18. vision: API check
-19. space: API check
-20. weapon index not read
-21. Sneak Attack default for existing worlds _(MJ)_
-22. Elemental Adept: type not asked _(MJ)_
-23. feat effect not synced _(MJ)_
-24. basic actions added _(MJ)_
-25. awaiting: not synchronised
-26. familiar: vision not enabled _(MJ)_
-27. climbing: out-of-combat checks
-28. armor training: shield AC not updated _(MJ)_
-29. granted speed not synced _(MJ)_
-30. combat launch: pause message not shown
-31. combat launch: pending launch not cleared
-32. single card
-33. light chat log
-34. summon permissions: GM alert
-35. chat log purge on load _(MJ)_
-36. floating texts: system texts muted
-37. debug report: errors raised during loading not shown
-38. settings window: late settings taken from Foundry's list
+15. mount: riders of an older world not drawn above their mounts _(MJ)_
+16. mouse: listeners not attached
+17. actor menu: former Shift box not carried over
+18. real-time clock: not started
+19. vision: API check
+20. space: API check
+21. weapon index not read
+22. Sneak Attack default for existing worlds _(MJ)_
+23. Elemental Adept: type not asked _(MJ)_
+24. feat effect not synced _(MJ)_
+25. basic actions added _(MJ)_
+26. awaiting: not synchronised
+27. familiar: vision not enabled _(MJ)_
+28. climbing: out-of-combat checks
+29. armor training: shield AC not updated _(MJ)_
+30. granted speed not synced _(MJ)_
+31. combat launch: pause message not shown
+32. combat launch: pending launch not cleared
+33. single card
+34. light chat log
+35. summon permissions: GM alert
+36. chat log purge on load _(MJ)_
+37. floating texts: system texts muted
+38. debug report: errors raised during loading not shown
+39. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
@@ -1579,24 +1580,25 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. Dead / Unconscious not applied (unlinked token) _(MJ)_
 3. second phase not played (unlinked token) _(MJ)_
 4. follow: the leader moved
-5. cover preview: not refreshed after a move
-6. menu HUD column: not repainted
-7. protection emanation: not ended on contact _(MJ)_
-8. auras: recalculation requested
-9. Undead Fortitude: saving throw not rolled (unlinked token) _(MJ)_
-10. feat effect not synced _(MJ)_
-11. rise at 0 Hit Points not played (unlinked token) _(MJ)_
-12. Relentless Rage not played (unlinked token) _(MJ)_
-13. grapple: does it still hold? _(MJ)_
-14. climbing: status, flip or landing not applied _(MJ)_
-15. burning: flammable zone not ignited by a burning creature _(MJ)_
-16. combat launch: seen creature not shown _(MJ)_
-17. passive perception _(MJ)_
-18. tracker: movement
-19. perception: Devil's Sight or blind hearing not granted after an update
+5. mount: rider not drawn above its mount _(MJ)_
+6. cover preview: not refreshed after a move
+7. menu HUD column: not repainted
+8. protection emanation: not ended on contact _(MJ)_
+9. auras: recalculation requested
+10. Undead Fortitude: saving throw not rolled (unlinked token) _(MJ)_
+11. feat effect not synced _(MJ)_
+12. rise at 0 Hit Points not played (unlinked token) _(MJ)_
+13. Relentless Rage not played (unlinked token) _(MJ)_
+14. grapple: does it still hold? _(MJ)_
+15. climbing: status, flip or landing not applied _(MJ)_
+16. burning: flammable zone not ignited by a burning creature _(MJ)_
+17. combat launch: seen creature not shown _(MJ)_
+18. passive perception _(MJ)_
+19. tracker: movement
 20. perception: Devil's Sight or blind hearing not granted after an update
-21. sneak: cones redrawn
-22. area heights: labels redrawn
+21. perception: Devil's Sight or blind hearing not granted after an update
+22. sneak: cones redrawn
+23. area heights: labels redrawn
 
 ### `updateWall`
 

@@ -8,6 +8,10 @@
  *    `MOUNT_QUERY` (l'expéditeur doit posséder le cavalier).
  *  - Déplacement commun (MJ actif) : la monture marche, le cavalier est reposé au centre de son espace ; le cavalier déplacé (son
  *    joueur le prend en main), la monture le suit du même écart puis il est rassis. Pas `displace`, cases prises ignorées.
+ *  - Draw order (active GM): the rider is drawn above its mount (its `sort` one above the mount's), so that a click at the centre of
+ *    the pair reaches the rider and the mount stays reachable where the rider does not cover it. Set at each seat, corrected when
+ *    someone changes either order by hand, put right for the pairs of an older world when it loads; the rider's own order comes back
+ *    when it leaves the saddle.
  *  - Monture contrôlée : son initiative est mise juste après celle de son cavalier (au montage, au lancement du combat, quand celle
  *    du cavalier change) ; sans ordre de ce round, elle ne prend que Foncer, Se désengager, Esquiver (runtime/turn/turn.mjs, souci
  *    `mountNotCommanded`).
@@ -21,9 +25,9 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
-import { isControlled } from "../../core/summons/mount.mjs";
+import { isControlled, seatSort } from "../../core/summons/mount.mjs";
 import { initiativeAfter, standUpCost, movementAllowance } from "../../core/turn/turn.mjs";
-import { COMMANDED, MOUNTED_ON, RIDDEN, bondBrokenFor, commandRuleOf, companionsOf, masterTokenOf, mountOf, mountProblemFor,
+import { COMMANDED, MOUNTED_ON, RIDDEN, SEAT_SORT, bondBrokenFor, commandRuleOf, companionsOf, masterTokenOf, mountOf, mountProblemFor,
   mountRuleOf, riderOf, seatOf } from "../../adapter/summons/mount.mjs";
 import { combatantFor, committedPosition, movementOf, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
 import { dragDestination } from "../../adapter/movement/movement.mjs";
@@ -40,6 +44,8 @@ export const MOUNT_QUERY = `${MODULE_ID}.mount`;
 const HARD = ["notMount", "riding", "ridden"];
 /** Les options d'un déplacement fait par la monture elle-même (pas de boucle entre les deux tokens). */
 const SYNC = { [MODULE_ID]: { mountSync: true, cleared: true, dragged: true } };
+/** The options of a write that only keeps the pair in order (no loop through the listeners below). */
+const QUIET = { [MODULE_ID]: { mountSync: true } };
 
 const tokenDoc = t => t?.document ?? t ?? null;
 const scenesTokens = scene => scene?.tokens?.contents ?? [];
@@ -127,8 +133,49 @@ async function handleMountQuery({ action, rider: riderUuid, mount: mountUuid }={
   return true;
 }
 
+/**
+ * Active GM: draws the rider above its mount, and whoever rides that rider above it in turn. The order the rider had before is kept on
+ * its token the first time, to be given back when it leaves the saddle.
+ */
+async function drawAbove(rider, mount) {
+  for ( let low = mount, high = rider, depth = 0; low && high && (depth < 8); low = high, high = riderOf(high), depth++ ) {
+    const sort = seatSort(low.sort, high.sort);
+    if ( sort === null ) continue;
+    const kept = Number.isFinite(high.getFlag(MODULE_ID, SEAT_SORT));
+    await high.update({ sort, ...(kept ? {} : { [`flags.${MODULE_ID}.${SEAT_SORT}`]: high.sort ?? 0 }) }, QUIET);
+  }
+}
+
+/** Active GM: a rider that leaves the saddle gets back the draw order it had before it mounted. */
+async function ownSortBack(rider) {
+  const before = rider.getFlag(MODULE_ID, SEAT_SORT);
+  if ( before === undefined ) return;
+  if ( Number.isFinite(before) && (rider.sort !== before) ) await rider.update({ sort: before }, QUIET);
+  await rider.unsetFlag(MODULE_ID, SEAT_SORT);
+}
+
+/** Active GM: someone changed the draw order of a rider or of a mount by hand — the rider goes back above. */
+function onSort(token, changes, options) {
+  if ( !("sort" in (changes ?? {})) || options?.[MODULE_ID]?.mountSync ) return;
+  const mount = mountOf(token);
+  if ( mount ) return drawAbove(token, mount);
+  const rider = riderOf(token);
+  if ( rider ) return drawAbove(rider, token);
+}
+
+/** Active GM, when the world loads: the pairs mounted before riders were drawn above their mounts, on every scene. */
+async function seatedRiders() {
+  for ( const scene of game.scenes ) {
+    for ( const rider of scenesTokens(scene) ) {
+      const mount = mountOf(rider);
+      if ( mount ) await drawAbove(rider, mount);
+    }
+  }
+}
+
 /** Assied le cavalier au centre de l'espace de sa monture (MJ actif). */
 async function seat(rider, mount) {
+  await drawAbove(rider, mount);
   const at = committedPosition(mount);
   const { x, y } = seatOf(rider, mount, at);
   const here = committedPosition(rider);
@@ -146,6 +193,7 @@ async function unseat(rider, { reason="dismount", status=null }={}) {
   const mount = mountOf(rider);
   if ( rider.getFlag(MODULE_ID, MOUNTED_ON) ) await rider.unsetFlag(MODULE_ID, MOUNTED_ON);
   if ( mount?.getFlag(MODULE_ID, RIDDEN) ) await mount.unsetFlag(MODULE_ID, RIDDEN);
+  await ownSortBack(rider);
   if ( mount ) {
     const m = committedPosition(mount);
     const spot = dragDestination(rider, mount, { x: m.x - (rider.width * rider.parent.grid.sizeX), y: m.y });
@@ -234,7 +282,7 @@ async function checkBond(actor) {
 /** MJ actif : un token retiré de la scène — son partenaire est libéré (sans chute). */
 async function onDeleteToken(token) {
   for ( const other of scenesTokens(token.parent) ) {
-    if ( other.getFlag(MODULE_ID, MOUNTED_ON) === token.id ) await other.unsetFlag(MODULE_ID, MOUNTED_ON);
+    if ( other.getFlag(MODULE_ID, MOUNTED_ON) === token.id ) { await other.unsetFlag(MODULE_ID, MOUNTED_ON); await ownSortBack(other); }
     if ( other.getFlag(MODULE_ID, RIDDEN) === token.id ) await other.unsetFlag(MODULE_ID, RIDDEN);
   }
 }
@@ -300,6 +348,8 @@ export function registerMount() {
   const executor = { executor: true };
   route("moveToken", onMoveToken, { ...executor, label: "mount: rider and mount don't move together" });
   route("deleteToken", onDeleteToken, { ...executor, label: "mount: bond not cleared" });
+  route("updateToken", onSort, { ...executor, label: "mount: rider not drawn above its mount" });
+  route("ready", seatedRiders, { ...executor, label: "mount: riders of an older world not drawn above their mounts" });
   route("updateActor", (actor, changes) => (foundry.utils.hasProperty(changes, "system.attributes.hp") ? checkBond(actor) : null),
     { ...executor, label: "mount: fall at 0 HP not checked" });
   route("createActiveEffect", effect => checkBond(actorOfEffect(effect)), { ...executor, label: "mount: fall on a condition not checked" });

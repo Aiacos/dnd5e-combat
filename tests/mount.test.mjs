@@ -2,8 +2,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
-import { bondBreaker, bondBroken, isControlled, mountProblem, needsCommand, riderSeat, MOUNT_FREE_ACTIONS }
+import { bondBreaker, bondBroken, isControlled, mountProblem, needsCommand, riderSeat, seatSort, MOUNT_FREE_ACTIONS }
   from "../module/scripts/core/summons/mount.mjs";
+import { orderStack } from "../module/scripts/core/table/menu-stack.mjs";
 import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
 const RIDER = "riderActor000001";
@@ -144,5 +145,52 @@ describe("issue #411 — a rider dropped to 0 HP gets one Prone, and the fall is
     expect(wait).toBeGreaterThan(-1);
     expect(prone).toBeGreaterThan(wait);
     expect(unseat.slice(wait, prone)).toContain("!rider.actor.statuses.has(\"prone\")");
+  });
+});
+
+describe("a rider is drawn above its mount, so that a click at the centre of the pair reaches the rider", () => {
+  // Foundry draws, and hovers, on top the token with the greater elevation, then the greater `sort`
+  // (client/canvas/layers/base/placeables-layer.mjs `#sortObjectsByElevationAndSort`). A rider sits at its mount's elevation.
+  const drawn = tokens => [...tokens].sort((a, b) => (a.elevation - b.elevation) || (a.sort - b.sort)).map(t => t.id);
+  const source = readFileSync(join(import.meta.dirname, "..", "module", "scripts", "runtime", "summons", "mount.mjs"), "utf8");
+  const body = name => source.slice(source.indexOf(`async function ${name}(`), source.indexOf("\n}\n", source.indexOf(`async function ${name}(`)));
+
+  it("at the same draw order, the rider goes one above its mount", () => {
+    expect(seatSort(0, 0)).toBe(1);
+    expect(seatSort(5, 2)).toBe(6);
+    expect(seatSort(-3, -3)).toBe(-2);
+    expect(seatSort(undefined, undefined)).toBe(1);
+  });
+  it("opposite: a rider already above its mount keeps its own draw order", () => {
+    expect(seatSort(0, 3)).toBe(null);
+    expect(seatSort(-2, 0)).toBe(null);
+  });
+  it("with that order the rider is the last one drawn of the pair, whichever was created first", () => {
+    const mount = { id: "mount", elevation: 0, sort: 4 };
+    for ( const before of [0, 4, 9] ) {
+      const rider = { id: "rider", elevation: 0, sort: seatSort(mount.sort, before) ?? before };
+      expect(drawn([rider, mount]).at(-1)).toBe("rider");
+      expect(drawn([mount, rider]).at(-1)).toBe("rider");
+    }
+  });
+  it("the menu's pile lists the rider before its mount (MNU-101)", () => {
+    const pile = [{ id: "mount", elevation: 0, sort: 0 }, { id: "rider", elevation: 0, sort: seatSort(0, 0) }];
+    expect(orderStack(pile).map(e => e.id)).toEqual(["rider", "mount"]);
+  });
+  it("the seat sets the order before it checks the place: a pair already seated is put right too", () => {
+    const seat = body("seat");
+    expect(seat.indexOf("drawAbove(rider, mount)")).toBeGreaterThan(-1);
+    expect(seat.indexOf("drawAbove(rider, mount)")).toBeLessThan(seat.indexOf("return;"));
+  });
+  it("leaving the saddle, by choice, by a fall or because the mount is removed, gives the rider its own order back", () => {
+    expect(body("unseat")).toContain("ownSortBack(rider)");
+    expect(body("onDeleteToken")).toContain("ownSortBack(other)");
+    const back = body("ownSortBack");
+    expect(back).toContain("SEAT_SORT");
+    expect(back).toContain("unsetFlag");
+  });
+  it("a pair mounted before this rule is put right when the world loads, and a draw order changed by hand is corrected", () => {
+    expect(source).toMatch(/route\("ready", seatedRiders, \{ \.\.\.executor/);
+    expect(source).toMatch(/route\("updateToken", onSort, \{ \.\.\.executor/);
   });
 });
