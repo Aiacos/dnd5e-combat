@@ -175,6 +175,25 @@ describe("on the active GM, at a turn change", () => {
     expect(combat.updates).toHaveLength(1);
   });
 
+  it("a slow token deletion: the wait starts again when its combatant's deletion is sent", async () => {
+    vi.useFakeTimers();
+    try {
+      const hook = (name, ...args) => (routes.get(name) ?? []).forEach(h => h(...args));
+      const summon = Object.assign(combat.turns[0], { uuid: "Combat.x.Combatant.slow", sceneId: "s", tokenId: "t" });
+      game.combats = [Object.assign(combat, { combatants: combat.turns })];
+      hook("preDeleteToken", { id: "t", parent: { id: "s" } }, {});
+      const fired = fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
+      await vi.advanceTimersByTimeAsync(800);
+      hook("preDeleteCombatant", summon);
+      await vi.advanceTimersByTimeAsync(800);
+      expect(combat.updates).toHaveLength(0);
+      hook("deleteCombatant", summon);
+      await fired;
+      expect(combat.updates).toHaveLength(1);
+    }
+    finally { vi.useRealTimers(); }
+  });
+
   it("a deletion that never comes back does not hold the turn", async () => {
     vi.useFakeTimers();
     (routes.get("preDeleteCombatant") ?? []).forEach(h => h({ uuid: "Combat.x.Combatant.refused" }));

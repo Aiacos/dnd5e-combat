@@ -27,15 +27,15 @@ export const resetting = handler => (...args) => {
 export async function budgetWritten() {
   await null;   // the listeners registered after the caller are called in this same turn of the event loop
   await written;
-  await Promise.all([...leaving.values()].map(l => l.gone));
+  await Promise.all([...leaving.values()].map(l => l.promise));
 }
 
+/** Sent again (its token first, then itself; or twice): the delay starts again, whoever waits keeps the first promise. */
 function departs(combatant) {
-  if ( leaving.has(combatant.uuid) ) return;   // sent twice: whoever waits holds the first promise
-  let end;
-  const gone = new Promise(resolve => { end = resolve; });
-  const timer = setTimeout(() => returned(combatant), DEPARTURE_MS);
-  leaving.set(combatant.uuid, { gone, end: () => { clearTimeout(timer); end(); } });
+  const departure = leaving.get(combatant.uuid) ?? Promise.withResolvers();
+  clearTimeout(departure.timer);
+  departure.timer = setTimeout(() => returned(combatant), DEPARTURE_MS);
+  leaving.set(combatant.uuid, departure);
 }
 
 /** A token deleted for good takes its combatants with it; one that goes to another scene keeps them. */
@@ -49,7 +49,9 @@ function tokenDeparts(token, { replacements }={}) {
 }
 
 function returned(combatant) {
-  leaving.get(combatant.uuid)?.end();
+  const departure = leaving.get(combatant.uuid);
+  clearTimeout(departure?.timer);
+  departure?.resolve();
   leaving.delete(combatant.uuid);
 }
 
