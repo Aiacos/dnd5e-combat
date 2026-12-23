@@ -218,14 +218,18 @@ export default {
     ctx.expect(p.rider.kept === start.rider.sort, `the draw order kept is still the first one (${p.rider.kept})`);
 
     // --- 4. The mount walks ---------------------------------------------------------------------------------------------------
+    // A move « by hand », as a drag: a click of movement on a square of the mount's own space would move nothing.
+    const seated = q => (q.rider.x === q.mount.x + (at.size / 2)) && (q.rider.y === q.mount.y + (at.size / 2));
     const walk = async () => {
+      const from = await pair();
       const cell = (await ctx.engine("mount", { tokenId: built.rider, targetId: built.mount })).target.position.cell;
-      await ctx.engine("move", { tokenId: built.mount, cell: { i: cell.i, j: cell.j + 1 } }, { timeoutMs: 60000 });
+      await ctx.engine("rawMove", { tokenId: built.mount, cell: { i: cell.i, j: cell.j + 1 }, action: "walk" }, { timeoutMs: 60000 });
       await pause(1500);
-      return pair();
+      const to = await pair();
+      return { ...to, walked: to.mount.x - from.mount.x };
     };
     p = await walk();
-    ctx.expect((p.mount.x === at.x + at.size) && (p.rider.x === p.mount.x + (at.size / 2)), `the mount walks one square, the rider still sits on it (mount ${p.mount.x}, rider ${p.rider.x})`);
+    ctx.expect((p.walked === at.size) && seated(p), `the mount walks one square, the rider still sits on it (mount ${p.mount.x}, walked ${p.walked}, rider ${p.rider.x})`);
     ctx.expect(p.rider.sort > p.mount.sort, "and is still drawn above");
 
     // --- 5. A pair mounted before this rule -----------------------------------------------------------------------------------
@@ -235,7 +239,9 @@ export default {
     const old = await pair();
     ctx.expect((old.rider.sort <= old.mount.sort) && (old.rider.kept === null), `set-up: a pair as an older world holds it, the rider not above (rider ${old.rider.sort}, mount ${old.mount.sort})`);
     p = await walk();
-    ctx.expect(p.rider.sort > p.mount.sort, `its next walk puts the rider above (rider ${p.rider.sort}, mount ${p.mount.sort})`);
+    ctx.expect((p.walked === at.size) && seated(p), `the mount walks one more square with its rider (walked ${p.walked})`);
+    ctx.expect(p.rider.sort > p.mount.sort, `that walk puts the rider above (rider ${p.rider.sort}, mount ${p.mount.sort})`);
+    ctx.expect(p.rider.kept === old.rider.sort, `and keeps the draw order it had (${p.rider.kept})`);
 
     // --- 6. Dismounting ---------------------------------------------------------------------------------------------------------
     const kept = p.rider.kept;
