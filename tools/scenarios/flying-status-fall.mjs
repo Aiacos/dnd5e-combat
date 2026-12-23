@@ -12,6 +12,7 @@
  *    Flying effect removed; j. Exhaustion 3 with a bonus to Speeds: the lent Speed is the walking Speed, nothing counted twice;
  *  - k. the condition passed on by an equipped item, or added to an effect that exists.
  *  - l. the Hovering condition alone, then Prone or Grappled: it stays; with Flying, taken off: the Speed stays, hover goes.
+ *  - m. the Hovering condition, then Incapacitated, dragged one square: it stays; Flying taken off while Hovering stays: it stays.
  * Put back: the place, mode, hit points, statuses, Exhaustion, effects, item, settings, the pause.
  */
 const TAG = "(flying scenario)";
@@ -112,7 +113,9 @@ const CASES = [
   { name: "k. the condition added to an effect that exists", effects: [{}], combat: [false], steps: [{ edit: true }, ...UP], stays: ["up"] },
   { name: "l. the Hovering condition alone, then Prone", steps: [{ toggle: "hovering" }, ...UP, { toggle: "prone", as: "then" }], stays: ["up", "then"], hover: { up: true, then: true } },
   { name: "l. the Hovering condition alone, then Grappled", combat: [true], steps: [{ toggle: "hovering" }, ...UP, { toggle: "grappled", as: "then" }], stays: ["up", "then"] },
-  { name: "l. Hovering and Flying, Hovering taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10, as: "both" }, { toggle: "hovering", as: "one left" }], stays: ["both", "one left"], even: ["both", "one left"], hover: { both: true, "one left": false } }
+  { name: "l. Hovering and Flying, Hovering taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10, as: "both" }, { toggle: "hovering", as: "one left" }], stays: ["both", "one left"], even: ["both", "one left"], hover: { both: true, "one left": false } },
+  { name: "m. the Hovering condition, then Incapacitated, dragged one square", steps: [{ toggle: "hovering" }, { raise: 10 }, { toggle: "incapacitated", as: "then" }, { drag: true, as: "dragged" }], stays: ["then", "dragged"] },
+  { name: "m. Hovering and Flying, Flying taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10 }, { toggle: "flying", as: "one left" }], stays: ["one left"], even: ["one left"], hover: { "one left": true } }
 ];
 
 export default {
