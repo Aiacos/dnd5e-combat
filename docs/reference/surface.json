@@ -380,6 +380,7 @@
     "ui.carriedLight",
     "ui.carriedLights",
     "ui.cell",
+    "ui.clickAttacks",
     "ui.cost",
     "ui.cover",
     "ui.cursorKinds",

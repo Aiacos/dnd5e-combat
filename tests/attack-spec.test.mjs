@@ -24,8 +24,8 @@ describe("ATK-03 — the basic attack on a click is a per-player setting, off by
     expect(settingRow("clickToAttack")).toEqual({ scope: "client", type: "String", value: "\"off\"", choices: "always, combat, off" });
   });
   it("opposite: the GM's own left click never attacks (it stays the core's selection)", () => {
-    const source = read("ui/pointer-mouse.mjs");
-    const applies = source.slice(source.indexOf("function clickAttackApplies"), source.indexOf("export let down"));
+    const source = read("ui/click-attack.mjs");   // moved out of ui/pointer-mouse.mjs with §813
+    const applies = source.slice(source.indexOf("function clickAttackApplies"), source.indexOf("export function clickAttacks"));
     expect(applies).toMatch(/if \( game\.user\.isGM \) return false;/);
     expect(applies).toMatch(/clickAttackAllowed\(\)/);
   });
