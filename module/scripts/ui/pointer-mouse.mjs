@@ -37,6 +37,7 @@ import { hasActorMenu, menuGesture, pressOpensHud, pressOpensMenu, rightClickToF
 import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
+import { claimedByNeighbour } from "./click-claim.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -191,10 +192,8 @@ export function onPointerDown(event) {
   down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
     keys: pressKeys(event) };
   if ( aimingByClick() || ((event.button === 2) && cancellable()) ) return swallow(event);
-  // §39.3 : sur ce client, à l'appui d'un clic gauche sur le plateau, avant que le moteur ne le traite : `(event)`. Annulable : un module
-  // voisin qui réclame le clic (fouiller un coffre, un cadavre, un tas au sol — Darsh Loot) rend `false`, et le moteur l'ignore
-  // entièrement (ni déplacement, ni attaque). Le moteur ne connaît aucun de ces modules ; sans eux, rien ne change.
-  if ( (event.button === 0) && (Hooks.call(`${MODULE_ID}.claimClick`, event) === false) ) { down = null; return; }
+  // §39.3: a neighbour module claims this left press — the engine ignores it entirely (no move, no attack). ui/click-claim.mjs.
+  if ( (event.button === 0) && claimedByNeighbour(event) ) { down = null; return; }
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
@@ -693,6 +692,15 @@ export const onPointerMove = foundry.utils.throttle(event => {
   let plan = null;
   let cursor = null;
   hideHitChance();
+  // §39.3: the click here is a neighbour's (it shows its own cursor) — nothing of the engine's click is previewed. An aiming keeps its
+  // own preview: its click is the engine's whatever lies under the mouse, as at the press.
+  if ( !targeting && !picking && claimedByNeighbour(event, { hover: true }) ) {
+    setReticleRefused(false);
+    setCursor(null);
+    if ( previewed ) previewPath(previewed, null);
+    previewed = null;
+    return;
+  }
   if ( !hover || (hover === me) ) setReticleRefused(false);
   // En mode visée, le lanceur est une cible comme une autre (Invisibilité sur soi) : son type de cible en décide.
   if ( hover && ((hover !== me) || targeting || picking) ) {
