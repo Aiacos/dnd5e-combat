@@ -30,7 +30,7 @@ import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effect
 import { pilotOf, isIntangible } from "../../adapter/summons/pilot.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
-import { forceMoveLater } from "./move-gate.mjs";
+import { forceMoveLater, acceptedBeforeWalk } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
 import { gmVoidStep, playerVoidStep } from "./void-step.mjs";
 
@@ -92,21 +92,22 @@ async function followLevel(token, from) {
 
 /**
  * Passe le token dans le mode `to` : le mouvement vertical d'abord (payé comme un déplacement), le mode ensuite.
+ * `flags`: what the vertical move carries for the gate (`forcedMove`, `accepted`).
  * @returns {Promise<boolean>}
  */
-export async function switchMode(token, to, shift, value=to) {
+export async function switchMode(token, to, shift, value=to, flags={}) {
   if ( shift ) {
     const reached = () => Math.abs((token._source.elevation ?? 0) - shift.elevation) <= 1e-6;
     // Le niveau suit l'élévation (levelAt), sauf sous terre.
     const level = (placementOf(shift.action) === "under") ? token._source.level : levelAt(token.parent, shift.elevation, token._source.level);
     const moved = { elevation: shift.elevation, action: shift.action, ...((level !== token._source.level) ? { level } : {}) };
     const from = token._source.level;
-    await token.move([moved], { [MODULE_ID]: { altitude: true } });
+    await token.move([moved], { [MODULE_ID]: { altitude: true, ...flags } });
     if ( !reached() && (placementOf(to) === "ground") ) {
       // Revenir au sol de son niveau ne doit jamais rester bloqué : un token posé SUR une surface (plancher du dessus)
       // ne peut plus redescendre en volant (le cœur la tient pour pleine vers le bas). Un pas `displace` n'est pas
       // contraint (constrainMovementPath : « unless teleporting ») ; le sol visé est celui de son propre niveau.
-      await token.move([{ ...moved, action: "displace" }], { [MODULE_ID]: { altitude: true }, constrainOptions: { ignoreWalls: true } });
+      await token.move([{ ...moved, action: "displace" }], { [MODULE_ID]: { altitude: true, ...flags }, constrainOptions: { ignoreWalls: true } });
       if ( reached() ) log(`${token.name}: back to the ground via a displace step (blocked by a surface)`);
     }
     if ( !reached() ) return false;
@@ -124,12 +125,16 @@ export async function switchMode(token, to, shift, value=to) {
  */
 async function applyMode(token, value) {
   const to = value ?? CONFIG.Token.movement.defaultAction;
+  const shiftTo = () => {
+    const { ground, ceiling } = boundsUnder(token);
+    return modeShift(token.movementAction, to, token._source.elevation ?? 0, ground, clearanceOf(token.parent), ceiling);
+  };
+  // MOV-183: landing (or rising) while Prone in midair is a move like any other: a player is asked before it.
+  const accepted = shiftTo() ? await acceptedBeforeWalk(token) : [];
+  if ( !accepted ) return false;
   const granted = await grantSpeedFor(token, to);
   if ( granted ) notice(token, loc("Retour.Altitude.Accordee", { mode: game.i18n.localize(CONFIG.Token.movement.actions[to]?.label ?? to) }), "gain");
-  const pos = token._source;
-  const { ground, ceiling } = boundsUnder(token);
-  const shift = modeShift(token.movementAction, to, pos.elevation ?? 0, ground, clearanceOf(token.parent), ceiling);
-  if ( !(await switchMode(token, to, shift, value)) ) {
+  if ( !(await switchMode(token, to, shiftTo(), value, accepted.length ? { accepted } : {})) ) {
     if ( granted ) await revokeSpeedsBut(token, token.movementAction);
     return false;
   }
@@ -294,7 +299,7 @@ function verticalMove(token, last, movement=null, forced=false) {
   }
   const elevation = coherentElevation(to, wanted, ground, clearance, ceiling);
   const action = (placementOf(to) === "ground") ? current : to;
-  switchMode(token, to, { elevation, action }).then(ok => { if ( !ok ) refuse(token, "Impossible"); })
+  switchMode(token, to, { elevation, action }, to, forced ? { forcedMove: true } : {}).then(ok => { if ( !ok ) refuse(token, "Impossible"); })
     .catch(err => console.error(`${MODULE_ID} | mode change from elevation`, err));
   return false;
 }

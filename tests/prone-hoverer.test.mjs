@@ -5,10 +5,11 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
-const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0 }));
+const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0, accepted: [], asked: 0 }));
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn) => world.handlers.set(hook, fn) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: k => k, log: () => {}, notice: () => {} }));
-vi.mock("../module/scripts/runtime/movement/move-gate.mjs", () => ({ forceMoveLater: (_t, _m, issues) => world.forced.push(...issues) }));
+vi.mock("../module/scripts/runtime/movement/move-gate.mjs", () => ({ forceMoveLater: (_t, _m, issues) => world.forced.push(...issues),
+  acceptedBeforeWalk: async () => { world.asked++; return world.accepted; } }));
 vi.mock("../module/scripts/runtime/movement/void-step.mjs", () => ({ gmVoidStep: async () => { world.falls++; }, playerVoidStep: async () => { world.falls++; } }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, isIntangible: () => false }));
@@ -20,17 +21,20 @@ vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
   committedPosition: t => t._source, positionOf: p => p, tokenCenter: (t, p) => ({ x: p?.x ?? 0, y: p?.y ?? 0 })
 }));
 
-let preMove, proneAloft;
+let preMove, preUpdate, proneAloft, takeFlight;
 beforeAll(async () => {
   globalThis.game = { user: { isGM: false }, settings: { register: () => {}, get: () => true }, i18n: { localize: k => k } };
   globalThis.CONFIG = { Token: { movement: { defaultAction: "walk", actions: {} } } };
-  const { registerAltitude, setFallAction } = await import("../module/scripts/runtime/movement/altitude.mjs");
+  const { registerAltitude, setFallAction, takeFlight: land } = await import("../module/scripts/runtime/movement/altitude.mjs");
   ({ proneAloft } = await import("../module/scripts/adapter/movement/altitude.mjs"));
   setFallAction(async () => { world.falls++; });
   registerAltitude();
+  takeFlight = land;
+  preUpdate = world.handlers.get("preUpdateToken");
+  globalThis.ui = { notifications: { warn: () => {} } };
   preMove = world.handlers.get("preMoveToken");
 });
-beforeEach(() => { Object.assign(world, { forced: [], falls: 0 }); game.user.isGM = false; });
+beforeEach(() => { Object.assign(world, { forced: [], falls: 0, accepted: [], asked: 0 }); game.user.isGM = false; });
 
 /** A Prone creature, crawling as the engine leaves it, its Speeds other than walking at 0. */
 const creature = ({ hover=true, statuses=["prone"], elevation=10, mode="crawl" }={}) => ({
@@ -50,6 +54,43 @@ async function goes(token, movement, operation={}) {
   expect(token.move).not.toHaveBeenCalled();
   expect(world.falls).toBe(0);
 }
+
+describe("MOV-183 — landing while Prone in midair is a move like any other", () => {
+  /** In the flying mode a player chose again in the token HUD; every move is refused by the gate unless it was accepted. */
+  const flying = () => {
+    const t = creature({ mode: "fly" });
+    t.actor.hasConditionEffect = () => true;
+    t.actor.effects.filter = () => [];
+    t.move = vi.fn(async ([to], options) => { Object.assign(t._source, to); return !!options; });
+    t.update = vi.fn(async changes => { Object.assign(t._source, changes); t.movementAction = changes.movementAction; });
+    return t;
+  };
+  const LANDINGS = { "« Land » of the menu": t => takeFlight(t, "land"), "a ground mode of the token HUD": t => { preUpdate(t, { movementAction: "crawl" }, {}); } };
+  for ( const [name, landing] of Object.entries(LANDINGS) ) {
+    it(`${name}: given up, it stays in the air — no move, not even the displace step`, async () => {
+      world.accepted = null;
+      const t = flying();
+      await landing(t);
+      await settled();
+      expect([t.move.mock.calls.length, t.update.mock.calls.length, world.asked]).toEqual([0, 0, 1]);
+      expect(t._source.elevation).toBe(10);
+    });
+    it(`${name}: forced, it lands, and the gate knows it was accepted`, async () => {
+      world.accepted = ["proneAloft"];
+      const t = flying();
+      await landing(t);
+      await settled();
+      expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ altitude: true, accepted: ["proneAloft"] }]);
+      expect([t._source.elevation, t.movementAction, world.falls]).toEqual([0, "crawl", 0]);
+    });
+  }
+  it("opposite: a change of mode without a vertical move asks nothing", async () => {
+    const t = flying();
+    t._source.elevation = 0;
+    await takeFlight(t, "land");
+    expect(world.asked).toBe(0);
+  });
+});
 
 describe("MOV-183 — a Prone hoverer is moved at its elevation, never dropped", () => {
   it("the GM's drag keeps it aloft, at 10 ft as at 5 ft", async () => {
