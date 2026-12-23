@@ -1,7 +1,7 @@
 /**
  * Spec MENU.md MNU-112, when the view changes under the open menu (GM, nothing selected, a creature 20 ft above another):
  *  1. the map panned and zoomed with the menu open: a right-click on a portrait, then on the other: both work, the column stays;
- *  2. the lower one is Blinded and sees nothing: selected, it no longer sees the flyer; the flyer keeps its portrait, a right-click on it
+ *  2. the lower one is Blinded and Deafened (a creature heard is still shown): selected, it no longer sees the flyer; the flyer keeps its portrait, a right-click on it
  *     selects it, a left click puts the menu on it;
  *  3. the flyer moved to another level of the scene, shown from here: a right-click on its portrait selects it, Foundry views its level,
  *     and the menu is there again, its own.
@@ -60,7 +60,7 @@ export default {
     ctx.expect(isMenuOf(r, high) && both(r), `1. then on the flyer's: selected, two portraits (${state(r)})`);
 
     // 2. The selected creature sees nothing.
-    await script(`await canvas.scene.tokens.get(A.id).actor.toggleStatusEffect("blinded", { active: true }); await new Promise(r => setTimeout(r, 800)); return true;`, { id: low.id });
+    await script(`for ( const s of ["blinded", "deafened"] ) await canvas.scene.tokens.get(A.id).actor.toggleStatusEffect(s, { active: true }); await new Promise(r => setTimeout(r, 800)); return true;`, { id: low.id });
     await script(PRESS, { point: spot.center });
     r = await script(PICK_RIGHT, { pick: 1 });
     const shown = await script(`return { seen: canvas.tokens.get(A.id).visible, vision: canvas.scene.tokenVision };`, { id: high.id });
@@ -71,7 +71,7 @@ export default {
     ctx.expect((r.about === `${high.id}/${low.id}`) && both(r), `2. left click on the flyer's: the menu is about it (${state(r)})`);
     r = await script(PICK_RIGHT, { pick: r.portraits.findIndex(p => p.label === "Stack high") });
     ctx.expect(isMenuOf(r, high) && both(r), `2. right-click on the flyer's: it is selected (${state(r)})`);
-    await script(`document.querySelector(".dnd5e-combat-menu")?.remove(); canvas.tokens.releaseAll(); await canvas.scene.tokens.get(A.id).actor.toggleStatusEffect("blinded", { active: false }); return true;`, { id: low.id });
+    await script(`document.querySelector(".dnd5e-combat-menu")?.remove(); canvas.tokens.releaseAll(); for ( const s of ["blinded", "deafened"] ) await canvas.scene.tokens.get(A.id).actor.toggleStatusEffect(s, { active: false }); return true;`, { id: low.id });
 
     // 3. Another level.
     levelId = await script(`const base = canvas.level.id;

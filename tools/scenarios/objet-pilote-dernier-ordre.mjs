@@ -3,9 +3,9 @@
  * there. A write on a combatant carries the turn of the moment it was sent, and puts it back on every client when it returns (Foundry,
  * `Combat##onModifyCombatants`): sent during the turn passed over, it brought the tracker back to it, and the next click lost a round.
  * « Arène de test », in combat: Zombi 20, Magicien 10. Three times each:
- *  1. a Flaming Sphere cast from the sheet, right after the Magicien; 2. the same from a scroll;
+ *  1. a Flaming Sphere cast from the sheet, right after the Magicien; 2. the same from a scroll (one is left);
  *  3. no sphere, the Bandit at 5 with the Defeated mark (an NPC the turn skips).
- * Before each, the one passed over has used its reaction: its turn gives it back, a write on it.
+ * The one passed over has no budget yet, or has used its reaction: its turn writes on it.
  * Every step of the turn on the GM's client is recorded for 2.5 seconds, with the writes on combatants.
  * Put back: the fight, the summoned tokens, the lent spell and scroll, the mark.
  */
@@ -18,7 +18,8 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const NEXT = `
 const combat = game.combats.get(args.combat);
 await combat.update({ turn: combat.turns.findIndex(c => c.tokenId === args.from) }, { direction: 0 });
-await combat.turns.at(-1).setFlag("dnd5e-combat", "turn.reaction", 0);
+const passed = combat.turns.at(-1);
+if ( passed.getFlag("dnd5e-combat", "turn") ) await passed.setFlag("dnd5e-combat", "turn.reaction", 0);   // no budget yet: its turn writes one
 await new Promise(r => setTimeout(r, 1200));
 const round = combat.round, start = performance.now(), seen = [], writes = [];
 const look = () => { const now = (combat.round - round) + ":" + (combat.combatant?.name ?? "?"); if ( seen.at(-1)?.now !== now ) seen.push({ now, ms: Math.round(performance.now() - start) }); };
@@ -77,7 +78,7 @@ export default {
 
     await fight([[zombi, 20], [mage, 10]]);
     const spell = await ctx.ensureItem(mage, SPHERE, { system: { method: "atwill" } });
-    const scroll = await ctx.engine("makeScroll", { tokenId: mage.id, spellUuid: SPHERE, quantity: 1 });
+    const scroll = await ctx.engine("makeScroll", { tokenId: mage.id, spellUuid: SPHERE, quantity: 2 });
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: scroll.itemId }).catch(() => {}));
     for ( const [what, code, item] of [["1. sphere of the sheet", null, spell], ["2. sphere of a scroll", READ, scroll.itemId]] ) {
       await gm(`const c = game.combats.get(args.combat); await c.update({ turn: c.turns.findIndex(x => x.tokenId === args.from) }, { direction: 0 }); return true;`, { combat: ctx.ownCombat, from: mage.id });
