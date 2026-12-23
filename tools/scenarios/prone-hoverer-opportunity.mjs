@@ -6,6 +6,9 @@
  *     has moved one square, still at 5 ft, without a fall.
  *  3. The landing again, forced with one window at most: it lands at 0 ft, without a fall nor damage.
  *  4. Grappled instead, dragged and forced: the Opportunity Attack is offered once too.
+ *  5. « Climbing and falling » switched off, flying and Restrained (no movement left; « Grappled », just forced, would not ask again), « Land » from the menu: refused, it stays in the air under the window;
+ *     forced, it is on the ground in a ground mode.
+ *  6. « Land » from 15 ft, next to the Zombie at 15 ft (height counts as the empty space between the two bodies): the Wizard is still in the air while the attack is offered, then lands.
  * Put back: places, modes, statuses, hit points, the Zombie's disposition, the combat, the pause.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -31,7 +34,7 @@ export default {
       const m = canvas.scene.tokens.get(args.m), z = canvas.scene.tokens.get(args.z);
       await m.move([{ ...args.home, action: "displace" }], flags);
       await new Promise(r => setTimeout(r, 400));
-      for ( const s of ["prone", "grappled", "hovering", "falling"] ) if ( m.actor.statuses.has(s) ) { await m.actor.toggleStatusEffect(s, { active: false }); await new Promise(r => setTimeout(r, 300)); }
+      for ( const s of ["prone", "grappled", "restrained", "hovering", "falling"] ) if ( m.actor.statuses.has(s) ) { await m.actor.toggleStatusEffect(s, { active: false }); await new Promise(r => setTimeout(r, 300)); }
       const lent = m.actor.effects.filter(e => e.getFlag("dnd5e-combat", "grantedSpeed")).map(e => e.id);
       if ( lent.length ) await m.actor.deleteEmbeddedDocuments("ActiveEffect", lent);
       await m.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } });
@@ -42,16 +45,16 @@ export default {
     ctx.restore(async () => { if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; } await reset(); });
 
     /** The Zombie, hostile, on the square to the right; the Wizard up at `elevation` with its statuses; a new combat, the Wizard first. */
-    const place = async (statuses, elevation) => {
+    const place = async (statuses, elevation, above=0) => {
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }); ctx.ownCombat = null; }
       await reset();
       await gm(`const flags = { animate: false, "dnd5e-combat": { altitude: true, cleared: true }, constrainOptions: { ignoreWalls: true, ignoreTokens: true } };
         const m = canvas.scene.tokens.get(args.m), z = canvas.scene.tokens.get(args.z);
         await z.update({ disposition: -1 });
-        await z.move([{ x: args.home.x + args.size, y: args.home.y, elevation: args.home.elevation, action: "displace" }], flags);
+        await z.move([{ x: args.home.x + args.size, y: args.home.y, elevation: args.home.elevation + args.above, action: "displace" }], flags);
         for ( const s of args.statuses ) { await m.actor.toggleStatusEffect(s, { active: true }); await new Promise(r => setTimeout(r, 400));
           if ( (s === "hovering") && args.up ) await m.move([{ x: args.home.x, y: args.home.y, elevation: args.home.elevation + args.up, action: "displace" }], flags); }
-        return true;`, { m: mage.id, z: zombi.id, home, size, statuses, up: elevation });
+        return true;`, { m: mage.id, z: zombi.id, home, size, statuses, up: elevation, above });
       await pause(800);
       await ctx.startCombat([mage, zombi]);
       await pause(1000);
@@ -119,6 +122,42 @@ export default {
     offers = await declined(9000);
     s = await read();
     ctx.expect((offers === 1) && (s.x === home.x - size), `the Opportunity Attack is offered once, and the Wizard has moved (${offers}, ${JSON.stringify(s)})`);
+
+    // 5. Refused, then forced, without the climbing system: the landing is finished once the answer is known.
+    const land = () => ctx.asPlayer(`const { takeFlight } = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/runtime/movement/altitude.mjs"));
+      takeFlight(canvas.tokens.get(args.id).document, "land"); return true;`, { id: mage.id });
+    const fly = () => gm(`const m = canvas.scene.tokens.get(args.id); await m.update({ movementAction: "fly" }, { "dnd5e-combat": { altitude: true } }); return true;`, { id: mage.id });
+    const climb = await ctx.engine("setting", { key: "climbSystem", value: false });
+    await place(["hovering", "restrained"], 5);
+    await fly();
+    if ( !ctx.expect((s = await read()).elevation === home.elevation + 5, `placed: flying at 5 ft, Restrained (${JSON.stringify(s)})`) ) return;
+    await land();
+    await pause(1200);
+    s = await read();
+    ctx.expect((s.elevation === home.elevation + 5) && (await open() === 1), `Land, refused: still in the air under its window (${s.elevation} ft)`);
+    ctx.expect(await answer("go"), "Land: forced");
+    await pause(1200);
+    s = await read();
+    ctx.expect((s.elevation === home.elevation) && (s.mode !== "fly") && !(await open()), `forced: on the ground, in a ground mode (${JSON.stringify(s)})`);
+    await ctx.engine("setting", { key: "climbSystem", value: climb?.before ?? true });
+
+    // 6. An Opportunity Attack on the way down.
+    await place(["hovering"], 15, 15);
+    await fly();
+    const above = await ctx.position(zombi);
+    if ( !ctx.expect(((s = await read()).elevation === home.elevation + 15) && (above.elevation === home.elevation + 15), `placed: flying at 15 ft next to the Zombie at ${above.elevation} ft (${JSON.stringify(s)})`) ) return;
+    await land();
+    let offer = null;
+    for ( const stop = Date.now() + 8000; !offer && (Date.now() < stop); ) {
+      const r = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 800 }).catch(() => null);
+      offer = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${zombi.name}`) && (w.buttons ?? []).some(b => b.action === "none")) ?? null;
+    }
+    s = await read();
+    ctx.expect(!!offer && (s.elevation === home.elevation + 15), `landing out of reach: the attack is offered, the Wizard still in the air (${!!offer}, ${s.elevation} ft)`);
+    if ( !offer ) ctx.log(`missed: ${JSON.stringify(await ctx.asPlayer("return (await import(foundry.utils.getRoute('modules/dnd5e-combat/scripts/runtime/engine/reactions.mjs'))).lastOpportunityMisses();"))}`);
+    offers = await declined(4000);
+    s = await read();
+    ctx.expect((offers === 1) && (s.elevation === home.elevation) && (s.mode !== "fly"), `then it lands, the attack offered once (${offers}, ${JSON.stringify(s)})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
