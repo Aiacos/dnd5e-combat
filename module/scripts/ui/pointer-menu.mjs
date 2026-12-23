@@ -72,8 +72,9 @@ const tokenOf = target => (target.kind === "token") ? target.document : null;
  * @param {{ clientX: number, clientY: number }} event
  * @param {object} target
  * @param {object[]} [stack]  every target under the pointer, `target` included, when there are several (ui/menu-stack.mjs `stackOf`)
+ * @param {{ x: number, y: number }} [under]  the point of the scene `stack` lies under, when the map may have moved since the click
  */
-export function openTargetMenu(event, target, stack=[]) {
+export function openTargetMenu(event, target, stack=[], under=null) {
   const about = tokenOf(target);
   // #470: Foundry's HUD may still be open on another token — the menu takes its place, as the core's own right-click would.
   if ( about && !target.token && canvas.hud.token?.rendered ) canvas.hud.token.close();
@@ -82,7 +83,7 @@ export function openTargetMenu(event, target, stack=[]) {
   // MNU-32: a token with no entry still opens its menu for its Token HUD column (Shift + right-click on one's own token).
   if ( !entries.length && !(about && hasHudColumn(about)) ) return;
   clearPreview();
-  const spot = stack.length ? canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }) : null;
+  const spot = stack.length ? (under ?? canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY })) : null;
   menuState = { target, stack, spot, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
   drawState(entries);
 }
@@ -117,13 +118,26 @@ function retarget(target) {
 
 /**
  * MNU-112: a right-click on a portrait — its creature is selected instead of what was, and the menu, at the same place, becomes its own.
- * With nothing to offer on itself, it is selected and the menu closes.
+ * With nothing to offer on itself, it is selected and the menu closes. Its level is not the one viewed: Foundry views it, which redraws
+ * the canvas and closes the menu; the menu is back once that is done, if the creature is still the one selected.
  */
 function selectPortrait({ document }) {
-  if ( !menuState || !document.object?.control({ releaseOthers: true }) ) return;
-  const { point, spot } = menuState;
-  const target = tokenTarget(document, document);
-  openTargetMenu(point, target, stackOf(spot, target));
+  if ( !menuState ) return;
+  const { point, spot, stack } = menuState;
+  const { level } = document._source;
+  const elsewhere = level !== canvas.level.id;
+  if ( !document.object?.control({ releaseOthers: true }) ) return;
+  const open = () => {
+    const target = tokenTarget(document, document);
+    openTargetMenu(point, target, stackOf(spot, target, stack), spot);
+  };
+  if ( !elsewhere ) return open();
+  closeMenu();
+  Hooks.once("canvasReady", () => {
+    if ( (canvas.level.id !== level) || !document.object?.controlled || menu ) return;
+    canvas.perception.applyRenderFlags();   // what the creature sees from there, before the portraits are counted
+    open();
+  });
 }
 
 /** Draws the open menu again, in place. */

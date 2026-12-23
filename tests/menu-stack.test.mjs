@@ -202,6 +202,23 @@ describe("MNU-101 to MNU-107: what is offered", () => {
       }
       expect(calls).toEqual([]);
     });
+    it("the GM keeps the portrait of a creature the one just selected does not see, and may select it; a player does not", async () => {
+      const low = token("low", {}, { isOwner: true });
+      const high = token("high", {}, { isOwner: true });
+      const shown = M.stackOf(at, T(low));
+      high.object.visible = false;
+      const stack = M.stackOf(at, T(low, low), shown);
+      expect(ids(stack)).toEqual(["low", "high"]);
+      expect(M.targetOffered(stack[1])).toBe(true);
+      press((await column(stack))[1], "contextmenu");
+      expect(calls).toEqual([["select", stack[1]]]);
+      high.object = null;
+      expect(M.targetOffered(stack[1])).toBe(false);
+      high.object = tokens[1];
+      expect(M.stackOf(at, T(low, low))).toEqual([]);   // a menu opened anew: as before
+      game.user.isGM = false;
+      expect(M.stackOf(at, T(low, low), shown)).toEqual([]);
+    });
     it("does nothing on one's own creature that left the scene's view since", async () => {
       const own = token("own", {}, { isOwner: true });
       const [button] = await column([T(own)]);

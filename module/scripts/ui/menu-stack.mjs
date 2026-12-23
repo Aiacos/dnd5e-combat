@@ -30,9 +30,12 @@ function doorOffered(wall) {
   return (wall.document.door !== CONST.WALL_DOOR_TYPES.SECRET) && game.user.can("WALL_DOORS") && !game.paused;
 }
 
-/** MNU-107: is this target still there for this user (the menu may stay open while a token leaves or hides)? */
+/** MNU-107: is this target still there for this user (the menu may stay open while a token leaves or hides)? `kept`: see `stackOf`. */
 export function targetOffered(target) {
-  if ( target.kind === "token" ) return tokenOffered(target.document.object);
+  if ( target.kind === "token" ) {
+    const token = target.document.object;
+    return tokenOffered(token) || (!!target.kept && !!token && !token.destroyed);
+  }
   if ( target.kind === "door" ) return doorOffered(target.wall);
   if ( target.kind === "declared" ) return stillDeclared(target);
   return true;
@@ -48,15 +51,18 @@ const sameTarget = (a, b) => (a.kind === b.kind) && (keyOf(a) === keyOf(b));
 /** Has this target a menu: an entry, or the Token HUD column alone (MNU-32)? */
 const hasMenu = target => (entriesOf(target).length > 0) || ((target.kind === "token") && hasHudColumn(target.document));
 
-/** Every token, door and declared element under a point of the scene, for the acting token; `first`: the target under the pointer. */
-function targetsAt(point, token, first) {
+/**
+ * Every token, door and declared element under a point of the scene, for the acting token; `first`: the target under the pointer;
+ * `kept`: the documents of the tokens that stay in the list seen or not.
+ */
+function targetsAt(point, token, first, kept=new Set()) {
   const spot = new PIXI.Rectangle(point.x, point.y, 0, 0);
   // Several tokens selected: a click on a token is Foundry's (MNU-70), so are those under a door's icon.
   const tokens = (!token && canvas.tokens.controlled.length) ? []
-    : Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => tokenOffered(t) && inside(t, point) }) ?? []);
+    : Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => (tokenOffered(t) || kept.has(t.document)) && inside(t, point) }) ?? []);
   const doors = canvas.walls.doors.filter(wall => doorOffered(wall) && inside(wall.doorControl, point));
   const elements = [
-    ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: tokenTarget(t.document, token) })),
+    ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: { ...tokenTarget(t.document, token), ...(kept.has(t.document) ? { kept: true } : {}) } })),
     ...doors.map(w => ({ id: w.document.uuid, elevation: -Infinity, target: doorTarget(w, token) })),
     ...declaredAt(point, token).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
   ];
@@ -68,11 +74,14 @@ function targetsAt(point, token, first) {
  * a square, or with the setting off. An element with nothing to offer has no portrait.
  * @param {{ x: number, y: number }} point  the point of the scene under the pointer
  * @param {object} target                   what the menu opens on
+ * @param {object[]} [shown]                MNU-112: the portraits this menu already had. A GM keeps those of creatures the one just
+ *   selected does not see (Blinded, in the dark): nothing is revealed, and the selection can go back to them.
  */
-export function stackOf(point, target) {
+export function stackOf(point, target, shown=[]) {
   if ( !menuPortraitsOn() || (target.kind === "square") ) return [];
   // `target` itself, not its double: the column recognises the chosen one by identity.
-  const stack = targetsAt(point, target.token, target).map(t => (sameTarget(t, target) ? target : t)).filter(t => (t === target) || hasMenu(t));
+  const kept = new Set(game.user.isGM ? shown.filter(t => t.kind === "token").map(t => t.document) : []);
+  const stack = targetsAt(point, target.token, target, kept).map(t => (sameTarget(t, target) ? target : t)).filter(t => (t === target) || hasMenu(t));
   return ((stack.length >= STACK_MIN) && stack.includes(target)) ? stack : [];
 }
 
