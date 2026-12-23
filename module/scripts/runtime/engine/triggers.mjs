@@ -271,7 +271,7 @@ function turnMoment(moment, combatant, turnKey=null) {
           await effect.unsetFlag(MODULE_ID, "compelled");
         }
         // §42.2 : Terreur — la sauvegarde n'est rejouée que si la créature finit son tour sans voir le lanceur.
-        if ( step.unlessSeesOrigin && casterInSight(token, activity.item?.actor ?? null) ) {
+        if ( step.unlessSeesOrigin && casterInSight(token, effect, activity.item?.actor ?? null) ) {
           log(`${d.name}: ${token.name} still sees the caster, no saving throw (${moment})`);
           continue;
         }

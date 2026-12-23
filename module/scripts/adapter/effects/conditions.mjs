@@ -15,12 +15,13 @@ import { rangeIssue } from "../../core/movement/range.mjs";
 import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING, hasEvasion } from "../../core/effects/conditions.mjs";
 import { distanceBetween, rangeOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
-import { visionFacts, isVisionAvailable, canSee, seesBetween, tokenOnViewedScene } from "../vision/vision.mjs";
+import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../vision/vision.mjs";
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
 import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly, flankingMode } from "../attack/flanking.mjs";
-import { spellCommandOf, tokensOfActorOn } from "../summons/pilot.mjs";
+import { seesEffectSource } from "./effect-source.mjs";
+import { spellCommandOf } from "../summons/pilot.mjs";
 import { declaredAttackModifiers } from "../engine/triggers.mjs";
 import { isDeadActor } from "../health/death.mjs";
 import { contentOf } from "../content/content.mjs";
@@ -35,32 +36,26 @@ import { areEnemies } from "../table/factions.mjs";
 
 /**
  * Frightened "while the source of fear is within line of sight" (P1): the sources are the actors the Frightened effects of this token
- * come from. false when no known source is in sight: a source with no token on its scene (gone to another one, removed) is not. null when
- * the token is not frightened, a source is unknown, or the sight of one that is there cannot be told.
+ * come from. false when no known source is in sight, one that left the token's scene included (`seesEffectSource`). null when the token is
+ * not frightened, or when a source is unknown or its sight cannot be told: the condition applies.
  */
 export function frightenedSourceSeen(origin) {
   if ( !origin?.actor?.statuses?.has("frightened") ) return null;
   let known = 0;
   for ( const effect of origin.actor.effects ) {
     if ( effect.disabled || effect.isSuppressed || !effect.statuses?.has("frightened") ) continue;
-    const actor = originItemOf(effect)?.actor;
+    const seen = seesEffectSource(origin, effect, originItemOf(effect)?.actor ?? null);
+    if ( seen !== false ) return seen;
     known++;
-    if ( actor && !tokensOfActorOn(actor, origin.parent).length ) continue;
-    const source = isVisionAvailable() ? tokenOnViewedScene(actor) : null;
-    if ( !source ) return null;   // unknown source, or sight that cannot be told: the condition applies
-    if ( canSee(origin, source) !== false ) return true;
   }
   return known ? false : null;
 }
 
 /**
- * Does this creature still see the caster of an effect it bears (Fear: the save is repeated only out of its sight)? A caster with no token
- * on the creature's scene (gone to another one, removed) is not seen; when sight cannot be told, it is held as seen.
+ * Does this creature still see the caster of an effect it bears (Fear: the save is repeated only out of its sight)? When it cannot be told,
+ * the caster is held as seen.
  */
-export function casterInSight(token, caster) {
-  if ( caster && !tokensOfActorOn(caster, token.parent).length ) return false;
-  return seesBetween(token.actor, caster) !== false;
-}
+export const casterInSight = (token, effect, caster) => seesEffectSource(token, effect, caster) !== false;
 
 /** §17.3 : les tokens sources des effets Effrayé de cet acteur (connus et sur la scène de `token`). */
 export function fearSources(token) {

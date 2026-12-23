@@ -11,7 +11,7 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) 
 vi.mock("../module/scripts/adapter/damage/retaliation.mjs", () => ({ inflict: (...args) => inflict(...args) }));
 vi.mock("../module/scripts/adapter/areas/areas.mjs", () => ({ resaveAgainst: vi.fn(async () => null) }));
 let sight = null;
-vi.mock("../module/scripts/adapter/vision/vision.mjs", async original => ({ ...(await original()), seesBetween: () => sight }));
+vi.mock("../module/scripts/adapter/vision/vision.mjs", async original => ({ ...(await original()), isVisionAvailable: () => true, tokenOnViewedScene: a => a ?? null, canSee: () => sight }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ samePlane: () => true }));
 vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: () => false }));
 vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({
@@ -182,7 +182,7 @@ describe("§484 : Désavantage déclaré aux tests et aux sauvegardes", () => {
 
 describe("Fear (`unlessSeesOrigin`): the save is repeated at the end of a turn the creature ends without seeing the caster", () => {
   /** The end of the bearer's turn; its caster stands on the scenes `on` ("here", "away"), an unlinked token's actor or the sheet's. */
-  async function endOfTurn({ on, seen, unlinked=false }) {
+  async function endOfTurn({ on, seen, unlinked=false, card=null }) {
     resaveAgainst.mockClear();
     sight = seen;
     const declaration = { name: "fear", identifier: "fear", on: ["endOfTurn"], do: [{ type: "resave", unlessSeesOrigin: true }], effect: "effect-fear", activity: "activity-fear" };
@@ -192,7 +192,8 @@ describe("Fear (`unlessSeesOrigin`): the save is repeated at the end of a turn t
     combat.scene.tokens.has = id => combat.scene.tokens.some(t => t.id === id);
     if ( on === "here" ) stand(combat.scene);
     else if ( on ) stand({ tokens: Object.assign([], { has: () => true }) });
-    documents.set("effect-fear", { uuid: "effect-fear", getFlag: () => null });
+    if ( card ) game.messages = new Map([["fear-card", { speaker: card }]]);
+    documents.set("effect-fear", { uuid: "effect-fear", getFlag: () => null, system: { origin: { message: card ? "ChatMessage.fear-card" : null } } });
     documents.set("activity-fear", { type: "save", item: { actor } });
     await routes.get("combatTurnChange")(combat, turn(0, "porteur"), turn(1, "lanceur"));
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -205,9 +206,9 @@ describe("Fear (`unlessSeesOrigin`): the save is repeated at the end of a turn t
     expect(await endOfTurn({ on: "here", seen: false })).toBe(1);
   });
 
-  it("the caster with no token on the creature's scene any more, unlinked, linked, or nowhere: not seen, whatever the GM is viewing", async () => {
+  it("the caster with no token on the creature's scene any more, unlinked, or linked: not seen, whatever the GM is viewing", async () => {
     expect(await endOfTurn({ on: "away", seen: null, unlinked: true })).toBe(1);
-    expect(await endOfTurn({ on: "away", seen: null })).toBe(1);
-    expect(await endOfTurn({ on: null, seen: null })).toBe(1);
+    expect(await endOfTurn({ on: null, seen: null, card: { token: "caster" } })).toBe(1);
+    expect(await endOfTurn({ on: null, seen: null, card: { token: null } }), "a source never placed").toBe(0);
   });
 });
