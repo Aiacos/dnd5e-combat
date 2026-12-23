@@ -77,6 +77,20 @@ describe("an object moved out of its spell's range", () => {
     expect(Date.now() - start).toBeLessThan(500);
   });
 
+  it("back in range during that wait, it stays", async () => {
+    setTimeout(() => { far.value = false; }, 60);
+    await move({ mark: 120 });
+    far.value = true;
+    expect(done).toEqual(["mark", "falling"]);
+  });
+
+  it("leaves all the same when dnd5e's Falling write never ends", async () => {
+    const moved = move({ mark: null, disabled: true });
+    token.actor._falling = new Promise(() => {});
+    await moved;
+    expect(done).toEqual(["token hand"]);
+  });
+
   it("leaves all the same when the write never comes", async () => {
     await move({ mark: null });
     expect(done).toEqual(["token hand"]);

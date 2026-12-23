@@ -23,7 +23,7 @@ export async function arrived(tokenDoc) {
   arrivals.delete(tokenDoc);
 }
 
-/** The longest wait for what dnd5e writes on a token that has just moved. */
+/** The longest wait for each thing dnd5e writes on a token that has just moved (its mark, then Falling): a write that never ends holds nothing. */
 const MOVE_WAIT_MS = 1000;
 
 /** Once dnd5e has written on this token what a move asks for: it does so while `moveToken` is called, waiting for nobody. */
@@ -33,5 +33,5 @@ export async function moveWritten(tokenDoc) {
     await sleep(50);
     waited += 50;
   } while ( !moveWrites(tokenDoc).marked && (waited < MOVE_WAIT_MS) );
-  await moveWrites(tokenDoc).falling;
+  await Promise.race([moveWrites(tokenDoc).falling, sleep(MOVE_WAIT_MS)]);
 }
