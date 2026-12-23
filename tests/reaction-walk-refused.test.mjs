@@ -15,7 +15,7 @@ vi.mock("../module/scripts/runtime/movement/move-gate.mjs", async importOriginal
   const real = await importOriginal();
   return { ...real, acceptedBeforeWalk: (...args) => (world.real ? real.acceptedBeforeWalk(...args) : Promise.resolve(world.accepted)) };
 });
-vi.mock("../module/scripts/runtime/turn/turn.mjs", async importOriginal => ({ ...(await importOriginal()), askAnyway: async () => { world.asked++; return world.answer; } }));
+vi.mock("../module/scripts/runtime/turn/turn.mjs", async importOriginal => ({ ...(await importOriginal()), askAnyway: async () => { world.asked++; world.during?.(); return world.answer; } }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", async importOriginal => ({ ...(await importOriginal()), leashesOf: () => world.leashes }));
 const { reactionApproach, withdrawFrom } = await import("../module/scripts/runtime/engine/actions.mjs");
 const { handleReactionQuery, setReactionApproach } = await import("../module/scripts/adapter/engine/reactions.mjs");
@@ -36,12 +36,14 @@ const blade = { type: "attack", attack: { type: { value: "melee" } }, range: { v
 
 let saved;
 beforeEach(() => {
-  saved = { game: globalThis.game, ui: globalThis.ui, CONFIG: globalThis.CONFIG, canvas: globalThis.canvas, fromUuid: globalThis.fromUuid };
-  Object.assign(world, { accepted: [], walked: true, walks: [], real: false, answer: true, asked: 0, leashes: [] });
+  saved = { game: globalThis.game, ui: globalThis.ui, CONFIG: globalThis.CONFIG, canvas: globalThis.canvas, fromUuid: globalThis.fromUuid, Hooks: globalThis.Hooks };
+  Object.assign(world, { accepted: [], walked: true, walks: [], real: false, answer: true, asked: 0, leashes: [], during: null });
+  scene.tokens = Object.assign([], { get(id) { return this.find(t => t.id === id); } });
   globalThis.game = { ...saved.game, user: { isGM: false }, combat: null, settings: { get: () => undefined }, i18n: { localize: k => k, format: k => k } };
   globalThis.ui = { notifications: { warn: () => {}, info: () => {} } };
   globalThis.CONFIG = { ...saved.CONFIG, DND5E: { ...saved.CONFIG?.DND5E, movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {} };
   globalThis.canvas = { scene, grid };
+  globalThis.Hooks = { callAll: () => {}, call: () => true };
 });
 afterEach(() => { Object.assign(globalThis, saved); });
 
@@ -93,7 +95,9 @@ describe("Bait and Switch — on the active GM, who carries it out", () => {
   /** Foundry's part: every move goes through the real gate; `blocked`: the core refuses this one. */
   const creature = (x, name, { elevation=0, blocked=false }={}) => {
     const t = tokenAt(x, name);
-    t.uuid = `Token.${name}.${Math.random()}`;
+    t.id = `${name}.${Math.random()}`;
+    t.uuid = `Token.${t.id}`;
+    scene.tokens.push(t);
     t._source.elevation = elevation;
     t.getCenterPoint = p => p;
     t.move = vi.fn(async ([to], options) => {
@@ -106,6 +110,7 @@ describe("Bait and Switch — on the active GM, who carries it out", () => {
     return t;
   };
   const places = (...tokens) => tokens.map(t => t._source.x);
+  const large = t => Object.assign(t, { width: 2, height: 2, _source: { ...t._source, width: 2, height: 2 } });
   beforeEach(() => {
     Object.assign(world, { real: true });
     game.user.isGM = true;
@@ -132,6 +137,30 @@ describe("Bait and Switch — on the active GM, who carries it out", () => {
       expect([world.asked, ...places(self, ally)]).toEqual([2, 100, 0]);
     });
   }
+  it("a Medium and a Large creature: side by side after the swap, on either side", async () => {
+    let self = creature(0, "Hero"), ally = large(creature(100, "Ogre"));
+    expect(await swapPlaces(item, self, ally)).toBe(true);
+    expect(places(self, ally)).toEqual([200, 0]);   // the Large one on 0–200, the Medium one from 200
+    self = large(creature(0, "Hero")); ally = creature(200, "Ally");
+    expect(await swapPlaces(item, self, ally)).toBe(true);
+    expect(places(self, ally)).toEqual([100, 0]);
+  });
+  describe("the other creature moved while the window was open", () => {
+    const swapWhile = async change => {
+      const self = leashed(), ally = creature(100, "Ally");
+      world.during = () => change(ally);
+      const done = await swapPlaces(item, self, ally);
+      return { done, at: places(self, ally), heroY: self._source.y, ally };
+    };
+    it("still within reach: its new place is the one exchanged", async () => {
+      const { done, at, heroY, ally } = await swapWhile(t => { t._source.y = 100; });
+      expect([done, at, heroY, ally._source.y]).toEqual([true, [100, 0], 100, 0]);
+    });
+    it("out of reach, or gone: nobody moves", async () => {
+      expect(await swapWhile(t => { t._source.x = 500; })).toMatchObject({ done: false, at: [0, 500] });
+      expect(await swapWhile(t => { scene.tokens.splice(scene.tokens.indexOf(t), 1); })).toMatchObject({ done: false, at: [0, 100] });
+    });
+  });
   it("Prone in midair, used by the GM: never held back", async () => {
     const self = prone(), ally = creature(100, "Ally");
     expect(await swapPlaces(item, self, ally)).toBe(true);

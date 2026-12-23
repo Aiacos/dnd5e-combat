@@ -58,13 +58,16 @@ const decisions = new WeakMap();
 /**
  * A move with something to do after it (a landing, a swap of places): the gate decides (`waits` flag) but does not start the move again
  * by itself — it starts again here, with its own options, once the window is answered and the Opportunity Attacks are over.
+ * `waypoints` may be a function, called before each try (the scene may have changed while the window was open); null: given up.
  * @returns {Promise<boolean|null>}  null: given up, or no longer able to move; otherwise what the core's `move` says.
  */
 export async function moveOnceDecided(token, waypoints, options={}) {
   let flags = { ...options[MODULE_ID], waits: true };
   for (;;) {
     decisions.delete(token);
-    const done = await token.move(waypoints, { ...options, [MODULE_ID]: flags });
+    const path = (typeof waypoints === "function") ? waypoints() : waypoints;
+    if ( !path ) return null;
+    const done = await token.move(path, { ...options, [MODULE_ID]: flags });
     const decision = decisions.get(token);
     if ( !decision ) return done;
     const settled = await decision;

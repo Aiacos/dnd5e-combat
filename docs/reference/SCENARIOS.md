@@ -123,6 +123,7 @@ la sélection sans rien jouer.
 | `avantage-declare` |  | §16 | Tactique de meute (allié au contact), Lueurs féeriques (effet sur la cible) |
 | `avantage-manuel` |  | §480 | la carte et le MJ le savent |
 | `baguette-antimagie` |  | §448 | projectiles d'un objet : une charge, forçables dans le champ jusqu'au bout, un seul double clic |
+| `bait-and-switch` |  |  | sizes, refused, forced, the ally moved meanwhile; GM and player |
 | `balayage-aptitudes` |  |  | balayage des dons et aptitudes du Manuel des joueurs (Arène des sorts) |
 | `balayage-enchantements` |  | §391 §77 §16.39 | balayage des enchantements et transformations à plusieurs profils (barre, sans emplacement) |
 | `balayage-invocations` |  | §389 §77 §384 §386 | §389 (issue #38) : balayage des invocations par les VRAIS chemins de lancement — les balayages de sorts et d'aptitudes (`tools/lib/balayage.mjs`) sautent les activités « summon »… |
