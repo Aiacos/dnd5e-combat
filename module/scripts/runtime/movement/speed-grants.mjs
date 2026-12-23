@@ -16,19 +16,13 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { grantedSpeedChanges, sameSpeedChanges } from "../../core/movement/climb.mjs";
 import { concentrationLimitChanges } from "../../core/spells/concentration.mjs";
+import { baseWalkOf } from "../../adapter/movement/lent-speed.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { loc, log } from "../shared.mjs";
 
 export const SPEED_GRANT_FLAG = "speedGrant";
-
-/** La Vitesse de base de l'acteur : celle de sa fiche, sinon celle de son espèce, sinon la Vitesse préparée. */
-export function baseWalkOf(actor) {
-  const movement = actor?.system?.attributes?.movement ?? {};
-  const source = actor?._source?.system?.attributes?.movement ?? {};
-  return Number(source.speeds?.walk ?? source.walk) || Number(movement.fromSpecies?.walk) || Number(movement.speeds?.walk ?? movement.walk) || 0;
-}
 
 /** Un équipement donne sa vitesse porté, et harmonisé s'il le demande ; un sort connu, jamais (son effet seul compte) ; une aptitude, toujours. */
 function worn(item) {

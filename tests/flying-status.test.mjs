@@ -1,6 +1,7 @@
 /**
- * MOV-182 — the Flying condition gives a Fly Speed to a creature that has none, in the effect that carries it: dnd5e keeps a creature in
- * the air by its Fly Speed or hover only (documents/token.mjs `_isFalling`) and never reads the condition.
+ * MOV-182 — the Flying condition gives a Fly Speed to a creature that does not fly by itself, in the effect that carries it: dnd5e keeps
+ * a creature in the air by its Fly Speed or hover only (documents/token.mjs `_isFalling`) and never reads the condition. MOV-22 — the
+ * token HUD's Fly mode lends the same Speed. Both are written from the base walking Speed.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
@@ -9,48 +10,135 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn) => wo
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {} }));
 
 const FLY = "system.attributes.movement.fly";
-let create;
+const lent = value => ({ key: FLY, value: String(value), type: "upgrade", phase: "initial" });
+let grantSpeedFor;
 
 beforeAll(async () => {
   globalThis.game ??= {};
   globalThis.game.settings = { get: () => world.altitude };
-  globalThis.CONFIG = { DND5E: { movementUnits: { ft: { conversion: 1 }, m: { conversion: 10 / 3 } } } };
+  globalThis.game.i18n = { format: k => k, localize: k => k };
+  globalThis.CONFIG = {
+    DND5E: { movementUnits: { ft: { conversion: 1 }, m: { conversion: 10 / 3 } } },
+    Token: { movement: { actions: { fly: { label: "Fly" } } } }
+  };
   const { registerFlyingStatus } = await import("../module/scripts/runtime/movement/flying-status.mjs");
+  ({ grantSpeedFor } = await import("../module/scripts/adapter/movement/altitude.mjs"));
   registerFlyingStatus();
-  create = world.handlers.get("preCreateActiveEffect");
 });
 beforeEach(() => { world.altitude = true; });
 
-/** An effect about to be created on a creature; returns the changes it is written with. */
-function changesOf({ statuses=["flying"], changes=[], speeds={ walk: 25, fly: 0 }, units="ft", isCreature=true, documentName="Actor" }={}) {
-  const effect = {
-    name: "Effect", statuses: new Set(statuses), _source: { system: { changes } },
-    parent: { documentName, name: "Creature", system: { isCreature, attributes: { movement: { speeds, units } } } },
-    updateSource(data) { this._source.system.changes = data["system.changes"]; }
+/** A creature: `base` its sheet's Speeds, `speeds` those prepared of the moment. */
+const creature = ({ base={ walk: "25" }, speeds={ walk: 25, fly: 0 }, units="ft", isCreature=true, fromSpecies }={}) => ({
+  documentName: "Actor", name: "Creature", _source: { system: { attributes: { movement: { speeds: base } } } },
+  system: { isCreature, attributes: { movement: { speeds, units, fromSpecies } } }
+});
+
+function effectOn(parent, { statuses=["flying"], changes=[], ...rest }={}) {
+  return {
+    name: "Effect", statuses: new Set(statuses), transfer: false, type: "base", parent, _source: { system: { changes }, flags: {} }, ...rest,
+    updateSource(data) {
+      for ( const [key, value] of Object.entries(data) ) {
+        if ( key === "system.changes" ) this._source.system.changes = value;
+        else this._source.flags["dnd5e-combat"] = { flyingSpeed: value };
+      }
+    }
   };
-  create(effect);
+}
+
+/** The changes an effect is created with. */
+function created(parent, data) {
+  const effect = effectOn(parent, data);
+  world.handlers.get("preCreateActiveEffect")(effect);
   return effect._source.system.changes;
 }
 
-describe("MOV-182 — the Flying condition gives a Fly Speed to a creature that has none", () => {
+describe("MOV-182 — the Flying condition gives a Fly Speed to a creature that does not fly by itself", () => {
   it("no Fly Speed: the condition carries one equal to the walking Speed", () => {
-    expect(changesOf()).toEqual([{ key: FLY, value: "25", type: "upgrade", phase: "initial" }]);
+    expect(created(creature())).toEqual([lent(25)]);
   });
   it("no walking Speed either: 30 ft, in the sheet's unit", () => {
-    expect(changesOf({ speeds: { walk: 0, fly: 0 } })[0].value).toBe("30");
-    expect(changesOf({ speeds: { walk: 0, fly: 0 }, units: "m" })[0].value).toBe("9");
+    const base = { walk: "" }, speeds = { walk: 0, fly: 0 };
+    expect(created(creature({ base, speeds }))).toEqual([lent(30)]);
+    expect(created(creature({ base, speeds, units: "m" }))).toEqual([lent(9)]);
   });
   it("an effect that carries the condition among other changes keeps them", () => {
     const other = { key: "system.attributes.ac.bonus", value: "1", type: "add" };
-    expect(changesOf({ changes: [other] })).toEqual([other, expect.objectContaining({ key: FLY })]);
+    expect(created(creature(), { changes: [other] })).toEqual([other, lent(25)]);
   });
-  it("opposite: nothing added with a Fly Speed, with an effect that sets one, for another condition, a vehicle, an item, or the setting off", () => {
-    expect(changesOf({ speeds: { walk: 30, fly: 60 } })).toEqual([]);
-    for ( const key of [FLY, "system.attributes.movement.speeds.fly"] ) expect(changesOf({ changes: [{ key, value: "50" }] })).toHaveLength(1);
-    expect(changesOf({ statuses: ["prone"] })).toEqual([]);
-    expect(changesOf({ isCreature: false })).toEqual([]);
-    expect(changesOf({ documentName: "Item" })).toEqual([]);
+  it("a Fly Speed that may end first (the token HUD's Fly mode, a spell, another Flying effect) does not count: the condition carries its own", () => {
+    expect(created(creature({ speeds: { walk: 25, fly: 25 } }))).toEqual([lent(25)]);
+    expect(created(creature({ speeds: { walk: 25, fly: 60 } }))).toEqual([lent(25)]);
+  });
+  it("the base walking Speed is written, not the prepared one: a bonus, a penalty or Grappled is not counted twice nor kept", () => {
+    for ( const walk of [35, 12.5, 10, 0] ) expect(created(creature({ speeds: { walk, fly: 0 } }))).toEqual([lent(25)]);
+    expect(created(creature({ base: { walk: "" }, fromSpecies: { walk: 35 }, speeds: { walk: 20, fly: 0 } }))).toEqual([lent(35)]);
+  });
+  it("opposite: nothing for a creature that flies by itself, an effect that sets a Fly Speed, another condition, a vehicle, or the setting off", () => {
+    expect(created(creature({ base: { walk: "30", fly: "60" }, speeds: { walk: 30, fly: 60 } }))).toEqual([]);
+    expect(created(creature({ base: { walk: "30", fly: "60" }, speeds: { walk: 0, fly: 0 } }))).toEqual([]);   // Grappled: it still is a flier
+    expect(created(creature({ base: { walk: "30", fly: "@attributes.movement.speeds.walk" } }))).toEqual([]);
+    expect(created(creature({ fromSpecies: { fly: 50 } }))).toEqual([]);
+    for ( const key of [FLY, "system.attributes.movement.speeds.fly"] ) expect(created(creature(), { changes: [{ key, value: "50" }] })).toHaveLength(1);
+    expect(created(creature(), { statuses: ["prone"] })).toEqual([]);
+    expect(created(creature({ isCreature: false }))).toEqual([]);
     world.altitude = false;
-    expect(changesOf()).toEqual([]);
+    expect(created(creature())).toEqual([]);
+  });
+});
+
+describe("MOV-182 — the Flying condition carried by an item, or added to an effect that exists", () => {
+  const item = parent => ({ documentName: "Item", name: "Wings", parent });
+  it("an effect an item passes on: created on the item, or with the item that arrives", () => {
+    expect(created(item(creature()), { transfer: true })).toEqual([lent(25)]);
+    const worn = item(creature());
+    worn.effects = [effectOn(worn, { transfer: true })];
+    world.handlers.get("preCreateItem")(worn);
+    expect(worn.effects[0]._source.system.changes).toEqual([lent(25)]);
+  });
+  it("an item handed on: the Speed is written again for its new bearer, taken out for one that flies by itself", () => {
+    const arrives = bearer => {
+      const worn = item(bearer);
+      const effect = effectOn(worn, { transfer: true, changes: [lent(25)] });
+      effect._source.flags["dnd5e-combat"] = { flyingSpeed: "25" };
+      worn.effects = [effect];
+      world.handlers.get("preCreateItem")(worn);
+      return effect._source.system.changes;
+    };
+    expect(arrives(creature({ base: { walk: "40" } }))).toEqual([lent(40)]);
+    expect(arrives(creature({ base: { walk: "40", fly: "40" } }))).toEqual([]);
+    expect(arrives(null)).toEqual([lent(25)]);
+  });
+  it("opposite: an item on nobody, an effect it does not pass on, an enchantment", () => {
+    expect(created(item(null), { transfer: true })).toEqual([]);
+    expect(created(item(creature()), { transfer: false })).toEqual([]);
+    expect(created(item(creature()), { transfer: true, type: "enchantment" })).toEqual([]);
+  });
+  it("an effect edited: the condition added brings the Speed, taken out it takes it away; other edits touch nothing", () => {
+    const update = world.handlers.get("preUpdateActiveEffect");
+    const other = { key: "system.attributes.ac.bonus", value: "1", type: "add" };
+    const effect = effectOn(creature(), { statuses: ["prone"], changes: [other] });
+    const added = { statuses: ["prone", "flying"] };
+    update(effect, added);
+    expect(added.system.changes).toEqual([other, lent(25)]);
+    expect(added.flags["dnd5e-combat"].flyingSpeed).toBe("25");
+    const flying = effectOn(creature(), { changes: [other, lent(25)] });
+    flying._source.flags["dnd5e-combat"] = { flyingSpeed: "25" };
+    const same = { name: "New name", statuses: ["flying"] };
+    update(flying, same);
+    expect(same).toEqual({ name: "New name", statuses: ["flying"] });
+    const removed = { statuses: [], system: { changes: [other, lent(25)] } };
+    update(flying, removed);
+    expect(removed.system.changes).toEqual([other]);
+    expect(removed.flags["dnd5e-combat"].flyingSpeed).toBeNull();
+  });
+});
+
+describe("MOV-22 — the Speed the token HUD's Fly mode lends", () => {
+  it("is the base walking Speed, whatever the penalties and bonuses of the moment", async () => {
+    for ( const walk of [35, 10, 0] ) {
+      const actor = { ...creature({ speeds: { walk, fly: 0 } }), createEmbeddedDocuments: vi.fn() };
+      expect(await grantSpeedFor({ actor }, "fly")).toBe(true);
+      expect(actor.createEmbeddedDocuments.mock.calls[0][1][0].system.changes).toEqual([lent(25)]);
+    }
   });
 });

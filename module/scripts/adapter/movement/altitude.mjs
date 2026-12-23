@@ -16,7 +16,8 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { placementOf, modeRefusal, speedFor } from "../../core/movement/altitude.mjs";
 import { convertLength } from "../../core/movement/units.mjs";
-import { readUnitFactors, lengthIn } from "./units.mjs";
+import { readUnitFactors } from "./units.mjs";
+import { lentSpeedChange } from "./lent-speed.mjs";
 import { committedPosition, positionOf, tokenCenter } from "../turn/turn.mjs";
 
 const rangeOf = level => ({ bottom: level?.elevation?.bottom ?? -Infinity, top: level?.elevation?.top ?? Infinity });
@@ -141,31 +142,9 @@ export const modeRefusalFor = (actor, action) => modeRefusal(action, speedsOf(ac
  */
 export const grantedSpeedEffects = actor => (actor?.effects ?? []).filter(e => e.getFlag?.(MODULE_ID, "grantedSpeed"));
 
-/** The change that grants a Speed equal to the walking Speed (30 ft if the creature has none, in its sheet's unit). */
-function speedChange(actor, speed) {
-  const walk = Number(speedsOf(actor).walk) || Number(actor.system?.attributes?.movement?.walk)
-    || lengthIn(30, "ft", actor.system?.attributes?.movement?.units);
-  return { key: `system.attributes.movement.${speed}`, value: String(walk), type: "upgrade", phase: "initial" };
-}
-
-/**
- * The Fly Speed an effect about to be created must carry because it puts the Flying condition on a creature that has none
- * (runtime/movement/flying-status.mjs), or null: not that condition, a Fly Speed already there, or the effect sets one itself (a broom).
- * @param {ActiveEffect} effect
- * @returns {object|null}
- */
-export function flightOfCondition(effect) {
-  const actor = effect.parent;
-  if ( (actor?.documentName !== "Actor") || (actor.system?.isCreature === false) || !effect.statuses?.has("flying") ) return null;
-  if ( !modeRefusalFor(actor, "fly") ) return null;
-  const changes = effect._source.system?.changes ?? [];
-  if ( changes.some(c => /^system\.attributes\.movement\.(speeds\.)?fly$/.test(c.key)) ) return null;
-  return speedChange(actor, "fly");
-}
-
 /**
  * Choisir un mode dans le HUD du token vaut décision du MJ ou du joueur : une créature qui n'en a pas la vitesse la
- * reçoit, égale à sa vitesse de marche (30 ft si elle n'en a pas), par un effet qui porte le nom du mode. Même forme de
+ * reçoit, égale à sa vitesse de marche de base (30 ft si elle n'en a pas), par un effet qui porte le nom du mode. Même forme de
  * changement que les capacités de dnd5e qui donnent un vol (Ailes draconiques : `system.attributes.movement.fly`,
  * `upgrade`, packs/_source/classes24/sorcerer/…/dragon-wings.yml:159).
  * @param {TokenDocument} token
@@ -180,7 +159,7 @@ export async function grantSpeedFor(token, action) {
   await actor.createEmbeddedDocuments("ActiveEffect", [{
     name: game.i18n.format("DND5ECOMBAT.Altitude.VitesseAccordee", { mode: game.i18n.localize(config.label ?? action) }),
     img: config.img ?? "icons/svg/wing.svg",
-    system: { changes: [speedChange(actor, speed)] },
+    system: { changes: [lentSpeedChange(actor, speed)] },
     flags: { [MODULE_ID]: { grantedSpeed: speed } }
   }]);
   return true;

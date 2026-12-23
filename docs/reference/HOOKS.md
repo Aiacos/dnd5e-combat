@@ -1217,6 +1217,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. content: flags on creation _(stop)_
 2. potion: cast spell not marked
 3. antimagic: item effects not marked magical
+4. Flying condition: Fly Speed not added to an item's effect
 
 ### `preCreateMeasuredTemplate`
 
@@ -1248,6 +1249,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. worn form lock: form effect not refused _(stop)_
 3. True Strike: enchantment expired too early _(stop)_
 4. item effect template: expired by V14 _(stop)_
+5. Flying condition: Fly Speed not added to an edited effect
 
 ### `preUpdateActor`
 
