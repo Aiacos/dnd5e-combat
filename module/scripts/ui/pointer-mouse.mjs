@@ -31,6 +31,7 @@ import { doorEntries, hoveredDoor, stairsEntries } from "./menu-entries-place.mj
 import { hasSelfMenu } from "./menu-entries-self.mjs";
 import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { stackOf, targetBelow } from "./menu-stack.mjs";
+import { aimedToken } from "./aim-stack.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensHud, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
@@ -433,7 +434,8 @@ function doubleRightOnToken(hover, me, below=null) {
 }
 
 function hoveredToken() {
-  return canvas.tokens.hover?.document ?? null;
+  // MNU-157: over a pile, an open aim reads the token chosen with Tab (ui/aim-stack.mjs).
+  return aimedToken(canvas.tokens.hover?.document ?? null);
 }
 
 /**
@@ -765,10 +767,10 @@ export function trackPointer(event) {
 
 /**
  * #33 : un token a bougé pendant que la pastille est affichée (l'attaquant, la cible, une créature interposée) : l'abri a pu
- * changer sans que la souris bouge — le survol est rejoué au même point. Rien si la pastille est cachée.
+ * changer sans que la souris bouge — le survol est rejoué au même point. Rien si la pastille est cachée (sauf `always`, MNU-153).
  */
-export function replayHover() {
-  if ( !lastPointer || !hitChanceShown() ) return;
+export function replayHover(always=false) {
+  if ( !lastPointer || (!always && !hitChanceShown()) ) return;
   lastHoverKey = null;
   onPointerMove({ target: lastPointer.target, clientX: lastPointer.clientX, clientY: lastPointer.clientY, buttons: 0,
     altKey: lastPointer.altKey, ctrlKey: lastPointer.ctrlKey, shiftKey: lastPointer.shiftKey, metaKey: lastPointer.metaKey });

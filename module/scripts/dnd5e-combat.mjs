@@ -238,6 +238,7 @@ import { registerTheme } from "./ui/theme.mjs";
 import { registerQuickConditions } from "./ui/quick-conditions.mjs";
 import { registerActorMenu } from "./ui/actor-menu.mjs";
 import { registerHudColumn } from "./ui/menu-hud-column.mjs";
+import { registerAimStack } from "./ui/aim-stack.mjs";
 import { registerEffectApplier } from "./runtime/effects/effect-applier.mjs";
 import { registerEffectApplierUI } from "./ui/effect-applier.mjs";
 import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
@@ -494,6 +495,7 @@ Hooks.once("init", () => {
   gated(registerRecast);   // avant la souris : une relance repasse par la visée et la légalité
   gated(registerPolymorphAgain);   // #463: before the aiming and the legality — choosing the form costs nothing
   gated(registerPointer);
+  gated(registerAimStack);   // MNU-147: after the mouse — Tab over a pile during an aim changes the token the click takes
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes
   gated(registerEffectApplierUI);   // §628: its menu entry's setting
   gated(registerQuickConditions);   // the GM's quick-conditions drawer of the token menu: its two memories (open, favourites)

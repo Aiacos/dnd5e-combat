@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-174 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+175 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -713,6 +713,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e-combat.successAtCostCandidate`
 
 1. success at a cost: GM pill
+
+### `dnd5e-combat.targeting`
+
+1. aim pile: not refreshed
 
 ### `dnd5e-combat.theater`
 
@@ -1310,29 +1314,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 14. movement modes: Better Levels setting
 15. mount: riders of an older world not drawn above their mounts _(MJ)_
 16. mouse: listeners not attached
-17. actor menu: former Shift box not carried over
-18. real-time clock: not started
-19. vision: API check
-20. space: API check
-21. weapon index not read
-22. Sneak Attack default for existing worlds _(MJ)_
-23. Elemental Adept: type not asked _(MJ)_
-24. feat effect not synced _(MJ)_
-25. basic actions added _(MJ)_
-26. awaiting: not synchronised
-27. familiar: vision not enabled _(MJ)_
-28. climbing: out-of-combat checks
-29. armor training: shield AC not updated _(MJ)_
-30. granted speed not synced _(MJ)_
-31. combat launch: pause message not shown
-32. combat launch: pending launch not cleared
-33. single card
-34. light chat log
-35. summon permissions: GM alert
-36. chat log purge on load _(MJ)_
-37. floating texts: system texts muted
-38. debug report: errors raised during loading not shown
-39. settings window: late settings taken from Foundry's list
+17. aim pile: listeners not attached
+18. actor menu: former Shift box not carried over
+19. real-time clock: not started
+20. vision: API check
+21. space: API check
+22. weapon index not read
+23. Sneak Attack default for existing worlds _(MJ)_
+24. Elemental Adept: type not asked _(MJ)_
+25. feat effect not synced _(MJ)_
+26. basic actions added _(MJ)_
+27. awaiting: not synchronised
+28. familiar: vision not enabled _(MJ)_
+29. climbing: out-of-combat checks
+30. armor training: shield AC not updated _(MJ)_
+31. granted speed not synced _(MJ)_
+32. combat launch: pause message not shown
+33. combat launch: pending launch not cleared
+34. single card
+35. light chat log
+36. summon permissions: GM alert
+37. chat log purge on load _(MJ)_
+38. floating texts: system texts muted
+39. debug report: errors raised during loading not shown
+40. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 

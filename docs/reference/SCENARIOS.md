@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-921 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+927 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -26,6 +26,12 @@ la sélection sans rien jouer.
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
 | `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
 | `agrandissement` |  | §16.58 | Agrandissement (token 2×2), Rapetissement, retour à la taille d'origine |
+| `aim-stack-flier` |  |  | a creature under a flier: Tab chooses it, the frame, the banner and the Armor Class follow, the click takes it, GM and player |
+| `aim-stack-group` |  |  | a spell for several creatures over a pile: a click adds the chosen token, a second click removes it, Enter launches, GM and player |
+| `aim-stack-keys` |  |  | Tab over a pile and its limits: one token, no aim, Ctrl, a text field, a window's button, a door's icon, the dead last, a refused creature, the choice forgotten, GM and player |
+| `aim-stack-names` |  |  | a pile and what a player learns: « Creature » for an unreadable name, nothing on the GM's screen, nothing about a hidden token |
+| `aim-stack-projectiles` |  |  | Magic Missile over a pile: each click gives a projectile to the chosen token, the choice stays after a click, GM and player |
+| `aim-stack-rider` |  |  | a rider on its mount: Tab reaches the one of the pair Foundry does not highlight, the click takes it, GM and player |
 | `alerte-mj` |  | §364 §366 §365 | bandeau, carte chuchotée, filtre d'activité, réglage |
 | `alias-selecteurs` |  | §579 §580 | an imported copy recognized through an alias, a rule that cites its attack by role |
 | `animations-blfx-363` |  |  | DAS · Animations with BLFX 3.6.3: five spells yielded, portal and transmutation circle, force trap shockwave |

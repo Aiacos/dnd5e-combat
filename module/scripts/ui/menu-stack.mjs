@@ -52,14 +52,24 @@ const sameTarget = (a, b) => (a.kind === b.kind) && (keyOf(a) === keyOf(b));
 const hasMenu = target => (entriesOf(target).length > 0) || ((target.kind === "token") && hasHudColumn(target.document));
 
 /**
+ * MNU-107, MNU-140: the tokens under a point of the scene that this user sees and may point at — the one reader of the menu's
+ * portraits and of the aim's pile (ui/aim-stack.mjs). `kept`: the documents of the tokens that stay in the list seen or not.
+ * @param {{ x: number, y: number }} point
+ * @param {Set<TokenDocument>} [kept]
+ * @returns {Token[]}
+ */
+export function tokensAt(point, kept=new Set()) {
+  const spot = new PIXI.Rectangle(point.x, point.y, 0, 0);
+  return Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => (tokenOffered(t) || kept.has(t.document)) && inside(t, point) }) ?? []);
+}
+
+/**
  * Every token, door and declared element under a point of the scene, for the acting token; `first`: the target under the pointer;
  * `kept`: the documents of the tokens that stay in the list seen or not.
  */
 function targetsAt(point, token, first, kept=new Set()) {
-  const spot = new PIXI.Rectangle(point.x, point.y, 0, 0);
   // Several tokens selected: a click on a token is Foundry's (MNU-70), so are those under a door's icon.
-  const tokens = (!token && canvas.tokens.controlled.length) ? []
-    : Array.from(canvas.tokens.quadtree?.getObjects(spot, { collisionTest: ({ t }) => (tokenOffered(t) || kept.has(t.document)) && inside(t, point) }) ?? []);
+  const tokens = (!token && canvas.tokens.controlled.length) ? [] : tokensAt(point, kept);
   const doors = canvas.walls.doors.filter(wall => doorOffered(wall) && inside(wall.doorControl, point));
   const elements = [
     ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: { ...tokenTarget(t.document, token), ...(kept.has(t.document) ? { kept: true } : {}) } })),
