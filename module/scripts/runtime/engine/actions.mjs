@@ -37,7 +37,7 @@ import { areEnemies } from "../../adapter/table/factions.mjs";
 import { onTeleport } from "../movement/teleport.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { onDashTemplate, onDashUsed } from "../movement/dash.mjs";
-import { onPreMoveToken, noteWindward } from "../movement/move-gate.mjs";
+import { onPreMoveToken, noteWindward, acceptedBeforeWalk } from "../movement/move-gate.mjs";
 import { identifierOf, withoutDasOf } from "../../adapter/content/content.mjs";
 import { useWithoutDas } from "../table/vanilla.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
@@ -217,6 +217,11 @@ export function planeRefusal(token, target) {
 async function walkSafely(token, plan, flags={}) {
   if ( plan.waypoints.length ) {
     previewPath(token, null);
+    if ( !flags.forcedMove && !flags.accepted && !pilotOf(token) ) {
+      const accepted = await acceptedBeforeWalk(token, { ask: !flags.follow });   // MOV-183
+      if ( !accepted ) return false;
+      if ( accepted.length ) flags = { ...flags, accepted };
+    }
     const threats = opportunityThreats(token, plan.waypoints, { explain: true });
     // §211 : une action préparée déclenchée en route — marcher jusqu'à la case où l'on arrive à portée, la laisser jouer, repartir
     // (la suite revue comme une nouvelle marche). Pas à travers un escalier : là, elle se joue avant, comme une attaque d'opportunité.

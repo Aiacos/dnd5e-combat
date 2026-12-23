@@ -10,7 +10,7 @@ import { overlapsVertically } from "../../core/movement/space.mjs";
 import { isIntangible } from "../summons/pilot.mjs";
 import { sharesSpaceWith, shareKindOf } from "./space-sharing.mjs";
 import { placementOf, coherentElevation, groundStepAllowed } from "../../core/movement/altitude.mjs";
-import { groundAt, ceilingAt, clearanceOf, effectiveMode } from "./altitude.mjs";
+import { groundAt, ceilingAt, clearanceOf, effectiveMode, proneAloft } from "./altitude.mjs";
 import { isOnCeiling, isClimbing, wallsNear } from "./climb.mjs";
 import { climbSystemOn } from "../../core/movement/climb-system.mjs";
 import { cellOf, footprintOf, isDefeated, cellKey, sizeOf } from "./movement.mjs";
@@ -391,7 +391,9 @@ export function worldFor(token, { throughDoors=false, knowsLocks=false }={}) {
   // §225, lot 3 : l'Éthéré « n'obéit pas aux lois de la gravité » — comme le système coupé, le chemin garde l'élévation.
   const free = !climbSystemOn() || ethereal;
   const mode = effectiveMode(token);
-  const placement = free ? null : placementOf(mode);
+  // MOV-183: a Prone hoverer crawls (its cost), but at the height of a flier.
+  const heightMode = proneAloft(token) ? "fly" : mode;
+  const placement = free ? null : placementOf(heightMode);
   const clearance = clearanceOf(scene);
   const groundCache = new Map();
   const groundOf = cell => {
@@ -447,7 +449,7 @@ export function worldFor(token, { throughDoors=false, knowsLocks=false }={}) {
   // §192 : en escalade, chaque point dit son élévation (celle du grimpeur) et son action — sans elles, la coupe au budget du tour
   // (`constrainMovementPath`) mesurait le premier pas depuis le sol, et un grimpeur ne pouvait plus marcher le long du mur en combat.
   const altitude = cell => placement
-    ? { elevation: coherentElevation(mode, elevationOf(cell), groundOf(cell), clearance, (placement === "air") ? ceilingOf(cell) : Infinity), action: mode }
+    ? { elevation: coherentElevation(heightMode, elevationOf(cell), groundOf(cell), clearance, (placement === "air") ? ceilingOf(cell) : Infinity), action: mode }
     : (((mode === "climb") || free) ? { elevation: elevationOf(cell), ...((mode === "climb") ? { action: mode } : {}) } : {});
   const difficult = difficultRegionsFor(token);
   const difficultCache = new Map();

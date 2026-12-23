@@ -13,6 +13,9 @@
  *  - k. the condition passed on by an equipped item, or added to an effect that exists.
  *  - l. the Hovering condition alone, then Prone or Grappled: it stays; with Flying, taken off: the Speed stays, hover goes.
  *  - m. the Hovering condition, then Incapacitated, dragged one square: it stays; Flying taken off while Hovering stays: it stays.
+ *  - n. (MOV-183) hover, then Prone in midair: the player's move is refused with the window — given up, it stays where it is; forced, it
+ *    moves at its elevation, without a fall. The GM's drag goes without a window. The same for an engine walk (`api.approach`). Stood up,
+ *    it moves without a window, from 5 ft too. On the ground it crawls like anyone.
  * Put back: the place, mode, hit points, statuses, Exhaustion, effects, item, settings, the pause.
  */
 const TAG = "(flying scenario)";
@@ -43,10 +46,10 @@ const CASE = `
     await until(() => actor.statuses.has(id) !== had, 3000);
   });
   /** Forces the engine's refusal window when it opens (a player without a Fly Speed). */
-  const force = async () => {
+  const answer = async (button = "go") => {
     for ( let i = 0; i < 6; i++ ) {
       const app = [...foundry.applications.instances.values()].find(a => a.element?.classList?.contains("dnd5e-combat-legality"));
-      if ( app ) { out.asked = true; app.element.querySelector('button[data-action="go"]')?.click(); return; }
+      if ( app ) { out.asked = true; app.element.querySelector('button[data-action="' + button + '"]')?.click(); return; }
       await wait(200);
     }
   };
@@ -57,7 +60,7 @@ const CASE = `
       input.dispatchEvent(new Event("change", { bubbles: true }));
       await wait(300);
     });
-    await force();
+    await answer();
     await until(() => doc._source.elevation === value, 2000);
   };
   // The automatic fall waits 2 s after the Falling condition (runtime/movement/falls.mjs).
@@ -65,15 +68,21 @@ const CASE = `
   const play = async () => {
     for ( const step of args.steps ) {
       out.at = JSON.stringify(step);
+      out.asked = false;
       if ( step.toggle ) await toggle(step.toggle);
       if ( step.raise ) await raise(step.raise);
       if ( step.mode ) { await doc.update({ movementAction: step.mode }); await until(() => doc._source.movementAction === step.mode, 3000); await wait(600); }
       const own = actor.effects.filter(e => e.name === "effect " + args.tag);
       if ( step.drop ) await own[0].delete();
       if ( step.edit ) await own[0].update({ statuses: ["flying"] });
-      if ( step.drag ) { const moved = doc.move([{ x: doc._source.x + args.size, y: doc._source.y, elevation: doc._source.elevation, action: doc.movementAction }], { method: "dragging" }); await force(); await Promise.race([moved, wait(3000)]); }
-      if ( step.up ) { const moved = doc.move([{ x: doc._source.x, y: doc._source.y, elevation: doc._source.elevation + step.up, action: doc.movementAction }]); await force(); await Promise.race([moved, wait(3000)]); }
-      if ( step.as ) { await settle(); out.stages[step.as] = read(); }
+      if ( step.drag ) { const moved = doc.move([{ x: doc._source.x + args.size, y: doc._source.y, elevation: doc._source.elevation, action: doc.movementAction }], { method: "dragging" }); await answer(step.answer); await Promise.race([moved, wait(3000)]); }
+      if ( step.walk ) {
+        const { i, j } = canvas.grid.getOffset(doc.object.center);
+        const walked = game.modules.get("dnd5e-combat").api.approach(doc, { cells: [{ i, j: j + 1 }] });
+        await answer(step.answer); await Promise.race([walked, wait(5000)]);
+      }
+      if ( step.up ) { const moved = doc.move([{ x: doc._source.x, y: doc._source.y, elevation: doc._source.elevation + step.up, action: doc.movementAction }]); await answer(); await Promise.race([moved, wait(3000)]); }
+      if ( step.as ) { await settle(); out.stages[step.as] = { ...read(), asked: out.asked }; }
     }
     delete out.at;
   };
@@ -115,7 +124,17 @@ const CASES = [
   { name: "l. the Hovering condition alone, then Grappled", combat: [true], steps: [{ toggle: "hovering" }, ...UP, { toggle: "grappled", as: "then" }], stays: ["up", "then"] },
   { name: "l. Hovering and Flying, Hovering taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10, as: "both" }, { toggle: "hovering", as: "one left" }], stays: ["both", "one left"], even: ["both", "one left"], hover: { both: true, "one left": false } },
   { name: "m. the Hovering condition, then Incapacitated, dragged one square", steps: [{ toggle: "hovering" }, { raise: 10 }, { toggle: "incapacitated", as: "then" }, { drag: true, as: "dragged" }], stays: ["then", "dragged"] },
-  { name: "m. Hovering and Flying, Flying taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10 }, { toggle: "flying", as: "one left" }], stays: ["one left"], even: ["one left"], hover: { "one left": true } }
+  { name: "m. Hovering and Flying, Flying taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10 }, { toggle: "flying", as: "one left" }], stays: ["one left"], even: ["one left"], hover: { "one left": true } },
+  // The refused move first: a reason once forced is not asked again for 60 s (MOV-151).
+  { name: "n. the Hovering condition, then Prone, dragged one square: given up, then forced, then stood up", steps: [{ toggle: "hovering" }, { raise: 10 }, { toggle: "prone", as: "then" },
+    { drag: true, answer: "cancel", as: "given up" }, { drag: true, as: "forced" }, { toggle: "prone" }, { drag: true, as: "stood up" }],
+  stays: ["then", "given up", "forced", "stood up"], asked: { "given up": true, forced: true, "stood up": false }, moved: { "given up": { GM: 1, player: 0 }, forced: { GM: 2, player: 1 }, "stood up": { GM: 3, player: 2 } } },
+  { name: "n. a Fly Speed and hover by nature, then Prone, dragged one square", effects: [{ changes: [...FLY.changes, ...HOVER.changes] }], steps: [{ raise: 10 }, { toggle: "prone", as: "then" }, { drag: true, as: "dragged" }],
+    stays: ["then", "dragged"], moved: { dragged: 1 } },
+  { name: "n. the Hovering condition, then Prone, an engine walk of one square", steps: [{ toggle: "hovering" }, { raise: 10 }, { toggle: "prone", as: "then" }, { walk: true, as: "walked" }], stays: ["then", "walked"], moved: { walked: 1 } },
+  { name: "n. Hovering at 5 ft, Prone, stood up, dragged one square", combat: [false], steps: [{ toggle: "hovering" }, { raise: 5 }, { toggle: "prone", as: "then" }, { toggle: "prone", as: "stood up" }, { drag: true, as: "dragged" }],
+    stays: ["then", "stood up", "dragged"], asked: { dragged: false }, moved: { dragged: 1 } },
+  { name: "n. the Hovering condition on the ground, then Prone, dragged one square", steps: [{ toggle: "hovering" }, { toggle: "prone", as: "then" }, { drag: true, as: "crawled" }], ground: ["crawled"], asked: { crawled: false }, moved: { crawled: 1 } }
 ];
 
 export default {
@@ -198,6 +217,13 @@ export default {
           if ( c.falls?.includes(stage) ) ctx.expect(combat ? down : (s.falling || down), `${label} [${stage}]: falls (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"})`);
           if ( c.even?.includes(stage) ) ctx.expect(s.fly && (s.fly === s.walk), `${label} [${stage}]: Fly Speed equal to the walking Speed of the moment (${s.fly} / ${s.walk})`);
           if ( c.hover && (stage in c.hover) ) ctx.expect(s.hover === c.hover[stage], `${label} [${stage}]: ${c.hover[stage] ? "hovers" : "does not hover"}`);
+          // The GM is never held back: no window, and what a player gives up is done.
+          if ( c.asked && (stage in c.asked) ) { const asked = (who === "player") && c.asked[stage]; ctx.expect(s.asked === asked, `${label} [${stage}]: ${asked ? "the window asks first" : "no window"}`); }
+          if ( c.moved && (stage in c.moved) ) {
+            const squares = c.moved[stage][who] ?? c.moved[stage];
+            ctx.expect(Math.round((s.x - home.x) / size) === squares, `${label} [${stage}]: ${squares} square(s) from the start (${(s.x - home.x) / size})`);
+          }
+          if ( c.ground?.includes(stage) ) ctx.expect(down && !s.falling && s.prone && (s.mode === "crawl"), `${label} [${stage}]: crawls on the ground (${s.elevation} ft, ${s.mode})`);
           if ( c.stays?.includes(stage) ) ctx.expect(!down && !s.falling && (s.hp >= hp0), `${label} [${stage}]: stays in the air (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"}, ${s.hp} HP)`);
         }
       }

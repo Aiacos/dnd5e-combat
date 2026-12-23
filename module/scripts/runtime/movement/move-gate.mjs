@@ -18,6 +18,7 @@ import { levelAtLeast } from "../engine/levels.mjs";
 import { loc, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { forcedKey } from "../../core/engine/forced.mjs";
+import { proneAloft } from "../../adapter/movement/altitude.mjs";
 import { windwardCost } from "../../adapter/movement/windward.mjs";
 import { isGrappled, movementCap, occupantsAt, pilotMove } from "../engine/actions.mjs";
 import { holdsSpace } from "./ally-space.mjs";
@@ -38,7 +39,7 @@ export function onPreMoveToken(token, movement, operation) {
   // d'opportunité et chausse-trapes, si), le MJ et la table prévenus.
   const flags = operation?.[MODULE_ID] ?? continuedFlags(token, movement);
   if ( !flags?.forcedMove ) {
-    const issues = moveIssues(token, movement);
+    const issues = moveIssues(token, movement).filter(i => !flags?.accepted?.includes(i.key));
     if ( issues.length ) {
       askToForceMove(token, movement, issues).catch(err => console.error(`${MODULE_ID} | forced movement`, err));
       return false;
@@ -92,16 +93,37 @@ export function forceMoveLater(token, movement, issues) {
   askToForceMove(token, movement, issues).catch(err => console.error(`${MODULE_ID} | forced movement`, err));
 }
 
-/** §412 : « Faire quand même » ? Forcé : le même trajet repart marqué `forcedMove` (et `ignoreTokens` pour une case prise). */
-async function askToForceMove(token, movement, issues) {
+/** « Do it anyway »? true when forced, now or within the last 60 s for the same reasons. */
+async function forcedAnyway(token, issues) {
   const memo = `${token.uuid}|${forcedKey(issues.map(i => i.key))}`;
   const remembered = (Date.now() - (forcedMoves.get(memo) ?? 0)) < FORCED_MOVE_MS;
   if ( !remembered ) {
     const go = await askAnyway(loc("Deplacement.Titre", { name: token.name }), issues.map(i => i.line),
       { actor: token.actor, token, targets: issues.map(i => i.about).filter(Boolean) });
-    if ( !go ) return;
+    if ( !go ) return false;
     forcedMoves.set(memo, Date.now());
   }
+  return true;
+}
+
+/** MOV-183: Prone in midair, by its hover — a player stands it up before moving it. The GM is never held back. */
+const proneAloftIssue = token => (!game.user.isGM && !isEthereal(token) && proneAloft(token))
+  ? { key: "proneAloft", line: loc("Deplacement.ATerreEnLAir", { name: token.name }) } : null;
+
+/**
+ * MOV-183: an engine walk (click, approach) asks before the opportunity attacks and the first step, not at `preMoveToken`.
+ * `ask` false (a companion following by itself): it stays, without a window.
+ * @returns {Promise<string[]|null>}  the reasons accepted (`accepted` flag of the walk), null when given up.
+ */
+export async function acceptedBeforeWalk(token, { ask=true }={}) {
+  const issue = proneAloftIssue(token);
+  if ( !issue ) return [];
+  return (ask && await forcedAnyway(token, [issue])) ? [issue.key] : null;
+}
+
+/** §412 : « Faire quand même » ? Forcé : le même trajet repart marqué `forcedMove` (et `ignoreTokens` pour une case prise). */
+async function askToForceMove(token, movement, issues) {
+  if ( !(await forcedAnyway(token, issues)) ) return;
   const waypoints = [...movement.passed.waypoints, ...movement.pending.waypoints].map(({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }) =>
     ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }));
   const occupied = issues.some(i => i.key === "occupied");
@@ -191,6 +213,8 @@ function playerIssues(token, movement) {
   if ( CONFIG.Token.movement.actions[last?.action]?.teleport ) return issues;
   if ( holdsSpace(token, occupantsAt(token, movement.destination)) ) issues.push({ key: "occupied", line: loc("Deplacement.CaseOccupee") });
   if ( isGrappled(token) ) issues.push({ key: "grappled", line: loc("Empoignade.Immobile", { name: token.name }) });
+  const aloft = pilot ? null : proneAloftIssue(token);
+  if ( aloft && [...movement.passed.waypoints, ...movement.pending.waypoints].some(w => !["displace", "fall"].includes(w.action)) ) issues.push(aloft);
   if ( pilot ) return [...issues, ...pilotIssues(token, movement, pilot)];
   if ( !combatantFor(token.actor) ) return issues;
   const allowance = movementCap(token);

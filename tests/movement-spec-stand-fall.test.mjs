@@ -160,6 +160,20 @@ describe("MOV-60, MOV-65 — Prone crawls, and the mode comes back when Prone en
     await proneChanged(actor);
     expect(token.movementAction).toBe("walk");
   });
+
+  it("MOV-183: one that hovers, still aloft, takes its flying mode back; on the ground, or without hover, it walks", async () => {
+    for ( const [hover, elevation, mode] of [[true, 5, "fly"], [true, 0, "walk"], [false, 5, "walk"]] ) {
+      const { token, actor, prone } = crawler("fly");
+      actor.system = { attributes: { movement: { hover } } };
+      token._source.elevation = elevation;
+      prone.on = true;
+      await proneChanged(actor);
+      expect(token.movementAction).toBe("crawl");
+      prone.on = false;
+      await proneChanged(actor);
+      expect(token.movementAction).toBe(mode);
+    }
+  });
 });
 
 /* -------------------------------------------- */

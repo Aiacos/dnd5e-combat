@@ -317,6 +317,7 @@
   "DND5ECOMBAT.Deplacement.Laisse": "{name} can't willingly move more than 30 feet away from {source} ({item}).",
   "DND5ECOMBAT.Deplacement.Effraye": "{name} is Frightened of {source}: can't willingly move closer.",
   "DND5ECOMBAT.Deplacement.Barriere": "{name} cannot enter the {item}.",
+  "DND5ECOMBAT.Deplacement.ATerreEnLAir": "{name} is Prone in midair: they must stand up before moving (right-click their token: Stand up).",
   "DND5ECOMBAT.Deplacement.CaseOccupee": "You cannot end your move in an occupied space.",
   "DND5ECOMBAT.Teleport.CaseOccupee": "Teleport: the space must be unoccupied.",
   "DND5ECOMBAT.Teleport.Antimagie": "Teleport: no one can teleport into or out of {item}.",

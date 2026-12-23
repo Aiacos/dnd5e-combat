@@ -26,7 +26,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { placementOf, alignPath, modeShift, coherentElevation, speedFor, flightChoice } from "../../core/movement/altitude.mjs";
 import { climbSystemOn } from "../../core/movement/climb-system.mjs";
 import { walkOptions, continuedFlags } from "../../adapter/movement/movement.mjs";
-import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effectiveMode, grantSpeedFor, revokeSpeedsBut, grantedSpeedEffects, isAirborne, speedsOf } from "../../adapter/movement/altitude.mjs";
+import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effectiveMode, grantSpeedFor, revokeSpeedsBut, grantedSpeedEffects, isAirborne, proneAloft, speedsOf } from "../../adapter/movement/altitude.mjs";
 import { pilotOf, isIntangible } from "../../adapter/summons/pilot.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
@@ -259,7 +259,7 @@ function levelOnlyMove(token, last) {
   const top = level?.elevation?.top ?? Infinity;
   const ground = ((bounds.ground >= bottom) && (bounds.ground < top)) ? bounds.ground : (level?.elevation?.base ?? bounds.ground);
   const ceiling = bounds.ceiling;
-  const elevation = coherentElevation(token.movementAction, ground, ground, clearanceOf(token.parent), ceiling);
+  const elevation = coherentElevation(proneAloft(token) ? "fly" : token.movementAction, ground, ground, clearanceOf(token.parent), ceiling);
   const from = token._source.level;
   log(`${token.name}: level ${from} → ${last.level}, elevation ${elevation} (ground ${ground})`);
   token.move([{ elevation, level: last.level, action: "displace" }], { [MODULE_ID]: { altitude: true }, constrainOptions: { ignoreWalls: true } })
@@ -328,6 +328,10 @@ function onPreMoveToken(token, movement, operation) {
   // place, à la base du niveau choisi, planchers ignorés. Le réaligner le relancerait sans `ignoreWalls` : un plancher
   // (Surface) l'arrêterait (vu en jeu le 2026-09-26 : le dialogue « monter / descendre » ne menait plus nulle part).
   if ( isStairsLevelChange(token, origin, waypoints) ) return true;
+  // MOV-183: a Prone hoverer never drops because it is moved. A player's own move goes on as it is to the gate, which refuses it; the GM's,
+  // or a forced one, is kept at its elevation below.
+  const hovers = proneAloft(token, origin);
+  if ( hovers && !game.user.isGM && !flags?.forcedMove && waypoints.some(w => placementOf(w.action)) ) return true;
   if ( isLevelOnly(origin, waypoints) ) return levelOnlyMove(token, waypoints.at(-1));
 
   if ( isPureVertical(origin, waypoints) ) {
@@ -348,11 +352,15 @@ function onPreMoveToken(token, movement, operation) {
     })().catch(err => console.error(`${MODULE_ID} | movement in the elevation's mode`, err));
     return false;
   }
-  const points = waypoints.map(w => ({ elevation: w.elevation ?? 0, action: w.action, ...boundsUnder(token, w) }));
+  const points = waypoints.map(w => {
+    const bounds = boundsUnder(token, w), elevation = w.elevation ?? 0;
+    const floats = hovers && (placementOf(w.action) === "ground") && (elevation > bounds.ground + 1e-6);
+    return { elevation, action: floats ? "fly" : w.action, ...bounds };
+  });
   // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
   // §224) is put back on the ground as before.
   const aloft = (origin.elevation ?? 0) > boundsUnder(token, origin).ground + clearance + 1e-6;
-  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM, followDrops: aloft });
+  const result = alignPath(origin, points, { clearance, step: clearance, lenient: game.user.isGM || hovers, followDrops: aloft || hovers });
   const levels = levelsAlong(token, origin, waypoints.slice(0, result.kept), result.elevations);
   const relevelled = levels.some((level, n) => level !== waypoints[n].level);
   if ( !result.changed && !relevelled ) return true;

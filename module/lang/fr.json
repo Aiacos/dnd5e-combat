@@ -317,6 +317,7 @@
   "DND5ECOMBAT.Deplacement.Laisse": "{name} ne peut pas s'éloigner à plus de 9 m de {source} ({item}).",
   "DND5ECOMBAT.Deplacement.Effraye": "{name} est effrayé par {source} : impossible de s'en rapprocher volontairement.",
   "DND5ECOMBAT.Deplacement.Barriere": "{name} ne peut pas entrer dans la {item}.",
+  "DND5ECOMBAT.Deplacement.ATerreEnLAir": "{name} est À terre en plein vol : il faut se relever avant de se déplacer (clic droit sur son token : Se relever).",
   "DND5ECOMBAT.Deplacement.CaseOccupee": "On ne termine pas son déplacement sur une case occupée.",
   "DND5ECOMBAT.Teleport.CaseOccupee": "Téléportation : il faut un espace inoccupé.",
   "DND5ECOMBAT.Teleport.Antimagie": "Téléportation : impossible vers ou depuis {item}.",

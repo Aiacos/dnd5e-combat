@@ -17,6 +17,7 @@ vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => n
 vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => n }));
 vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [source], leashesOf: () => [] }));
+vi.mock("../module/scripts/adapter/movement/altitude.mjs", () => ({ proneAloft: () => false }));
 vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => 0 }));
 vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
   opportunityThreats: () => [], resolveOpportunity: async () => true, splitForReady: () => null

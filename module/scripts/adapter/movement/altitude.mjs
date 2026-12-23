@@ -195,6 +195,17 @@ export function effectiveMode(token, pos=committedPosition(token)) {
   return (to && !modeRefusalFor(token.actor, to)) ? to : mode;
 }
 
+/**
+ * MOV-183: a Prone creature that hovers stays in the air (dnd5e reads `hover` before Prone, documents/token.mjs `_isFalling`), in a mode
+ * that belongs on the ground: Prone leaves it crawling only. Whoever moves it keeps it at its elevation; a player must stand it up first
+ * (runtime/movement/move-gate.mjs).
+ */
+export function proneAloft(token, pos=committedPosition(token)) {
+  const actor = token.actor;
+  if ( !actor?.statuses?.has("prone") || !actor.system?.attributes?.movement?.hover || !placementOf(token.movementAction) ) return false;
+  return (pos.elevation ?? 0) > groundUnder(token, pos) + 1e-6;
+}
+
 /** Le token est-il en l'air (en vol, ou au-dessus de son sol) ? §192 : un grimpeur tient au mur, il n'est pas en l'air. */
 export function isAirborne(token) {
   if ( placementOf(token.movementAction) === "air" ) return true;

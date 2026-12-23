@@ -20,6 +20,7 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { convertLength } from "../../core/movement/units.mjs";
 import { actorOfEffect } from "../../adapter/attack/grapple.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
+import { groundUnder } from "../../adapter/movement/altitude.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
 
@@ -45,7 +46,9 @@ async function syncCrawl(actor) {
     }
     else if ( !on && saved ) {
       // Un volant mis À terre est tombé (dnd5e) : il se relève au sol, en marchant (§17.4).
-      const from = ["air", "under"].includes(placementOf(saved.from)) ? "walk" : (saved.from ?? null);
+      // MOV-183: one that hovers did not fall: still aloft, it takes its flying mode back (in walking mode, its next move from 5 ft up would land it).
+      const aloft = actor.system?.attributes?.movement?.hover && (placementOf(saved.from) === "air") && ((token._source.elevation ?? 0) > groundUnder(token) + 1e-6);
+      const from = (!aloft && ["air", "under"].includes(placementOf(saved.from))) ? "walk" : (saved.from ?? null);
       await token.update({ movementAction: (token.movementAction === "crawl") ? from : token._source.movementAction, [`flags.${MODULE_ID}.crawl`]: null }, { [MODULE_ID]: { forced: true } });
       log(`${token.name}: standing -> ${from ?? "default mode"}`);
     }
