@@ -8,7 +8,7 @@ import { skipTarget } from "../../core/turn/skip-defeated.mjs";
 import { isDefeated } from "../../core/turn/combat-outcome.mjs";
 import { movedForward } from "../../core/turn/extra-turns.mjs";
 import { isEvent } from "./combat-events.mjs";
-import { budgetWritten } from "./turn-reset.mjs";
+import { budgetWritten, registerDepartures } from "./turn-reset.mjs";
 import { route } from "../router.mjs";
 import { log, notice } from "../shared.mjs";
 
@@ -44,5 +44,6 @@ export function registerSkipDefeated() {
     name: `DND5ECOMBAT.Reglage.${SKIP_DEFEATED}.Nom`, hint: `DND5ECOMBAT.Reglage.${SKIP_DEFEATED}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
   });
+  registerDepartures();
   route("combatTurnChange", onTurnChange, { executor: true, label: "defeated NPC: turn not skipped" });
 }

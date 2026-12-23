@@ -115,6 +115,33 @@ describe("on the active GM, at a turn change", () => {
     expect(combat.turns[0]).toBe(hero);
   });
 
+  it("a deletion sent before the turn passes, back only after the budget: waited for too", async () => {
+    const [, summon, goblin, , ogre] = combat.turns = [combat.turns[0], combatant("Summon"), combat.turns[1], combat.turns[2], combat.turns[3]];
+    const hook = (name, ...args) => (routes.get(name) ?? []).forEach(h => h(...args));
+    summon.uuid = "Combat.x.Combatant.summon";
+    resetting(async () => {
+      hook("preDeleteCombatant", summon);
+      setTimeout(() => {
+        combat.turns = combat.turns.filter(c => c !== summon);
+        combat.turn = combat.turns.indexOf(goblin);
+        hook("deleteCombatant", summon);
+      }, 15);
+    })();
+    await fire({ round: 1, turn: 1 }, { round: 1, turn: 2 });
+    expect(combat.updates).toEqual([{ round: 1, turn: 3 }]);
+    expect(combat.turns[3]).toBe(ogre);
+  });
+
+  it("a deletion that never comes back does not hold the turn", async () => {
+    vi.useFakeTimers();
+    (routes.get("preDeleteCombatant") ?? []).forEach(h => h({ uuid: "Combat.x.Combatant.refused" }));
+    const fired = fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
+    await fired;
+    expect(combat.updates).toHaveLength(1);
+  });
+
   it("the one it would go to is defeated or deleted during that wait: read again", async () => {
     combat.turns.splice(2, 1);   // Hero, Goblin A (0 HP), Ogre
     resetting(async () => { await new Promise(resolve => setTimeout(resolve, 5)); combat.turns = combat.turns.slice(0, 2); })();

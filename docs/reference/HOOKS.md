@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-172 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+173 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -538,11 +538,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `deleteCombatant`
 
-1. menu HUD column: not repainted
-2. turn statuses not synchronized _(MJ)_
-3. turns in a row: note not removed (combatant removed) _(MJ)_
-4. base actions: not taken back from a token taken out of the combat _(MJ)_
-5. combat launch: window not following the tracker
+1. combatant deleted: still waited for
+2. menu HUD column: not repainted
+3. turn statuses not synchronized _(MJ)_
+4. turns in a row: note not removed (combatant removed) _(MJ)_
+5. base actions: not taken back from a token taken out of the combat _(MJ)_
+6. combat launch: window not following the tracker
 
 ### `deleteDrawing`
 
@@ -1231,6 +1232,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `preCreateToken`
 
 1. factions: disposition from faction
+
+### `preDeleteCombatant`
+
+1. combatant being deleted: not noted
 
 ### `preMoveToken`
 
