@@ -169,7 +169,7 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     one.object = null;
     expect(M.targetOffered(T(one))).toBe(false);
   });
-  describe("MNU-110: a right-click on a portrait", () => {
+  describe("MNU-112: a right-click on a portrait", () => {
     let calls;
     const element = tag => ({ tag, dataset: {}, listeners: {}, children: [], classList: { add() {} }, setAttribute() {}, append(...c) { this.children.push(...c); },
       addEventListener(name, fn) { this.listeners[name] = fn; } });

@@ -1,5 +1,5 @@
 /**
- * Spec MENU.md MNU-110: a right-click on a portrait of the context menu selects its creature. Real pointer events, on both clients.
+ * Spec MENU.md MNU-112: a right-click on a portrait of the context menu selects its creature. Real pointer events, on both clients.
  *  GM: 1. nothing selected, a creature 20 ft above another: a right-click on the lower one's portrait selects it alone, the menu stays at
  *         the same place and becomes its own; the flyer keeps its portrait; a right-click there selects the flyer instead;
  *      2. the Fighter in hand: he is no longer selected, the creature acts; the left click still selects nothing;
@@ -24,7 +24,7 @@ for ( const [key, value] of Object.entries(A.settings) ) {
 return { gm: game.user.isGM, own: !!canvas.tokens.get(A.mage)?.isOwner, before };`;
 
 export default {
-  name: "menu — a right-click on a portrait selects its creature (MNU-110)",
+  name: "menu — a right-click on a portrait selects its creature (MNU-112)",
   players: true,
 
   async run(ctx) {

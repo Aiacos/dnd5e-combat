@@ -116,7 +116,7 @@ function retarget(target) {
 }
 
 /**
- * MNU-110: a right-click on a portrait — its creature is selected instead of what was, and the menu, at the same place, becomes its own.
+ * MNU-112: a right-click on a portrait — its creature is selected instead of what was, and the menu, at the same place, becomes its own.
  * With nothing to offer on itself, it is selected and the menu closes.
  */
 function selectPortrait({ document }) {

@@ -38,7 +38,7 @@ export function targetOffered(target) {
   return true;
 }
 
-/** MNU-110: may this user select the creature of this portrait — a token still shown to them, and theirs (the GM: any)? */
+/** MNU-112: may this user select the creature of this portrait — a token still shown to them, and theirs (the GM: any)? */
 export const selectable = target => (target.kind === "token") && target.document.isOwner && targetOffered(target);
 
 /** What tells a target from another: a declared one's id, else its document's uuid. */

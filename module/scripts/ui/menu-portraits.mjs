@@ -1,7 +1,7 @@
 /**
  * The column of portraits on the left of the context menu, one per element under the pointer (spec MNU-101 to MNU-109), and the line
  * that names the one the menu is about. Choosing a portrait only changes what the menu is about: no selection, no vision change. A
- * right-click on one selects its creature (MNU-110).
+ * right-click on one selects its creature (MNU-112).
  */
 
 import { stackStep } from "../core/table/menu-stack.mjs";
@@ -40,7 +40,7 @@ function portraitButton(target, chosen, { pick, select, point }) {
     event.stopPropagation();
     if ( !chosen ) pick(target);
   });
-  // MNU-110: a door, a neighbour's element or a creature this user does not own: nothing happens, and nothing says why.
+  // MNU-112: a door, a neighbour's element or a creature this user does not own: nothing happens, and nothing says why.
   button.addEventListener("contextmenu", event => {
     event.preventDefault();
     event.stopPropagation();
