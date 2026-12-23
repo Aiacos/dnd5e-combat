@@ -137,10 +137,16 @@ async function askToForceMove(token, movement, issues) {
  */
 function opportunityFirst(token, movement, operation) {
   // §99 : un morceau de marche du moteur que le cœur enchaîne lui-même n'a plus les options du moteur — il est déjà contrôlé.
-  if ( (operation?.[MODULE_ID] ?? continuedFlags(token, movement))?.cleared ) return true;
+  const flags = operation?.[MODULE_ID] ?? continuedFlags(token, movement);
+  if ( flags?.cleared ) return true;
   const waypoints = [...movement.passed.waypoints, ...movement.pending.waypoints];
   const threats = opportunityThreats(token, waypoints, { explain: true });
   if ( !threats.length ) return true;
+  // What was forced stays forced when the move starts again (MOV-151): without its mark, the gate refused it again, forced it by its
+  // memory, and the same Opportunity Attack was offered over and over.
+  const kept = { ...(flags?.forcedMove ? { forcedMove: true } : {}), ...(flags?.accepted ? { accepted: flags.accepted } : {}) };
+  const options = more => ({ ...walkOptions(movement), ...(movement.constrainOptions?.ignoreTokens ? { constrainOptions: { ignoreTokens: true } } : {}),
+    [MODULE_ID]: { ...kept, ...more } });
   (async () => {
     // §211 : une action préparée déclenchée en route — le token va jusqu'à la case où il arrive à portée, l'action est proposée, puis
     // la suite repart comme un nouveau déplacement (ses menaces revues depuis là).
@@ -149,19 +155,19 @@ function opportunityFirst(token, movement, operation) {
       const start = { x: token._source.x, y: token._source.y };
       if ( !(await resolveOpportunity(token, split.before)) ) return;
       if ( split.first.length ) {
-        await token.move(split.first, { ...walkOptions(movement), [MODULE_ID]: { cleared: true } });
+        await token.move(split.first, options({ cleared: true }));
         const animation = token.object?.movementAnimationPromise;
         if ( animation ) await Promise.race([animation, new Promise(resolve => setTimeout(resolve, 10000))]);
       }
       if ( !(await resolveOpportunity(token, [split.ready])) ) return;
       if ( movedByReaction(token, split, start) ) return;   // Arcana family 2: pushed away by the reaction (Repel)
-      if ( split.rest.length ) await token.move(split.rest, walkOptions(movement));
+      if ( split.rest.length ) await token.move(split.rest, Object.keys(kept).length ? options() : walkOptions(movement));
       return;
     }
     if ( !(await resolveOpportunity(token, threats)) ) return;
     const again = waypoints.map(({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }) =>
       ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }));
-    await token.move(again, { ...walkOptions(movement), [MODULE_ID]: { cleared: true } });
+    await token.move(again, options({ cleared: true }));
   })().catch(err => console.error(`${MODULE_ID} | opportunity attack before movement`, err));
   return false;
 }

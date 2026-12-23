@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const world = vi.hoisted(() => ({
   combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
-  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed", proneAloft: false
+  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed", proneAloft: false, threats: [], offered: 0, split: null
 }));
 
 vi.mock("../module/scripts/adapter/table/factions.mjs", () => ({ areAllies: (a, b) => b.ally === true }));
@@ -24,7 +24,7 @@ vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources
 vi.mock("../module/scripts/adapter/movement/altitude.mjs", () => ({ proneAloft: () => world.proneAloft }));
 vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => world.windward }));
 vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
-  opportunityThreats: () => [], resolveOpportunity: async () => true, splitForReady: () => null, movedByReaction: () => false
+  opportunityThreats: () => world.threats, resolveOpportunity: async () => { world.offered++; return true; }, splitForReady: () => world.split, movedByReaction: () => false
 }));
 vi.mock("../module/scripts/runtime/items/scatter.mjs", () => ({ scatterStop: () => true }));
 vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: () => true }));
@@ -37,7 +37,7 @@ vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
 const { moveIssues, onPreMoveToken, acceptedBeforeWalk } = await import("../module/scripts/runtime/movement/move-gate.mjs");
 
 const reset = { combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
-  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed", proneAloft: false };
+  leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed", proneAloft: false, threats: [], offered: 0, split: null };
 beforeEach(() => {
   Object.assign(world, reset);
   globalThis.game = { user: { isGM: false }, settings: { get: () => world.allyMode } };
@@ -203,6 +203,44 @@ describe("MOV-183 — a creature Prone in midair by its hover stands up before a
     world.proneAloft = false;
     expect(moveIssues(token(), walk(5, 5))).toEqual([]);
     expect(await acceptedBeforeWalk(token())).toEqual([]);
+  });
+});
+
+describe("MOV-151 — a forced move that provokes an Opportunity Attack starts again as forced", () => {
+  /** Foundry's part: each `move` goes back through the gate with its own options; the final options of the move that passes. */
+  async function drag(t) {
+    const passed = [];
+    t.move = vi.fn(async (_waypoints, options) => {
+      if ( t.move.mock.calls.length > 6 ) return false;   // the loop, cut short
+      const go = onPreMoveToken(t, { ...walk(5, 5), constrainOptions: options.constrainOptions ?? {} }, options);
+      if ( go ) passed.push(options);
+      return go;
+    });
+    expect(onPreMoveToken(t, walk(5, 5), {})).toBe(false);
+    await new Promise(r => setTimeout(r, 20));
+    return passed;
+  }
+  it("Prone in midair, Grappled, movement used up, an occupied space: the window once, the attack once, then the move", async () => {
+    for ( const state of [{ proneAloft: true }, { grappled: true }, { combatant: {}, cap: 0 }, { occupied: true }] ) {
+      Object.assign(world, reset, state, { threats: [{}] });
+      const passed = await drag(token());
+      expect([world.asked, world.offered, passed.length]).toEqual([1, 1, 1]);
+      expect(passed[0]["dnd5e-combat"]).toEqual({ forcedMove: true, cleared: true });
+      expect(passed[0].constrainOptions?.ignoreTokens ?? false).toBe(!!state.occupied);
+    }
+  });
+  it("a readied action on the way: both parts of the forced move keep the mark", async () => {
+    Object.assign(world, { proneAloft: true, threats: [{}], split: { before: [], first: [{ x: 5 }], ready: {}, rest: [{ x: 10 }] } });
+    const t = token();
+    expect(onPreMoveToken(t, walk(10, 10), { "dnd5e-combat": { forcedMove: true } })).toBe(false);
+    await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(2));
+    expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ forcedMove: true, cleared: true }, { forcedMove: true }]);
+  });
+  it("opposite: a move nothing refused starts again without the mark", async () => {
+    world.threats = [{}];
+    const passed = await drag(token());
+    expect(passed.map(o => o["dnd5e-combat"])).toEqual([{ cleared: true }]);
+    expect(world.asked).toBe(0);
   });
 });
 
