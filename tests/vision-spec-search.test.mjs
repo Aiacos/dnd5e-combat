@@ -293,14 +293,41 @@ describe("VIS-115 — a neighbour that found something with the same roll: no «
   });
 
   it("no neighbour found anything, or one failed or answered something else than true: the line stays, as with no neighbour", async () => {
-    for ( const answers of [[], [Promise.resolve(false)], [Promise.reject(new Error("broken neighbour"))], [Promise.resolve(undefined), Promise.resolve({ found: 0 })]] ) {
+    for ( const answers of [() => [], () => [Promise.resolve(false)], () => [Promise.reject(new Error("broken neighbour"))], () => [Promise.resolve(undefined), Promise.resolve({ found: 0 })]] ) {
       info = []; notices.length = 0;
-      const { searcher } = setup(...answers);
+      const { searcher } = setup(...answers());
       await searchBy(searcher);
       await settle();
       expect(info).toEqual([nothing]);
       expect(notices.map(n => n.text.key)).toEqual(["Retour.Action.Rien"]);
     }
+  });
+
+  it("a neighbour that never answers: « finds nothing » is said after 100 seconds, not before", async () => {
+    vi.useFakeTimers();
+    try {
+      const { searcher } = setup(new Promise(() => {}), Promise.resolve(false));
+      searchBy(searcher);
+      await vi.advanceTimersByTimeAsync(95000);   // longer than Loot & Trade's own patience
+      expect(info).toEqual([]);
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(info).toEqual([nothing]);
+      expect(notices.map(n => n.text.key)).toEqual(["Retour.Action.Rien"]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("a creature found and a neighbour that fails: the failure is caught", async () => {
+    const lost = [];
+    const note = reason => lost.push(reason.message);
+    process.on("unhandledRejection", note);
+    try {
+      const { scene, searcher } = setup(new Promise((_, reject) => setTimeout(reject, 5, new Error("broken neighbour"))));
+      candidates = [candidate(creature(scene, { name: "Found", dc: 5, isOwner: true }))];
+      await searchBy(searcher);
+      await new Promise(resolve => setTimeout(resolve, 40));
+      expect(lost).toEqual([]);
+      expect(info).toHaveLength(1);
+    } finally { process.off("unhandledRejection", note); }
   });
 
   it("a creature found too: told at once, whatever the neighbours answer", async () => {

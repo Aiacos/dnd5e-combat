@@ -72,12 +72,22 @@ async function waitForNeighbours(actor, searcher) {
 }
 
 /**
- * Did a neighbour find something with this roll (VIS-115)? Only `true` says so: a failure or any other answer counts as nothing found.
+ * How long « finds nothing » waits for the neighbours' answers. One that asks a GM's client may have to be patient (Loot & Trade: 90
+ * seconds); past this, one that never answers counts as nothing found, and the searcher is told.
+ */
+const NEIGHBOURS_WAIT_MS = 100000;
+
+/**
+ * Did a neighbour find something with this roll (VIS-115)? Only `true` says so: a failure, any other answer or none in time counts as
+ * nothing found.
  * @param {Promise<boolean>[]} alsoFound
  * @returns {Promise<boolean>}
  */
 async function foundByNeighbours(alsoFound) {
-  const answers = await Promise.allSettled(alsoFound);
+  let timer;
+  const late = new Promise(resolve => { timer = setTimeout(resolve, NEIGHBOURS_WAIT_MS, false); });
+  const answers = await Promise.allSettled(alsoFound.map(answer => Promise.race([answer, late])));
+  clearTimeout(timer);
   for ( const a of answers ) if ( a.status === "rejected" ) log("search: a neighbour's answer failed, counted as nothing found", a.reason);
   return answers.some(a => a.value === true);
 }
@@ -113,9 +123,10 @@ async function onPostUse(activity) {
     notice(token, { key: "Chercher.Trouve" }, "ended", { all: true, sound: null });
   }
   const alsoFound = [];
-  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found, alsoFound })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only, except `alsoFound`: that neighbour pushes a promise into it, synchronously, resolved to `true` once it has found something and told the player. When no creature is found, « finds nothing » waits for these answers and is not said if one is `true`. Each promise must settle, and must not say that something was missed.
+  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found, alsoFound })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only, except `alsoFound`: that neighbour pushes a promise into it, synchronously, resolved to `true` once it has found something and told the player. When no creature is found, « finds nothing » waits for these answers and is not said if one is `true`. Each promise must settle (after 100 seconds the line is said anyway), and must not say that something was missed.
   Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found, alsoFound });
-  if ( !found.length && await foundByNeighbours(alsoFound) ) { log(`search: ${actor.name}, no creature, but a neighbour found something`); return; }
+  const elsewhere = foundByNeighbours(alsoFound);   // listened to in every case: an answer that fails is always caught
+  if ( !found.length && await elsewhere ) { log(`search: ${actor.name}, no creature, but a neighbour found something`); return; }
   notice(searcher, { key: found.length ? "Retour.Action.Trouve" : "Retour.Action.Rien" }, found.length ? "gain" : "ended",
     { all: true, action: "search", outcome: found.length ? "success" : "failure" });
   if ( found.length ) ui.notifications.info(loc("Chercher.Trouves", { name: actor.name, names: found.map(t => t.name).join(", ") }));
