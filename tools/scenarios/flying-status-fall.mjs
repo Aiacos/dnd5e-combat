@@ -11,6 +11,7 @@
  *  - i. a Fly Speed that ends before the condition: the token HUD's Fly mode left for Walk (before and after the condition), another
  *    Flying effect removed; j. Exhaustion 3 with a bonus to Speeds: the lent Speed is the walking Speed, nothing counted twice;
  *  - k. the condition passed on by an equipped item, or added to an effect that exists.
+ *  - l. the Hovering condition alone, then Prone or Grappled: it stays; with Flying, taken off: the Speed stays, hover goes.
  * Put back: the place, mode, hit points, statuses, Exhaustion, effects, item, settings, the pause.
  */
 const TAG = "(flying scenario)";
@@ -23,7 +24,7 @@ const CASE = `
   if ( !token?.document.isOwner ) return { error: "no token, or not its owner" };
   const doc = token.document, actor = doc.actor, out = { stages: {} };
   const read = () => ({ elevation: doc._source.elevation, x: doc._source.x, mode: doc.movementAction, falling: actor.statuses.has("falling"),
-    prone: actor.statuses.has("prone"), hp: actor.system.attributes.hp.value, fly: actor.system.attributes.movement.speeds.fly,
+    prone: actor.statuses.has("prone"), hp: actor.system.attributes.hp.value, fly: actor.system.attributes.movement.speeds.fly, hover: !!actor.system.attributes.movement.hover,
     walk: actor.system.attributes.movement.speeds.walk });
   const until = async (test, ms) => { for ( let t = 0; (t < ms) && !test(); t += 150 ) await wait(150); };
   const hud = async work => {
@@ -108,7 +109,10 @@ const CASES = [
   { name: "i. two Flying effects, the first removed in the air", effects: [FLYING, FLYING], combat: [false], steps: [{ raise: 10 }, { drop: true, as: "one left" }], stays: ["one left"] },
   { name: "j. the condition with Exhaustion 3 and +10 to Speeds", effects: [{ changes: [change("bonus", 10, "add")] }], exhaustion: 3, combat: [false], steps: ALOFT, stays: ["up"], even: ["up"] },
   { name: "k. an equipped item that passes on the condition", item: true, combat: [false], steps: UP, stays: ["up"] },
-  { name: "k. the condition added to an effect that exists", effects: [{}], combat: [false], steps: [{ edit: true }, ...UP], stays: ["up"] }
+  { name: "k. the condition added to an effect that exists", effects: [{}], combat: [false], steps: [{ edit: true }, ...UP], stays: ["up"] },
+  { name: "l. the Hovering condition alone, then Prone", steps: [{ toggle: "hovering" }, ...UP, { toggle: "prone", as: "then" }], stays: ["up", "then"], hover: { up: true, then: true } },
+  { name: "l. the Hovering condition alone, then Grappled", combat: [true], steps: [{ toggle: "hovering" }, ...UP, { toggle: "grappled", as: "then" }], stays: ["up", "then"] },
+  { name: "l. Hovering and Flying, Hovering taken off in the air", combat: [false], steps: [{ toggle: "flying" }, { toggle: "hovering" }, { raise: 10, as: "both" }, { toggle: "hovering", as: "one left" }], stays: ["both", "one left"], even: ["both", "one left"], hover: { both: true, "one left": false } }
 ];
 
 export default {
@@ -147,7 +151,7 @@ export default {
       await doc.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } });
       const settled = async () => { await new Promise(r => setTimeout(r, 400)); await actor._falling; };
       await settled();
-      for ( const s of ["flying", "prone", "incapacitated", "grappled", "falling"] ) if ( actor.statuses.has(s) ) { await actor.toggleStatusEffect(s, { active: false }); await settled(); }
+      for ( const s of ["flying", "hovering", "prone", "incapacitated", "grappled", "falling"] ) if ( actor.statuses.has(s) ) { await actor.toggleStatusEffect(s, { active: false }); await settled(); }
       const mine = actor.effects.filter(e => e.name.endsWith(args.tag) || e.getFlag("dnd5e-combat", "grantedSpeed")).map(e => e.id);
       if ( mine.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", mine);
       const items = actor.items.filter(i => i.name.endsWith(args.tag)).map(i => i.id);
@@ -190,6 +194,7 @@ export default {
           // Out of combat (automatic fall « in combat ») dnd5e only marks the creature: the GM makes it fall from the icon.
           if ( c.falls?.includes(stage) ) ctx.expect(combat ? down : (s.falling || down), `${label} [${stage}]: falls (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"})`);
           if ( c.even?.includes(stage) ) ctx.expect(s.fly && (s.fly === s.walk), `${label} [${stage}]: Fly Speed equal to the walking Speed of the moment (${s.fly} / ${s.walk})`);
+          if ( c.hover && (stage in c.hover) ) ctx.expect(s.hover === c.hover[stage], `${label} [${stage}]: ${c.hover[stage] ? "hovers" : "does not hover"}`);
           if ( c.stays?.includes(stage) ) ctx.expect(!down && !s.falling && (s.hp >= hp0), `${label} [${stage}]: stays in the air (${s.elevation} ft, ${s.falling ? "Falling" : "not Falling"}, ${s.hp} HP)`);
         }
       }

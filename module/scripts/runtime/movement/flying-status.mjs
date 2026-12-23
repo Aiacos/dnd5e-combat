@@ -6,34 +6,36 @@
  * on fliers then holds, dnd5e's and the engine's: Prone, Incapacitated or a Speed of 0 makes it fall unless it hovers. The Speed ends
  * with the effect. Written with the effect, on the client that writes it, no second write: an effect created or edited, on a creature
  * or on an item it bears, and an item that arrives with one.
+ * The Hovering condition (`hovering`) does the same and sets dnd5e's `hover` too: Prone, Incapacitated or a Speed of 0 does not make the
+ * creature fall (owner's decision, 2026-12-23).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { FLYING_FLAG, flyingConditionWrite } from "../../adapter/movement/lent-speed.mjs";
+import { flyingConditionWrite } from "../../adapter/movement/lent-speed.mjs";
 import { ALTITUDE_SETTING } from "./altitude.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 
 const active = () => game.settings.get(MODULE_ID, ALTITUDE_SETTING);
-const tell = (effect, lent) => log(`${effect.parent.name}: ${effect.name}, ${lent ? `Fly Speed ${lent} (Flying condition)` : "no Fly Speed lent any more"}`);
+const tell = (effect, { flyingSpeed, hoverLent }) => log(`${effect.parent.name}: ${effect.name}, lent Fly Speed ${flyingSpeed ?? "none"}${hoverLent ? ", hover" : ""}`);
 
 function onPreCreate(effect) {
   const write = active() && flyingConditionWrite(effect);
   if ( !write ) return;
-  effect.updateSource({ "system.changes": write.changes, [`flags.${MODULE_ID}.${FLYING_FLAG}`]: write.lent });
-  tell(effect, write.lent);
+  effect.updateSource({ "system.changes": write.changes, [`flags.${MODULE_ID}`]: write.flags });
+  tell(effect, write.flags);
 }
 
 /** The condition added to an effect that exists, or taken out of it; any other edit leaves its changes to who writes them. */
 function onPreUpdate(effect, changes) {
   if ( !changes.statuses || !active() ) return;
   const statuses = new Set(changes.statuses);
-  if ( statuses.has("flying") === effect.statuses.has("flying") ) return;
+  if ( ["flying", "hovering"].every(id => statuses.has(id) === effect.statuses.has(id)) ) return;
   const write = flyingConditionWrite(effect, { statuses, changes: changes.system?.changes });
   if ( !write ) return;
   (changes.system ??= {}).changes = write.changes;
-  ((changes.flags ??= {})[MODULE_ID] ??= {})[FLYING_FLAG] = write.lent;
-  tell(effect, write.lent);
+  Object.assign((changes.flags ??= {})[MODULE_ID] ??= {}, write.flags);
+  tell(effect, write.flags);
 }
 
 export function registerFlyingStatus() {

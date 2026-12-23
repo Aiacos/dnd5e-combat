@@ -10,6 +10,7 @@ vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn) => wo
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {} }));
 
 const FLY = "system.attributes.movement.fly";
+const HOVER = { key: "system.attributes.movement.hover", value: "true", type: "override", phase: "initial" };
 const lent = value => ({ key: FLY, value: String(value), type: "upgrade", phase: "initial" });
 let grantSpeedFor;
 
@@ -39,7 +40,7 @@ function effectOn(parent, { statuses=["flying"], changes=[], ...rest }={}) {
     updateSource(data) {
       for ( const [key, value] of Object.entries(data) ) {
         if ( key === "system.changes" ) this._source.system.changes = value;
-        else this._source.flags["dnd5e-combat"] = { flyingSpeed: value };
+        else this._source.flags["dnd5e-combat"] = value;
       }
     }
   };
@@ -130,6 +131,35 @@ describe("MOV-182 — the Flying condition carried by an item, or added to an ef
     update(flying, removed);
     expect(removed.system.changes).toEqual([other]);
     expect(removed.flags["dnd5e-combat"].flyingSpeed).toBeNull();
+  });
+});
+
+describe("MOV-182 — the Hovering condition gives the same Fly Speed, and hover", () => {
+  it("alone, by hand or passed on by an item; a creature that flies by itself gets hover only", () => {
+    expect(created(creature(), { statuses: ["hovering"] })).toEqual([lent(25), HOVER]);
+    expect(created({ documentName: "Item", name: "Boots", parent: creature() }, { statuses: ["hovering"], transfer: true })).toEqual([lent(25), HOVER]);
+    expect(created(creature({ base: { walk: "30", fly: "60" } }), { statuses: ["hovering"] })).toEqual([HOVER]);
+  });
+  it("with Flying in the same effect: one Speed; Hovering taken out leaves the Speed and drops hover, both taken out leave nothing", () => {
+    const effect = effectOn(creature(), { statuses: ["flying", "hovering"] });
+    world.handlers.get("preCreateActiveEffect")(effect);
+    expect(effect._source.system.changes).toEqual([lent(25), HOVER]);
+    const update = statuses => { const changes = { statuses }; world.handlers.get("preUpdateActiveEffect")(effect, changes); return changes.system?.changes; };
+    expect(update(["flying"])).toEqual([lent(25)]);
+    expect(update(["hovering"])).toBeUndefined();   // the same Speed and hover: nothing to write
+    expect(update([])).toEqual([]);
+  });
+  it("Hovering added to a Flying effect that exists adds hover, the Speed stays single", () => {
+    const effect = effectOn(creature());
+    world.handlers.get("preCreateActiveEffect")(effect);
+    const changes = { statuses: ["flying", "hovering"] };
+    world.handlers.get("preUpdateActiveEffect")(effect, changes);
+    expect(changes.system.changes).toEqual([lent(25), HOVER]);
+  });
+  it("opposite: Flying alone sets no hover; an effect that sets hover and a Fly Speed itself gets nothing", () => {
+    expect(created(creature())).toEqual([lent(25)]);
+    const own = [{ key: FLY, value: "60", type: "upgrade" }, { ...HOVER, type: "upgrade" }];
+    expect(created(creature(), { statuses: ["hovering"], changes: own })).toEqual(own);
   });
 });
 

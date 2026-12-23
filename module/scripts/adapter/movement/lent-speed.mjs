@@ -1,5 +1,5 @@
 /**
- * The Speeds the engine lends: the change that carries one, and the Speed of the Flying condition (runtime/movement/flying-status.mjs).
+ * The Speeds the engine lends: the change that carries one, and the Speed of the Flying and Hovering conditions (runtime/movement/flying-status.mjs).
  *
  * dnd5e prepares a Speed from its raw value, then applies the reductions (Exhaustion…), the bonus and the multiplier to every Speed
  * (data/actor/templates/attributes.mjs `prepareMovement`): a lent Speed is therefore written from the BASE walking Speed. Written from
@@ -9,8 +9,11 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { lengthIn } from "./units.mjs";
 
-/** On an effect: the Fly Speed the engine wrote into it because it carries the Flying condition. */
+/** On an effect: the Fly Speed the engine wrote into it because it carries the Flying or Hovering condition. */
 export const FLYING_FLAG = "flyingSpeed";
+/** On an effect: the engine wrote `hover` into it because it carries the Hovering condition. */
+export const HOVER_FLAG = "hoverLent";
+const HOVER_KEY = "system.attributes.movement.hover";
 const FLY_KEY = /^system\.attributes\.movement\.(speeds\.)?fly$/;
 
 /** The actor's base Speed: its sheet's, else its species', else the prepared one. */
@@ -44,23 +47,27 @@ function bearerOf(effect) {
 }
 
 /**
- * What an effect about to be written must hold for its Flying condition: its changes, with the lent Fly Speed added, rewritten or taken
- * out, and the flag that marks that Speed. Null: nothing to write. No Speed for a creature that flies by itself, nor in an effect that
- * sets a Fly Speed of its own (a broom).
+ * What an effect about to be written must hold for its Flying or Hovering condition: its changes, with the lent Fly Speed (and `hover`,
+ * for Hovering) added, rewritten or taken out, and the flags that mark them. Null: nothing to write. No Speed for a creature that flies
+ * by itself; nothing the effect already sets of its own (a broom, the Fly spell).
  * @param {ActiveEffect} effect
  * @param {{ statuses?: Iterable<string>, changes?: object[] }} [next]  What the write puts in place of the effect's own.
- * @returns {{ changes: object[], lent: string|null }|null}
+ * @returns {{ changes: object[], flags: { flyingSpeed: string|null, hoverLent: true|null } }|null}
  */
 export function flyingConditionWrite(effect, { statuses=effect.statuses, changes=effect._source.system?.changes ?? [] }={}) {
-  const before = effect._source.flags?.[MODULE_ID]?.[FLYING_FLAG] ?? null;
-  const flying = [...(statuses ?? [])].includes("flying");
-  if ( !flying && !before ) return null;
+  const { [FLYING_FLAG]: speed=null, [HOVER_FLAG]: hovered=null } = effect._source.flags?.[MODULE_ID] ?? {};
+  const now = new Set(statuses);
+  const hovers = now.has("hovering");
+  if ( !hovers && !now.has("flying") && !speed && !hovered ) return null;
   const actor = bearerOf(effect);
   // An item on nobody keeps what it holds: it is written again for its next bearer.
   if ( !actor ) return null;
-  const own = before ? changes.filter(c => !(FLY_KEY.test(c.key) && (c.type === "upgrade") && (String(c.value) === before))) : [...changes];
-  const lend = flying && !fliesByItself(actor) && !own.some(c => FLY_KEY.test(c.key));
-  const change = lend ? lentSpeedChange(actor, "fly") : null;
-  if ( (change?.value ?? null) === before ) return null;
-  return { changes: change ? [...own, change] : own, lent: change?.value ?? null };
+  const lentBefore = c => (speed && FLY_KEY.test(c.key) && (c.type === "upgrade") && (String(c.value) === speed)) || (hovered && (c.key === HOVER_KEY));
+  const own = changes.filter(c => !lentBefore(c));
+  const lend = (hovers || now.has("flying")) && !fliesByItself(actor) && !own.some(c => FLY_KEY.test(c.key));
+  const fly = lend ? lentSpeedChange(actor, "fly") : null;
+  const hover = (hovers && !own.some(c => c.key === HOVER_KEY)) ? { key: HOVER_KEY, value: "true", type: "override", phase: "initial" } : null;
+  const flags = { [FLYING_FLAG]: fly?.value ?? null, [HOVER_FLAG]: hover ? true : null };
+  if ( (flags[FLYING_FLAG] === speed) && (flags[HOVER_FLAG] === hovered) ) return null;
+  return { changes: [...own, fly, hover].filter(Boolean), flags };
 }
