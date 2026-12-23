@@ -108,10 +108,13 @@ export default {
     ctx.expect(!!closer.text && !closer.moved, `in the Wolf's form: one step closer is refused (${JSON.stringify(closer)})`);
     const away = await step(-1);
     ctx.expect(!away.text && away.moved, `opposite: one step away is free (${JSON.stringify(away)})`);
-    const byGM = await gm(`canvas.scene.tokens.get(args.id).move([{ ...args.to, action: "walk" }]); await new Promise(r => setTimeout(r, 2500));
+    // Only the windows this step opens: an earlier scenario of the pass may have left a refusal of its own at the GM's client.
+    const byGM = await gm(`const refusals = () => [...foundry.applications.instances.values()].filter(a => a.element?.classList?.contains("${LEGALITY}"));
+      const known = new Set(refusals().map(a => a.id));
+      canvas.scene.tokens.get(args.id).move([{ ...args.to, action: "walk" }]); await new Promise(r => setTimeout(r, 2500));
       const doc = canvas.scene.tokens.get(args.id);
-      return { held: [...foundry.applications.instances.values()].some(a => a.element?.classList?.contains("${LEGALITY}")), moved: (doc.x === args.to.x) && (doc.y === args.to.y) };`, { id: mage.id, to: square(1) });
-    ctx.expect(!byGM.held && byGM.moved, `the GM takes the same step: never held (${JSON.stringify(byGM)})`);
+      return { held: refusals().filter(a => !known.has(a.id)).map(a => a.title), before: known.size, moved: (doc.x === args.to.x) && (doc.y === args.to.y) };`, { id: mage.id, to: square(1) });
+    ctx.expect(!byGM.held.length && byGM.moved, `the GM takes the same step: never held (${JSON.stringify(byGM)})`);
     await put(mage, home);
 
     // Reverted by the player, with what dnd5e's own button calls.
