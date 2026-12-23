@@ -504,6 +504,7 @@ la sélection sans rien jouer.
 | `lancement-combat-musique` |  | §397 | the combat music, and the music from before back when the combat ends |
 | `lancement-combat-revele` | Arène de la vision | §397 | an unseen NPC enters hidden and is shown once a player's creature sees it |
 | `lancer-main-secondaire` |  | §240 §241 | au menu, action Bonus |
+| `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
