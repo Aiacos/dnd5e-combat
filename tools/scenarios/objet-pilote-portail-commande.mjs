@@ -4,8 +4,9 @@
  *  1. The turn of the cast: a free use is offered (witness).
  *  2. The next round, nothing commanded yet: through the portal and back, no command appears; the attack costs the Bonus Action.
  *  3. The round after: a move pays the Bonus Action; through the portal and back, the command keeps its move; the attack is free.
- *  4. The GM makes the weapon its actor's default token (« Assign Token », written as the core's button does): its marks leave the
- *     prototype. Were they there from before, « without DAS » and « ridden » with them: the next cast still offers its free use.
+ *  4. The weapon's actor has a prototype token that carries such marks already, « without DAS » and « ridden » with them: the next cast, made
+ *     from it, still offers its free use and has neither.
+ *  5. The GM makes the weapon its actor's default token (« Assign Token », written as the core's button does): no mark in the prototype.
  * Restored: the weapon's prototype token, the fight, the Zombi's Hit Points, concentration, the temporary scene, the summoned token, the lent spell.
  */
 import { TELEPORT } from "../lib/summon-cast.mjs";
@@ -102,18 +103,15 @@ export default {
     now = await state(weapon);
     ctx.expect((now.bonus === 0) && (now.command?.used === 1), `3. the attack belongs to the command already paid (${JSON.stringify(now)})`);
 
-    // 4. The prototype.
-    const proto = await gm(`const token = canvas.scene.tokens.get(args.id), actor = token.baseActor, before = actor.prototypeToken.toObject();
-      const copy = Object.assign(token.toObject(), { tokenId: null, x: null, y: null });
-      await actor.update({ prototypeToken: copy }, { diff: false, recursive: false, noHook: true });
+    // 4. A prototype that carries such marks already, from before the engine cleaned it.
+    const proto = await gm(`const token = canvas.scene.tokens.get(args.id), actor = token.baseActor, id = "dnd5e-combat", before = actor.prototypeToken.toObject();
+      actor.update = async () => actor;   // the cleaning goes through it: it does not happen
+      await Actor.implementation.updateDocuments([{ _id: actor.id, prototypeToken: { flags: { [id]: { ...token.flags[id], vanilla: true, ridden: "nobody" } } } }], { noHook: true });
       await new Promise(resolve => setTimeout(resolve, 1500));
-      const marks = { ...(actor.prototypeToken.flags["dnd5e-combat"] ?? {}) };
-      const id = "dnd5e-combat", forced = { ...copy.flags[id], vanilla: true, ridden: "nobody" };
-      actor.updateSource({ prototypeToken: { flags: { [id]: forced } } });   // on this page only: a write would be cleaned
-      return { actor: actor.id, before, marks, forced: actor.prototypeToken.flags[id]?.object === true && actor.prototypeToken.flags[id]?.vanilla === true };`, { id: weapon });
-    ctx.restore(() => gm(`await game.actors.get(args.actor).update({ prototypeToken: args.before }, { recursive: false, diff: false }); return true;`, proto));
-    ctx.expect(!Object.keys(proto.marks).length, `4. assigned to its actor: no mark in the prototype (${JSON.stringify(proto.marks)})`);
-    if ( !ctx.expect(proto.forced, "4. a prototype that had them from before (witness)") ) return;
+      delete actor.update;
+      return { actor: actor.id, before, marks: Object.keys(actor.prototypeToken.flags[id] ?? {}) };`, { id: weapon });
+    ctx.restore(() => gm(`await game.actors.get(args.actor).update({ prototypeToken: new foundry.data.operators.ForcedReplacement(args.before) }); return true;`, proto));
+    ctx.expect(["object", "vanilla", "ridden"].every(k => proto.marks.includes(k)), `4. witness: the prototype has them (${proto.marks.join(", ")})`);
     await gm(`await canvas.scene.tokens.get(args.caster).actor.endConcentration(); return true;`, { caster: cleric.id });
     await pause(2000);
     await turn();
@@ -121,7 +119,18 @@ export default {
     await pause(3000);
     weapon = again?.tokens?.[0]?.id ?? null;
     now = await state(weapon);
-    const kept = await gm(`return Object.keys(canvas.scene.tokens.get(args.id)?.flags["dnd5e-combat"] ?? {});`, { id: weapon });
-    ctx.expect(!!weapon && now.command?.paid && !now.command.used && !kept.includes("ridden"), `4. cast again: one use is offered (${JSON.stringify(now)}, ${kept.join(", ")})`);
+    const made = await gm(`const token = canvas.scene.tokens.get(args.id); return { actor: token?.actorId, marks: token?.flags["dnd5e-combat"] ?? {} };`, { id: weapon });
+    ctx.expect(made.actor === proto.actor, `4. witness: the next cast is made from that prototype (${made.actor}, ${proto.actor})`);
+    ctx.expect(now.command?.paid && !now.command.used, `4. cast again: one use is offered (${JSON.stringify(now)})`);
+    ctx.expect(!made.marks.vanilla && !("ridden" in made.marks), `4. neither « without DAS » nor « ridden » on the new weapon (${JSON.stringify(made.marks)})`);
+
+    // 5. The core's button, last: its write also takes the compendium source off the actor, and dnd5e then imports another one.
+    const assigned = await gm(`const token = canvas.scene.tokens.get(args.id), actor = token.baseActor, source = actor._stats.compendiumSource;
+      const copy = Object.assign(token.toObject(), { tokenId: null, x: null, y: null });
+      await actor.update({ prototypeToken: copy }, { diff: false, recursive: false, noHook: true });
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return { had: Object.keys(copy.flags["dnd5e-combat"] ?? {}), marks: actor.prototypeToken.flags["dnd5e-combat"] ?? {}, source, after: actor._stats.compendiumSource };`, { id: weapon });
+    ctx.log(`5. compendium source before and after the button: ${assigned.source}, ${assigned.after}`);
+    ctx.expect(assigned.had.includes("object") && !Object.keys(assigned.marks).length, `5. « Assign Token »: no mark in the prototype (${assigned.had.join(", ")} → ${JSON.stringify(assigned.marks)})`);
   }
 };
