@@ -41,6 +41,7 @@ export function onPreMoveToken(token, movement, operation) {
   if ( !flags?.forcedMove ) {
     const issues = moveIssues(token, movement).filter(i => !flags?.accepted?.includes(i.key));
     if ( issues.length ) {
+      refusals.set(token, refusalsOf(token) + 1);
       askToForceMove(token, movement, issues).catch(err => console.error(`${MODULE_ID} | forced movement`, err));
       return false;
     }
@@ -50,6 +51,10 @@ export function onPreMoveToken(token, movement, operation) {
   // §117 : les attaques d'opportunité sont une règle générale — niveau Assisté et au-dessus ; au niveau Essentiel, on marche.
   return levelAtLeast("assisted") ? opportunityFirst(token, movement, operation) : true;
 }
+
+/** How many moves of this token a rule has refused on this client: the vertical moves (altitude.mjs) tell a refusal from a surface in the way. */
+const refusals = new WeakMap();
+export const refusalsOf = token => refusals.get(token) ?? 0;
 
 /**
  * §412 : ce qui retient ce déplacement — `[{ key, line }]` (clé stable, phrase de la fenêtre). §163 Coquille antivie (MJ compris : ce sont ses

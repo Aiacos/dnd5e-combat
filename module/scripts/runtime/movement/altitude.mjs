@@ -30,7 +30,7 @@ import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effect
 import { pilotOf, isIntangible } from "../../adapter/summons/pilot.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
-import { forceMoveLater, acceptedBeforeWalk } from "./move-gate.mjs";
+import { forceMoveLater, acceptedBeforeWalk, refusalsOf } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
 import { gmVoidStep, playerVoidStep } from "./void-step.mjs";
 
@@ -92,7 +92,7 @@ async function followLevel(token, from) {
 
 /**
  * Passe le token dans le mode `to` : le mouvement vertical d'abord (payé comme un déplacement), le mode ensuite.
- * `flags`: what the vertical move carries for the gate (`forcedMove`, `accepted`).
+ * `flags`: what the vertical move carries for the gate (`forcedMove`).
  * @returns {Promise<boolean>}
  */
 export async function switchMode(token, to, shift, value=to, flags={}) {
@@ -101,8 +101,9 @@ export async function switchMode(token, to, shift, value=to, flags={}) {
     // Le niveau suit l'élévation (levelAt), sauf sous terre.
     const level = (placementOf(shift.action) === "under") ? token._source.level : levelAt(token.parent, shift.elevation, token._source.level);
     const moved = { elevation: shift.elevation, action: shift.action, ...((level !== token._source.level) ? { level } : {}) };
-    const from = token._source.level;
+    const from = token._source.level, refused = refusalsOf(token);
     await token.move([moved], { [MODULE_ID]: { altitude: true, ...flags } });
+    if ( refusalsOf(token) !== refused ) return false;   // its window is open: no displace step behind it; forced, the move comes back (`verticalMove`)
     if ( !reached() && (placementOf(to) === "ground") ) {
       // Revenir au sol de son niveau ne doit jamais rester bloqué : un token posé SUR une surface (plancher du dessus)
       // ne peut plus redescendre en volant (le cœur la tient pour pleine vers le bas). Un pas `displace` n'est pas
@@ -129,12 +130,13 @@ async function applyMode(token, value) {
     const { ground, ceiling } = boundsUnder(token);
     return modeShift(token.movementAction, to, token._source.elevation ?? 0, ground, clearanceOf(token.parent), ceiling);
   };
-  // MOV-183: landing (or rising) while Prone in midair is a move like any other: a player is asked before it.
+  // MOV-183: landing (or rising) while Prone in midair is a move like any other: a player is asked before it. Forced for good: Prone also
+  // takes its Fly Speed away, and the gate would ask a second time (movement used up).
   const accepted = shiftTo() ? await acceptedBeforeWalk(token) : [];
   if ( !accepted ) return false;
   const granted = await grantSpeedFor(token, to);
   if ( granted ) notice(token, loc("Retour.Altitude.Accordee", { mode: game.i18n.localize(CONFIG.Token.movement.actions[to]?.label ?? to) }), "gain");
-  if ( !(await switchMode(token, to, shiftTo(), value, accepted.length ? { accepted } : {})) ) {
+  if ( !(await switchMode(token, to, shiftTo(), value, accepted.length ? { forcedMove: true } : {})) ) {
     if ( granted ) await revokeSpeedsBut(token, token.movementAction);
     return false;
   }

@@ -5,11 +5,11 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
-const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0, accepted: [], asked: 0 }));
+const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0, accepted: [], asked: 0, refusals: 0 }));
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn) => world.handlers.set(hook, fn) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: k => k, log: () => {}, notice: () => {} }));
 vi.mock("../module/scripts/runtime/movement/move-gate.mjs", () => ({ forceMoveLater: (_t, _m, issues) => world.forced.push(...issues),
-  acceptedBeforeWalk: async () => { world.asked++; return world.accepted; } }));
+  acceptedBeforeWalk: async () => { world.asked++; return world.accepted; }, refusalsOf: () => world.refusals }));
 vi.mock("../module/scripts/runtime/movement/void-step.mjs", () => ({ gmVoidStep: async () => { world.falls++; }, playerVoidStep: async () => { world.falls++; } }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, isIntangible: () => false }));
@@ -80,10 +80,18 @@ describe("MOV-183 — landing while Prone in midair is a move like any other", (
       const t = flying();
       await landing(t);
       await settled();
-      expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ altitude: true, accepted: ["proneAloft"] }]);
+      expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ altitude: true, forcedMove: true }]);
       expect([t._source.elevation, t.movementAction, world.falls]).toEqual([0, "crawl", 0]);
     });
   }
+  it("refused by another rule (movement used up): it stays in the air under the window; opposite, blocked by a surface: the displace step", async () => {
+    for ( const byRule of [true, false] ) {
+      const t = flying();
+      t.move = vi.fn(async ([to]) => { if ( to.action === "displace" ) return !!Object.assign(t._source, to); if ( byRule ) world.refusals++; return false; });
+      await takeFlight(t, "land");
+      expect([t.move.mock.calls.length, t._source.elevation]).toEqual(byRule ? [1, 10] : [2, 0]);
+    }
+  });
   it("opposite: a change of mode without a vertical move asks nothing", async () => {
     const t = flying();
     t._source.elevation = 0;

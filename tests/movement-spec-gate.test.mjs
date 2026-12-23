@@ -34,7 +34,7 @@ vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({
   isGrappled: () => world.grappled, movementCap: () => world.cap, occupantsAt: () => (world.occupied ? world.occupants : []), pilotMove: () => ({})
 }));
 
-const { moveIssues, onPreMoveToken, acceptedBeforeWalk } = await import("../module/scripts/runtime/movement/move-gate.mjs");
+const { moveIssues, onPreMoveToken, acceptedBeforeWalk, refusalsOf } = await import("../module/scripts/runtime/movement/move-gate.mjs");
 
 const reset = { combatant: null, cap: 30, occupied: false, grappled: false, windward: 0, barrier: null, ethereal: false, forceWall: false,
   leashes: [], distance: null, answer: true, asked: 0, occupants: [{}], allyMode: "allowed", proneAloft: false, threats: [], offered: 0, split: null };
@@ -235,6 +235,15 @@ describe("MOV-151 — a forced move that provokes an Opportunity Attack starts a
     expect(onPreMoveToken(t, walk(10, 10), { "dnd5e-combat": { forcedMove: true } })).toBe(false);
     await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(2));
     expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ forcedMove: true, cleared: true }, { forcedMove: true }]);
+  });
+  it("a refusal is counted for the vertical moves, a suspension for the attack is not", async () => {
+    world.threats = [{}];
+    const t = token();
+    onPreMoveToken(t, walk(5, 5), {});
+    expect(refusalsOf(t)).toBe(0);
+    world.proneAloft = true;
+    onPreMoveToken(t, walk(5, 5), {});
+    expect(refusalsOf(t)).toBe(1);
   });
   it("opposite: a move nothing refused starts again without the mark", async () => {
     world.threats = [{}];
