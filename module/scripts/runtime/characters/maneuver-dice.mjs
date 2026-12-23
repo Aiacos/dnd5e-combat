@@ -50,6 +50,7 @@ import { swapActivities, swapIssues } from "../../core/movement/swap.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { acceptedBeforeWalk, moveOnceDecided } from "../movement/move-gate.mjs";
 import { exchangePlaces } from "../movement/exchange.mjs";
+import { exchangeSpots } from "../../core/movement/exchange.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "../shared.mjs";
 
@@ -289,7 +290,8 @@ async function teleportSwap(activity, rule, self, other) {
 
 /**
  * Chassé-croisé : les places échangées ; true si c'est fait. On the active GM: `forPlayer`, a player used it. The author moves first, once
- * every refusal is answered: the other creature never gives its place for nothing.
+ * every refusal is answered: the other creature never gives its place for nothing. Of different sizes, they do not take each other's corner
+ * (`exchangeSpots`). Places and adjacency are read at each try: the other creature may have moved while a window was open.
  */
 export async function swapPlaces(item, self, other, { forPlayer=false }={}) {
   const grid = self.parent.grid;
@@ -300,10 +302,17 @@ export async function swapPlaces(item, self, other, { forPlayer=false }={}) {
   }
   if ( !(await acceptedBeforeWalk(self, { forPlayer })) ) return false;   // MOV-183
   const at = t => { const p = t._source; return { x: p.x, y: p.y, elevation: p.elevation ?? 0, level: p.level ?? null }; };
-  const from = at(self), to = at(other);
+  const box = t => ({ x: t._source.x, y: t._source.y, w: (t.width ?? 1) * grid.sizeX, h: (t.height ?? 1) * grid.sizeY });
+  let from, spots;
+  const path = () => {
+    if ( !self.parent.tokens.get(other.id) || !within(self, other, grid.distance) ) { notice(self, loc("ChasseCroise.Loin", { item: item.name })); return null; }
+    from = at(self);
+    spots = exchangeSpots(box(self), box(other));
+    return [{ ...at(other), ...spots.a, snapped: true }];
+  };
   const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true } };
-  if ( !(await moveOnceDecided(self, [{ ...to, snapped: true }], options)) ) { log(`${item.name}: ${self.name} did not move`); return false; }
-  if ( (await other.move([{ ...from, snapped: true, action: "blink" }], options)) === false ) {
+  if ( !(await moveOnceDecided(self, path, options)) ) { log(`${item.name}: ${self.name} did not move`); return false; }
+  if ( (await other.move([{ ...from, ...spots.b, snapped: true, action: "blink" }], options)) === false ) {
     log(`${item.name}: ${other.name} did not move, ${self.name} goes back`);
     await self.move([{ ...from, snapped: true, action: "blink" }], options);
     return false;
