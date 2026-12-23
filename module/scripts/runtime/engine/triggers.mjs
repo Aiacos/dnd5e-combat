@@ -11,7 +11,7 @@ import { identifierOf } from "../../adapter/content/content.mjs";
 import { comesFromItemEffect, originItemOf, weaponStepType } from "../../adapter/engine/facts.mjs";
 import { usageTokenOf, speakerTokenOf, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { resaveAgainst, openCountedResave, adoptCountedResave } from "../../adapter/areas/areas.mjs";
-import { seesBetween } from "../../adapter/vision/vision.mjs";
+import { casterInSight } from "../../adapter/effects/conditions.mjs";
 import { tallySettled } from "../../core/rolls/tally.mjs";
 import { turnWentBack } from "../../core/turn/turn.mjs";
 import { leaveTrace } from "../../adapter/effects/traces.mjs";
@@ -271,7 +271,7 @@ function turnMoment(moment, combatant, turnKey=null) {
           await effect.unsetFlag(MODULE_ID, "compelled");
         }
         // §42.2 : Terreur — la sauvegarde n'est rejouée que si la créature finit son tour sans voir le lanceur.
-        if ( step.unlessSeesOrigin && (seesBetween(actor, activity.item?.actor ?? null) !== false) ) {
+        if ( step.unlessSeesOrigin && casterInSight(token, activity.item?.actor ?? null) ) {
           log(`${d.name}: ${token.name} still sees the caster, no saving throw (${moment})`);
           continue;
         }

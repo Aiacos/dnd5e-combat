@@ -15,12 +15,12 @@ import { rangeIssue } from "../../core/movement/range.mjs";
 import { verbalSpellBlocked, hampersRangedAttack, forbiddenAgainstCharmer, requiresSight, INCAPACITATING, hasEvasion } from "../../core/effects/conditions.mjs";
 import { distanceBetween, rangeOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
-import { visionFacts, isVisionAvailable, canSee, tokenOnViewedScene } from "../vision/vision.mjs";
+import { visionFacts, isVisionAvailable, canSee, seesBetween, tokenOnViewedScene } from "../vision/vision.mjs";
 import { originActorOf, originItemOf, revealedInvisible, seesInvisible, swornEnemyOf } from "../engine/facts.mjs";
 import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly, flankingMode } from "../attack/flanking.mjs";
-import { spellCommandOf } from "../summons/pilot.mjs";
+import { spellCommandOf, tokensOfActorOn } from "../summons/pilot.mjs";
 import { declaredAttackModifiers } from "../engine/triggers.mjs";
 import { isDeadActor } from "../health/death.mjs";
 import { contentOf } from "../content/content.mjs";
@@ -49,6 +49,15 @@ export function frightenedSourceSeen(origin) {
     if ( canSee(origin, source) !== false ) return true;
   }
   return known ? false : null;
+}
+
+/**
+ * Does this creature still see the caster of an effect it bears (Fear: the save is repeated only out of its sight)? A caster with no token
+ * on the creature's scene (gone to another one, removed) is not seen; when sight cannot be told, it is held as seen.
+ */
+export function casterInSight(token, caster) {
+  if ( caster && !tokensOfActorOn(caster, token.parent).length ) return false;
+  return seesBetween(token.actor, caster) !== false;
 }
 
 /** §17.3 : les tokens sources des effets Effrayé de cet acteur (connus et sur la scène de `token`). */

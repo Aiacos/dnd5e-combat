@@ -10,6 +10,8 @@ const inflict = vi.fn(async () => null);
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, handler) }));
 vi.mock("../module/scripts/adapter/damage/retaliation.mjs", () => ({ inflict: (...args) => inflict(...args) }));
 vi.mock("../module/scripts/adapter/areas/areas.mjs", () => ({ resaveAgainst: vi.fn(async () => null) }));
+let sight = null;
+vi.mock("../module/scripts/adapter/vision/vision.mjs", async original => ({ ...(await original()), seesBetween: () => sight }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ samePlane: () => true }));
 vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: () => false }));
 vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({
@@ -22,6 +24,7 @@ vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({
 }));
 const contexts = [];
 
+const { resaveAgainst } = await import("../module/scripts/adapter/areas/areas.mjs");
 const { registerTriggers } = await import("../module/scripts/runtime/engine/triggers.mjs");
 
 const documents = new Map();
@@ -174,5 +177,37 @@ describe("§484 : Désavantage déclaré aux tests et aux sauvegardes", () => {
     const both = rollOf("dnd5e.preRollSavingThrowV2", { favoured: ["Frenzy"], disadvantaged: ["Sunlight Sensitivity"] });
     expect(both).toMatchObject({ advantage: true, disadvantage: true });
     expect(rollOf("dnd5e.preRollSavingThrowV2", {}).advantage).toBeUndefined();
+  });
+});
+
+describe("Fear (`unlessSeesOrigin`): the save is repeated at the end of a turn the creature ends without seeing the caster", () => {
+  /** The end of the bearer's turn; its caster stands on the scenes `on` ("here", "away"), an unlinked token's actor or the sheet's. */
+  async function endOfTurn({ on, seen, unlinked=false }) {
+    resaveAgainst.mockClear();
+    sight = seen;
+    const declaration = { name: "fear", identifier: "fear", on: ["endOfTurn"], do: [{ type: "resave", unlessSeesOrigin: true }], effect: "effect-fear", activity: "activity-fear" };
+    const combat = fight([declaration]);
+    const actor = { id: "priest", uuid: "priest", isToken: unlinked };
+    const stand = scene => { const token = { id: "caster", actorId: "priest", actorLink: !unlinked, actor, parent: scene }; scene.tokens.push(token); if ( unlinked ) actor.token = token; };
+    combat.scene.tokens.has = id => combat.scene.tokens.some(t => t.id === id);
+    if ( on === "here" ) stand(combat.scene);
+    else if ( on ) stand({ tokens: Object.assign([], { has: () => true }) });
+    documents.set("effect-fear", { uuid: "effect-fear", getFlag: () => null });
+    documents.set("activity-fear", { type: "save", item: { actor } });
+    await routes.get("combatTurnChange")(combat, turn(0, "porteur"), turn(1, "lanceur"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return resaveAgainst.mock.calls.length;
+  }
+
+  it("the caster on the scene: only out of sight; a sight that cannot be told counts as seen", async () => {
+    expect(await endOfTurn({ on: "here", seen: true })).toBe(0);
+    expect(await endOfTurn({ on: "here", seen: null })).toBe(0);
+    expect(await endOfTurn({ on: "here", seen: false })).toBe(1);
+  });
+
+  it("the caster with no token on the creature's scene any more, unlinked, linked, or nowhere: not seen, whatever the GM is viewing", async () => {
+    expect(await endOfTurn({ on: "away", seen: null, unlinked: true })).toBe(1);
+    expect(await endOfTurn({ on: "away", seen: null })).toBe(1);
+    expect(await endOfTurn({ on: null, seen: null })).toBe(1);
   });
 });
