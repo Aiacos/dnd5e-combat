@@ -7,6 +7,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const routes = [];
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, options) => routes.push({ hook, handler, options }) }));
 vi.mock("../module/scripts/runtime/shared.mjs", async original => ({ ...(await original()), log: () => {}, loc: key => key, notice: () => {} }));
+const commands = [];
+vi.mock("../module/scripts/adapter/summons/pilot.mjs", async original => ({ ...(await original()), pilotOf: token => token.pilot ?? null,
+  summonerCombatant: pilot => pilot.combatant, turnKey: () => "c.2.0", commandKey: pilot => pilot.token.id,
+  writeCommand: async (_combatant, pilot, state) => commands.push([pilot.token.id, state]) }));
+vi.mock("../module/scripts/adapter/turn/turn.mjs", async original => ({ ...(await original()), isOwnTurn: () => true }));
 const { registerPilot } = await import("../module/scripts/runtime/summons/pilot.mjs");
 
 let effect;
@@ -15,6 +20,7 @@ const removed = (token, operation={}) => Promise.all(routes.filter(r => r.hook =
 
 beforeEach(() => {
   routes.length = 0;
+  commands.length = 0;
   globalThis.CONFIG = { queries: {} };
   globalThis.ui = { notifications: { info: vi.fn() } };
   effect = { name: "Concentrating", delete: vi.fn(async () => {}) };
@@ -34,5 +40,23 @@ describe("an object whose removal ends its spell", () => {
     await removed(weapon("there"));
     await removed(weapon("here"), { replacements: { another: "Scene.there.Token.another" } });
     expect(effect.delete).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a piloted object's token created during its caster's turn", () => {
+  const created = async flags => {
+    const token = { id: "weapon", name: "Spiritual Weapon", getFlag: (_scope, key) => flags[key], update: vi.fn(async () => {}) };
+    token.pilot = { token, rule: { onCast: "use" }, summon: {}, combatant: { combat: {} } };
+    await Promise.all(routes.filter(r => r.hook === "createToken").map(r => r.handler(token, {}, "gm")));
+    return token;
+  };
+  it("cast: one use is offered with it", async () => {
+    await created({});
+    expect(commands).toEqual([["weapon", { turn: "c.2.0", paid: true, move: false, used: 0 }]]);
+  });
+  it("the copy a change of scene creates: no command offered, the paid one is kept", async () => {
+    const token = await created({ object: true, endsSpell: true, summonedBy: "effect" });
+    expect(commands).toEqual([]);
+    expect(token.update).not.toHaveBeenCalled();
   });
 });

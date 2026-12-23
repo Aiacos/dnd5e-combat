@@ -149,10 +149,13 @@ function onMoveToken(tokenDoc, movement) {
   return serialized(commandKey(pilot), () => charge(pilot, "move", spent));
 }
 
-/** À la création de l'objet, pendant le tour du lanceur : la commande offerte par le lancement (`onCast`). */
+/**
+ * The object created during its caster's turn: the command its casting offers (`onCast`). A token that already carries the engine's mark is
+ * a copy (region teleport, cut and paste): nothing was cast, and the turn's command stays as it was paid.
+ */
 async function onCreateToken(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
-  if ( !pilot ) return;
+  if ( !pilot || tokenDoc.getFlag(MODULE_ID, "object") ) return;
   // Un objet piloté n'est pas un allié (Tactique de meute, adapter/engine/facts.mjs) ; l'illusion de la Duplicité a les traits
   // du lanceur (un double visuel de celui-ci, `mimic`).
   const update = { [`flags.${MODULE_ID}.object`]: true };

@@ -6,15 +6,10 @@
  *  3. Opposite: the weapon deleted by the GM ends the concentration.
  * Restored: concentration, the Clerc's token, the temporary scene, the lent spell.
  */
+import { TELEPORT } from "../lib/summon-cast.mjs";
+
 const SPELL = "Compendium.dnd-players-handbook.spells.Item.phbsplSpiritualW";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-/** The core's own region teleport (`RegionDocument#teleportTokens`), on a region made for it; the region is removed. */
-const TELEPORT = `const from = game.scenes.get(args.from), to = game.scenes.get(args.to);
-const [region] = await to.createEmbeddedDocuments("Region", [{ name: "DAS test - arrival", shapes: [{ type: "rectangle", x: args.x, y: args.y, width: args.size, height: args.size }] }]);
-const map = await region.teleportTokens(args.ids.map(id => from.tokens.get(id)), { pan: false });
-await region.delete();
-return Object.fromEntries(Array.from(map, ([a, b]) => [a.id, b.id]));`;
 
 export default {
   name: "Spiritual Weapon taken to another scene (region teleport): the concentration goes on; deleted by hand, it ends",

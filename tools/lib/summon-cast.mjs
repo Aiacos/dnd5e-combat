@@ -26,3 +26,13 @@ Hooks.once("dnd5e.preSummon", a => { a.getPlacement = async () => [{ x: args.x, 
 canvas.scene.tokens.get(args.id).actor.items.get(args.item).system.activities.find(a => a.type === "summon")
   .use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false }).catch(err => console.error(err));
 return true;`;
+
+/**
+ * The core's own region teleport (`RegionDocument#teleportTokens`), on a region made for it, then removed. `args`: `from`, `to` (scenes),
+ * `ids`, `x`, `y`, `size` (the arrival area). Gives the new id of each token.
+ */
+export const TELEPORT = `const from = game.scenes.get(args.from), to = game.scenes.get(args.to);
+const [region] = await to.createEmbeddedDocuments("Region", [{ name: "DAS test - arrival", shapes: [{ type: "rectangle", x: args.x, y: args.y, width: args.size, height: args.size }] }]);
+const map = await region.teleportTokens(args.ids.map(id => from.tokens.get(id)), { pan: false });
+await region.delete();
+return Object.fromEntries(Array.from(map, ([a, b]) => [a.id, b.id]));`;
