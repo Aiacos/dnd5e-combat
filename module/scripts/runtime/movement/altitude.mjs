@@ -30,7 +30,7 @@ import { boundsUnder, levelAt, clearanceOf, modeRefusalFor, groundModeOf, effect
 import { pilotOf, isIntangible } from "../../adapter/summons/pilot.mjs";
 import { route } from "../router.mjs";
 import { loc, log, notice } from "../shared.mjs";
-import { forceMoveLater, acceptedBeforeWalk, refusalsOf } from "./move-gate.mjs";
+import { forceMoveLater, acceptedBeforeWalk, moveOnceDecided } from "./move-gate.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
 import { gmVoidStep, playerVoidStep } from "./void-step.mjs";
 
@@ -101,9 +101,9 @@ export async function switchMode(token, to, shift, value=to, flags={}) {
     // Le niveau suit l'élévation (levelAt), sauf sous terre.
     const level = (placementOf(shift.action) === "under") ? token._source.level : levelAt(token.parent, shift.elevation, token._source.level);
     const moved = { elevation: shift.elevation, action: shift.action, ...((level !== token._source.level) ? { level } : {}) };
-    const from = token._source.level, refused = refusalsOf(token);
-    await token.move([moved], { [MODULE_ID]: { altitude: true, ...flags } });
-    if ( refusalsOf(token) !== refused ) return false;   // its window is open: no displace step behind it; forced, the move comes back (`verticalMove`)
+    const from = token._source.level;
+    // Refused by a rule or provoking an attack: the answer first, then the rest — no displace step behind an open window.
+    if ( (await moveOnceDecided(token, [moved], { [MODULE_ID]: { altitude: true, ...flags } })) === null ) return false;
     if ( !reached() && (placementOf(to) === "ground") ) {
       // Revenir au sol de son niveau ne doit jamais rester bloqué : un token posé SUR une surface (plancher du dessus)
       // ne peut plus redescendre en volant (le cœur la tient pour pleine vers le bas). Un pas `displace` n'est pas

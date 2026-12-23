@@ -5,11 +5,12 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
-const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0, accepted: [], asked: 0, refusals: 0 }));
+const world = vi.hoisted(() => ({ handlers: new Map(), forced: [], falls: 0, accepted: [], asked: 0, decide: null }));
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn) => world.handlers.set(hook, fn) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: k => k, log: () => {}, notice: () => {} }));
 vi.mock("../module/scripts/runtime/movement/move-gate.mjs", () => ({ forceMoveLater: (_t, _m, issues) => world.forced.push(...issues),
-  acceptedBeforeWalk: async () => { world.asked++; return world.accepted; }, refusalsOf: () => world.refusals }));
+  acceptedBeforeWalk: async () => { world.asked++; return world.accepted; }, 
+  moveOnceDecided: (token, waypoints, options) => (world.decide ? world.decide(token, waypoints, options) : token.move(waypoints, options)) }));
 vi.mock("../module/scripts/runtime/movement/void-step.mjs", () => ({ gmVoidStep: async () => { world.falls++; }, playerVoidStep: async () => { world.falls++; } }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, isIntangible: () => false }));
@@ -34,7 +35,7 @@ beforeAll(async () => {
   globalThis.ui = { notifications: { warn: () => {} } };
   preMove = world.handlers.get("preMoveToken");
 });
-beforeEach(() => { Object.assign(world, { forced: [], falls: 0, accepted: [], asked: 0 }); game.user.isGM = false; });
+beforeEach(() => { Object.assign(world, { forced: [], falls: 0, accepted: [], asked: 0, decide: null }); game.user.isGM = false; });
 
 /** A Prone creature, crawling as the engine leaves it, its Speeds other than walking at 0. */
 const creature = ({ hover=true, statuses=["prone"], elevation=10, mode="crawl" }={}) => ({
@@ -84,13 +85,28 @@ describe("MOV-183 — landing while Prone in midair is a move like any other", (
       expect([t._source.elevation, t.movementAction, world.falls]).toEqual([0, "crawl", 0]);
     });
   }
-  it("refused by another rule (movement used up): it stays in the air under the window; opposite, blocked by a surface: the displace step", async () => {
-    for ( const byRule of [true, false] ) {
-      const t = flying();
-      t.move = vi.fn(async ([to]) => { if ( to.action === "displace" ) return !!Object.assign(t._source, to); if ( byRule ) world.refusals++; return false; });
-      await takeFlight(t, "land");
-      expect([t.move.mock.calls.length, t._source.elevation]).toEqual(byRule ? [1, 10] : [2, 0]);
-    }
+  it("refused by another rule (movement used up) or behind an attack: nothing before the answer; given up, no displace step", async () => {
+    let answer;
+    world.decide = () => new Promise(r => { answer = r; });
+    const t = flying(), landing = takeFlight(t, "land");
+    await settled();
+    expect([t.move.mock.calls.length, t._source.elevation, t.movementAction]).toEqual([0, 10, "fly"]);
+    answer(null);
+    expect(await landing).toBe(false);
+    expect([t.move.mock.calls.length, t._source.elevation, t.movementAction]).toEqual([0, 10, "fly"]);
+  });
+  it("forced: on the ground, in a ground mode", async () => {
+    world.decide = async (token, [to]) => !!Object.assign(token._source, to);
+    const t = flying();
+    expect(await takeFlight(t, "land")).toBe(true);
+    expect([t._source.elevation, t.movementAction]).toEqual([0, "crawl"]);
+  });
+  it("opposite: blocked by a surface, the displace step", async () => {
+    world.decide = async () => false;
+    const t = flying();
+    await takeFlight(t, "land");
+    expect(t.move.mock.calls.map(c => c[0][0].action)).toEqual(["displace"]);
+    expect(t._source.elevation).toBe(0);
   });
   it("opposite: a change of mode without a vertical move asks nothing", async () => {
     const t = flying();
