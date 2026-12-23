@@ -34,18 +34,20 @@ import { coverFor } from "../attack/cover.mjs";
 import { areEnemies } from "../table/factions.mjs";
 
 /**
- * Effrayé « tant que la source de la peur est en vue » (P1) : les sources sont les acteurs d'où
- * viennent les effets Effrayé de l'attaquant. false si aucune source connue n'est en vue ;
- * null si l'attaquant n'est pas effrayé, si une source est inconnue, ou si la vision est hors service.
+ * Frightened "while the source of fear is within line of sight" (P1): the sources are the actors the Frightened effects of this token
+ * come from. false when no known source is in sight: a source with no token on its scene (gone to another one, removed) is not. null when
+ * the token is not frightened, a source is unknown, or the sight of one that is there cannot be told.
  */
 export function frightenedSourceSeen(origin) {
-  if ( !isVisionAvailable() || !origin?.actor?.statuses?.has("frightened") ) return null;
+  if ( !origin?.actor?.statuses?.has("frightened") ) return null;
   let known = 0;
   for ( const effect of origin.actor.effects ) {
     if ( effect.disabled || effect.isSuppressed || !effect.statuses?.has("frightened") ) continue;
-    const source = tokenOnViewedScene(originItemOf(effect)?.actor);
-    if ( !source ) return null;   // source inconnue : l'état s'applique
+    const actor = originItemOf(effect)?.actor;
     known++;
+    if ( actor && !tokensOfActorOn(actor, origin.parent).length ) continue;
+    const source = isVisionAvailable() ? tokenOnViewedScene(actor) : null;
+    if ( !source ) return null;   // unknown source, or sight that cannot be told: the condition applies
     if ( canSee(origin, source) !== false ) return true;
   }
   return known ? false : null;

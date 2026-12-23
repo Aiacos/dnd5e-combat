@@ -858,7 +858,7 @@ la sélection sans rien jouer.
 | `tentacules-reussite` |  |  | rien sur une sauvegarde réussie (Manuel et SRD) |
 | `terrain-cadavre` |  |  | corpse: a dead creature's square is not Difficult Terrain, a living one's is (MOV-55) |
 | `terrain-grele` |  | §261 | le terrain difficile reste jusqu'à la fin du prochain tour du lanceur |
-| `terreur-lanceur-parti` |  |  | Fear, its caster gone to another scene: the frightened creature repeats its save |
+| `terreur-lanceur-parti` |  |  | Fear, its caster in sight, then gone to another scene: Disadvantage and no save, then the opposite |
 | `texte-monstres-soleil-durees` |  | §322 §521 | Sensibilité au soleil aux tests, durée d'un effet sans état (#250, #251) |
 | `theatre` |  | §220 | automatisations en pause, puis rétablies |
 | `theme-carte` |  |  | hit chance pill and GM alert stay dark in the light theme, BG3 ink |
