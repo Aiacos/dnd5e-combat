@@ -48,6 +48,7 @@ import { movementCap } from "../engine/actions.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { swapActivities, swapIssues } from "../../core/movement/swap.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { acceptedBeforeWalk } from "../movement/move-gate.mjs";
 import { exchangePlaces } from "../movement/exchange.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "../shared.mjs";
@@ -287,18 +288,21 @@ async function teleportSwap(activity, rule, self, other) {
 }
 
 /** Chassé-croisé : les places échangées ; true si c'est fait. */
-async function swapPlaces(item, self, other) {
+export async function swapPlaces(item, self, other) {
   const grid = self.parent.grid;
   if ( !other || (other === self) || !within(self, other, grid.distance) ) { notice(self, loc("ChasseCroise.Loin", { item: item.name })); return false; }
   if ( combatantFor(self.actor) ) {
     const { spent, excluded } = historyCosts(self);
     if ( (movementCap(self) - spent - excluded) < (grid.distance - 1e-6) ) { notice(self, loc("ChasseCroise.Mouvement", { item: item.name })); return false; }
   }
+  // MOV-183: asked before the ally gives its place, or both would stand on the same one.
+  const accepted = await acceptedBeforeWalk(self);
+  if ( !accepted ) return false;
   const at = t => { const p = t._source; return { x: p.x, y: p.y, elevation: p.elevation ?? 0, level: p.level ?? null }; };
   const from = at(self), to = at(other);
-  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true } };
+  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true, ...(accepted.length ? { accepted } : {}) } };
   await other.move([{ ...from, snapped: true, action: "blink" }], options);
-  await self.move([{ ...to, snapped: true }], options);
+  if ( (await self.move([{ ...to, snapped: true }], options)) === false ) { log(`${item.name}: ${self.name} did not move`); return false; }
   log(`${item.name}: ${self.name} and ${other.name} swap places`);
   return true;
 }

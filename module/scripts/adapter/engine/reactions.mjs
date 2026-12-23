@@ -466,7 +466,8 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   }
   if ( !activity ) return null;
   if ( option.approach && target && approachSource ) {
-    await approachSource(actor, await fromUuid(target), activity).catch(err => console.error(`${MODULE_ID} | reaction approach`, err));
+    const reached = await approachSource(actor, await fromUuid(target), activity).catch(err => console.error(`${MODULE_ID} | reaction approach`, err));
+    if ( reached === null ) return null;   // the walk was given up or refused: nothing used, nothing spent
   }
   // §19.6 : « … contre cet ennemi, avec l'avantage » (Riposte) — marque lue au jet qui suit, sur ce client.
   if ( option.advantage ) markReactionAdvantage(option.activity, option.name);

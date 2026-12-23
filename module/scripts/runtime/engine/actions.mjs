@@ -240,6 +240,15 @@ async function walkSafely(token, plan, flags={}) {
 }
 
 /**
+ * MOV-183: a walk a reaction gives (no Opportunity Attack, `cleared`). It asks before the first step too, so that the reaction knows
+ * whether its creature moved. false: given up, refused or interrupted.
+ */
+async function walkForReaction(token, plan) {
+  const accepted = pilotOf(token) ? [] : await acceptedBeforeWalk(token);
+  return !!accepted && walk(token, plan, { cleared: true, ...(accepted.length ? { accepted } : {}) });
+}
+
+/**
  * Aller au point cliqué, sur le niveau affiché — ou sur `level` (niveau de la scène), que seuls les scénarios passent
  * (runtime/testing/testing.mjs) : le MJ du scénario ne regarde pas forcément le niveau d'arrivée.
  */
@@ -638,7 +647,7 @@ export async function fleeFrom(token, anchor, { extra=0, dryRun=false }={}) {
  * Arcana family 4 (`withdraw`, Masterful Shots): move away from `anchor` with the movement a reaction gives — `fraction` of the Speed,
  * outside the turn's budget —, as far as the engine's path reaches (`fleeGaps`: the farthest reachable gap first), without provoking
  * Opportunity Attacks (`cleared`). Resolves to `{ moved, from, to, reason? }` (`reason`: `notOwner` | `grappled` | `noMovement` |
- * `cornered`).
+ * `cornered` | `stopped`).
  */
 export async function withdrawFrom(token, anchor, fraction) {
   token = token?.document ?? token;
@@ -663,9 +672,9 @@ export async function withdrawFrom(token, anchor, fraction) {
     if ( !goal.length ) continue;
     const plan = planPath(token, { cells: goal, level: token._source.level ?? undefined }, { maxCost });
     if ( !plan?.arrives || !plan.waypoints?.length ) continue;
-    await walk(token, plan, { cleared: true });
+    const walked = await walkForReaction(token, plan);
     const to = gapBetween(token, anchor);
-    return { moved: to !== from, from, to };
+    return { moved: to !== from, from, to, ...(walked ? {} : { reason: "stopped" }) };
   }
   return { moved: false, from, to: from, reason: "cornered" };
 }
@@ -760,7 +769,7 @@ export function rangeStatus(token, target, activity, mode=null) {
  * §67 : une réaction qui rejoint d'abord la source (« se déplacer jusqu'à sa vitesse vers l'attaquant et l'attaquer »).
  * Hors d'allonge de l'activité, le réacteur s'approche — sa Vitesse entière, quoi qu'il ait dépensé à son tour (c'est
  * la réaction qui donne ce déplacement), sans attaque d'opportunité (`cleared`, comme un déplacement forcé). Hors combat, pas
- * de budget à lire : la Vitesse seule. Rend true si la cible est à portée ensuite.
+ * de budget à lire : la Vitesse seule. Rend true si la cible est à portée ensuite ; null: the walk was given up or refused, the reaction stops.
  * @param {Actor5e} actor            Celui qui réagit.
  * @param {TokenDocument} target     La source de la fenêtre.
  * @param {Activity} activity        L'activité de réaction.
@@ -780,7 +789,8 @@ export async function reactionApproach(actor, target, activity) {
   const maxCost = movement.spent + movement.speed + historyCosts(token).excluded;
   const plan = planPath(token, { target, reachCells: reach.normal }, { maxCost });
   if ( !plan?.waypoints.length ) return false;
-  await walk(token, plan, { cleared: true });
+  // Stopped on the way but within reach: it goes on.
+  if ( !(await walkForReaction(token, plan)) && (gapCells(token, target) > reach.normal) ) { log(`${token.name}: did not go to ${target.name}, no reaction (${activity.item?.name ?? ""})`); return null; }
   log(`${token.name}: moves to ${target.name} for its reaction (${activity.item?.name ?? ""})${plan.arrives ? "" : ", without reaching it"}`);
   return !!plan.arrives;
 }
