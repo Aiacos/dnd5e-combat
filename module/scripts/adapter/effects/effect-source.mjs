@@ -23,6 +23,16 @@ export function sourceTokensOn(actor, scene) {
 }
 
 /**
+ * The one token this source stands as on a scene: the linked one (the first, if it has several), else the only unlinked copy. null when
+ * there is none, or several unlinked copies: which one placed the effect cannot be told (cast from the world's sheet, the usage card names
+ * the selected token, or the first).
+ */
+export function sourceTokenOn(actor, scene) {
+  const there = sourceTokensOn(actor, scene);
+  return there.find(t => t.actorLink) ?? ((there.length === 1) ? there[0] : null);
+}
+
+/**
  * Is this source known to have had a token? One that never did (a hazard used from an actor nobody placed) did not leave anything. The
  * usage card tells it: its speaker names the token the activity was used from, or none. Without the card, a token on some scene does.
  */
@@ -39,16 +49,13 @@ function wasPlaced(effect, actor) {
  * @param {ActiveEffect} effect   The effect.
  * @param {Actor|null} actor      Its source, when known.
  * @returns {boolean|null}  false too when the source left the creature's scene. null: cannot be told — source unknown, or known but never
- *   placed; vision out of service; the GM viewing another scene; an effect cast from the world's sheet of a creature with several unlinked
- *   copies there (the card names the selected one, or the first: it does not tell which). An unlinked source whose token is deleted for good is unknown as well: its
+ *   placed; vision out of service; the GM viewing another scene; several unlinked copies of it there (`sourceTokenOn`). An unlinked source whose token is deleted for good is unknown as well: its
  *   origin leads nowhere, and dnd5e also replaces the token of an unlinked creature that leaves a form, which stands there all the same.
  */
 export function seesEffectSource(token, effect, actor) {
   if ( !actor || !token?.parent ) return null;
-  const there = sourceTokensOn(actor, token.parent);
-  if ( !there.length ) return wasPlaced(effect, actor) ? false : null;
+  if ( !sourceTokensOn(actor, token.parent).length ) return wasPlaced(effect, actor) ? false : null;
   if ( !isVisionAvailable() ) return null;
-  const own = tokenOnViewedScene(actor);
-  const only = ((there.length === 1) && (there[0].parent === globalThis.canvas?.scene)) ? there[0] : null;
-  return canSee(tokenOnViewedScene(token.actor), own ?? only);
+  const viewed = token.parent === globalThis.canvas?.scene;
+  return canSee(tokenOnViewedScene(token.actor), tokenOnViewedScene(actor) ?? (viewed ? sourceTokenOn(actor, token.parent) : null));
 }

@@ -3,9 +3,10 @@
  * client, owner of the Magicien. Sylaene (a linked token) is the source; in a Wolf's form her token carries another actor, and she is still
  * the source: a step towards her opens the refusal window, a step away does not. Control: the same step before she changes shape.
  * The GM is not held. Then the player reverts with dnd5e's own button: the form's sheet stays in the world, and an effect placed by one of
- * its items still names a source that stands there. Forced ("do it anyway"), the step is taken.
- * The Frightened effects are placed by hand, from one of Sylaene's items, then from one of the form's. Off the bench (no player client), not applicable.
- * Restored: the form, its sheet left behind, Sylaene's ownership, the effect, both places, the pause.
+ * its items still names a source that stands there.
+ * Then a source used from the sheet of the world, with one unlinked copy on the scene: that copy. Forced ("do it anyway"), the step is taken.
+ * The Frightened effects are placed by hand, from an item of each source. Off the bench (no player client), not applicable.
+ * Restored: the form, its sheet left behind, the sheet created and its token, Sylaene's ownership, the effect, both places, the pause.
  */
 const MODULE_ID = "dnd5e-combat";
 const LEGALITY = "dnd5e-combat-legality";
@@ -24,7 +25,7 @@ export default {
     const homes = [[mage, await ctx.position(mage)], [druid, await ctx.position(druid)]];
     const grid = await ctx.gridSize();
     const original = druid.actorId;
-    let shaped = null, ownership = null;
+    let shaped = null, ownership = null, sheet = null;
     const who = await ctx.asPlayer(`return { owner: !!game.actors.get(args.id)?.isOwner, gm: game.user.isGM, paused: game.paused };`, { id: mage.actorId });
     if ( !ctx.expect(who?.owner && !who.gm, `a player client owning the Magicien (${JSON.stringify(who)})`) ) return;
     if ( who.paused ) {
@@ -48,6 +49,8 @@ export default {
         if ( itemId ) await ctx.use({ tokenId: druid.id, itemId, activityType: "utility" });
         await until(id => id === original);
       }
+      if ( sheet ) await gm(`const ids = canvas.scene.tokens.filter(t => t.actorId === args.id).map(t => t.id); if ( ids.length ) await canvas.scene.deleteEmbeddedDocuments("Token", ids);
+        await game.actors.get(args.id)?.delete(); return true;`, { id: sheet }).catch(() => {});
       if ( shaped ) await gm(`await game.actors.get(args.id)?.delete(); return true;`, { id: shaped }).catch(() => {});
       if ( ownership ) await gm(`await game.actors.get(args.id).update({ ownership: args.ownership }, { diff: false, recursive: false }); return true;`, { id: original, ownership }).catch(() => {});
       for ( const [token, home] of homes ) await put(token, home).catch(() => {});
@@ -124,6 +127,14 @@ export default {
     ctx.expect(left.check === true, "frightened by the form, Sylaene back in her own: Disadvantage kept");
     const back = await step(1);
     ctx.expect(!!back.text && !back.moved, `and one step closer is refused (${JSON.stringify(back)})`);
+
+    // A sheet of the world with one unlinked copy, on the free line.
+    sheet = await gm(`return (await Actor.create({ name: "DAS test - dread", type: "npc", items: [{ name: "DAS test - dread", type: "feat" }] })).id;`);
+    await gm(`await canvas.scene.createEmbeddedDocuments("Token", [{ name: "DAS test - copy", actorId: args.id, actorLink: false, x: args.x, y: args.y, width: 1, height: 1 }]); return true;`, { id: sheet, ...square(3) });
+    await frighten(sheet);
+    await pause(1500);
+    const copy = await step(1);
+    ctx.expect(!!copy.text && !copy.moved, `the only unlinked copy of the sheet: one step closer is refused (${JSON.stringify(copy)})`);
     // Last: the engine keeps this answer for 60 s and does not ask again (`forcedMoves`, runtime/movement/move-gate.mjs).
     const forced = await step(1, "go");
     ctx.expect(!!forced.text && forced.moved, `forced by the player: the step is taken (${JSON.stringify(forced)})`);

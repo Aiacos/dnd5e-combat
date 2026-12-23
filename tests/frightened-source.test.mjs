@@ -91,6 +91,13 @@ describe("the source took another form: its token is the form's", () => {
     expect(both(by(wolf, "token-wolf"))).toEqual([true, true]);
   });
 
+  it("back in its own form with two linked tokens: the first is judged, as for a source that never changed", () => {
+    const wolf = reverted(sheet("wolf", "priest"));
+    for ( const id of ["one", "two"] ) Object.assign(stand(priest, here), { id, walled: true });
+    expect(both(by(wolf, "token-wolf"))).toEqual([false, false]);
+    expect(both(by(priest, "one"))).toEqual([false, false]);
+  });
+
   it("the form stands on another scene: not seen; another druid's form here does not count", () => {
     stand(sheet("wolf", "priest"), away);
     sheet("druid");
@@ -107,13 +114,17 @@ describe("the source the creature may not move closer to (`fearSources`)", () =>
     expect(fearSources(bearer(by(priest)))).toEqual([wolf]);
   });
 
-  it("a form on another scene, another creature's form, an unlinked copy of the sheet: none", () => {
+  it("a form on another scene, another creature's form: none", () => {
     stand(sheet("wolf", "priest"), away);
     sheet("druid");
     stand(sheet("bear", "druid"), here);
     expect(fearSources(bearer(by(priest)))).toEqual([]);
-    stand(priest, here).actorLink = false;
-    sight.viewed = away;
+  });
+
+  it("cast from the sheet of the world: the only unlinked copy there; several: none, which one cannot be told", () => {
+    const twin = copy(priest, here, "copy-1");
+    expect(fearSources(bearer(by(priest)))).toEqual([twin]);
+    copy(priest, here, "copy-2");
     expect(fearSources(bearer(by(priest)))).toEqual([]);
   });
 });
