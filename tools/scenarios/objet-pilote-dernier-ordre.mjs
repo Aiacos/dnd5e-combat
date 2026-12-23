@@ -6,6 +6,7 @@
  *  1. a Flaming Sphere cast from the sheet, right after the Magicien; 2. the same from a scroll (one is left);
  *  3. no sphere, the Bandit at 5 with the Defeated mark (an NPC the turn skips).
  *  4. The Guerrier (15) after a defeated Bandit; the Zombi leaves the fight while the Bandit's turn begins: the Guerrier has its turn.
+ *  5. The same, a summon at 30 whose token is deleted: its combatant follows once the token is gone.
  * The one passed over has no budget yet, or has used its reaction: its turn writes on it.
  * Every step of the turn on the GM's client is recorded for 2.5 seconds, with the writes on combatants.
  * Put back: the fight, the summoned tokens, the lent spell and scroll, the mark.
@@ -34,7 +35,7 @@ Hooks.off("updateCombatant", hook);
 look();
 return { seen, writes, reaction: combat.turns.at(-1).getFlag("dnd5e-combat", "turn.reaction"), last: seen.at(-1).now, turns: combat.turns.map(c => c.name) };`;
 
-/** The turn goes from `args.from` to the defeated `args.passed`; `args.leaves` is deleted as the budget of that turn is sent. */
+/** The turn goes from `args.from` to the defeated `args.passed`; `args.leaves` is deleted as the budget of that turn is sent (its token, with `args.token`). */
 const LEAVES = `
 const combat = game.combats.get(args.combat), by = id => combat.combatants.find(c => c.tokenId === id);
 await by(args.passed).update({ defeated: true });
@@ -44,7 +45,7 @@ const round = combat.round, seen = [];
 const look = () => { const now = (combat.round - round) + ":" + (combat.combatant?.name ?? "?"); if ( seen.at(-1) !== now ) seen.push(now); };
 const timer = setInterval(look, 2);
 let left = false;
-const hook = Hooks.on("combatTurnChange", (c, prior, current) => { if ( !left && (combat.combatant?.tokenId === args.passed) ) { left = true; by(args.leaves).delete(); } });
+const hook = Hooks.on("combatTurnChange", (c, prior, current) => { if ( !left && (combat.combatant?.tokenId === args.passed) ) { left = true; const c = by(args.leaves); (args.token ? c.token : c).delete(); } });
 await combat.nextTurn();
 await new Promise(r => setTimeout(r, 2500));
 clearInterval(timer);
@@ -123,5 +124,13 @@ export default {
     const r = await gm(LEAVES, { combat: ctx.ownCombat, from: mage.id, passed: bandit.id, leaves: zombi.id });
     ctx.expect((r.seen.at(-1) === "0:Guerrier") && !r.turns.includes("Zombi"),
       `4. a combatant deleted while the turn is passed over: the next creature has its turn (${r.turns.join(", ")} — ${r.seen.join(" → ")})`);
+
+    // 5. A summon leaves by its token: the core deletes its combatant only once the token is gone.
+    const extra = await gm(`const data = canvas.scene.tokens.get(args.id).toObject(); delete data._id;
+      return (await canvas.scene.createEmbeddedDocuments("Token", [{ ...data, actorLink: false, name: "Summon", x: args.x, y: args.y }]))[0].id;`, { id: zombi.id, ...place });
+    await fight([[{ id: extra }, 30], [mage, 25], [bandit, 20], [fighter, 15], [await ctx.token("Clerc"), 10]]);
+    const gone = await gm(LEAVES, { combat: ctx.ownCombat, from: mage.id, passed: bandit.id, leaves: extra, token: true });
+    ctx.expect((gone.seen.at(-1) === "0:Guerrier") && !gone.turns.includes("Summon"),
+      `5. the token of a summon deleted while the turn is passed over: the same (${gone.turns.join(", ")} — ${gone.seen.join(" → ")})`);
   }
 };

@@ -132,6 +132,49 @@ describe("on the active GM, at a turn change", () => {
     expect(combat.turns[3]).toBe(ogre);
   });
 
+  it("a token being deleted counts from then on: the core deletes its combatant only once it is gone", async () => {
+    const [, summon, goblin, , ogre] = combat.turns = [combat.turns[0], combatant("Summon"), combat.turns[1], combat.turns[2], combat.turns[3]];
+    const hook = (name, ...args) => (routes.get(name) ?? []).forEach(h => h(...args));
+    Object.assign(summon, { uuid: "Combat.x.Combatant.token", sceneId: "s", tokenId: "t" });
+    game.combats = [Object.assign(combat, { combatants: combat.turns })];
+    resetting(async () => {
+      hook("preDeleteToken", { id: "t", parent: { id: "s" } }, {});
+      setTimeout(() => hook("preDeleteCombatant", summon), 10);
+      setTimeout(() => {
+        combat.turns = combat.turns.filter(c => c !== summon);
+        combat.turn = combat.turns.indexOf(goblin);
+        hook("deleteCombatant", summon);
+      }, 25);
+    })();
+    await fire({ round: 1, turn: 1 }, { round: 1, turn: 2 });
+    expect(combat.updates).toEqual([{ round: 1, turn: 3 }]);
+    expect(combat.turns[3]).toBe(ogre);
+  });
+
+  it("opposite: a token gone to another scene, or that no fight of its scene holds, is not waited for", async () => {
+    const hook = (name, ...args) => (routes.get(name) ?? []).forEach(h => h(...args));
+    Object.assign(combat.turns[0], { uuid: "Combat.x.Combatant.hero", sceneId: "s", tokenId: "t" });
+    game.combats = [Object.assign(combat, { combatants: combat.turns })];
+    hook("preDeleteToken", { id: "t", parent: { id: "s" } }, { replacements: { t: "Scene.other.Token.t" } });
+    hook("preDeleteToken", { id: "t", parent: { id: "elsewhere" } }, {});
+    const t0 = Date.now();
+    await fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
+    expect(Date.now() - t0).toBeLessThan(500);
+    expect(combat.updates).toHaveLength(1);
+  });
+
+  it("the same combatant deleted twice while a skip waits: the skip still happens", async () => {
+    const hook = (name, ...args) => (routes.get(name) ?? []).forEach(h => h(...args));
+    const summon = { uuid: "Combat.x.Combatant.twice" };
+    hook("preDeleteCombatant", summon);
+    const fired = fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
+    await new Promise(resolve => setTimeout(resolve, 5));
+    hook("preDeleteCombatant", summon);
+    hook("deleteCombatant", summon);
+    await Promise.race([fired, new Promise(resolve => setTimeout(resolve, 300))]);
+    expect(combat.updates).toHaveLength(1);
+  });
+
   it("a deletion that never comes back does not hold the turn", async () => {
     vi.useFakeTimers();
     (routes.get("preDeleteCombatant") ?? []).forEach(h => h({ uuid: "Combat.x.Combatant.refused" }));

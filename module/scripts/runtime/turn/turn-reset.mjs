@@ -4,7 +4,8 @@
  * over at once (piloted object, defeated NPC) would come back after the next one had begun. What passes a turn waits for that write.
  *
  * It also waits for the combatants this client is deleting: a turn is written as a number, and a deletion that reaches the server first
- * shifts the order under it. Known limit: a deletion another client sent is not seen until it is back.
+ * shifts the order under it. A token's deletion counts from its own sending: the core sends its combatant's only once the token is gone
+ * (`Combat._onDeleteTokens`), carrying the turn of that moment. Known limit: a deletion another client sent is not seen until it is back.
  */
 import { route } from "../router.mjs";
 
@@ -30,10 +31,21 @@ export async function budgetWritten() {
 }
 
 function departs(combatant) {
+  if ( leaving.has(combatant.uuid) ) return;   // sent twice: whoever waits holds the first promise
   let end;
   const gone = new Promise(resolve => { end = resolve; });
   const timer = setTimeout(() => returned(combatant), DEPARTURE_MS);
   leaving.set(combatant.uuid, { gone, end: () => { clearTimeout(timer); end(); } });
+}
+
+/** A token deleted for good takes its combatants with it; one that goes to another scene keeps them. */
+function tokenDeparts(token, { replacements }={}) {
+  if ( replacements?.[token.id] ) return;
+  const sceneId = token.parent?.id;
+  for ( const combat of game.combats ?? [] ) {
+    if ( combat.scene && (combat.scene.id !== sceneId) ) continue;
+    for ( const c of combat.combatants ) if ( (c.sceneId === sceneId) && (c.tokenId === token.id) ) departs(c);
+  }
 }
 
 function returned(combatant) {
@@ -43,6 +55,7 @@ function returned(combatant) {
 
 /** Notes the combatants this client is deleting, until they are gone. */
 export function registerDepartures() {
+  route("preDeleteToken", tokenDeparts, { label: "token being deleted: its combatant not noted" });
   route("preDeleteCombatant", departs, { label: "combatant being deleted: not noted" });
   route("deleteCombatant", returned, { label: "combatant deleted: still waited for" });
 }
