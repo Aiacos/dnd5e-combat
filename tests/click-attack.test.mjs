@@ -14,16 +14,18 @@ vi.mock("../module/scripts/ui/pointer.mjs", () => ({ actingToken: () => world.me
 vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({ hostileTo: (a, b) => world.hostile(a, b), basicAttack: () => world.attack }));
 vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: actor => { world.asked.push(actor); return !!actor?.dead; } }));
 
-const saved = globalThis.game;
+const saved = { game: globalThis.game, canvas: globalThis.canvas };
 globalThis.game = { user: { isGM: false } };
-const { clickAttackApplies, clickAttacks } = await import("../module/scripts/ui/click-attack.mjs");
-afterAll(() => { globalThis.game = saved; });
+globalThis.canvas = { tokens: { placeables: [] } };
+const { clickAttackApplies, clickAttacks, clickAttackTarget } = await import("../module/scripts/ui/click-attack.mjs");
+afterAll(() => Object.assign(globalThis, saved));
 
 const token = (id, actor={}) => ({ id, actor: { name: id, ...actor } });
 const me = token("hero"), enemy = token("enemy"), corpse = token("corpse", { dead: true }), ally = token("ally");
 
 beforeEach(() => {
   game.user.isGM = false;
+  canvas.tokens.placeables = [];
   Object.assign(world, { me, combat: false, settings: { clickToAttack: "always" }, attack: { activity: { type: "attack" } }, asked: [],
     hostile: (a, b) => (a === me) && (b !== ally) });
 });
@@ -94,7 +96,49 @@ describe("api.ui.clickAttacks — would a plain click of this client on that tok
     const read = file => readFileSync(join(import.meta.dirname, "..", "module/scripts/ui", file), "utf8");
     expect(read("api.mjs")).toMatch(/import \{[^}]*\bclickAttacks\b[^}]*\} from "\.\/click-attack\.mjs";/);
     const mouse = read("pointer-mouse.mjs");
-    expect(mouse).toMatch(/import \{ clickAttackApplies \} from "\.\/click-attack\.mjs";/);
+    expect(mouse).toMatch(/import \{ clickAttackTarget \} from "\.\/click-attack\.mjs";/);
+    expect(mouse).not.toContain("clickAttackApplies");
     expect(mouse).not.toMatch(/function clickAttackApplies|function clickAttackAllowed/);
+  });
+});
+
+describe("§813 — what a click attack strikes at a point", () => {
+  const POINT = { x: 150, y: 150 };
+  /** A token drawn at the mouse point (or elsewhere), seen or not. */
+  const placed = (document, { here=true, visible=true }={}) => ({ document, visible, bounds: { contains: () => here } });
+
+  it("the hovered token, when the attack applies to it", () => {
+    expect(clickAttackTarget(me, enemy, POINT)).toBe(enemy);
+  });
+  it("nothing: a dead creature alone, an ally, the token in hand, no hovered token, no token in hand", () => {
+    canvas.tokens.placeables = [placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(null);
+    expect(clickAttackTarget(me, ally, POINT)).toBe(null);
+    expect(clickAttackTarget(me, me, POINT)).toBe(null);
+    expect(clickAttackTarget(me, null, POINT)).toBe(null);
+    expect(clickAttackTarget(null, enemy, POINT)).toBe(null);
+  });
+  it("a corpse drawn above a living enemy (review of 2026-12-23): the enemy standing at that point is struck", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(enemy);
+  });
+  it("opposite: under the corpse, an ally, an enemy elsewhere on the scene, one this client does not see, the token in hand", () => {
+    canvas.tokens.placeables = [placed(ally), placed(enemy, { here: false }), placed(token("unseen"), { visible: false }), placed(me), placed(corpse)];
+    expect(clickAttackTarget(me, corpse, POINT)).toBe(null);
+  });
+  it("opposite: a living creature the click does not attack is hovered — the enemy under it is not struck through it", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(ally)];
+    expect(clickAttackTarget(me, ally, POINT)).toBe(null);
+  });
+  it("the mouse: the press, the release and the hover ask this one function, and its answer is part of the hover's key", () => {
+    const mouse = readFileSync(join(import.meta.dirname, "..", "module/scripts/ui/pointer-mouse.mjs"), "utf8");
+    const hover = mouse.slice(mouse.indexOf("export const onPointerMove"), mouse.indexOf("export let lastPointer"));
+    expect(mouse.slice(mouse.indexOf("export function onPointerDown"), mouse.indexOf("export function onPointerUp"))).toContain("attackClick(event) && clickAttackTarget(me, hover, scenePoint(event))");
+    expect(mouse.slice(mouse.indexOf("export function onPointerUp"), mouse.indexOf("function middleDown"))).toContain("const struck = (left && attackClick(event)) ? clickAttackTarget(me, hover, scenePoint(event)) : null;");
+    // An aim keeps the token Foundry hovers: a spell that targets a corpse takes it.
+    expect(hover).toContain("const struck = (targeting || picking) ? null : clickAttackTarget(me, hoveredToken(), point);");
+    expect(hover.indexOf("const struck =")).toBeLessThan(hover.indexOf("if ( id === lastHoverKey ) return;"));
+    expect(hover).toMatch(/const id = `[^\n]*\|\$\{struck\?\.id \?\? ""\}`;/);
+    expect(hover).toContain("(struck ? basicAttack(me.actor).activity : null)");
   });
 });

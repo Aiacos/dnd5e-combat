@@ -84,7 +84,7 @@ describe("where the mouse asks (ui/pointer-mouse.mjs)", () => {
     const ask = hover.indexOf("const claimed =");
     expect(ask).toBeGreaterThan(0);
     expect(ask).toBeLessThan(hover.indexOf("if ( id === lastHoverKey ) return;"));
-    expect(hover).toMatch(/const id = `[^\n]*\|\$\{claimed\}`;/);
+    expect(hover).toMatch(/const id = `[^\n]*\|\$\{claimed\}\|[^\n]*`;/);
     // The cleared preview forgets the key: it is put back, or every move under a neighbour's cursor would clear again.
     expect(hover).toMatch(/if \( claimed \) \{[^\n]*clearPreview\(\); lastHoverKey = id; return; \}/);
   });

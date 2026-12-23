@@ -38,7 +38,7 @@ import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { claimedByNeighbour } from "./click-claim.mjs";
-import { clickAttackApplies } from "./click-attack.mjs";
+import { clickAttackTarget } from "./click-attack.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -194,7 +194,7 @@ export function onPointerDown(event) {
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // Le moteur prend ce clic : ni sélection du token visé (MJ), ni HUD de token.
-  if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackApplies(me, hover)) ) swallow(event);
+  if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackTarget(me, hover, scenePoint(event))) ) swallow(event);
 }
 
 export function onPointerUp(event) {
@@ -245,12 +245,13 @@ export function onPointerUp(event) {
     return hover.sheet?.render(true);
   }
   if ( !me || !selecting() ) return;
+  const struck = (left && attackClick(event)) ? clickAttackTarget(me, hover, scenePoint(event)) : null;   // §813: never a dead creature
   // §99 : le token marche encore — un clic gauche au sol l'envoie ailleurs, sur un ennemi l'y fait attaquer, tout autre clic
   // l'arrête sur place.
   if ( busy ) {
     const point = scenePoint(event);
-    if ( left && hover && (hover !== me) && attackClick(event) && clickAttackApplies(me, hover) ) {
-      if ( interruptWalk(me, () => engageWith(me, hover, basicAttack(me.actor).activity, { event })) ) return;
+    if ( struck ) {
+      if ( interruptWalk(me, () => engageWith(me, struck, basicAttack(me.actor).activity, { event })) ) return;
     }
     else if ( left && !hover && plain(event) && clickMoveAllowed() ) {
       if ( interruptWalk(me, () => moveTo(me, point)) ) { lastHoverKey = null; return; }
@@ -258,9 +259,7 @@ export function onPointerUp(event) {
     else if ( interruptWalk(me) ) return;
   }
   if ( left ) {
-    if ( hover && (hover !== me) && attackClick(event) && clickAttackApplies(me, hover) ) {
-      return exclusive(() => engageWith(me, hover, basicAttack(me.actor).activity, { event }));
-    }
+    if ( struck ) return exclusive(() => engageWith(me, struck, basicAttack(me.actor).activity, { event }));
     const door = (!hover && plain(event) && clickMoveAllowed()) ? hoveredDoor() : null;
     if ( door ) return exclusive(() => setDoorOpen(me, door, doorState(door) !== "open"));
     // §41.2 : un escalier — on le prend d'un clic (un seul niveau au bout), ou l'on choisit le niveau (ascenseur). Comme tout
@@ -660,15 +659,18 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( placing ) return clearPreview();
   const me = picking?.token ?? targeting?.token ?? actingToken();
   if ( !me?.object || me.object.animationContexts?.has(me.object.movementAnimationName) ) return clearPreview();
-  const hover = hoveredToken();
   const point = scenePoint(event);
+  // §813: what the click attack strikes here (never a dead creature; under a corpse drawn on top, the living enemy) — part of the key:
+  // the hovered creature dies or is raised under a still mouse.
+  const struck = (targeting || picking) ? null : clickAttackTarget(me, hoveredToken(), point);
+  const hover = struck ?? hoveredToken();
   const cell = cellUnder(me, point);
   const keys = heldKeys(event);
   // §41.2 : le bord d'un escalier peut couper une case — le curseur suit le point, pas la case.
   const onStairs = !hover && !targeting && !picking && clickMoveAllowed() && (stairsDestinations(me, point).length > 0);
   // §39.3: is the click here a neighbour's? Asked at every move and part of the key: the answer changes under a still mouse (a death).
   const claimed = !targeting && !picking && claimedByNeighbour(event, { hover: true });   // an aiming keeps its own preview
-  const id = `${me.id}|${hover?.id ?? ""}|${cell.i},${cell.j}|${(picking ?? targeting)?.activity.uuid ?? ""}|${picking?.picks.length ?? ""}|${keys.advantage}${keys.disadvantage}|${onStairs}|${claimed}`;
+  const id = `${me.id}|${hover?.id ?? ""}|${cell.i},${cell.j}|${(picking ?? targeting)?.activity.uuid ?? ""}|${picking?.picks.length ?? ""}|${keys.advantage}${keys.disadvantage}|${onStairs}|${claimed}|${struck?.id ?? ""}`;
   if ( id === lastHoverKey ) return;
   lastHoverKey = id;
 
@@ -680,7 +682,7 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( !hover || (hover === me) ) setReticleRefused(false);
   // En mode visée, le lanceur est une cible comme une autre (Invisibilité sur soi) : son type de cible en décide.
   if ( hover && ((hover !== me) || targeting || picking) ) {
-    const activity = (picking ?? targeting)?.activity ?? (clickAttackApplies(me, hover) ? basicAttack(me.actor).activity : null);
+    const activity = (picking ?? targeting)?.activity ?? (struck ? basicAttack(me.actor).activity : null);
     // §16.29 : hors du corps à corps, pas d'approche — la portée se lit telle quelle, et un refus s'annonce au curseur.
     // In a targeting, the click's own choice (thrown beyond reach, `clickAttackMode`): the preview shows what the click will do.
     const mode = (activity && targeting && !picking) ? clickAttackMode(me, hover, activity, targeting.usage?.[0]) : null;

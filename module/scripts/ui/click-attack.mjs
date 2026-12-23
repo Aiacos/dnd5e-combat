@@ -29,6 +29,21 @@ export function clickAttackApplies(me, other) {
 }
 
 /**
+ * §813: the token a click attack of `me` strikes here, or null. The token Foundry hovers when the attack applies to it; when that one
+ * is dead, a living enemy standing at the same point — a corpse can be drawn above a creature (at equal elevation and sort, Foundry
+ * puts the later-created token on top), and the neighbour that would open the corpse has left the click to that creature.
+ * `hover`: the hovered token's document; `point`: the mouse, in scene coordinates.
+ */
+export function clickAttackTarget(me, hover, point) {
+  if ( !me || !hover || (hover === me) ) return null;
+  if ( clickAttackApplies(me, hover) ) return hover;
+  if ( !isDeadActor(hover.actor) ) return null;
+  const below = (canvas.tokens?.placeables ?? []).find(t => (t.document !== hover) && (t.document !== me) && t.visible
+    && t.bounds.contains(point.x, point.y) && clickAttackApplies(me, t.document));
+  return below?.document ?? null;
+}
+
+/**
  * §813: `clickAttacks(target)` — would a plain left click of this client on that token (a Token or its document) be the engine's click
  * attack, for the token in hand? True for a living enemy while the setting allows it; false for a dead creature, an ally, the GM, or
  * with no token in hand. For a neighbour module: what lies under such a creature leaves it the click, and shows no cursor of its own.
