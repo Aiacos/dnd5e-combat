@@ -133,11 +133,10 @@ function selectPortrait({ document }) {
   };
   if ( !elsewhere ) return open();
   closeMenu();
-  Hooks.once("canvasReady", () => {
-    if ( (canvas.level.id !== level) || !document.object?.controlled || menu ) return;
-    canvas.perception.applyRenderFlags();   // what the creature sees from there, before the portraits are counted
-    open();
-  });
+  // At the end of the first frame drawn there: the tokens have their click area, and what the creature sees is known.
+  Hooks.once("canvasReady", () => canvas.app.ticker.addOnce(() => {
+    if ( (canvas.level.id === level) && document.object?.controlled && !menu ) open();
+  }, null, PIXI.UPDATE_PRIORITY.UTILITY));
 }
 
 /** Draws the open menu again, in place. */

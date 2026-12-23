@@ -1,7 +1,7 @@
 /** Spec MNU-112: a right-click on a portrait, from the open menu to the menu that takes its place (ui/pointer-menu.mjs). */
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 
-let drawn, stackCalls, hooks;
+let drawn, stackCalls, hooks, frame;
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
 vi.mock("../module/scripts/ui/actor-menu.mjs", () => ({ offensiveInRed: () => false }));
 vi.mock("../module/scripts/ui/hitchance.mjs", () => ({ hideHitChance() {} }));
@@ -25,7 +25,7 @@ function element() {
 }
 element.text = { textContent: "", scrollIntoView() {} };
 
-const names = ["document", "window", "canvas", "Hooks"];
+const names = ["document", "window", "canvas", "Hooks", "PIXI"];
 const kept = Object.fromEntries(names.map(k => [k, globalThis[k]]));
 afterAll(() => { for ( const k of names ) { if ( kept[k] === undefined ) delete globalThis[k]; else globalThis[k] = kept[k]; } });
 
@@ -47,12 +47,13 @@ const rightClick = document => {
 
 beforeEach(() => {
   M.closeMenu();
-  drawn = []; stackCalls = []; hooks = [];
+  drawn = []; stackCalls = []; hooks = []; frame = [];
+  globalThis.PIXI = { UPDATE_PRIORITY: { UTILITY: -50 } };
   globalThis.document = { createElement: element, body: { append() {} } };
   globalThis.window = { innerWidth: 1000, innerHeight: 800 };
   globalThis.Hooks = { once: (hook, fn) => hooks.push({ hook, fn }) };
   let pan = 0;   // the map moves between two readings of the same point of the window
-  globalThis.canvas = { level: { id: "ground" }, hud: {}, perception: { applyRenderFlags: vi.fn() }, canvasCoordinatesFromClient: ({ x, y }) => ({ x: x + (500 * pan), y: y + (500 * pan++) }) };
+  globalThis.canvas = { level: { id: "ground" }, hud: {}, app: { ticker: { addOnce: fn => frame.push(fn) } }, canvasCoordinatesFromClient: ({ x, y }) => ({ x: x + (500 * pan), y: y + (500 * pan++) }) };
 });
 
 describe("MNU-112: a right-click on a portrait of the open menu", () => {
@@ -80,6 +81,8 @@ describe("MNU-112: a right-click on a portrait of the open menu", () => {
     canvas.level = { id: "upstairs" };
     expect(hooks.map(h => h.hook)).toEqual(["canvasReady"]);
     hooks[0].fn();
+    expect(drawn).toHaveLength(1);   // the tokens drawn there have no click area before the first frame
+    frame[0]();
     expect(drawn.at(-1).target).toMatchObject({ document: high, token: high });
   });
   it("opposite: another view came instead, or it is no longer selected: no menu", () => {
@@ -87,9 +90,10 @@ describe("MNU-112: a right-click on a portrait of the open menu", () => {
     rightClick(high);
     canvas.level = { id: "cellar" };
     hooks[0].fn();
+    frame[0]();
     canvas.level = { id: "upstairs" };
     high.object.controlled = false;
-    hooks[0].fn();
+    frame[0]();
     expect([drawn.length, M.menu]).toEqual([1, null]);
   });
 });

@@ -86,6 +86,6 @@ export default {
     if ( !ctx.expect(both(r) && (other >= 0), `3. the flyer on another level shown from here: two portraits (${state(r)})`) ) return;
     await script(PICK_RIGHT, { pick: other });
     r = await script(`${READ} for ( let i = 0; (i < 40) && !((canvas.level.id === A.level) && canvas.ready); i++ ) await pause(250); await pause(1500); return { level: canvas.level.id, ...READ() };`, { level: levelId });
-    ctx.expect((r.level === levelId) && isMenuOf(r, high), `3. right-click on the flyer's: its level is viewed, it is selected, the menu is its own (${state(r)}, level ${r.level === levelId})`);
+    ctx.expect((r.level === levelId) && isMenuOf(r, high) && both(r), `3. right-click on the flyer's: its level is viewed, it is selected, the menu is its own, two portraits (${state(r)}, level ${r.level === levelId})`);
   }
 };
