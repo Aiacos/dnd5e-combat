@@ -48,7 +48,7 @@ import { movementCap } from "../engine/actions.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { swapActivities, swapIssues } from "../../core/movement/swap.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
-import { acceptedBeforeWalk } from "../movement/move-gate.mjs";
+import { acceptedBeforeWalk, moveOnceDecided } from "../movement/move-gate.mjs";
 import { exchangePlaces } from "../movement/exchange.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, sleep, say, locEsc, logQuiet } from "../shared.mjs";
@@ -287,22 +287,27 @@ async function teleportSwap(activity, rule, self, other) {
   return true;
 }
 
-/** Chassé-croisé : les places échangées ; true si c'est fait. */
-export async function swapPlaces(item, self, other) {
+/**
+ * Chassé-croisé : les places échangées ; true si c'est fait. On the active GM: `forPlayer`, a player used it. The author moves first, once
+ * every refusal is answered: the other creature never gives its place for nothing.
+ */
+export async function swapPlaces(item, self, other, { forPlayer=false }={}) {
   const grid = self.parent.grid;
   if ( !other || (other === self) || !within(self, other, grid.distance) ) { notice(self, loc("ChasseCroise.Loin", { item: item.name })); return false; }
   if ( combatantFor(self.actor) ) {
     const { spent, excluded } = historyCosts(self);
     if ( (movementCap(self) - spent - excluded) < (grid.distance - 1e-6) ) { notice(self, loc("ChasseCroise.Mouvement", { item: item.name })); return false; }
   }
-  // MOV-183: asked before the ally gives its place, or both would stand on the same one.
-  const accepted = await acceptedBeforeWalk(self);
-  if ( !accepted ) return false;
+  if ( !(await acceptedBeforeWalk(self, { forPlayer })) ) return false;   // MOV-183
   const at = t => { const p = t._source; return { x: p.x, y: p.y, elevation: p.elevation ?? 0, level: p.level ?? null }; };
   const from = at(self), to = at(other);
-  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true, ...(accepted.length ? { accepted } : {}) } };
-  await other.move([{ ...from, snapped: true, action: "blink" }], options);
-  if ( (await self.move([{ ...to, snapped: true }], options)) === false ) { log(`${item.name}: ${self.name} did not move`); return false; }
+  const options = { constrainOptions: { ignoreWalls: true, ignoreTokens: true }, [MODULE_ID]: { cleared: true } };
+  if ( !(await moveOnceDecided(self, [{ ...to, snapped: true }], options)) ) { log(`${item.name}: ${self.name} did not move`); return false; }
+  if ( (await other.move([{ ...from, snapped: true, action: "blink" }], options)) === false ) {
+    log(`${item.name}: ${other.name} did not move, ${self.name} goes back`);
+    await self.move([{ ...from, snapped: true, action: "blink" }], options);
+    return false;
+  }
   log(`${item.name}: ${self.name} and ${other.name} swap places`);
   return true;
 }
@@ -350,7 +355,7 @@ async function onUsageCard(message) {
   // A teleport swap: the first creature targeted other than the user (Fiendish Swap targets two creatures, the vestige among them).
   const partner = () => (message.system?.targets ?? []).map(t => fromUuidSync(t?.token ?? "", { strict: false })).find(t => t && (t !== self)) ?? null;
   const swapped = !swaps ? true
-    : (entry.swapPlaces.teleport ? await teleportSwap(activity, entry.swapPlaces, self, partner()) : await swapPlaces(activity.item, self, other));
+    : (entry.swapPlaces.teleport ? await teleportSwap(activity, entry.swapPlaces, self, partner()) : await swapPlaces(activity.item, self, other, { forPlayer: message.author?.isGM === false }));
   if ( swapped && (entry.rolledAc?.activity === activity.id) && (entry.rolledAc.to === "choose") && self ) await chosenAc(activity, entry.rolledAc, self, other);
 }
 
