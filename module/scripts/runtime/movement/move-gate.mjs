@@ -41,8 +41,8 @@ export function onPreMoveToken(token, movement, operation) {
   if ( !flags?.forcedMove ) {
     const issues = moveIssues(token, movement).filter(i => !flags?.accepted?.includes(i.key));
     if ( issues.length ) {
-      refusals.set(token, refusalsOf(token) + 1);
-      askToForceMove(token, movement, issues).catch(err => console.error(`${MODULE_ID} | forced movement`, err));
+      if ( flags?.waits ) decisions.set(token, forcedAnyway(token, issues).then(go => (go ? { forcedMove: true } : null)));
+      else askToForceMove(token, movement, issues).catch(err => console.error(`${MODULE_ID} | forced movement`, err));
       return false;
     }
   }
@@ -52,9 +52,26 @@ export function onPreMoveToken(token, movement, operation) {
   return levelAtLeast("assisted") ? opportunityFirst(token, movement, operation) : true;
 }
 
-/** How many moves of this token a rule has refused on this client: the vertical moves (altitude.mjs) tell a refusal from a surface in the way. */
-const refusals = new WeakMap();
-export const refusalsOf = token => refusals.get(token) ?? 0;
+/** What the gate is waiting for (« Do it anyway », Opportunity Attacks) before a move made by `moveOnceDecided` starts again. */
+const decisions = new WeakMap();
+
+/**
+ * A move with something to do after it (a landing, a swap of places): the gate decides (`waits` flag) but does not start the move again
+ * by itself — it starts again here, with its own options, once the window is answered and the Opportunity Attacks are over.
+ * @returns {Promise<boolean|null>}  null: given up, or no longer able to move; otherwise what the core's `move` says.
+ */
+export async function moveOnceDecided(token, waypoints, options={}) {
+  let flags = { ...options[MODULE_ID], waits: true };
+  for (;;) {
+    decisions.delete(token);
+    const done = await token.move(waypoints, { ...options, [MODULE_ID]: flags });
+    const decision = decisions.get(token);
+    if ( !decision ) return done;
+    const settled = await decision;
+    if ( !settled ) return null;
+    flags = { ...flags, ...settled };
+  }
+}
 
 /**
  * §412 : ce qui retient ce déplacement — `[{ key, line }]` (clé stable, phrase de la fenêtre). §163 Coquille antivie (MJ compris : ce sont ses
@@ -112,16 +129,16 @@ async function forcedAnyway(token, issues) {
 }
 
 /** MOV-183: Prone in midair, by its hover — a player stands it up before moving it. The GM is never held back. */
-const proneAloftIssue = token => (!game.user.isGM && !isEthereal(token) && proneAloft(token))
+const proneAloftIssue = (token, forPlayer=!game.user.isGM) => (forPlayer && !isEthereal(token) && proneAloft(token))
   ? { key: "proneAloft", line: loc("Deplacement.ATerreEnLAir", { name: token.name }) } : null;
 
 /**
  * MOV-183: an engine walk (click, approach) asks before the opportunity attacks and the first step, not at `preMoveToken`.
- * `ask` false (a companion following by itself): it stays, without a window.
+ * `ask` false (a companion following by itself): it stays, without a window. `forPlayer`: the active GM carries out a player's activity.
  * @returns {Promise<string[]|null>}  the reasons accepted (`accepted` flag of the walk), null when given up.
  */
-export async function acceptedBeforeWalk(token, { ask=true }={}) {
-  const issue = proneAloftIssue(token);
+export async function acceptedBeforeWalk(token, { ask=true, forPlayer=!game.user.isGM }={}) {
+  const issue = proneAloftIssue(token, forPlayer);
   if ( !issue ) return [];
   return (ask && await forcedAnyway(token, [issue])) ? [issue.key] : null;
 }
@@ -152,28 +169,33 @@ function opportunityFirst(token, movement, operation) {
   const kept = { ...(flags?.forcedMove ? { forcedMove: true } : {}), ...(flags?.accepted ? { accepted: flags.accepted } : {}) };
   const options = more => ({ ...walkOptions(movement), ...(movement.constrainOptions?.ignoreTokens ? { constrainOptions: { ignoreTokens: true } } : {}),
     [MODULE_ID]: { ...kept, ...more } });
-  (async () => {
+  const settle = async () => {
     // §211 : une action préparée déclenchée en route — le token va jusqu'à la case où il arrive à portée, l'action est proposée, puis
     // la suite repart comme un nouveau déplacement (ses menaces revues depuis là).
     const split = splitForReady(token, waypoints, threats);
     if ( split ) {
       const start = { x: token._source.x, y: token._source.y };
-      if ( !(await resolveOpportunity(token, split.before)) ) return;
+      if ( !(await resolveOpportunity(token, split.before)) ) return null;
       if ( split.first.length ) {
         await token.move(split.first, options({ cleared: true }));
         const animation = token.object?.movementAnimationPromise;
         if ( animation ) await Promise.race([animation, new Promise(resolve => setTimeout(resolve, 10000))]);
       }
-      if ( !(await resolveOpportunity(token, [split.ready])) ) return;
-      if ( movedByReaction(token, split, start) ) return;   // Arcana family 2: pushed away by the reaction (Repel)
+      if ( !(await resolveOpportunity(token, [split.ready])) ) return null;
+      if ( movedByReaction(token, split, start) ) return null;   // Arcana family 2: pushed away by the reaction (Repel)
+      if ( flags?.waits ) return kept;   // the rest starts again from here, its threats seen again
       if ( split.rest.length ) await token.move(split.rest, Object.keys(kept).length ? options() : walkOptions(movement));
-      return;
+      return null;
     }
-    if ( !(await resolveOpportunity(token, threats)) ) return;
+    if ( !(await resolveOpportunity(token, threats)) ) return null;
+    if ( flags?.waits ) return { ...kept, cleared: true };
     const again = waypoints.map(({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }) =>
       ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }));
     await token.move(again, options({ cleared: true }));
-  })().catch(err => console.error(`${MODULE_ID} | opportunity attack before movement`, err));
+    return null;
+  };
+  const settled = settle().catch(err => { console.error(`${MODULE_ID} | opportunity attack before movement`, err); return null; });
+  if ( flags?.waits ) decisions.set(token, settled);
   return false;
 }
 
