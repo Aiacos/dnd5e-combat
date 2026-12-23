@@ -63,6 +63,7 @@ export default {
   scene: ARENE_SORTS.name,
 
   async run(ctx) {
+    await ctx.closeWindowsAfter();   // the leash refusal at the GM's client (part « duel »), the Weapon Mastery question
     const caster = await ctx.token("Lanceur");
     const target = await ctx.token("Cible");
     const hero = await ctx.token("Héros");
