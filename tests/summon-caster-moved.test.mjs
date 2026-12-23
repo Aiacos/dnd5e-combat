@@ -83,11 +83,42 @@ describe("an unlinked caster goes to another scene", () => {
     }
   });
 
-  it("its area, left behind: its concentration, its spell and its token, the rest untouched", async () => {
+  it("a linked caster: its area names the actor, and its origin never becomes a token of another scene", async () => {
+    const region = { id: "fog", parent: here, update: vi.fn(async () => {}), flags: { dnd5e: { activity: "Actor.pc.Item.fog.Activity.a", item: "Actor.pc.Item.fog", origin: HERE } } };
+    here.regions.push(region);
+    await leaves(caster, gone);
+    expect(region.update).not.toHaveBeenCalled();
+  });
+
+  it("the usage card of its area, which is played again, names it there", async () => {
+    const cloud = area(here, "cloud", HERE);
+    cloud.flags["dnd5e-combat"].area = { usage: "card" };
+    const card = { speaker: { scene: "here", token: "caster", alias: "Priest" }, update: vi.fn(async () => {}),
+      _source: { system: { activity: { id: "a", uuid: `${spell(HERE)}.Activity.a` }, item: { uuid: spell(HERE) } } } };
+    game.messages = new Map([["card", card]]);
+    globalThis.fromUuidSync = uuid => (uuid === THERE ? { id: "caster2", parent: there, actor: { effects: [] } } : null);
+    await leaves(caster, gone);
+    expect(card.update).toHaveBeenCalledExactlyOnceWith({ "system.activity.uuid": `${spell(THERE)}.Activity.a`, "system.item.uuid": spell(THERE),
+      "speaker.scene": "there", "speaker.token": "caster2" });
+  });
+
+  it("what depends on its concentration on other creatures: the concentration and the spell", async () => {
+    const paralysis = { _source: { origin: `${spell(HERE)}.Activity.a`, system: { origin: { activity: `${spell(HERE)}.Activity.a`, message: "ChatMessage.m" } } }, update: vi.fn(async () => {}) };
+    const granted = { _source: { name: "Blade" }, update: vi.fn(async () => {}) };
+    const held = { uuid: effect(HERE) };
+    globalThis.dnd5e = { registry: { dependents: { get: e => (e === held ? [paralysis, granted] : []) } } };
+    try { await leaves({ id: "caster", uuid: HERE, parent: here, actor: { effects: [held, { uuid: "other" }] } }, gone); }
+    finally { delete globalThis.dnd5e; }
+    const there = `${spell(THERE)}.Activity.a`;
+    expect(paralysis.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.dependentOn": effect(THERE), origin: there, "system.origin.activity": there });
+    expect(granted.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.dependentOn": effect(THERE) });
+  });
+
+  it("its area, left behind: its concentration and its spell, the rest untouched", async () => {
     const cloud = area(here, "cloud", HERE), theirs = area(here, "fog", `${HERE}2`);
     await leaves(caster, gone);
     expect(cloud.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.activity": `${spell(THERE)}.Activity.a`, "flags.dnd5e.item": spell(THERE),
-      "flags.dnd5e.origin": THERE, "flags.dnd5e-combat.concentration": effect(THERE) });
+      "flags.dnd5e-combat.concentration": effect(THERE) });
     expect(theirs.update).not.toHaveBeenCalled();
   });
 

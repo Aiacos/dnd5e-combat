@@ -76,13 +76,15 @@ export default {
       if ( used?.regionId ) areas.push(used.regionId);
       return used;
     };
-    /** Rounds of the fight until a usage card with this mark comes after `since`. */
+    /** Turns of the fight until a usage card with this mark comes after `since`: the Guerrier's save, or null (no card, or never resolved). */
     const asked = async (since, mark) => {
       for ( let i = 0; i < 4; i++ ) {
         await ctx.nextTurn();
         await pause(2500);
         const card = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.flags?.["dnd5e-combat"]?.[mark] ?? m.flags?.[mark]));
-        if ( card ) return (await ctx.settle(card.id)).targets.find(t => t.name === "Guerrier")?.save?.total ?? null;
+        if ( !card ) continue;
+        const r = await ctx.settle(card.id).catch(err => ctx.log(`${mark}: the card is there, ${err.message}`));
+        return r?.targets.find(t => t.name === "Guerrier")?.save?.total ?? null;
       }
       return null;
     };

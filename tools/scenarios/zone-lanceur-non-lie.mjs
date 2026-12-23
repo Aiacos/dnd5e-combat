@@ -1,8 +1,8 @@
 /**
  * An unlinked caster (every NPC made from a sheet) that changes scene: the core makes another token of it there, so another actor. Its
  * concentration areas, left behind, and the traces of its spells still end with its concentration.
- *  1. Stinking Cloud, the caster goes to another scene: the cloud names its concentration, its spell and its token there; the concentration
- *     ended from there, the cloud goes.
+ *  1. Stinking Cloud, the caster goes to another scene: the cloud names its concentration and its spell there, and takes no token of that
+ *     scene for its origin; the concentration ended from there, the cloud goes.
  *  2. The same after a way out and back.
  *  3. Flame Blade: the blade it holds goes with it, names its concentration and its spell there, and goes with the concentration.
  * Restored: the unlinked twin of the Clerc, its areas, the temporary scene, the lent spells.
@@ -17,7 +17,8 @@ const LINKS = `const token = game.scenes.get(args.at)?.tokens.get(args.caster), 
 const region = game.scenes.get(args.scene)?.regions.get(args.region), trace = actor?.effects.find(e => e.getFlag(das, "trace"));
 const mine = uuid => { const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null; return !!doc && ((doc === token) || (doc.actor === actor) || (doc.parent === actor)); };
 return { held: actor?.concentration.effects.size ?? null,
-  area: region ? { held: mine(region.getFlag(das, "concentration")), spell: mine(region.getFlag("dnd5e", "activity")), from: mine(region.getFlag("dnd5e", "origin")) } : null,
+  area: region ? { held: mine(region.getFlag(das, "concentration")), spell: mine(region.getFlag("dnd5e", "activity")),
+    away: ![undefined, region.parent].includes(fromUuidSync(region.getFlag("dnd5e", "origin") ?? "", { strict: false })?.parent) } : null,
   trace: trace ? { held: mine(trace.getFlag(das, "traceConcentration")), spell: mine(trace.getFlag(das, "trace")) } : null };`;
 
 export default {
@@ -62,14 +63,14 @@ export default {
       if ( used?.regionId ) areas.push(used.regionId);
       return used?.regionId ?? null;
     };
-    const own = l => (l.held === 1) && !!l.area && l.area.held && l.area.spell && l.area.from;
+    const own = l => (l.held === 1) && !!l.area && l.area.held && l.area.spell && !l.area.away;
 
     let area = await cloud();
     let l = await links(area, arena);
     if ( !ctx.expect(own(l), `Stinking Cloud is placed, held by its unlinked caster's concentration (${JSON.stringify(l)})`) ) return;
     await go(arena, other);
     l = await links(area, other);
-    ctx.expect(own(l), `1. the caster on another scene: the cloud names its concentration, its spell and its token there (${JSON.stringify(l)})`);
+    ctx.expect(own(l), `1. the caster on another scene: the cloud names its concentration and its spell there, its origin is no token there (${JSON.stringify(l)})`);
     await end(other);
     l = await links(area, other);
     ctx.expect((l.held === 0) && !l.area, `1. the concentration ended there: the cloud is gone (${JSON.stringify(l)})`);

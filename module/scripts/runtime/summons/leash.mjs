@@ -11,7 +11,7 @@
  */
 
 import { pilotOf, beyondSpellRange, leashedObjectsOf, tokensOfActorOn } from "../../adapter/summons/pilot.mjs";
-import { areasNaming, readdress, readdressArea, readdressEffects, summonsNaming } from "../../adapter/summons/caster-moved.mjs";
+import { areasNaming, readdress, readdressArea, readdressDependents, readdressEffects, summonsNaming } from "../../adapter/summons/caster-moved.mjs";
 import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { enqueue } from "../queue.mjs";
@@ -67,7 +67,9 @@ async function onCasterMoved(tokenDoc, { replacements }={}) {
   const to = replacements?.[tokenDoc.id];
   if ( !to ) return;
   const from = tokenDoc.uuid;
-  await Promise.all([readdressEffects(from, to), ...areasNaming(from, to).map(readdressArea),
+  // Read before any wait: a linked caster keeps its actor, an unlinked one loses this one with its token.
+  const held = Array.from(tokenDoc.actor?.effects ?? []).filter(e => e.uuid?.startsWith(`${from}.`));
+  await Promise.all([readdressEffects(from, to), readdressDependents(held, from, to), ...areasNaming(from, to).map(area => readdressArea(area, from, to)),
     ...summonsNaming(from, to).map(summon => enqueue(`leash:${summon.token.uuid}`, () => readdress(summon)))]);
 }
 
