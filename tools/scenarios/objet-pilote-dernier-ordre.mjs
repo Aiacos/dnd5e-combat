@@ -5,6 +5,7 @@
  * « Arène de test », in combat: Zombi 20, Magicien 10. Three times each:
  *  1. a Flaming Sphere cast from the sheet, right after the Magicien; 2. the same from a scroll (one is left);
  *  3. no sphere, the Bandit at 5 with the Defeated mark (an NPC the turn skips).
+ *  4. The Guerrier (15) after a defeated Bandit; the Zombi leaves the fight while the Bandit's turn begins: the Guerrier has its turn.
  * The one passed over has no budget yet, or has used its reaction: its turn writes on it.
  * Every step of the turn on the GM's client is recorded for 2.5 seconds, with the writes on combatants.
  * Put back: the fight, the summoned tokens, the lent spell and scroll, the mark.
@@ -32,6 +33,24 @@ clearInterval(timer);
 Hooks.off("updateCombatant", hook);
 look();
 return { seen, writes, reaction: combat.turns.at(-1).getFlag("dnd5e-combat", "turn.reaction"), last: seen.at(-1).now, turns: combat.turns.map(c => c.name) };`;
+
+/** The turn goes from `args.from` to the defeated `args.passed`; `args.leaves` is deleted as the budget of that turn is sent. */
+const LEAVES = `
+const combat = game.combats.get(args.combat), by = id => combat.combatants.find(c => c.tokenId === id);
+await by(args.passed).update({ defeated: true });
+await combat.update({ turn: combat.turns.indexOf(by(args.from)) }, { direction: 0 });
+await new Promise(r => setTimeout(r, 1200));
+const round = combat.round, seen = [];
+const look = () => { const now = (combat.round - round) + ":" + (combat.combatant?.name ?? "?"); if ( seen.at(-1) !== now ) seen.push(now); };
+const timer = setInterval(look, 2);
+let left = false;
+const hook = Hooks.on("combatTurnChange", (c, prior, current) => { if ( !left && (combat.combatant?.tokenId === args.passed) ) { left = true; by(args.leaves).delete(); } });
+await combat.nextTurn();
+await new Promise(r => setTimeout(r, 2500));
+clearInterval(timer);
+Hooks.off("combatTurnChange", hook);
+look();
+return { seen, turns: combat.turns.map(c => c.name) };`;
 
 export default {
   name: "a turn passed over at the end of the round (piloted object, defeated NPC) does not come back: the next round starts and stays",
@@ -97,5 +116,12 @@ export default {
     await fight([[zombi, 20], [mage, 10], [bandit, 5]]);
     await gm(`await game.combats.get(args.combat).combatants.find(c => c.tokenId === args.id).update({ defeated: true }); return true;`, { combat: ctx.ownCombat, id: bandit.id });
     await three("3. defeated NPC");
+
+    const fighter = await ctx.token("Guerrier");
+    if ( !fighter ) return ctx.log("4. Guerrier required: not applicable");
+    await fight([[zombi, 30], [mage, 25], [bandit, 20], [fighter, 15], [await ctx.token("Clerc"), 10]]);
+    const r = await gm(LEAVES, { combat: ctx.ownCombat, from: mage.id, passed: bandit.id, leaves: zombi.id });
+    ctx.expect((r.seen.at(-1) === "0:Guerrier") && !r.turns.includes("Zombi"),
+      `4. a combatant deleted while the turn is passed over: the next creature has its turn (${r.turns.join(", ")} — ${r.seen.join(" → ")})`);
   }
 };

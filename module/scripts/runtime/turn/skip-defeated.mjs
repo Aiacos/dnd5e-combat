@@ -26,13 +26,14 @@ function skipped(combatant) {
 
 async function onTurnChange(combat, prior, current) {
   if ( !game.settings.get(MODULE_ID, SKIP_DEFEATED) || !combat?.started || !movedForward(prior, current) ) return;
-  const turns = combat.turns ?? [];
-  const target = skipTarget(turns.map(c => ({ skip: skipped(c) })), current);
-  if ( !target ) return;
-  const passed = turns[current.turn];
+  const targetFrom = at => skipTarget((combat.turns ?? []).map(c => ({ skip: skipped(c) })), at);
+  if ( !targetFrom(current) ) return;
+  const passed = combat.turns[current.turn];
   await budgetWritten();
   if ( combat.combatant !== passed ) return;   // someone moved the turn meanwhile
-  log(`turn of ${passed?.name ?? "?"} skipped (defeated) — to ${turns[target.turn]?.name ?? "?"}, round ${target.round}`);
+  const target = targetFrom({ round: combat.round, turn: combat.turn });   // read again: a combatant deleted meanwhile shifts the order
+  if ( !target ) return;
+  log(`turn of ${passed?.name ?? "?"} skipped (defeated) — to ${combat.turns[target.turn]?.name ?? "?"}, round ${target.round}`);
   const token = passed?.token ?? null;
   if ( token ) notice(token, { key: "SautVaincu.Passe" }, "gain", { all: true, gmOnly: !!token.hidden, sound: null });
   await combat.update({ round: target.round, turn: target.turn });

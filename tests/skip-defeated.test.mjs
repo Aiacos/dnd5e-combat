@@ -40,6 +40,7 @@ const notices = [];
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ log: () => {}, notice: (...args) => notices.push(args) }));
 vi.mock("../module/scripts/runtime/turn/combat-events.mjs", () => ({ isEvent: c => !!c.event }));
 
+const { resetting } = await import("../module/scripts/runtime/turn/turn-reset.mjs");
 const { registerSkipDefeated, SKIP_DEFEATED } = await import("../module/scripts/runtime/turn/skip-defeated.mjs");
 
 describe("on the active GM, at a turn change", () => {
@@ -50,7 +51,7 @@ describe("on the active GM, at a turn change", () => {
     actor: { type, statuses: new Set(dead ? ["dead"] : []), system: { attributes: { hp: { value: hp } } } }
   });
   let combat;
-  const fire = async (prior, current) => { combat.turn = current.turn; for ( const h of routes.get("combatTurnChange") ?? [] ) await h(combat, prior, current); };
+  const fire = async (prior, current) => { Object.assign(combat, { round: current.round, turn: current.turn }); for ( const h of routes.get("combatTurnChange") ?? [] ) await h(combat, prior, current); };
 
   beforeEach(() => {
     routes.clear();
@@ -99,6 +100,26 @@ describe("on the active GM, at a turn change", () => {
     settings.set(SKIP_DEFEATED, false);
     await fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
     expect(combat.updates).toEqual([]);
+  });
+
+  it("a creature earlier in the order deleted while the budget is written: the next one keeps its turn", async () => {
+    const [hero, summon, goblin, , ogre] = combat.turns = [combat.turns[0], combatant("Summon"), combat.turns[1], combat.turns[2], combat.turns[3]];
+    resetting(async () => {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      combat.turns = combat.turns.filter(c => c !== summon);   // the core keeps the turn on the same combatant
+      combat.turn = combat.turns.indexOf(goblin);
+    })();
+    await fire({ round: 1, turn: 1 }, { round: 1, turn: 2 });
+    expect(combat.updates).toEqual([{ round: 1, turn: 3 }]);
+    expect(combat.turns[3]).toBe(ogre);
+    expect(combat.turns[0]).toBe(hero);
+  });
+
+  it("the one it would go to is defeated or deleted during that wait: read again", async () => {
+    combat.turns.splice(2, 1);   // Hero, Goblin A (0 HP), Ogre
+    resetting(async () => { await new Promise(resolve => setTimeout(resolve, 5)); combat.turns = combat.turns.slice(0, 2); })();
+    await fire({ round: 1, turn: 0 }, { round: 1, turn: 1 });
+    expect(combat.updates).toEqual([{ round: 2, turn: 0 }]);
   });
 
   it("a hidden NPC's skip is shown to the GM only", async () => {
