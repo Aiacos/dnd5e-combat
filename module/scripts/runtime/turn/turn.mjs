@@ -8,6 +8,7 @@ import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseR
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
+import { resetting } from "./turn-reset.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
 import { banOfUse } from "../../adapter/turn/basic-bans.mjs";
@@ -1025,8 +1026,7 @@ export function registerTurn() {
     { executor: true, label: "budget: spending refunded on cancel" });
 
   // La réaction et le reste se récupèrent au début du tour du combattant.
-  route("combatTurnChange", (combat, prior, current) => resetBudget(combat.combatants.get(current.combatantId)),
+  route("combatTurnChange", resetting((combat, prior, current) => resetBudget(combat.combatants.get(current.combatantId))),
     { executor: true, label: "budget: turn reset" });
-  route("combatStart", combat => Promise.all(combat.combatants.map(resetBudget)),
-    { executor: true, label: "budget: combat reset" });
+  route("combatStart", combat => Promise.all(combat.combatants.map(resetBudget)), { executor: true, label: "budget: combat reset" });
 }

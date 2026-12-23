@@ -5,10 +5,11 @@
  * « Arène de test », in combat: Zombi 20, Magicien 10. Three times each:
  *  1. a Flaming Sphere cast from the sheet, right after the Magicien; 2. the same from a scroll;
  *  3. no sphere, the Bandit at 5 with the Defeated mark (an NPC the turn skips).
+ * Before each, the one passed over has used its reaction: its turn gives it back, a write on it.
  * Every step of the turn on the GM's client is recorded for 2.5 seconds, with the writes on combatants.
  * Put back: the fight, the summoned tokens, the lent spell and scroll, the mark.
  */
-import { CAST, READ } from "../lib/summon-cast.mjs";
+import { READ } from "../lib/summon-cast.mjs";
 
 const SPHERE = "Compendium.dnd-players-handbook.spells.Item.phbsplFlamingSph";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -17,6 +18,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const NEXT = `
 const combat = game.combats.get(args.combat);
 await combat.update({ turn: combat.turns.findIndex(c => c.tokenId === args.from) }, { direction: 0 });
+await combat.turns.at(-1).setFlag("dnd5e-combat", "turn.reaction", 0);
 await new Promise(r => setTimeout(r, 1200));
 const round = combat.round, start = performance.now(), seen = [], writes = [];
 const look = () => { const now = (combat.round - round) + ":" + (combat.combatant?.name ?? "?"); if ( seen.at(-1)?.now !== now ) seen.push({ now, ms: Math.round(performance.now() - start) }); };
@@ -28,7 +30,7 @@ await new Promise(r => setTimeout(r, 2500));
 clearInterval(timer);
 Hooks.off("updateCombatant", hook);
 look();
-return { seen, writes, last: seen.at(-1).now, turns: combat.turns.map(c => c.name) };`;
+return { seen, writes, reaction: combat.turns.at(-1).getFlag("dnd5e-combat", "turn.reaction"), last: seen.at(-1).now, turns: combat.turns.map(c => c.name) };`;
 
 export default {
   name: "a turn passed over at the end of the round (piloted object, defeated NPC) does not come back: the next round starts and stays",
@@ -67,6 +69,7 @@ export default {
       for ( let i = 1; i <= 3; i++ ) {
         const r = await gm(NEXT, { combat: ctx.ownCombat, from: mage.id });
         ctx.log(`${what}, ${i}: ${JSON.stringify(r.seen.map(s => `${s.ms} ${s.now}`))} | writes: ${r.writes.join(" ; ")}`);
+        ctx.expect(r.reaction === 1, `${what}, ${i}: the turn passed over gave the reaction back (${r.reaction})`);
         ctx.expect((r.last === "1:Zombi") && (r.seen.filter(s => s.now === "1:Zombi").length === 1),
           `${what}, ${i}: from the Magicien to the Zombi, next round, once and for all (${r.turns.join(", ")} — ${r.seen.map(s => s.now).join(" → ")})`);
       }
@@ -76,16 +79,17 @@ export default {
     const spell = await ctx.ensureItem(mage, SPHERE, { system: { method: "atwill" } });
     const scroll = await ctx.engine("makeScroll", { tokenId: mage.id, spellUuid: SPHERE, quantity: 1 });
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: scroll.itemId }).catch(() => {}));
-    for ( const [what, code, item] of [["1. sphere of the sheet", CAST, spell], ["2. sphere of a scroll", READ, scroll.itemId]] ) {
+    for ( const [what, code, item] of [["1. sphere of the sheet", null, spell], ["2. sphere of a scroll", READ, scroll.itemId]] ) {
       await gm(`const c = game.combats.get(args.combat); await c.update({ turn: c.turns.findIndex(x => x.tokenId === args.from) }, { direction: 0 }); return true;`, { combat: ctx.ownCombat, from: mage.id });
       await pause(800);
       const before = new Set((await ctx.liveTokens()).map(t => t.id));
-      await gm(code, { id: mage.id, item, ...place });
+      if ( code ) await gm(code, { id: mage.id, item, ...place });
+      else await ctx.engine("summonAt", { tokenId: mage.id, itemId: item, ...place });
       let made = null;
       for ( let i = 0; (i < 20) && !made; i++ ) { await pause(600); made = (await ctx.liveTokens()).find(t => !before.has(t.id)) ?? null; }
       await pause(2500);
       const last = await gm(`return game.combats.get(args.combat).turns.at(-1)?.tokenId ?? null;`, { combat: ctx.ownCombat });
-      if ( ctx.expect(made && (last === made.id), `${what}: placed, last in the initiative`) ) await three(what);
+      if ( ctx.expect(made && (last === made.id), `${what}: placed, last in the initiative (${made?.name}, ${made?.id}, last ${last})`) ) await three(what);
       await clear();
     }
 

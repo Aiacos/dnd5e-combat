@@ -37,6 +37,7 @@ import { areEnemies } from "../../adapter/table/factions.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
 import { arriving } from "./arrival.mjs";
+import { budgetWritten } from "../turn/turn-reset.mjs";
 
 /** Une écriture à la fois par objet. */
 const queues = new Map();
@@ -446,6 +447,8 @@ async function onTurnChange(combat, prior, current) {
   if ( !isPilotedCombatant(combatant) || skipsOf(combat).every(Boolean) ) return;
   const back = (current.round < prior?.round) || ((current.round === prior?.round) && (current.turn < prior?.turn));
   log(`${combatant.name}: piloted object, its turn is skipped`);
+  await budgetWritten();
+  if ( combat.combatant !== combatant ) return;   // someone moved the turn meanwhile
   if ( back ) await combat.previousTurn();
   else await combat.nextTurn();
 }

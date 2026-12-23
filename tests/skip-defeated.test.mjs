@@ -50,7 +50,7 @@ describe("on the active GM, at a turn change", () => {
     actor: { type, statuses: new Set(dead ? ["dead"] : []), system: { attributes: { hp: { value: hp } } } }
   });
   let combat;
-  const fire = async (prior, current) => { for ( const h of routes.get("combatTurnChange") ?? [] ) await h(combat, prior, current); };
+  const fire = async (prior, current) => { combat.turn = current.turn; for ( const h of routes.get("combatTurnChange") ?? [] ) await h(combat, prior, current); };
 
   beforeEach(() => {
     routes.clear();
@@ -60,7 +60,7 @@ describe("on the active GM, at a turn change", () => {
       register: (scope, key, data) => { registered.set(key, data); settings.set(key, data.default); },
       get: (scope, key) => settings.get(key)
     } };
-    combat = { started: true, updates: [], async update(data) { this.updates.push(data); },
+    combat = { started: true, updates: [], turn: 0, get combatant() { return this.turns[this.turn]; }, async update(data) { this.updates.push(data); },
       turns: [combatant("Hero", { type: "character" }), combatant("Goblin A", { hp: 0 }), combatant("Goblin B", { dead: true }),
         combatant("Ogre")] };
     registerSkipDefeated();

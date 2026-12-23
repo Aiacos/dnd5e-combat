@@ -8,6 +8,7 @@ import { skipTarget } from "../../core/turn/skip-defeated.mjs";
 import { isDefeated } from "../../core/turn/combat-outcome.mjs";
 import { movedForward } from "../../core/turn/extra-turns.mjs";
 import { isEvent } from "./combat-events.mjs";
+import { budgetWritten } from "./turn-reset.mjs";
 import { route } from "../router.mjs";
 import { log, notice } from "../shared.mjs";
 
@@ -29,6 +30,8 @@ async function onTurnChange(combat, prior, current) {
   const target = skipTarget(turns.map(c => ({ skip: skipped(c) })), current);
   if ( !target ) return;
   const passed = turns[current.turn];
+  await budgetWritten();
+  if ( combat.combatant !== passed ) return;   // someone moved the turn meanwhile
   log(`turn of ${passed?.name ?? "?"} skipped (defeated) — to ${turns[target.turn]?.name ?? "?"}, round ${target.round}`);
   const token = passed?.token ?? null;
   if ( token ) notice(token, { key: "SautVaincu.Passe" }, "gain", { all: true, gmOnly: !!token.hidden, sound: null });
