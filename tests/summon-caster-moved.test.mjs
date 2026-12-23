@@ -14,7 +14,9 @@ const HERE = "Scene.here.Token.caster", THERE = "Scene.there.Token.caster";
 const effect = at => `${at}.Actor.priest.ActiveEffect.conc`, spell = at => `${at}.Actor.priest.Item.weapon`;
 
 let here, there;
-const scene = id => { const s = { id, tokens: [] }; s.tokens.has = tokenId => s.tokens.some(t => t.id === tokenId); return s; };
+const scene = id => { const s = { id, tokens: [], regions: [] };
+  for ( const list of [s.tokens, s.regions] ) list.has = docId => list.some(d => d.id === docId);
+  return s; };
 function summoned(parent, id, { by, origin, linked=false }) {
   const flags = { dnd5e: { summon: { origin } } };
   const token = { id, uuid: `Scene.${parent.id}.Token.${id}`, parent, actorLink: linked, actorId: `actor-${id}`, _source: { delta: linked ? undefined : { flags } },
@@ -29,13 +31,22 @@ async function leaves(token, operation) {
 const caster = { id: "caster", uuid: HERE, get parent() { return here; } };
 const gone = { replacements: { caster: THERE } };
 
+/** An area on `parent`, with the flags dnd5e and the engine write on it. */
+function area(parent, id, at) {
+  const flags = { dnd5e: { activity: `${spell(at)}.Activity.a`, item: spell(at), origin: at, spellLevel: 3 }, "dnd5e-combat": { concentration: effect(at), area: { on: [] } } };
+  const region = { id, uuid: `Scene.${parent.id}.Region.${id}`, parent, flags, update: vi.fn(async () => {}) };
+  parent.regions.push(region);
+  return region;
+}
+
 beforeEach(() => {
   routes.length = 0;
   [here, there] = [scene("here"), scene("there")];
   globalThis.game = { scenes: [here, there], actors: new Map() };
+  globalThis.fromUuidSync = () => null;
   registerLeash();
 });
-afterEach(() => { delete globalThis.game; });
+afterEach(() => { delete globalThis.game; delete globalThis.fromUuidSync; });
 
 describe("an unlinked caster goes to another scene", () => {
   it("the object gone with it, or left behind, names the caster's new token: concentration and spell", async () => {
@@ -72,9 +83,37 @@ describe("an unlinked caster goes to another scene", () => {
     }
   });
 
+  it("its area, left behind: its concentration, its spell and its token, the rest untouched", async () => {
+    const cloud = area(here, "cloud", HERE), theirs = area(here, "fog", `${HERE}2`);
+    await leaves(caster, gone);
+    expect(cloud.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.activity": `${spell(THERE)}.Activity.a`, "flags.dnd5e.item": spell(THERE),
+      "flags.dnd5e.origin": THERE, "flags.dnd5e-combat.concentration": effect(THERE) });
+    expect(theirs.update).not.toHaveBeenCalled();
+  });
+
+  it("an area gone meanwhile is not written", async () => {
+    const cloud = area(here, "cloud", HERE);
+    here.regions.has = () => false;
+    await leaves(caster, gone);
+    expect(cloud.update).not.toHaveBeenCalled();
+  });
+
+  it("the traces of its spells, on its new actor: concentration and spell, in one write", async () => {
+    const actor = { updateEmbeddedDocuments: vi.fn(async () => {}), effects: [
+      { id: "blade", flags: { "dnd5e-combat": { trace: spell(HERE), traceConcentration: effect(HERE), traceSetAside: "sword" } } },
+      { id: "other", flags: { "dnd5e-combat": { trace: "Actor.x.Item.y" } } }, { id: "plain", flags: {} }] };
+    actor.effects.has = id => actor.effects.some(e => e.id === id);
+    globalThis.fromUuidSync = uuid => (uuid === THERE ? { actor } : null);
+    await leaves(caster, gone);
+    expect(actor.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("ActiveEffect", [{ _id: "blade", "flags.dnd5e-combat.trace": spell(THERE),
+      "flags.dnd5e-combat.traceConcentration": effect(THERE) }]);
+  });
+
   it("opposite: a caster removed for good changes nothing", async () => {
     const weapon = summoned(here, "weapon", { by: effect(HERE), origin: spell(HERE) });
+    const cloud = area(here, "cloud", HERE);
     await leaves(caster, {});
+    expect(cloud.update).not.toHaveBeenCalled();
     expect(weapon.update).not.toHaveBeenCalled();
     expect(weapon.actor.update).not.toHaveBeenCalled();
   });

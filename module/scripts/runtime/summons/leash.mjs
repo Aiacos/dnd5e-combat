@@ -4,14 +4,14 @@
  *  - range: the object vanishes as soon as it is farther from its caster than the spell's range, whatever moved either of them (a
  *    command, a push, a teleport, a fall) and whatever the turn; also when it is placed too far (dnd5e's own placement has no range
  *    limit, dnd5e 6.1.2 `TokenPlacement`), and when its caster leaves the scene;
- *  - another scene: an unlinked caster becomes another token there; whatever it summoned is told (adapter/summons/caster-moved.mjs);
+ *  - another scene: an unlinked caster becomes another token there; whatever it summoned is told, and its areas (adapter/summons/caster-moved.mjs);
  *  - flight: dnd5e gives the Falling condition to a token above the ground with neither a Fly Speed nor hover
  *    (documents/token.mjs `_isFalling`), and Mage Hand's actor has no speed at all: speed, hover, mode and height go in before the
  *    token is created (`dnd5e.preSummonToken`, documents/activity/summon.mjs), on the summoning client.
  */
 
 import { pilotOf, beyondSpellRange, leashedObjectsOf, tokensOfActorOn } from "../../adapter/summons/pilot.mjs";
-import { readdress, summonsNaming } from "../../adapter/summons/caster-moved.mjs";
+import { areasNaming, readdress, readdressArea, readdressEffects, summonsNaming } from "../../adapter/summons/caster-moved.mjs";
 import { summonRuleOf } from "../../adapter/content/content.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { enqueue } from "../queue.mjs";
@@ -66,7 +66,9 @@ async function onCreateToken(tokenDoc) {
 async function onCasterMoved(tokenDoc, { replacements }={}) {
   const to = replacements?.[tokenDoc.id];
   if ( !to ) return;
-  await Promise.all(summonsNaming(tokenDoc.uuid, to).map(summon => enqueue(`leash:${summon.token.uuid}`, () => readdress(summon))));
+  const from = tokenDoc.uuid;
+  await Promise.all([readdressEffects(from, to), ...areasNaming(from, to).map(readdressArea),
+    ...summonsNaming(from, to).map(summon => enqueue(`leash:${summon.token.uuid}`, () => readdress(summon)))]);
 }
 
 /** A caster's token leaves its scene (region teleport, removal): its objects there go, unless another of its tokens remains in range. */
