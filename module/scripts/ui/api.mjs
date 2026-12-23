@@ -7,6 +7,7 @@
  */
 
 import { reactionAvailable, movementAllowance } from "../core/turn/turn.mjs";
+import { clickAttacks } from "./click-attack.mjs";
 import { combatantFor, currentTurnKey, isOwnTurn, readBudget, movementOf, historyCosts, costFor } from "../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { multiattackLeft } from "../adapter/monsters/multiattack.mjs";
@@ -236,7 +237,7 @@ export const uiApi = {
    * publient par le hook `dnd5e-combat.awaiting` (la liste, sans `shown`), sur chaque client.
    */
   awaiting: awaitingState,
-  budget, wards, movableZone, movement, issues, cost, cell, ritual, multiattackLeft: multiattack, light: lightState, globalLight: globalLightState,
+  budget, wards, movableZone, clickAttacks, movement, issues, cost, cell, ritual, multiattackLeft: multiattack, light: lightState, globalLight: globalLightState,
   /**
    * Issue #31 : `potion(activity)` — la règle maison des potions de soins (réglage `potionHealing`) : null si elle ne s'applique pas
    * (réglage coupé, autre chose qu'une potion de soins en action Bonus) ; sinon `{ ask, mode, available: { bonus, action }, formula,

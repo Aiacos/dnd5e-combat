@@ -9,7 +9,7 @@ import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { positionOf, distanceBetween, canBeThrown } from "../adapter/turn/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
-import { movementCap, reachCells, basicAttack, hostileTo, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
+import { movementCap, reachCells, basicAttack, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
 import { leapProblem } from "../runtime/spells/projectiles.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
@@ -38,6 +38,7 @@ import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
 import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/table/actor-menu.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { claimedByNeighbour } from "./click-claim.mjs";
+import { clickAttackApplies } from "./click-attack.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -75,25 +76,6 @@ const scenePoint = event => canvas.canvasCoordinatesFromClient({ x: event.client
 function clickMoveAllowed() {
   const mode = setting("clickToMove");
   return (mode === "always") || ((mode === "combat") && inCombat());
-}
-
-/**
- * Le clic d'attaque vaut-il maintenant ? Réglage « always » / « combat » / « off » (§100) ; une valeur booléenne enregistrée
- * avant (case à cocher, vraie = en combat seulement) est relue comme telle.
- */
-function clickAttackAllowed() {
-  let mode = setting("clickToAttack");
-  // Relue en texte par un réglage devenu String (« true » / « false », vu le 2026-10-06), ou en booléen.
-  if ( (mode === true) || (mode === "true") ) mode = "combat";
-  else if ( (mode === false) || (mode === "false") ) mode = "off";
-  return (mode === "always") || ((mode === "combat") && inCombat());
-}
-
-function clickAttackApplies(me, other) {
-  // §110 : chez le MJ, le clic gauche sur un token reste celui du cœur (sélection) ; ses actions passent par le clic droit.
-  if ( game.user.isGM ) return false;
-  // §411 : un ennemi d'un autre plan reçoit aussi le clic d'attaque — la fenêtre de légalité dit pourquoi (`otherPlane`), on peut forcer.
-  return clickAttackAllowed() && hostileTo(me, other) && !!basicAttack(me.actor);
 }
 
 export let down = null;
