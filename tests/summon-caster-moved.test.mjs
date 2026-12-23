@@ -39,6 +39,15 @@ function area(parent, id, at) {
   return region;
 }
 
+/** What carries effects and items: an actor, an item. */
+const bearer = ({ effects=[], items=[] }) => ({ effects, items, updateEmbeddedDocuments: vi.fn(async () => {}) });
+/** An unlinked token on `parent` whose actor is `actor` and whose source keeps `delta`. */
+function standing(parent, id, actor, delta) {
+  const token = { id, parent, actorLink: false, _source: { delta }, getFlag: () => undefined, ...(actor ? { actor } : {}) };
+  parent.tokens.push(token);
+  return token;
+}
+
 beforeEach(() => {
   routes.length = 0;
   [here, there] = [scene("here"), scene("there")];
@@ -102,16 +111,43 @@ describe("an unlinked caster goes to another scene", () => {
       "speaker.scene": "there", "speaker.token": "caster2" });
   });
 
-  it("what depends on its concentration on other creatures: the concentration and the spell", async () => {
-    const paralysis = { _source: { origin: `${spell(HERE)}.Activity.a`, system: { origin: { activity: `${spell(HERE)}.Activity.a`, message: "ChatMessage.m" } } }, update: vi.fn(async () => {}) };
-    const granted = { _source: { name: "Blade" }, update: vi.fn(async () => {}) };
-    const held = { uuid: effect(HERE) };
-    globalThis.dnd5e = { registry: { dependents: { get: e => (e === held ? [paralysis, granted] : []) } } };
-    try { await leaves({ id: "caster", uuid: HERE, parent: here, actor: { effects: [held, { uuid: "other" }] } }, gone); }
-    finally { delete globalThis.dnd5e; }
-    const there = `${spell(THERE)}.Activity.a`;
-    expect(paralysis.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.dependentOn": effect(THERE), origin: there, "system.origin.activity": there });
-    expect(granted.update).toHaveBeenCalledExactlyOnceWith({ "flags.dnd5e.dependentOn": effect(THERE) });
+  it("its effects on another creature, held by its concentration or not: the concentration and every origin", async () => {
+    const save = at => `${spell(at)}.Activity.a`;
+    const paralysis = { id: "held", flags: { dnd5e: { dependentOn: effect(HERE) } }, _source: { origin: save(HERE),
+      system: { origin: { activity: save(HERE), actor: `${HERE}.Actor.priest`, effect: effect(HERE), item: null, message: "ChatMessage.m" } } } };
+    const blindness = { id: "blind", flags: {}, _source: { system: { origin: { activity: save(HERE) } } } };
+    const theirs = { id: "theirs", flags: { dnd5e: { dependentOn: effect(`${HERE}2`) } }, _source: { origin: "Actor.x.Item.y" } };
+    const pc = bearer({ effects: [paralysis, theirs] }), goblin = bearer({ effects: [blindness] });
+    game.actors.set("pc", pc);
+    standing(here, "goblin", goblin, { effects: [blindness._source] });
+    await leaves(caster, gone);
+    expect(pc.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("ActiveEffect", [{ _id: "held", "flags.dnd5e.dependentOn": effect(THERE), origin: save(THERE),
+      "system.origin.activity": save(THERE), "system.origin.actor": `${THERE}.Actor.priest`, "system.origin.effect": effect(THERE) }]);
+    expect(goblin.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("ActiveEffect", [{ _id: "blind", "system.origin.activity": save(THERE) }]);
+  });
+
+  it("the enchantment on its own weapon, and an item its concentration gave", async () => {
+    const enchantment = { id: "ench", flags: { dnd5e: { dependentOn: effect(HERE) } }, _source: { system: { origin: { activity: `${spell(HERE)}.Activity.e` } } } };
+    const mace = { ...bearer({ effects: [enchantment] }), id: "mace", flags: {}, _source: {} };
+    const given = { ...bearer({}), id: "given", flags: { dnd5e: { dependentOn: effect(HERE) } }, _source: {} };
+    const actor = bearer({ items: [mace, given] });
+    standing(there, "caster", actor, { items: [enchantment] });
+    await leaves(caster, gone);
+    expect(mace.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("ActiveEffect", [{ _id: "ench", "flags.dnd5e.dependentOn": effect(THERE),
+      "system.origin.activity": `${spell(THERE)}.Activity.e` }]);
+    expect(actor.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("Item", [{ _id: "given", "flags.dnd5e.dependentOn": effect(THERE) }]);
+  });
+
+  it("opposite: the actor of an unlinked token that does not name it is not even built; a linked caster looks nowhere", async () => {
+    const token = standing(here, "rat", null, { effects: [{ origin: spell(`${HERE}2`) }] });
+    const build = vi.fn(() => null);
+    Object.defineProperty(token, "actor", { get: build });
+    const pc = bearer({ effects: [{ id: "e", flags: { dnd5e: { dependentOn: effect(HERE) } }, _source: {} }] });
+    await leaves(caster, gone);
+    expect(build).not.toHaveBeenCalled();
+    game.actors.set("pc", pc);
+    await leaves({ id: "caster", uuid: HERE, parent: here, actorLink: true }, gone);
+    expect(pc.updateEmbeddedDocuments).not.toHaveBeenCalled();
   });
 
   it("its area, left behind: its concentration and its spell, the rest untouched", async () => {
@@ -130,11 +166,10 @@ describe("an unlinked caster goes to another scene", () => {
   });
 
   it("the traces of its spells, on its new actor: concentration and spell, in one write", async () => {
-    const actor = { updateEmbeddedDocuments: vi.fn(async () => {}), effects: [
+    const actor = bearer({ effects: [
       { id: "blade", flags: { "dnd5e-combat": { trace: spell(HERE), traceConcentration: effect(HERE), traceSetAside: "sword" } } },
-      { id: "other", flags: { "dnd5e-combat": { trace: "Actor.x.Item.y" } } }, { id: "plain", flags: {} }] };
-    actor.effects.has = id => actor.effects.some(e => e.id === id);
-    globalThis.fromUuidSync = uuid => (uuid === THERE ? { actor } : null);
+      { id: "other", flags: { "dnd5e-combat": { trace: "Actor.x.Item.y" } } }, { id: "plain", flags: {} }] });
+    standing(there, "caster", actor, { effects: [{ flags: { trace: spell(HERE) } }] });
     await leaves(caster, gone);
     expect(actor.updateEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith("ActiveEffect", [{ _id: "blade", "flags.dnd5e-combat.trace": spell(THERE),
       "flags.dnd5e-combat.traceConcentration": effect(THERE) }]);

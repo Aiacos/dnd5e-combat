@@ -2,9 +2,9 @@
  * What a summoned token says of its caster is a uuid: the concentration that holds it (`flags.dnd5e-combat.summonedBy`) and the item that
  * placed it (dnd5e, `flags.dnd5e.summon.origin`, on its actor). For an unlinked caster both go through its token, and the core makes
  * another token of it on another scene (region teleport, cut and paste): they are written again with the new address. The same goes for
- * its areas, left behind (the concentration that holds them, their activity and item, the usage card they play again), for the traces of
- * its spells, copied with its actor, and for what depends on its concentration on other creatures: the concentration, ended, would no
- * longer find them. An area keeps the token it was placed from as its origin: another scene's would give it a wrong height.
+ * its areas, left behind (the concentration that holds them, their activity and item, the usage card they play again), and for what its
+ * spells left on creatures, itself included (effects, traces, enchantments): the concentration, ended, would no longer find them, nor a
+ * repeated save its spell. An area keeps the token it was placed from as its origin: another scene's would give it a wrong height.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -51,26 +51,28 @@ export async function readdressArea({ region, changes }, from, to) {
   if ( token && Object.keys(named).length ) await card.update({ ...named, "speaker.scene": token.parent.id, "speaker.token": token.id });
 }
 
+/** An effect's: its flags, its origin and all that dnd5e writes of it (`system.origin`: activity, item, actor, effect). */
+const effectChanges = (effect, from, to) => ({ ...flagChanges(effect, from, to), ...changesOf([["origin", effect._source?.origin],
+  ...Object.entries(effect._source?.system?.origin ?? {}).map(([key, uuid]) => [`system.origin.${key}`, uuid])], from, to) });
+
+/** The actors that may name the token `from`: those of the world, and of the unlinked tokens whose source does (no other one is built). */
+const actorsNaming = from => [...game.actors.values(), ...Array.from(game.scenes).flatMap(scene => Array.from(scene.tokens))
+  .filter(token => !token.actorLink && JSON.stringify(token._source.delta ?? null).includes(`${from}.`)).map(token => token.actor)].filter(Boolean);
+
 /**
- * What depends on an effect of the former actor (dnd5e's registry: a spell's effects on other creatures, held by its concentration): the
- * effect, and the spell it comes from, which a repeated save reads.
+ * What the caster's spells left on creatures, itself included, and still names the former actor: effects (held by its concentration, or
+ * whose repeated save reads the spell), traces, enchantments on their items, items given for as long as it concentrates.
+ * @returns {{parent: Actor|Item, type: string, updates: object[]}[]}
  */
-export async function readdressDependents(effects, from, to) {
-  for ( const effect of effects ) {
-    for ( const doc of globalThis.dnd5e?.registry?.dependents?.get(effect) ?? [] ) {
-      const { origin, system } = doc._source ?? {};
-      await doc.update({ "flags.dnd5e.dependentOn": readdressed(effect.uuid, from, to),
-        ...changesOf([["origin", origin], ["system.origin.activity", system?.origin?.activity], ["system.origin.item", system?.origin?.item]], from, to) }).catch(logQuiet);
-    }
-  }
+export function heldNaming(from, to) {
+  const of = (parent, type, docs, changes) => ({ parent, type,
+    updates: Array.from(docs ?? []).map(doc => ({ _id: doc.id, ...changes(doc, from, to) })).filter(u => Object.keys(u).length > 1) });
+  return actorsNaming(from).flatMap(actor => [of(actor, "ActiveEffect", actor.effects, effectChanges), of(actor, "Item", actor.items, flagChanges),
+    ...Array.from(actor.items ?? []).map(item => of(item, "ActiveEffect", item.effects, effectChanges))]).filter(h => h.updates.length);
 }
 
-/** The effects of the caster's new actor that still name the former one (the traces of its spells). */
-export async function readdressEffects(from, to) {
-  const actor = fromUuidSync(to, { strict: false })?.actor;
-  const updates = Array.from(actor?.effects ?? []).map(e => ({ _id: e.id, ...flagChanges(e, from, to) })).filter(u => Object.keys(u).length > 1);
-  if ( updates.length ) await actor.updateEmbeddedDocuments("ActiveEffect", updates);
-}
+/** Writes them. */
+export const readdressHeld = ({ parent, type, updates }) => parent.updateEmbeddedDocuments(type, updates).catch(logQuiet);
 
 /** Writes them, if the token is still there. */
 export async function readdress({ token, held, origin }) {
