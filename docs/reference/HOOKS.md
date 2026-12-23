@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-173 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+174 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -1122,8 +1122,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.summonToken`
 
-1. familiar: vision not enabled
-2. light object: color not applied
+1. summon: another token's marks kept
+2. familiar: vision not enabled
+3. light object: color not applied
 
 ### `dnd5e.teleport`
 
@@ -1238,6 +1239,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. combatant being deleted: not noted
 
+### `preDeleteToken`
+
+1. token being deleted: its combatant not noted
+
 ### `preMoveToken`
 
 1. hidden: half speed
@@ -1259,8 +1264,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `preUpdateActor`
 
-1. weapon mastery choice not checked _(stop)_
-2. Exhaustion lock not applied _(stop)_
+1. prototype token: a summon's marks kept
+2. weapon mastery choice not checked _(stop)_
+3. Exhaustion lock not applied _(stop)_
 
 ### `preUpdateCombat`
 

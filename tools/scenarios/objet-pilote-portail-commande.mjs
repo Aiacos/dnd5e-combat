@@ -4,7 +4,9 @@
  *  1. The turn of the cast: a free use is offered (witness).
  *  2. The next round, nothing commanded yet: through the portal and back, no command appears; the attack costs the Bonus Action.
  *  3. The round after: a move pays the Bonus Action; through the portal and back, the command keeps its move; the attack is free.
- * Restored: the fight, the Zombi's Hit Points, concentration, the temporary scene, the summoned token, the lent spell.
+ *  4. The GM makes the weapon its actor's default token (« Assign Token »): its marks do not enter the prototype; were they there from before,
+ *     the next cast still offers its free use.
+ * Restored: the weapon's prototype token, the fight, the Zombi's Hit Points, concentration, the temporary scene, the summoned token, the lent spell.
  */
 import { TELEPORT } from "../lib/summon-cast.mjs";
 
@@ -99,5 +101,24 @@ export default {
     await attack(weapon);
     now = await state(weapon);
     ctx.expect((now.bonus === 0) && (now.command?.used === 1), `3. the attack belongs to the command already paid (${JSON.stringify(now)})`);
+
+    // 4. The prototype.
+    const proto = await gm(`const token = canvas.scene.tokens.get(args.id), actor = token.baseActor, before = actor.prototypeToken.toObject();
+      const copy = Object.assign(token.toObject(), { tokenId: null, x: null, y: null });
+      await actor.update({ prototypeToken: copy });
+      const marks = { ...(actor.prototypeToken.flags["dnd5e-combat"] ?? {}) };
+      await actor.update({ prototypeToken: { flags: copy.flags } }, { noHook: true });
+      return { actor: actor.id, before, marks, forced: actor.prototypeToken.flags["dnd5e-combat"]?.object === true };`, { id: weapon });
+    ctx.restore(() => gm(`await game.actors.get(args.actor).update({ prototypeToken: args.before }, { recursive: false, diff: false }); return true;`, proto));
+    ctx.expect(!proto.marks.object && !proto.marks.summonedBy, `4. assigned to its actor: no mark in the prototype (${JSON.stringify(proto.marks)})`);
+    if ( !ctx.expect(proto.forced, "4. a prototype that had them from before (witness)") ) return;
+    await gm(`await canvas.scene.tokens.get(args.caster).actor.endConcentration(); return true;`, { caster: cleric.id });
+    await pause(2000);
+    await turn();
+    const again = await ctx.engine("summonAt", { tokenId: cleric.id, itemId: spell, x: z.x + grid, y: z.y });
+    await pause(3000);
+    weapon = again?.tokens?.[0]?.id ?? null;
+    now = await state(weapon);
+    ctx.expect(!!weapon && now.command?.paid && !now.command.used, `4. cast again: one use is offered (${JSON.stringify(now)})`);
   }
 };
