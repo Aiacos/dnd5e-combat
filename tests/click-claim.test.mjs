@@ -10,7 +10,7 @@ import { join } from "node:path";
 const saved = globalThis.Hooks;
 let calls, answer;
 globalThis.Hooks = { call: (name, ...args) => { calls.push({ name, args }); return answer; } };
-const { claimedByNeighbour, pressOf } = await import("../module/scripts/ui/click-claim.mjs");
+const { claimedByNeighbour, pressOf, concerns } = await import("../module/scripts/ui/click-claim.mjs");
 afterAll(() => { globalThis.Hooks = saved; });
 beforeEach(() => { calls = []; answer = true; });
 
@@ -72,12 +72,46 @@ describe("where the mouse asks (ui/pointer-mouse.mjs)", () => {
     for ( const step of ["attackPlanOf(", "showHitChance(", "planPath("] ) expect(hover.slice(0, ask), step).not.toContain(step);
   });
   it("opposite: an aiming keeps its preview — its click is the engine's, as at the press", () => {
-    expect(hover).toMatch(/if \( !targeting && !picking && claimedByNeighbour\(event, \{ hover: true \}\) \)/);
+    expect(hover).toContain("const claimed = !targeting && !picking && claimedByNeighbour(event, { hover: true });");
   });
-  it("a claimed hover clears what the engine showed: cursor, reticle, path", () => {
-    const ask = hover.indexOf("claimedByNeighbour(event, { hover: true })");
-    const block = hover.slice(ask, hover.indexOf("return;", ask));
-    for ( const step of ["setCursor(null)", "setReticleRefused(false)", "previewPath(previewed, null)"] ) expect(block, step).toContain(step);
-    expect(hover.lastIndexOf("hideHitChance();", ask)).toBeGreaterThan(0);
+  it("a claimed hover clears what the engine showed: reticle, path, hit chance, cursor", () => {
+    const block = hover.slice(hover.indexOf("if ( claimed ) {"), hover.indexOf("return;", hover.indexOf("if ( claimed ) {")));
+    for ( const step of ["setReticleRefused(false)", "clearPreview()"] ) expect(block, step).toContain(step);
+    const clear = source.slice(source.indexOf("export function clearPreview"), source.indexOf("export function forgetHover"));
+    for ( const step of ["previewPath(previewed, null)", "hideHitChance()", "setCursor(null)"] ) expect(clear, step).toContain(step);
+  });
+  it("the answer is asked at every move, before the hover's key is compared, and is part of that key (review of 2026-12-23)", () => {
+    const ask = hover.indexOf("const claimed =");
+    expect(ask).toBeGreaterThan(0);
+    expect(ask).toBeLessThan(hover.indexOf("if ( id === lastHoverKey ) return;"));
+    expect(hover).toMatch(/const id = `[^\n]*\|\$\{claimed\}`;/);
+    // The cleared preview forgets the key: it is put back, or every move under a neighbour's cursor would clear again.
+    expect(hover).toMatch(/if \( claimed \) \{[^\n]*clearPreview\(\); lastHoverKey = id; return; \}/);
+  });
+  it("a claimed click is not the engine's, but still stops the character's walk at its release (§99)", () => {
+    expect(down).toContain("claimedByNeighbour(event) ) { down.claimed = true; return; }");
+    const up = source.slice(source.indexOf("export function onPointerUp"), source.indexOf("function middleDown"));
+    const claimed = up.indexOf("if ( start.claimed ) {");
+    expect(claimed).toBeGreaterThan(up.indexOf("LONG_PRESS_MS"));   // a drag or a long press on it stops nothing
+    expect(up.slice(claimed, up.indexOf("\n", claimed))).toMatch(/busy && selecting\(\) && actingToken\(\) \) interruptWalk\(actingToken\(\)\); return; \}/);
+    for ( const step of ["hoveredToken()", "engageWith(", "moveTo("] ) expect(up.slice(0, claimed), step).not.toContain(step);
+  });
+});
+
+describe("whose change asks the hover again", () => {
+  const actor = { name: "the creature under the mouse" };
+  it("the actor, one of its items, one of its effects, an effect of one of its items", () => {
+    const item = { parent: actor };
+    expect(concerns(actor, actor)).toBe(true);
+    expect(concerns(item, actor)).toBe(true);
+    expect(concerns({ parent: actor }, actor)).toBe(true);
+    expect(concerns({ parent: item }, actor)).toBe(true);
+  });
+  it("opposite: another actor's documents, or no creature under the mouse", () => {
+    const other = { name: "another" };
+    expect(concerns(other, actor)).toBe(false);
+    expect(concerns({ parent: other }, actor)).toBe(false);
+    expect(concerns(actor, null)).toBe(false);
+    expect(concerns(actor, undefined)).toBe(false);
   });
 });

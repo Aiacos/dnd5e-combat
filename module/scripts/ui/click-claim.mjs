@@ -25,3 +25,12 @@ export function claimedByNeighbour(event, { hover=false }={}) {
   // `clientX`, `clientY`, `button: 0`, the modifier keys): answer it as the press, and take nothing.
   return Hooks.call(`${MODULE_ID}.claimClick`, hover ? pressOf(event) : event, { hover }) === false;
 }
+
+/**
+ * Does a change to this document concern that actor? The actor itself, one of its items, one of its effects (an item's too) — what
+ * can turn a creature into something a neighbour takes the click on (it dies), or back (it is raised, its corpse is emptied).
+ */
+export function concerns(doc, actor) {
+  for ( let d = doc; actor && d; d = d.parent ) if ( d === actor ) return true;
+  return false;
+}
