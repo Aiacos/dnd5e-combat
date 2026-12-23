@@ -7,14 +7,13 @@
  */
 
 import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
+import { shapeHolds as inside } from "../adapter/table/pointed.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { identityVeiled, shownName } from "../runtime/table/shown-name.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
 import { declaredAt, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
-
-const inside = (object, point) => object.hitArea?.contains(point.x - object.x, point.y - object.y) === true;
 
 /** A token this user sees and may point at: Foundry's own test (layers/tokens.mjs, `_onDropActiveEffect`), a « secret » one left out. */
 const tokenOffered = token => !!token && !token.destroyed && token.visible && token.renderable && token.interactive && !token.document.isSecret;
@@ -53,7 +52,7 @@ const hasMenu = target => (entriesOf(target).length > 0) || ((target.kind === "t
 
 /**
  * MNU-107, MNU-140: the tokens under a point of the scene that this user sees and may point at — the one reader of the menu's
- * portraits, of the aim's pile (ui/aim-stack.mjs) and of the click attack (ui/click-attack.mjs). `kept`: the documents of the tokens
+ * portraits, of the aim's pile (ui/aim-stack.mjs), of the click attack (ui/click-attack.mjs) and of a faction chip dropped on the scene. `kept`: the documents of the tokens
  * that stay in the list seen or not. The one Foundry draws on top comes first: its layer's own order (placeables-layer.mjs: elevation,
  * sort, then the later one of the layer), which settles what elevation and sort leave equal (`orderStack` keeps the order of equals)
  * — the quadtree keeps no such order.

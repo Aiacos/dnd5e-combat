@@ -15,6 +15,7 @@ import { loc, esc } from "../runtime/shared.mjs";
 import { PARTY, pairKey, RELATIONS } from "../core/table/factions.mjs";
 import { factionSettings, factionName, factionOf, explicitFaction, NONE } from "../adapter/table/factions.mjs";
 import { assignFaction, setRelation, addFaction, removeFaction, saveFactions, applySuggested } from "../runtime/table/factions.mjs";
+import { tokensAt } from "./menu-stack.mjs";
 
 const DRAG_TYPE = "DASFaction";
 const CYCLE = [null, ...RELATIONS];
@@ -197,11 +198,10 @@ export function openFactions() {
   return new (FactionsApp())().render({ force: true });
 }
 
-/** Une pastille déposée sur la scène : le token sous le curseur rejoint la faction. */
+/** A chip dropped on the scene: the token under the pointer — the one drawn on top, read by its shape — joins the faction. */
 function onDropCanvas(canvasRef, data) {
   if ( (data?.type !== DRAG_TYPE) || !game.user.isGM ) return;
-  const token = canvas.tokens.placeables.filter(t => t.visible && t.bounds.contains(data.x, data.y))
-    .sort((a, b) => b.document.sort - a.document.sort)[0];
+  const token = tokensAt({ x: data.x, y: data.y })[0];
   if ( !token ) return false;
   assignFaction([token.document], data.faction).then(() => openWindow()?.render());
   return false;

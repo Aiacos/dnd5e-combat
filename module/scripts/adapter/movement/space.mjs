@@ -27,6 +27,7 @@ import { readUnitFactors, lengthIn } from "./units.mjs";
 import { eyeElevation, isBuried } from "../attack/cover.mjs";
 import { groundUnder, groundAt, levelAt } from "./altitude.mjs";
 import { templateOf } from "../areas/template.mjs";
+import { shapeHolds } from "../table/pointed.mjs";
 
 let available = false;
 export function setSpaceAvailable(value) { available = !!value; }
@@ -126,6 +127,7 @@ function tokenUnder(scene, point, shownLevel) {
   const floor = groundAt(scene, shownLevel, point);
   const covers = t => {
     const p = committedPosition(t);
+    if ( t.object?.hitArea ) return shapeHolds(t.object, point, p);   // its own shape (a hexagon), where its move is committed
     const w = (p.width ?? 1) * scene.grid.sizeX, h = (p.height ?? 1) * scene.grid.sizeY;
     return (point.x >= p.x) && (point.x < p.x + w) && (point.y >= p.y) && (point.y < p.y + h);
   };
