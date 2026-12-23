@@ -7,15 +7,20 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sight = { available: true, seen: true, viewed: null };
 vi.mock("../module/scripts/adapter/vision/vision.mjs", async original => ({ ...(await original()), isVisionAvailable: () => sight.available,
-  canSee: (observer, target) => ((observer && target) ? sight.seen : null),
-  tokenOnViewedScene: actor => sight.viewed?.tokens.find(t => t.actor === actor) ?? null }));
+  canSee: (observer, target) => ((observer && target) ? (sight.seen && !target.walled) : null),
+  tokenOnViewedScene: actor => sight.viewed?.tokens.find(t => (t.actor === actor) && t.actorLink) ?? null }));
 vi.mock("../module/scripts/adapter/engine/facts.mjs", async original => ({ ...(await original()), originItemOf: effect => effect.item }));
 const { casterInSight, fearSources, frightenedSourceSeen } = await import("../module/scripts/adapter/effects/conditions.mjs");
 
 let here, away, actors, messages;
 const scene = () => { const tokens = []; tokens.has = id => tokens.some(t => t.id === id); return { tokens }; };
 /** A sheet of the world; `form`: the sheet this one was transformed from. */
-const sheet = (id, form=null) => { const actor = { id, isPolymorphed: !!form, getFlag: () => form }; actors.set(id, actor); return actor; };
+const sheet = (id, form=null) => { const actor = { id, isPolymorphed: !!form, getFlag: (scope, key) => (key === "originalActor" ? form : undefined) }; actors.set(id, actor); return actor; };
+/** What dnd5e leaves of a form its player reverted: the sheet stays, still naming its original, no longer polymorphed. */
+const reverted = form => { form.isPolymorphed = false; return form; };
+/** An unlinked token made from this sheet: its actor is the token's own. */
+const copy = (actor, parent, id, more={}) => { const token = { id, actorId: actor.id, actorLink: false, parent, ...more };
+  token.actor = { id: actor.id, isToken: true, token, getFlag: () => undefined }; parent.tokens.push(token); return token; };
 const stand = (actor, parent) => { const token = { id: `token-${actor.id}`, actorId: actor.id, actorLink: true, actor, parent }; parent.tokens.push(token); return token; };
 /** A Frightened effect of this source; `speaker`: the token its usage card noted (null: it had none), nothing: no card any more. */
 const by = (actor, speaker) => {
@@ -77,8 +82,9 @@ describe("the source took another form: its token is the form's", () => {
   });
 
   it("frightening in a form, then back in its own or in another one: seen", () => {
-    const wolf = sheet("wolf", "priest");
+    const wolf = reverted(sheet("wolf", "priest"));
     const own = stand(priest, here);
+    expect(fearSources(bearer(by(wolf, "token-wolf")))).toEqual([own]);
     expect(both(by(wolf, "token-wolf"))).toEqual([true, true]);
     here.tokens.splice(here.tokens.indexOf(own), 1);
     stand(sheet("bear", "priest"), here);
@@ -109,6 +115,22 @@ describe("the source the creature may not move closer to (`fearSources`)", () =>
     stand(priest, here).actorLink = false;
     sight.viewed = away;
     expect(fearSources(bearer(by(priest)))).toEqual([]);
+  });
+});
+
+describe("cast from the sheet of the world of an unlinked creature", () => {
+  it("one copy on the scene: it is the source", () => {
+    const twin = copy(priest, here, "copy-1");
+    expect(both(by(priest, "copy-1"))).toEqual([true, true]);
+    twin.walled = true;
+    expect(both(by(priest, "copy-1"))).toEqual([false, false]);
+  });
+
+  it("several copies: which one cast it cannot be told (the card names the first when none is selected), the effect goes on", () => {
+    copy(priest, here, "copy-1", { walled: true });
+    copy(priest, here, "copy-2");
+    expect(both(by(priest, "copy-1"))).toEqual([null, true]);
+    expect(both(by(priest))).toEqual([null, true]);
   });
 });
 

@@ -2,9 +2,14 @@
  * Where the source of an effect stands, seen from the creature that bears it: rules that hold « while you can see the source » (Frightened,
  * Fear's repeated save) end when it leaves the scene, not when it changes shape.
  */
-import { originalOf } from "../characters/wildshape.mjs";
 import { tokensOfActorOn } from "../summons/pilot.mjs";
 import { canSee, isVisionAvailable, tokenOnViewedScene } from "../vision/vision.mjs";
+
+/**
+ * The sheet of the creature this one is a form of (itself otherwise). Read without `isPolymorphed`: when a player reverts with dnd5e's own
+ * button, the form's sheet stays in the world, still naming its original (`Actor5e#revertOriginalForm`), and is the origin of what it placed.
+ */
+const creatureOf = actor => game.actors?.get(actor.getFlag?.("dnd5e", "originalActor")) ?? actor;
 
 /**
  * The tokens this source stands as on a scene: its own, or those of the same creature in another form (Wild Shape, Polymorph). dnd5e gives
@@ -13,8 +18,8 @@ import { canSee, isVisionAvailable, tokenOnViewedScene } from "../vision/vision.
 export function sourceTokensOn(actor, scene) {
   const own = tokensOfActorOn(actor, scene);
   if ( own.length || actor.isToken ) return own;
-  const creature = originalOf(actor);
-  return scene.tokens.filter(t => t.actor && (originalOf(t.actor) === creature));
+  const creature = creatureOf(actor);
+  return scene.tokens.filter(t => t.actor && (creatureOf(t.actor) === creature));
 }
 
 /**
@@ -34,7 +39,8 @@ function wasPlaced(effect, actor) {
  * @param {ActiveEffect} effect   The effect.
  * @param {Actor|null} actor      Its source, when known.
  * @returns {boolean|null}  false too when the source left the creature's scene. null: cannot be told — source unknown, or known but never
- *   placed; vision out of service; the GM viewing another scene. An unlinked source whose token is deleted for good is unknown as well: its
+ *   placed; vision out of service; the GM viewing another scene; an effect cast from the world's sheet of a creature with several unlinked
+ *   copies there (the card names the selected one, or the first: it does not tell which). An unlinked source whose token is deleted for good is unknown as well: its
  *   origin leads nowhere, and dnd5e also replaces the token of an unlinked creature that leaves a form, which stands there all the same.
  */
 export function seesEffectSource(token, effect, actor) {
@@ -42,6 +48,7 @@ export function seesEffectSource(token, effect, actor) {
   const there = sourceTokensOn(actor, token.parent);
   if ( !there.length ) return wasPlaced(effect, actor) ? false : null;
   if ( !isVisionAvailable() ) return null;
-  const viewed = globalThis.canvas?.scene;
-  return canSee(tokenOnViewedScene(token.actor), tokenOnViewedScene(actor) ?? there.find(t => t.parent === viewed) ?? null);
+  const own = tokenOnViewedScene(actor);
+  const only = ((there.length === 1) && (there[0].parent === globalThis.canvas?.scene)) ? there[0] : null;
+  return canSee(tokenOnViewedScene(token.actor), own ?? only);
 }
