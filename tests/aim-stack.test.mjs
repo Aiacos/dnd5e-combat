@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { aimKeyTaken, aimOrder, aimPile, aimRank, aimStep } from "../module/scripts/core/table/aim-stack.mjs";
+import { aimChoiceHolds, aimKeyTaken, aimOrder, aimPile, aimRank, aimStep } from "../module/scripts/core/table/aim-stack.mjs";
 
 const read = path => readFileSync(new URL(`../module/scripts/${path}`, import.meta.url), "utf8");
 const ids = list => list.map(t => t.id);
@@ -33,14 +33,18 @@ describe("aiming at a token in a pile: which tokens, in what order (MNU-142 to M
 });
 
 describe("aiming at a token in a pile: the key (MNU-146, MNU-147, MNU-149)", () => {
-  const tab = { key: "Tab", count: 2, topInPile: true };
+  const tab = { key: "Tab", ids: ["a", "b"], top: "a", actor: "me" };
   it("Tab is taken over a pile of two tokens or more", () => {
     expect(aimKeyTaken(tab)).toBe(true);
-    expect(aimKeyTaken({ ...tab, shift: true, count: 5 })).toBe(true);
+    expect(aimKeyTaken({ ...tab, shift: true, ids: ["a", "b", "c", "d", "e"] })).toBe(true);
   });
   it("opposite: one token or none under the pointer, Tab stays Foundry's", () => {
-    expect(aimKeyTaken({ ...tab, count: 1 })).toBe(false);
-    expect(aimKeyTaken({ ...tab, count: 0 })).toBe(false);
+    expect(aimKeyTaken({ ...tab, ids: ["a"] })).toBe(false);
+    expect(aimKeyTaken({ ...tab, ids: [], top: null })).toBe(false);
+  });
+  it("opposite: a window's button or field has the keyboard, Tab moves the focus there as Foundry lets it (MNU-149)", () => {
+    expect(aimKeyTaken({ ...tab, focused: true })).toBe(false);
+    expect(aimKeyTaken({ ...tab, focused: false })).toBe(true);
   });
   it("opposite: with Ctrl, Alt or Meta held, or another key, nothing is taken", () => {
     for ( const held of ["ctrl", "alt", "meta"] ) expect(aimKeyTaken({ ...tab, [held]: true })).toBe(false);
@@ -48,8 +52,16 @@ describe("aiming at a token in a pile: the key (MNU-146, MNU-147, MNU-149)", () 
     expect(aimKeyTaken({ ...tab, key: "Escape" })).toBe(false);
   });
   it("the acting token on top of one other creature: the key reaches that creature", () => {
-    expect(aimKeyTaken({ ...tab, count: 1, topInPile: false })).toBe(true);
-    expect(aimKeyTaken({ ...tab, count: 0, topInPile: false })).toBe(false);
+    expect(aimKeyTaken({ ...tab, ids: ["a"], top: "me" })).toBe(true);
+    expect(aimKeyTaken({ ...tab, ids: [], top: "me" })).toBe(false);
+  });
+  it("opposite: one token with nothing highlighted (a door's icon over it), or under another token than the acting one, is no pile (MNU-146)", () => {
+    expect(aimKeyTaken({ ...tab, ids: ["a"], top: null })).toBe(false);
+    expect(aimKeyTaken({ ...tab, ids: ["a"], top: "unseen" })).toBe(false);
+    expect(aimKeyTaken({ ...tab, ids: ["a"], top: null, actor: null })).toBe(false);
+  });
+  it("opposite: the acting token alone, when its action may take itself, is one token (MNU-146)", () => {
+    expect(aimKeyTaken({ ...tab, ids: ["me"], top: "me" })).toBe(false);
   });
   it("Tab goes to the next token, Shift + Tab to the previous one, round the ends", () => {
     const pile = ["a", "b", "c"];
@@ -62,6 +74,16 @@ describe("aiming at a token in a pile: the key (MNU-146, MNU-147, MNU-149)", () 
     expect(aimStep(["a", "b"], null)).toBe("a");
     expect(aimStep(["a", "b"], "gone", true)).toBe("b");
     expect(aimStep([], "a")).toBeNull();
+  });
+  it("the choice holds for the aim it was made in, while the pointer is over the chosen token (MNU-150)", () => {
+    const open = { token: "t", activity: "a" };
+    expect(aimChoiceHolds({ chosenFor: open, open, inPile: true })).toBe(true);
+    expect(aimChoiceHolds({ chosenFor: open, open, inPile: false })).toBe(false);
+    expect(aimChoiceHolds({ chosenFor: open, open: null, inPile: true })).toBe(false);
+  });
+  it("opposite: the same action aimed again is another aim, the choice is forgotten (MNU-150)", () => {
+    const first = { token: "t", activity: "a" };
+    expect(aimChoiceHolds({ chosenFor: first, open: { ...first }, inPile: true })).toBe(false);
   });
   it("the rank the banner shows: « 2/3 »", () => {
     expect(aimRank(["a", "b", "c"], "b")).toEqual({ rank: 2, count: 3 });
@@ -101,5 +123,17 @@ describe("aiming at a token in a pile: how it is wired", () => {
     expect(aim).toContain("stopImmediatePropagation()");
     expect(aim).toContain("preventDefault()");
     expect(aim).toContain("typingIn(event.target)");
+  });
+  it("the key is left to a focused window as Foundry leaves it, and a held key does not spin round the pile (MNU-149, MNU-147)", () => {
+    const at = aim.indexOf("function onKey(");
+    const body = aim.slice(at, aim.indexOf("\n}\n", at));
+    expect(body).toContain("game.keyboard.hasFocus");
+    expect(body).toContain("event.repeat");
+  });
+  it("a choice is tied to the open aim itself, not to its token and action, and is checked without waiting for the mouse (MNU-150)", () => {
+    expect(aim).not.toMatch(/aimKey\(/);
+    expect(aim).toContain("aimChoiceHolds({ chosenFor, open: aim(), inPile: pile.includes(chosen) })");
+    expect(aim).toContain("ticker.add(watch)");
+    expect(aim).toContain("ticker.remove(watch)");
   });
 });

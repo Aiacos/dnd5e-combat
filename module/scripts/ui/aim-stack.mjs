@@ -11,11 +11,11 @@
  *
  * The pile is read by the menu's reader (`tokensAt`, ui/menu-stack.mjs): only what this user sees and may point at.
  * Everywhere else Tab stays Foundry's: no aim, one token or none under the pointer, an area's aim, Ctrl / Alt / Meta held, a field
- * being typed in (MNU-149).
+ * being typed in, a window's button or field holding the keyboard (MNU-149).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { aimKeyTaken, aimOrder, aimPile, aimRank, aimStep } from "../core/table/aim-stack.mjs";
+import { aimChoiceHolds, aimKeyTaken, aimOrder, aimPile, aimRank, aimStep } from "../core/table/aim-stack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { isDeadActor } from "../adapter/health/death.mjs";
 import { route } from "../runtime/router.mjs";
@@ -27,21 +27,26 @@ import { tokensAt } from "./menu-stack.mjs";
 import { picking, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { replayHover } from "./pointer-mouse.mjs";
 
-/** How often the pile under a moving pointer is read again. */
+/** How often the pile under a moving pointer is read again; and under a still one, while a token is chosen. */
 const REFRESH_MS = 60;
+const STILL_MS = 200;
 
 /** The pointer on the scene, in the browser's coordinates; null off the scene. */
 let pointer = null;
-/** The token chosen with the key, and the aim it was chosen for (`aimKey`). */
+/** The token chosen with the key, and the aim it was chosen in: that aim's own state object, never a key built from its token
+ *  and action (the same action aimed again is another aim, MNU-150). */
 let chosen = null;
 let chosenFor = null;
+let checked = 0;
 /** The banner's added line. */
 let line = null;
 
 /** The open aim that takes a token (not a dash, a recall or an area), or null. */
 const aim = () => picking ?? targeting ?? null;
-const aimKey = open => (open ? `${open.token?.uuid}|${open.activity?.uuid}` : null);
-const highlighted = () => canvas.tokens.hover?.document ?? null;
+const highlighted = () => canvas.tokens?.hover?.document ?? null;
+/** MNU-146, MNU-147, MNU-149: is Tab the aim's over this pile? */
+const taken = (pile, press={}) => aimKeyTaken({ key: "Tab", ...press, ids: pile.map(d => d.id), top: highlighted()?.id ?? null,
+  actor: aim()?.token?.id ?? null });
 
 /** MNU-140 to MNU-144: the pile under the pointer for the open aim, in order; empty with no aim or off the scene. */
 function pileNow() {
@@ -56,9 +61,20 @@ function pileNow() {
   return aimOrder(entries, highlighted()?.id ?? null).map(e => e.doc);
 }
 
+/** MNU-150: with a still pointer nothing reads the pile again — while a token is chosen, the scene's ticker does: at once when
+ *  the aim is not the choice's own any more, a few times a second for the rest (the token gone, hidden or moved away). */
+function watch() {
+  if ( !chosen ) return;
+  const now = performance.now();
+  if ( (chosenFor === aim()) && ((now - checked) < STILL_MS) ) return;
+  checked = now;
+  refresh();
+}
+
 function forget() {
   if ( !chosen ) return;
   chosen = chosenFor = null;
+  canvas?.app?.ticker?.remove(watch);
   clearMenuOutline();
 }
 
@@ -66,8 +82,7 @@ function forget() {
 function showLine(pile) {
   const banner = document.querySelector(".dnd5e-combat-banner");
   const top = highlighted();
-  const taken = aimKeyTaken({ key: "Tab", count: pile.length, topInPile: pile.includes(top) });
-  if ( !banner || banner.hidden || !taken ) return line?.remove();
+  if ( !banner || banner.hidden || !taken(pile) ) return line?.remove();
   const current = chosen ?? (pile.includes(top) ? top : null);
   const rank = current ? aimRank(pile.map(d => d.id), current.id) : null;
   line ??= Object.assign(document.createElement("span"), { className: "pile" });
@@ -78,7 +93,7 @@ function showLine(pile) {
 /** MNU-150: the choice is forgotten when its aim closed, when the pointer left the chosen token or when that token is not seen any more. */
 function refresh() {
   const pile = pileNow();
-  if ( chosen && ((chosenFor !== aimKey(aim())) || !pile.includes(chosen)) ) forget();
+  if ( chosen && !aimChoiceHolds({ chosenFor, open: aim(), inPile: pile.includes(chosen) }) ) forget();
   showLine(pile);
   return pile;
 }
@@ -95,19 +110,31 @@ export function aimedToken(top) {
   return chosen ?? top;
 }
 
-/** MNU-147, MNU-148: Tab or Shift + Tab over a pile during an aim; the press goes no further (Foundry's « next token » stays shut). */
+/**
+ * MNU-147, MNU-148: Tab or Shift + Tab over a pile during an aim; the press goes no further (Foundry's « next token » stays shut).
+ * A window whose button or field has the keyboard keeps its Tab, as Foundry itself leaves it (`KeyboardManager#hasFocus`): a
+ * reaction's window opened during the aim is walked through with the key. A held key is taken too, but steps once.
+ */
 function onKey(event) {
-  if ( (event.key !== "Tab") || !aim() || typingIn(event.target) ) return;
+  if ( (event.key !== "Tab") || !aim() ) return;
   const pile = pileNow();
   const top = highlighted();
-  if ( !aimKeyTaken({ key: event.key, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey, count: pile.length, topInPile: pile.includes(top) }) ) return;
+  const press = { key: event.key, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey,
+    focused: typingIn(event.target) || !!game.keyboard.hasFocus };
+  if ( !taken(pile, press) ) return;
   event.stopImmediatePropagation();
   event.preventDefault();
+  if ( event.repeat ) return;
   const current = chosen ?? (pile.includes(top) ? top : null);
   const id = aimStep(pile.map(d => d.id), current?.id ?? null, event.shiftKey);
   chosen = pile.find(d => d.id === id) ?? null;
-  chosenFor = chosen ? aimKey(aim()) : null;
-  if ( chosen ) outlineTarget({ kind: "token", document: chosen });
+  chosenFor = chosen ? aim() : null;
+  if ( chosen ) {
+    outlineTarget({ kind: "token", document: chosen });
+    checked = performance.now();
+    canvas.app.ticker.remove(watch);
+    canvas.app.ticker.add(watch);
+  }
   showLine(pile);
   // MNU-153: the aim's figures follow at once, without a mouse move.
   replayHover(true);

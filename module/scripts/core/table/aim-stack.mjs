@@ -34,14 +34,27 @@ export function aimOrder(tokens, first=null) {
 }
 
 /**
- * MNU-146, MNU-147, MNU-149: is this key press the aim's? Tab alone or with Shift, over a pile. One creature under the acting token
- * (which its own action cannot take, and which Foundry draws on top while it is selected) is a pile too: the key is the only way to it.
- * @param {{ key: string, ctrl?: boolean, alt?: boolean, meta?: boolean, count: number, topInPile?: boolean }} press
- *   `count`: the tokens of the pile; `topInPile`: is the token Foundry highlights one of them?
+ * MNU-146, MNU-147, MNU-149: is this key press the aim's? Tab alone or with Shift, over a pile, while no window's button or field
+ * has the keyboard (there Tab moves the focus). One creature under the acting token (which its own action cannot take, and which
+ * Foundry highlights) is a pile too: the key is the only way to it. One token with nothing highlighted — something else is under
+ * the pointer, a door's icon — is not.
+ * @param {{ key: string, ctrl?: boolean, alt?: boolean, meta?: boolean, focused?: boolean, ids?: string[], top?: string|null,
+ *   actor?: string|null }} press
+ *   `focused`: a window's control has the keyboard; `ids`: the pile; `top`: the token Foundry highlights; `actor`: the acting token.
  */
-export function aimKeyTaken({ key, ctrl=false, alt=false, meta=false, count=0, topInPile=true }={}) {
-  if ( (key !== "Tab") || ctrl || alt || meta ) return false;
-  return (count >= AIM_PILE_MIN) || ((count >= 1) && !topInPile);
+export function aimKeyTaken({ key, ctrl=false, alt=false, meta=false, focused=false, ids=[], top=null, actor=null }={}) {
+  if ( (key !== "Tab") || ctrl || alt || meta || focused ) return false;
+  if ( ids.length >= AIM_PILE_MIN ) return true;
+  return (ids.length === 1) && (top !== null) && (top === actor) && !ids.includes(top);
+}
+
+/**
+ * MNU-150: does the choice still hold? Only for the very aim it was made in — the same action aimed again is another aim — and
+ * while the chosen token is in the pile under the pointer.
+ * @param {{ chosenFor: object|null, open: object|null, inPile: boolean }} state  `chosenFor`, `open`: the aim's own state objects
+ */
+export function aimChoiceHolds({ chosenFor=null, open=null, inPile=false }={}) {
+  return !!open && (chosenFor === open) && inPile;
 }
 
 /**

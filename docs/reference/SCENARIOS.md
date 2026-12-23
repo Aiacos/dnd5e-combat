@@ -28,7 +28,7 @@ la sélection sans rien jouer.
 | `agrandissement` |  | §16.58 | Agrandissement (token 2×2), Rapetissement, retour à la taille d'origine |
 | `aim-stack-flier` |  |  | a creature under a flier: Tab chooses it, the frame, the banner and the Armor Class follow, the click takes it, GM and player |
 | `aim-stack-group` |  |  | a spell for several creatures over a pile: a click adds the chosen token, a second click removes it, Enter launches, GM and player |
-| `aim-stack-keys` |  |  | Tab over a pile and its limits: one token, no aim, Ctrl, a text field, the dead last, a refused creature, the choice forgotten, GM and player |
+| `aim-stack-keys` |  |  | Tab over a pile and its limits: one token, no aim, Ctrl, a text field, a window's button, a door's icon, the dead last, a refused creature, the choice forgotten, GM and player |
 | `aim-stack-names` |  |  | a pile and what a player learns: « Creature » for an unreadable name, nothing on the GM's screen, nothing about a hidden token |
 | `aim-stack-projectiles` |  |  | Magic Missile over a pile: each click gives a projectile to the chosen token, the choice stays after a click, GM and player |
 | `aim-stack-rider` |  |  | a rider on its mount: Tab reaches the one of the pair Foundry does not highlight, the click takes it, GM and player |

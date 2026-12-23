@@ -13,7 +13,12 @@
  *  7. a creature the action refuses (an ally, for an action on an enemy) stays in the pile: chosen and clicked, the usual refusal
  *     is told; opposite, with no key: the enemy, nothing told;
  *  8. the Wizard standing on a creature's square: it is never in its own attack's pile, and the click reaches the creature;
- *  9. (player) a token joins the pile: the choice holds, the rank follows; the chosen token removed: the choice is forgotten.
+ *  9. (player) a token joins the pile: the choice holds, the rank follows; the chosen token removed: the choice is forgotten —
+ *     both with a pointer that does not move at all;
+ * 10. a held key steps once and still never reaches Foundry; a window opened during the aim, one of its buttons holding the
+ *     keyboard: Tab is left to it; the same action used again, the pointer still: another aim, the choice is forgotten;
+ * 11. one token under a door's icon (Foundry highlights nothing): no pile, no line, Tab is not taken;
+ * 12. (GM) another scene shown during the aim: the choice, the frame and the line go.
  * Not played: the Wizard highlighted by Foundry over the creature it stands on (Foundry highlighted the creature here, even with the
  * Wizard's draw order raised: the key that then leads to the creature is held by tests/aim-stack.test.mjs only); the aim of an area, of a dash, of a recall (the key only looks at the aims that take a token: tests/aim-stack.test.mjs);
  * the Advantage and Disadvantage keys over a chosen token, the wheel (both go through code this piece leaves as it is).
@@ -22,7 +27,7 @@
 import { STEPS, pause, stage } from "../lib/aim-stack-page.mjs";
 
 export default {
-  name: "aim — Tab over a pile and its limits: one token, no aim, Ctrl, a text field, the dead last, a refused creature, the choice forgotten, GM and player",
+  name: "aim — Tab over a pile and its limits: one token, no aim, Ctrl, a text field, a window's button, a door's icon, the dead last, a refused creature, the choice forgotten, GM and player",
   players: true,
 
   async run(ctx) {
@@ -76,8 +81,35 @@ export default {
       const e = await run(STEPS, { point: sides, steps: [["aim", "foes"], ["click"], ["outcome", "end"], ["close"]] });
       ctx.expect(((e.end.use?.targets ?? []).join() === "Foe") && !e.end.use?.issues?.length && !e.end.dialogs.length, `${who}: opposite — with no key the enemy is taken, nothing told (${JSON.stringify(e.end.use)})`);
 
+      // --- 10. A held key, a window holding the keyboard, the same action used again ------------------------------------------
+      const h = await run(STEPS, { point: pile, steps: [["aim", "attack"], ["tab", "k1"], ["snap", "s1"], ["tab", "held", { repeat: true }], ["snap", "s2"],
+        ["window", "win"], ["snap", "s3"], ["again", "attack", "reopened"], ["snap", "s4"], ["close"]] });
+      ctx.expect((h.s1.chosen === "Low") && h.held.prevented && !h.held.reached && (h.s2.chosen === "Low"), `${who}: a held key steps once, and its repeats do not reach Foundry (${h.s2.chosen}; ${JSON.stringify(h.held)})`);
+      ctx.expect(!!h.win && h.win.inForm && h.win.focused && !h.win.prevented && (h.s3.chosen === "Low") && (h.s3.aim !== null),
+        `${who}: a window's button holding the keyboard keeps its Tab, the choice does not move (${JSON.stringify(h.win)}; ${h.s3.chosen})`);
+      ctx.expect(h.reopened && (h.s4.aim !== null) && (h.s4.chosen === null) && (h.s4.frame === null) && !/Low/.test(h.s4.line ?? ""),
+        `${who}: the same action used again, the pointer still: another aim, the choice and the frame are forgotten (${h.s4.chosen}; ${h.s4.frame}; « ${h.s4.line} »)`);
+
       await s.back();
     }
+
+    // --- 11. One token under a door's icon ------------------------------------------------------------------------------------
+    const door = await s.script(`const [w] = await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [A.x, A.y - 30, A.x, A.y + 30], door: 1, ds: 1 }]);
+      await new Promise(r => setTimeout(r, 900)); return w.id;`, { x: lone.x, y: lone.y });
+    const noDoor = () => s.script(`if ( canvas.scene.walls.get(A.id) ) await canvas.scene.deleteEmbeddedDocuments("Wall", [A.id]); await new Promise(r => setTimeout(r, 600)); return true;`, { id: door });
+    ctx.restore(noDoor);
+    for ( const [who, run] of s.sides ) {
+      const d = await run(STEPS, { point: lone, steps: [["aim", "attack"], ["snap", "over"], ["tab", "tab"], ["snap", "pressed"], ["key", "Escape", "esc"], ["close"]] });
+      ctx.expect(d.opened && (d.over.hover === null) && (d.over.pile.join() === "Lone"), `${who}: under a door's icon Foundry highlights nothing, one token is there (highlighted: ${d.over.hover}; ${d.over.pile.join(", ")})`);
+      ctx.expect((d.over.line === null) && d.tab.reached && quiet(d.pressed), `${who}: that is no pile: no line, Tab is not taken, no choice (« ${d.over.line} »; ${JSON.stringify(d.tab)}; ${d.pressed.chosen})`);
+    }
+    await noDoor();
+
+    // --- 12. Another scene shown during the aim (GM) ----------------------------------------------------------------------------
+    const sc = await s.gm(STEPS, { point: pile, steps: [["aim", "attack"], ["tab", "tab"], ["snap", "chosen"], ["scene", "away"], ["snap", "home"], ["close"]] });
+    ctx.log(`GM: another scene shown during the aim — the aim there: ${JSON.stringify(sc.away?.aim ?? null)}; back: ${JSON.stringify(sc.home.aim)}`);
+    ctx.expect((sc.chosen.chosen === "Low") && !!sc.away?.scene && quiet(sc.away) && (sc.home.chosen === null) && (sc.home.frame === null),
+      `GM: another scene shown during the aim: the choice, the frame and the line go (${JSON.stringify(sc.away && { chosen: sc.away.chosen, frame: sc.away.frame, line: sc.away.line })}; back: ${sc.home.chosen})`);
 
     // --- 8. The Wizard on a creature's square ----------------------------------------------------------------------------------
     await s.script(`await canvas.scene.tokens.get(A.mage).update({ x: A.x, y: A.y }, { animate: false, teleport: true }); await new Promise(r => setTimeout(r, 900)); return true;`,
@@ -93,12 +125,12 @@ export default {
     const held = await s.player(STEPS, { point: pile, steps: [["aim", "attack"], ["tab", "tab"], ["snap", "chosen"]] });
     await s.script(`await canvas.scene.tokens.get(A.id).update({ x: A.x, y: A.y }, { animate: false, teleport: true }); return true;`, { id: s.ids.Lone, x: s.at.x, y: s.at.y });
     await pause(1200);
-    const joined = await s.player(STEPS, { point: pile, steps: [["nudge"], ["snap", "now"]] });
-    ctx.expect((held.chosen.chosen === "Low") && (joined.now.chosen === "Low") && (joined.now.frame === "Low"), `player: a token joins the pile, the choice holds (${joined.now.chosen})`);
+    const joined = await s.player(STEPS, { point: pile, steps: [["snap", "now"]] });
+    ctx.expect((held.chosen.chosen === "Low") && (joined.now.chosen === "Low") && (joined.now.frame === "Low"), `player: a token joins the pile, the pointer still: the choice holds (${joined.now.chosen})`);
     ctx.expect((joined.now.pile.length === 4) && /Low \(2\/4\)/.test(joined.now.line ?? ""), `player: the rank follows (${joined.now.pile.join(", ")}; « ${joined.now.line} »)`);
     await s.script(`await canvas.scene.deleteEmbeddedDocuments("Token", [A.id]); return true;`, { id: s.ids.Low });
     await pause(1200);
-    const left = await s.player(STEPS, { point: pile, steps: [["nudge"], ["snap", "now"], ["close"]] });
-    ctx.expect((left.now.chosen === null) && (left.now.frame === null) && !/Low/.test(left.now.line ?? ""), `player: the chosen token removed, the choice and the frame are forgotten (« ${left.now.line} »)`);
+    const left = await s.player(STEPS, { point: pile, steps: [["snap", "now"], ["close"]] });
+    ctx.expect((left.now.chosen === null) && (left.now.frame === null) && !/Low/.test(left.now.line ?? ""), `player: the chosen token removed, the pointer still: the choice and the frame are forgotten (« ${left.now.line} »)`);
   }
 };

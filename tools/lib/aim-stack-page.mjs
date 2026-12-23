@@ -38,7 +38,7 @@ const press = async (key, o={}) => {
   const spy = () => { reached = true; };
   window.addEventListener("keydown", spy);
   const target = o.target ?? document.body;
-  const init = { key, code: o.code ?? key, bubbles: true, cancelable: true, shiftKey: !!o.shift, ctrlKey: !!o.ctrl, altKey: !!o.alt };
+  const init = { key, code: o.code ?? key, bubbles: true, cancelable: true, shiftKey: !!o.shift, ctrlKey: !!o.ctrl, altKey: !!o.alt, repeat: !!o.repeat };
   const down = new KeyboardEvent("keydown", init);
   target.dispatchEvent(down);
   await pause(60);
@@ -106,6 +106,39 @@ const aimAt = async (what, p) => {
   if ( p ) await hoverAt(p);
   return !!api.ui.targeting();
 };
+/** The same action used again while its aim is open, the pointer left where it is (a hotbar key pressed twice). */
+const aimAgain = async what => {
+  const token = canvas.tokens.get(A.mage);
+  const activity = token.actor.items.get(A.items[what].item).system.activities.get(A.items[what].activity);
+  activity.use({ consume: false }, { configure: false }, {}).catch(() => null);
+  await pause(700);
+  return !!api.ui.targeting();
+};
+/** A window opened during the aim, one of its buttons holding the keyboard: Tab pressed there. */
+const tabInWindow = async () => {
+  const app = new foundry.applications.api.DialogV2({ window: { title: "Trial window" }, content: "<p>Trial</p>",
+    buttons: [{ action: "one", label: "One", default: true }, { action: "two", label: "Two" }] });
+  await app.render({ force: true });
+  await pause(300);
+  const button = app.element.querySelector("button[data-action='one']");
+  button.focus();
+  const key = await press("Tab", { target: button });
+  const seen = { ...key, inForm: !!button.form, focused: !!game.keyboard.hasFocus };
+  await app.close();
+  await pause(250);
+  return seen;
+};
+/** Another scene shown during the aim, then this one again: what the client shows meanwhile. */
+const otherScene = async () => {
+  const other = game.scenes.filter(s => s.id !== A.scene).sort((a, b) => (a.width * a.height) - (b.width * b.height))[0];
+  if ( !other ) return null;
+  await other.view();
+  await pause(600);
+  const seen = { ...snap(), scene: canvas.scene?.id === other.id };
+  await game.scenes.get(A.scene).view();
+  await pause(1500);
+  return seen;
+};
 /** After a click that should launch: waits for the use the engine launches (the target's reaction is asked first). */
 const launched = async () => {
   for ( let i = 0; (i < 56) && !uses.length; i++ ) await pause(250);
@@ -128,7 +161,9 @@ await settle();
  * Page side: plays `A.steps` (`[op, a, b]`) one after the other and returns what the named steps saw.
  * aim (item key, name) · hover (point) · nudge (point: one pixel, the pointer stays where it is) · tab (name, { shift, ctrl }) ·
  * key (key, name, options) · field (name: Tab pressed in a text field) · click (point, button) · snap (name) · launched (name) ·
- * outcome (name: the use launched, or the window opened instead) · banner (on / off) · close · wait (ms).
+ * outcome (name: the use launched, or the window opened instead) · banner (on / off) · close · wait (ms) · again (item key, name:
+ * the same action used again, the pointer still) · window (name: Tab pressed on a window's focused button) · scene (name: another
+ * scene shown, then this one again).
  */
 export const STEPS = String.raw`
 const out = {};
@@ -139,7 +174,8 @@ const play = async ([op, a, b]) => {
     if ( op === "snap" ) out[a] = snap();
     else if ( (op === "tab") || (op === "field") ) out[a ?? "key"] = { reached: null, prevented: null };
     else if ( op === "key" ) out[b ?? "key"] = { reached: null, prevented: null };
-    else if ( op === "launched" ) out[a] = null;
+    else if ( (op === "launched") || (op === "window") || (op === "scene") ) out[a] = null;
+    else if ( op === "again" ) out[b ?? "again"] = false;
     else if ( op === "outcome" ) out[a] = { use: null, dialogs: dialogs(), targets: [] };
     else if ( op === "close" ) await closeAim(A.point);
     return;
@@ -170,6 +206,9 @@ const play = async ([op, a, b]) => {
   }
   else if ( op === "close" ) await closeAim(A.point);
   else if ( op === "wait" ) await pause(a);
+  else if ( op === "again" ) out[b ?? "again"] = await aimAgain(a);
+  else if ( op === "window" ) out[a] = await tabInWindow();
+  else if ( op === "scene" ) out[a] = await otherScene();
 };
 // A step that does not end (a window that never answers) is named, with what the client shows, before the caller's own time-out.
 for ( const [index, step] of A.steps.entries() ) {
