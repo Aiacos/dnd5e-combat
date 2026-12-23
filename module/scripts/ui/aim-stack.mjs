@@ -44,8 +44,10 @@ let line = null;
 /** The open aim that takes a token (not a dash, a recall or an area), or null. */
 const aim = () => picking ?? targeting ?? null;
 const highlighted = () => canvas.tokens?.hover?.document ?? null;
+/** A window's button or field holds the keyboard: Foundry's own test (`KeyboardManager#hasFocus`). */
+const windowHasKeys = () => !!game.keyboard?.hasFocus;
 /** MNU-146, MNU-147, MNU-149: is Tab the aim's over this pile? */
-const taken = (pile, press={}) => aimKeyTaken({ key: "Tab", ...press, ids: pile.map(d => d.id), top: highlighted()?.id ?? null,
+const taken = (pile, press={}) => aimKeyTaken({ key: "Tab", focused: windowHasKeys(), ...press, ids: pile.map(d => d.id), top: highlighted()?.id ?? null,
   actor: aim()?.token?.id ?? null });
 
 /** MNU-140 to MNU-144: the pile under the pointer for the open aim, in order; empty with no aim or off the scene. */
@@ -120,7 +122,7 @@ function onKey(event) {
   const pile = pileNow();
   const top = highlighted();
   const press = { key: event.key, ctrl: event.ctrlKey, alt: event.altKey, meta: event.metaKey,
-    focused: typingIn(event.target) || !!game.keyboard.hasFocus };
+    focused: typingIn(event.target) || windowHasKeys() };
   if ( !taken(pile, press) ) return;
   event.stopImmediatePropagation();
   event.preventDefault();
@@ -147,6 +149,11 @@ function onMove(event) {
   if ( aim() || chosen || line?.isConnected ) follow();
 }
 
+/** MNU-154: the keyboard went to a window, or came back: the banner's line says the key only while the key is the aim's. */
+function onFocus() {
+  if ( aim() || line?.isConnected ) requestAnimationFrame(() => refresh());
+}
+
 /** For the bench: the pile under the pointer, the chosen token and the banner's line, as this client has them. */
 export function aimPileNow() {
   return { pile: pileNow().map(d => d.uuid), chosen: chosen?.uuid ?? null, line: line?.isConnected ? line.textContent : null };
@@ -157,7 +164,11 @@ export function registerAimStack() {
     const live = fn => event => (theaterActive() ? undefined : fn(event));
     document.addEventListener("keydown", live(onKey), true);
     document.addEventListener("pointermove", live(onMove), { capture: true, passive: true });
+    document.addEventListener("focusin", live(onFocus), true);
+    document.addEventListener("focusout", live(onFocus), true);
   }, { label: "aim pile: listeners not attached" });
+  // A window closed while it held the keyboard: the browser tells no focus change for an element that is removed.
+  route("closeApplicationV2", () => { onFocus(); }, { label: "aim pile: the banner's line not refreshed" });
   // The aim opened, closed, or took one more creature: the choice and the banner's line follow (MNU-150, MNU-159).
   route(`${MODULE_ID}.targeting`, () => { refresh(); }, { label: "aim pile: not refreshed" });
 }

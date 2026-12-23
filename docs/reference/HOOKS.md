@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-175 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+176 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -177,6 +177,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. interface theme: follow Foundry's light / dark setting
 2. imposed settings: a value written anyway goes aside
 3. settings: values kept in memory
+
+### `closeApplicationV2`
+
+1. aim pile: the banner's line not refreshed
 
 ### `combatRound`
 

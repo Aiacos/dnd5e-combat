@@ -127,8 +127,19 @@ describe("aiming at a token in a pile: how it is wired", () => {
   it("the key is left to a focused window as Foundry leaves it, and a held key does not spin round the pile (MNU-149, MNU-147)", () => {
     const at = aim.indexOf("function onKey(");
     const body = aim.slice(at, aim.indexOf("\n}\n", at));
-    expect(body).toContain("game.keyboard.hasFocus");
+    expect(body).toContain("windowHasKeys()");
+    expect(aim).toContain("const windowHasKeys = () => !!game.keyboard?.hasFocus;");
     expect(body).toContain("event.repeat");
+  });
+  it("the banner's line says the key only while the key is the aim's: not while a window's button or field holds the keyboard (MNU-154)", () => {
+    const helper = aim.slice(aim.indexOf("const taken = "), aim.indexOf("\n\n", aim.indexOf("const taken = ")));
+    expect(helper).toContain("focused: windowHasKeys()");
+    const at = aim.indexOf("function showLine(");
+    expect(aim.slice(at, aim.indexOf("\n}\n", at))).toContain("!taken(pile)");
+    // The line follows the keyboard's focus without waiting for the mouse.
+    expect(aim).toMatch(/addEventListener\("focusin", live\(onFocus\), true\)/);
+    expect(aim).toMatch(/addEventListener\("focusout", live\(onFocus\), true\)/);
+    expect(aim).toMatch(/route\("closeApplicationV2", \(\) => \{ onFocus\(\); \}/);
   });
   it("a choice is tied to the open aim itself, not to its token and action, and is checked without waiting for the mouse (MNU-150)", () => {
     expect(aim).not.toMatch(/aimKey\(/);

@@ -80,18 +80,28 @@ const snap = () => {
   return { hover: canvas.tokens.hover?.document.name ?? null, pile: pile.pile.map(named), chosen: named(pile.chosen), line: pile.line,
     frame: named(outline.menuOutlineNow()?.about ?? null), badge: text(".dnd5e-combat-hitchance"), prompt: text(".dnd5e-combat-banner .text"),
     banner: text(".dnd5e-combat-banner"), targets: names(game.user.targets).sort(),
-    aim: open ? { kind: open.kind ?? null, picked: open.picked ?? null, total: open.total ?? null } : null, dialogs: dialogs().length };
+    aim: open ? { kind: open.kind ?? null, picked: open.picked ?? null, total: open.total ?? null, item: open.item ?? null } : null, dialogs: dialogs().length };
 };
 const where = () => ({ x: Math.round(canvas.stage.pivot.x), y: Math.round(canvas.stage.pivot.y), scale: canvas.stage.scale.x,
   hand: canvas.tokens.controlled.map(t => t.document.name), focus: document.activeElement?.tagName ?? null });
-/** The scene shown, windows closed, the Wizard in hand, the view on the pile. */
+/** The scene shown, windows closed, the Wizard in hand, the view on the pile. doing: where it is, should it not end. */
+let doing = "start";
 const settle = async () => {
+  doing = "scene";
   if ( canvas.scene?.id !== A.scene ) { await game.scenes.get(A.scene)?.view(); await pause(3500); }
-  for ( const app of [...foundry.applications.instances.values()] ) if ( app.rendered && app.hasFrame ) await app.close().catch(() => {});
+  for ( const app of [...foundry.applications.instances.values()] ) {
+    if ( !app.rendered || !app.hasFrame ) continue;
+    doing = "closing « " + String(app.title ?? app.constructor.name) + " »";
+    // A window that does not close (it waits for an answer) is left: the steps tell what is open.
+    await Promise.race([app.close().catch(() => {}), pause(1500)]);
+  }
+  doing = "layer";
   canvas.tokens.activate();
-  await canvas.animatePan({ x: A.centre.x, y: A.centre.y, scale: 1.2, duration: 0 });
+  doing = "pan";
+  await Promise.race([canvas.animatePan({ x: A.centre.x, y: A.centre.y, scale: 1.2, duration: 0 }), pause(1500)]);
   document.activeElement?.blur?.();
   canvas.tokens.get(A.mage)?.control({ releaseOthers: true });
+  doing = "done";
 };
 /** Opens the aim of the item what (a key of A.items) and brings the pointer over p. */
 const aimAt = async (what, p) => {
@@ -122,8 +132,13 @@ const tabInWindow = async () => {
   await pause(300);
   const button = app.element.querySelector("button[data-action='one']");
   button.focus();
+  // A browser window that is not the system's front one moves the focus without telling it: the event is sent as a front window would.
+  const front = document.hasFocus();
+  if ( !front ) button.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  await pause(200);
+  const line = aimPile.aimPileNow().line;
   const key = await press("Tab", { target: button });
-  const seen = { ...key, inForm: !!button.form, focused: !!game.keyboard.hasFocus };
+  const seen = { ...key, inForm: !!button.form, focused: !!game.keyboard.hasFocus, line, front };
   await app.close();
   await pause(250);
   return seen;
@@ -154,7 +169,8 @@ const closeAim = async p => {
   await pause(300);
   uses.length = 0;
 };
-await settle();
+// A preparation that does not end is named, before the caller's own time-out.
+if ( !(await Promise.race([settle().then(() => true), pause(6000).then(() => false)])) ) return { late: { index: -1, op: "settle: " + doing, dialogs: dialogs() } };
 `;
 
 /**
@@ -195,9 +211,10 @@ const play = async ([op, a, b]) => {
   else if ( op === "snap" ) out[a] = snap();
   else if ( op === "launched" ) out[a] = await launched();
   else if ( op === "outcome" ) {
-    for ( let i = 0; (i < 40) && !uses.length && !dialogs().length; i++ ) await pause(250);
+    // Well under the connector's own wait for a script's answer (ten seconds for the whole call).
+    for ( let i = 0; (i < 16) && !uses.length && !dialogs().length; i++ ) await pause(250);
     await pause(400);
-    out[a] = { use: uses[0] ?? null, dialogs: dialogs(), targets: names(game.user.targets).sort() };
+    out[a] = { use: uses[0] ?? null, dialogs: dialogs(), targets: names(game.user.targets).sort(), shows: snap() };
   }
   else if ( op === "banner" ) {
     window.dasAimPile.banner ??= { was: game.settings.get("dnd5e-combat", "targetingBanner") };
@@ -212,7 +229,7 @@ const play = async ([op, a, b]) => {
 };
 // A step that does not end (a window that never answers) is named, with what the client shows, before the caller's own time-out.
 for ( const [index, step] of A.steps.entries() ) {
-  const late = await Promise.race([play(step).then(() => false), pause(Math.max(500, 25000 - (Date.now() - T0))).then(() => true)]);
+  const late = await Promise.race([play(step).then(() => false), pause(Math.max(500, (A.limit ?? 9000) - (Date.now() - T0))).then(() => true)]);
   if ( late ) { out.late = { index, op: step[0], dialogs: dialogs(), shows: snap() }; break; }
 }
 return out;`;
@@ -302,7 +319,9 @@ const made = await actor.createEmbeddedDocuments("Item", [
   spell("Trial: foes only", "trial-foes-only-das", { affects: { type: "enemy", count: "1" } }, save),
   spell("Trial: several creatures", "trial-several-das", { affects: { type: "creature", count: "3" } }, { type: "utility" })]);
 const entry = item => ({ item: item.id, activity: item.system.activities.contents[0].id, name: item.name, type: item.system.activities.contents[0].type });
-return { ids: made.map(i => i.id), items: { foes: entry(made[0]), several: entry(made[1]) } };`;
+// By identifier: the created documents do not always come back in the order they were asked for.
+const one = identifier => entry(made.find(i => i.system.identifier === identifier));
+return { ids: made.map(i => i.id), items: { foes: one("trial-foes-only-das"), several: one("trial-several-das") } };`;
 
 /**
  * Sets the stage: the tokens placed, the Wizard's items, the runners of both clients. Returns null when the arena has no free block
@@ -339,8 +358,9 @@ export async function stage(ctx, { tokens, lend=[], w=3, h=2, before=null, trial
   const cell = (i, j, side=1) => ({ x: at.x + ((i + (side / 2)) * at.size), y: at.y + ((j + (side / 2)) * at.size) });
   const base = { scene: sceneId, mage: mage.id, items, ids, centre: cell(0, 0) };
   const onTime = (who, result) => { if ( result?.late ) throw new Error(`${who}: step ${result.late.index} (${result.late.op}) did not end in time — ${JSON.stringify(result.late).slice(0, 700)}`); return result; };
-  const gm = async (code, args={}) => onTime("GM", await script(TOOLS + code, { ...base, ...args }));
-  const player = async (code, args={}) => onTime("player", await ctx.asPlayer(`const A = args;\n${TOOLS}${code}`, { ...base, ...args }));
+  // The connector waits ten seconds for the GM's answer, whatever waitMs says: a call that would be late is named before that.
+  const gm = async (code, args={}) => onTime("GM", await script(TOOLS + code, { ...base, limit: 9000, ...args }));
+  const player = async (code, args={}) => onTime("player", await ctx.asPlayer(`const A = args;\n${TOOLS}${code}`, { ...base, limit: 25000, ...args }));
   ctx.restore(() => script(`${TOOLS.replace("await settle();", "")}${TEARDOWN}`, base));
   ctx.restorePlayer(`const A = args;\n${TOOLS.replace("await settle();", "")}${TEARDOWN}`, base);
 

@@ -16,8 +16,9 @@
  *  9. (player) a token joins the pile: the choice holds, the rank follows; the chosen token removed: the choice is forgotten —
  *     both with a pointer that does not move at all;
  * 10. a held key steps once and still never reaches Foundry; a window opened during the aim, one of its buttons holding the
- *     keyboard: Tab is left to it; the same action used again, the pointer still: another aim, the choice is forgotten;
- * 11. one token under a door's icon (Foundry highlights nothing): no pile, no line, Tab is not taken;
+ *     keyboard: Tab is left to it and the banner's line goes meanwhile; the same action used again, the pointer still: another aim, the choice is forgotten;
+ * 11. one token under a door's icon (Foundry highlights nothing): no pile, no line, Tab is not taken; a pile under a door's icon:
+ *     Tab is the only way to it, the click takes the chosen token and the door does not move;
  * 12. (GM) another scene shown during the aim: the choice, the frame and the line go.
  * Not played: the Wizard highlighted by Foundry over the creature it stands on (Foundry highlighted the creature here, even with the
  * Wizard's draw order raised: the key that then leads to the creature is held by tests/aim-stack.test.mjs only); the aim of an area, of a dash, of a recall (the key only looks at the aims that take a token: tests/aim-stack.test.mjs);
@@ -75,6 +76,7 @@ export default {
       // --- 7. A creature the action refuses --------------------------------------------------------------------------------------
       const r = await run(STEPS, { point: sides, steps: [["aim", "foes"], ["snap", "over"], ["tab", "tab"], ["snap", "chosen"], ["click"], ["outcome", "end"], ["close"]] });
       const told = JSON.stringify([r.end.use?.issues ?? null, r.end.dialogs]);
+      ctx.log(`${who}: the trial aim — ${JSON.stringify(r.over.aim)}; after the click: ${JSON.stringify(r.end.shows?.aim ?? null)}, ${r.end.shows?.dialogs} window(s), targets ${(r.end.targets ?? []).join(", ")}`);
       ctx.expect(r.opened && (r.over.pile.join() === "Foe,Friend"), `${who}: the ally the action refuses stays in the pile (${r.over.pile.join(", ")}; ${JSON.stringify(r.blocked ?? null)})`);
       ctx.expect((r.chosen.chosen === "Friend") && (r.chosen.frame === "Friend"), `${who}: Tab chooses it (${r.chosen.chosen})`);
       ctx.expect(/Friend/.test(told) && ((r.end.use?.targets ?? r.end.targets).join() === "Friend"), `${who}: clicked, it is taken and the usual refusal is told (${told.slice(0, 260)})`);
@@ -90,6 +92,10 @@ export default {
       ctx.expect(h.reopened && (h.s4.aim !== null) && (h.s4.chosen === null) && (h.s4.frame === null) && !/Low/.test(h.s4.line ?? ""),
         `${who}: the same action used again, the pointer still: another aim, the choice and the frame are forgotten (${h.s4.chosen}; ${h.s4.frame}; « ${h.s4.line} »)`);
 
+      const w = await run(STEPS, { point: pile, steps: [["aim", "attack"], ["snap", "over"], ["window", "win"], ["snap", "after"], ["close"]] });
+      ctx.expect(/Top \(1\/3\)/.test(w.over.line ?? "") && !!w.win && (w.win.line === null) && /Top \(1\/3\)/.test(w.after.line ?? ""),
+        `${who}: while a window's button holds the keyboard the banner does not offer the key; the window closed, the line is back, the pointer still (« ${w.over.line} »; « ${w.win?.line} »; « ${w.after.line} »; front window: ${w.win?.front})`);
+
       await s.back();
     }
 
@@ -104,6 +110,18 @@ export default {
       ctx.expect((d.over.line === null) && d.tab.reached && quiet(d.pressed), `${who}: that is no pile: no line, Tab is not taken, no choice (« ${d.over.line} »; ${JSON.stringify(d.tab)}; ${d.pressed.chosen})`);
     }
     await noDoor();
+    const gate = await s.script(`const [w] = await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [A.x, A.y - 30, A.x, A.y + 30], door: 1, ds: 1 }]);
+      await new Promise(r => setTimeout(r, 900)); return w.id;`, { x: pile.x, y: pile.y });
+    const noGate = () => s.script(`if ( canvas.scene.walls.get(A.id) ) await canvas.scene.deleteEmbeddedDocuments("Wall", [A.id]); await new Promise(r => setTimeout(r, 600)); return true;`, { id: gate });
+    ctx.restore(noGate);
+    for ( const [who, run] of s.sides ) {
+      const g = await run(STEPS, { point: pile, steps: [["aim", "attack"], ["snap", "over"], ["tab", "tab"], ["snap", "pressed"], ["click"], ["outcome", "end"], ["close"]] });
+      const state = await s.script(`return canvas.scene.walls.get(A.id)?.ds ?? null;`, { id: gate });
+      ctx.expect(g.opened && (g.over.hover === null) && (g.over.pile.length === 3) && /^Tab/.test(g.over.line ?? ""), `${who}: a pile under a door's icon: Foundry highlights nothing, the banner gives the key alone (highlighted: ${g.over.hover}; ${g.over.pile.join(", ")}; « ${g.over.line} »)`);
+      ctx.expect(g.tab.prevented && (g.pressed.chosen === g.over.pile[0]) && (g.pressed.frame === g.over.pile[0]), `${who}: there Tab is the way to the pile: its first token is chosen and framed (${g.pressed.chosen})`);
+      ctx.expect(((g.end.use?.targets ?? []).join() === g.over.pile[0]) && (state === 1), `${who}: the click takes the chosen token and the door does not move (${JSON.stringify(g.end.use)}; door state ${state})`);
+    }
+    await noGate();
 
     // --- 12. Another scene shown during the aim (GM) ----------------------------------------------------------------------------
     const sc = await s.gm(STEPS, { point: pile, steps: [["aim", "attack"], ["tab", "tab"], ["snap", "chosen"], ["scene", "away"], ["snap", "home"], ["close"]] });
