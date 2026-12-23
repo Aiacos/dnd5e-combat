@@ -6,6 +6,7 @@
 
 import { loc, log } from "../shared.mjs";
 import { frontOrBack, parseHudInput, statusGesture } from "../../core/table/hud-controls.mjs";
+import { seatMates } from "../../adapter/summons/mount.mjs";
 
 /**
  * A write needs its right, as every write of the suite: the GM, or a user who may update this document (the token, or its actor for
@@ -49,10 +50,13 @@ export function toggleLocked(doc) {
   return doc.update({ locked: !doc.locked });
 }
 
-/** Front or back: above every other token, or below them all when it is already on top — placeable-hud.mjs `#onSort`. */
+/**
+ * Front or back: above every other token, or below them all when it is already on top — placeable-hud.mjs `#onSort`. A mounted pair
+ * is compared with the others only, not with itself (the rider stays above its mount whatever is chosen here).
+ */
 export function sortFrontOrBack(doc) {
   if ( !mayWrite(doc, doc.name) ) return null;
-  const sort = frontOrBack(doc.parent.tokens.map(t => ({ id: t.id, sort: t.sort, locked: t.locked })), doc.id);
+  const sort = frontOrBack(doc.parent.tokens.map(t => ({ id: t.id, sort: t.sort, locked: t.locked })), doc.id, seatMates(doc).map(t => t.id));
   return (sort === null) ? null : doc.update({ sort });
 }
 

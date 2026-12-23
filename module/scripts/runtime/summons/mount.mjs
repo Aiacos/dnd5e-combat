@@ -9,9 +9,10 @@
  *  - Déplacement commun (MJ actif) : la monture marche, le cavalier est reposé au centre de son espace ; le cavalier déplacé (son
  *    joueur le prend en main), la monture le suit du même écart puis il est rassis. Pas `displace`, cases prises ignorées.
  *  - Draw order (active GM): the rider is drawn above its mount (its `sort` one above the mount's), so that a click at the centre of
- *    the pair reaches the rider and the mount stays reachable where the rider does not cover it. Set at each seat, corrected when
+ *    the pair reaches the rider. A mount larger than its rider stays reachable on the squares the rider does not cover; a mount no
+ *    larger than its rider is wholly covered and is reached through the context menu's portraits. Set at each seat, corrected when
  *    someone changes either order by hand, put right for the pairs of an older world when it loads; the rider's own order comes back
- *    when it leaves the saddle.
+ *    when it leaves the saddle. None of these writes enters Foundry's undo history.
  *  - Monture contrôlée : son initiative est mise juste après celle de son cavalier (au montage, au lancement du combat, quand celle
  *    du cavalier change) ; sans ordre de ce round, elle ne prend que Foncer, Se désengager, Esquiver (runtime/turn/turn.mjs, souci
  *    `mountNotCommanded`).
@@ -44,8 +45,12 @@ export const MOUNT_QUERY = `${MODULE_ID}.mount`;
 const HARD = ["notMount", "riding", "ridden"];
 /** Les options d'un déplacement fait par la monture elle-même (pas de boucle entre les deux tokens). */
 const SYNC = { [MODULE_ID]: { mountSync: true, cleared: true, dragged: true } };
-/** The options of a write that only keeps the pair in order (no loop through the listeners below). */
-const QUIET = { [MODULE_ID]: { mountSync: true } };
+/**
+ * The options of a write that only keeps the pair in order: no loop through the listeners below, and `isUndo` keeps it out of the
+ * layer's undo history (client/documents/scene.mjs:1567). An undo carries none of our options: recorded, the rider's re-raise would be
+ * the next thing Ctrl+Z undoes, which raises the rider again — and nothing older could be undone while the pair is mounted.
+ */
+const QUIET = { [MODULE_ID]: { mountSync: true }, isUndo: true };
 
 const tokenDoc = t => t?.document ?? t ?? null;
 const scenesTokens = scene => scene?.tokens?.contents ?? [];
@@ -124,6 +129,8 @@ async function handleMountQuery({ action, rider: riderUuid, mount: mountUuid }={
   if ( action === "dismount" ) return unseat(rider, { reason: "dismount" });
   const mount = fromUuidSync(mountUuid ?? "", { strict: false });
   if ( (action !== "mount") || !mount || (mount.documentName !== "Token") || HARD.includes(mountProblemFor(rider, mount)) ) return false;
+  // An order kept from a saddle the token did not leave by itself (it was created again elsewhere): not this mount's business.
+  await ownSortBack(rider, { restore: false });
   await mount.setFlag(MODULE_ID, RIDDEN, rider.id);
   await rider.setFlag(MODULE_ID, MOUNTED_ON, mount.id);
   await seat(rider, mount);
@@ -146,12 +153,15 @@ async function drawAbove(rider, mount) {
   }
 }
 
-/** Active GM: a rider that leaves the saddle gets back the draw order it had before it mounted. */
-async function ownSortBack(rider) {
+/**
+ * Active GM: a rider that leaves the saddle gets back the draw order it had before it mounted, in one write. `restore: false` only
+ * forgets the kept order (a token that rides nothing and still carries one).
+ */
+async function ownSortBack(rider, { restore=true }={}) {
   const before = rider.getFlag(MODULE_ID, SEAT_SORT);
   if ( before === undefined ) return;
-  if ( Number.isFinite(before) && (rider.sort !== before) ) await rider.update({ sort: before }, QUIET);
-  await rider.unsetFlag(MODULE_ID, SEAT_SORT);
+  const sort = (restore && Number.isFinite(before) && (rider.sort !== before)) ? { sort: before } : {};
+  await rider.update({ ...sort, [`flags.${MODULE_ID}.${SEAT_SORT}`]: new foundry.data.operators.ForcedDeletion() }, QUIET);
 }
 
 /** Active GM: someone changed the draw order of a rider or of a mount by hand — the rider goes back above. */
@@ -163,12 +173,16 @@ function onSort(token, changes, options) {
   if ( rider ) return drawAbove(rider, token);
 }
 
-/** Active GM, when the world loads: the pairs mounted before riders were drawn above their mounts, on every scene. */
+/**
+ * Active GM, when the world loads: the pairs mounted before riders were drawn above their mounts, on every scene; and a kept order
+ * left on a token that rides nothing is forgotten.
+ */
 async function seatedRiders() {
   for ( const scene of game.scenes ) {
     for ( const rider of scenesTokens(scene) ) {
       const mount = mountOf(rider);
       if ( mount ) await drawAbove(rider, mount);
+      else await ownSortBack(rider, { restore: false });
     }
   }
 }

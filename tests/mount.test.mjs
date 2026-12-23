@@ -187,7 +187,23 @@ describe("a rider is drawn above its mount, so that a click at the centre of the
     expect(body("onDeleteToken")).toContain("ownSortBack(other)");
     const back = body("ownSortBack");
     expect(back).toContain("SEAT_SORT");
-    expect(back).toContain("unsetFlag");
+    expect(back).toContain("ForcedDeletion");
+  });
+  it("these writes stay out of the undo history: Ctrl+Z after a draw order changed by hand undoes the hand's change, not ours", () => {
+    // Foundry records an update of the viewed scene unless it carries `isUndo` (client/documents/scene.mjs:1567); an undo carries
+    // no option of ours, so the re-raise it triggers must not become the next thing to undo.
+    expect(source).toMatch(/const QUIET = \{ \[MODULE_ID\]: \{ mountSync: true \}, isUndo: true \};/);
+    expect(body("drawAbove")).toContain("QUIET");
+    const back = body("ownSortBack");
+    expect(back).toContain("QUIET");
+    expect(back).not.toContain("unsetFlag");
+    expect(back).not.toContain("setFlag");
+  });
+  it("an order kept by a token that rides nothing is forgotten, never given back: when it mounts, and when the world loads", () => {
+    const query = body("handleMountQuery");
+    expect(query.indexOf("ownSortBack(rider, { restore: false })")).toBeGreaterThan(-1);
+    expect(query.indexOf("ownSortBack(rider, { restore: false })")).toBeLessThan(query.indexOf("MOUNTED_ON"));
+    expect(body("seatedRiders")).toContain("ownSortBack(rider, { restore: false })");
   });
   it("a pair mounted before this rule is put right when the world loads, and a draw order changed by hand is corrected", () => {
     expect(source).toMatch(/route\("ready", seatedRiders, \{ \.\.\.executor/);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { HUD_CONTROLS, frontOrBack, hudControlsFor, offeredControls, parseHudInput, statusGesture } from "../module/scripts/core/table/hud-controls.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
@@ -37,6 +38,23 @@ describe("issue #460: front or back for the menu's token only (MNU-38)", () => {
     expect(frontOrBack([{ id: "a", sort: 0, locked: true }, { id: "b", sort: 1 }], "a")).toBeNull();
     expect(frontOrBack([{ id: "a", sort: 0 }], "a")).toBeNull();
     expect(frontOrBack(scene, "z")).toBeNull();
+  });
+  it("a mount's rider, always drawn above it, does not count: the mount on top of the others goes to the back", () => {
+    const pair = [{ id: "mount", sort: 5 }, { id: "rider", sort: 6 }, { id: "c", sort: 2 }, { id: "d", sort: 0 }];
+    expect(frontOrBack(pair, "mount", ["rider"])).toBe(-1);
+    expect(frontOrBack([{ id: "mount", sort: -1 }, ...pair.slice(1)], "mount", ["rider"])).toBe(3);
+  });
+  it("opposite: counted, the rider would send the mount to the front at every click", () => {
+    const pair = [{ id: "mount", sort: 5 }, { id: "rider", sort: 6 }, { id: "c", sort: 2 }];
+    expect(frontOrBack(pair, "mount")).toBe(7);
+  });
+  it("a pair alone on its scene does not move", () => {
+    expect(frontOrBack([{ id: "mount", sort: 0 }, { id: "rider", sort: 1 }], "mount", ["rider"])).toBeNull();
+  });
+  it("the menu's control leaves out the tokens seated with its token", () => {
+    const actions = readFileSync(new URL("../module/scripts/runtime/table/hud-actions.mjs", import.meta.url), "utf8");
+    const at = actions.indexOf("export function sortFrontOrBack(");
+    expect(actions.slice(at, actions.indexOf("\n}\n", at))).toMatch(/frontOrBack\(.*seatMates\(doc\)/s);
   });
 });
 

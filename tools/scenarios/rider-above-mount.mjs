@@ -6,9 +6,15 @@
  *  2. the Wizard aims a ranged attack at the centre of the pair: the rider is hovered and targeted, GM and player; at a corner of
  *     the mount that the rider does not cover: the mount;
  *  3. the rider's draw order pushed below by hand: it comes back above; the mount brought above by hand: the rider goes above again;
+ *     the real keys on the GM's client: « ] » on the mount, then Ctrl+Z twice — the first undoes the key, the second what came before
+ *     it (our own writes are not in the undo history); the menu's « front or back » on the mount: front, then back;
  *  4. the mount walks: the rider still sits on it, above;
  *  5. a pair mounted before this rule (the rider written back below, silently): the next walk puts it right;
- *  6. dismount: the rider gets back the draw order it had.
+ *  6. dismount: the rider gets back the draw order it had;
+ *  7. back in the saddle with a kept order left from elsewhere: it is forgotten; the mount falls Prone: the rider gets its order back;
+ *  8. a pair as an older world holds it, then the GM's client reloaded: put right when the world loads;
+ *  9. the mount removed: the rider gets its order back.
+ * Not played: a player moving the pair (the draw order is written by the active GM whoever moves, as in 4).
  * Restored: the placed tokens, the lent item and its rule, the targets, the pause.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -130,6 +136,40 @@ for ( const item of mage.items ) for ( const a of (item.system.activities ?? [])
 }
 return { mount, rider, attack };`;
 
+/** GM page, real key events: « ] » with the mount in hand, then Ctrl+Z twice. Draw orders and the length of the undo history. */
+const KEYS = String.raw`
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const press = async (code, o={}) => {
+  for ( const type of ["keydown", "keyup"] ) { document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true, ...o })); await pause(80); }
+  await pause(1500);
+};
+const read = () => ({ mount: canvas.scene.tokens.get(A.mount).sort, rider: canvas.scene.tokens.get(A.rider).sort, history: canvas.tokens.history.length });
+canvas.tokens.activate();
+document.activeElement?.blur?.();
+canvas.tokens.get(A.mount).control({ releaseOthers: true });
+await pause(300);
+const before = read();
+await press("BracketRight");
+const front = read();
+await press("KeyZ", { ctrlKey: true });
+const undone = read();
+await press("KeyZ", { ctrlKey: true });
+const older = read();
+canvas.tokens.releaseAll();
+return { before, front, undone, older };`;
+
+/** GM page: the menu's « front or back » control on the mount, twice. The pair's draw orders against the other tokens' each time. */
+const FRONT_BACK = String.raw`
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const { sortFrontOrBack } = await import("/modules/dnd5e-combat/scripts/runtime/table/hud-actions.mjs");
+const read = () => {
+  const others = canvas.scene.tokens.filter(t => ![A.mount, A.rider].includes(t.id)).map(t => t.sort);
+  return { mount: canvas.scene.tokens.get(A.mount).sort, rider: canvas.scene.tokens.get(A.rider).sort, top: Math.max(...others), bottom: Math.min(...others) };
+};
+const steps = [];
+for ( let i = 0; i < 2; i++ ) { await sortFrontOrBack(canvas.scene.tokens.get(A.mount)); await pause(1200); steps.push(read()); }
+return steps;`;
+
 /** GM page: the pair as the scene holds it. */
 const PAIR = String.raw`
 const read = id => { const d = canvas.scene.tokens.get(id); return d ? { sort: d.sort, x: d._source.x, y: d._source.y, kept: d.getFlag("dnd5e-combat", "sortBeforeMount") ?? null,
@@ -217,6 +257,18 @@ export default {
     ctx.expect(p.rider.sort > p.mount.sort, `the mount brought above by hand, the rider goes above again (rider ${p.rider.sort}, mount ${p.mount.sort})`);
     ctx.expect(p.rider.kept === start.rider.sort, `the draw order kept is still the first one (${p.rider.kept})`);
 
+    const keys = await script(KEYS, { rider: built.rider, mount: built.mount });
+    ctx.expect((keys.front.mount > keys.before.mount) && (keys.front.rider > keys.front.mount), `« ] » on the mount: it comes to the front, its rider above it (mount ${keys.before.mount} → ${keys.front.mount}, rider ${keys.front.rider})`);
+    ctx.expect(keys.front.history === keys.before.history + 1, `one thing to undo, the key's (history ${keys.before.history} → ${keys.front.history})`);
+    ctx.expect((keys.undone.mount === keys.before.mount) && (keys.undone.history === keys.before.history), `Ctrl+Z undoes the key (mount ${keys.undone.mount}, history ${keys.undone.history})`);
+    ctx.expect(keys.undone.rider > keys.undone.mount, `the rider still above (rider ${keys.undone.rider}, mount ${keys.undone.mount})`);
+    ctx.expect((keys.before.history > 0) && (keys.older.history === keys.before.history - 1), `a second Ctrl+Z reaches what came before (history ${keys.older.history})`);
+    ctx.expect(keys.older.rider > keys.older.mount, `and the rider is above after it too (rider ${keys.older.rider}, mount ${keys.older.mount})`);
+    const turns = await script(FRONT_BACK, { rider: built.rider, mount: built.mount });
+    const where = t => ((t.mount > t.top) ? "front" : (t.mount < t.bottom) ? "back" : "between");
+    ctx.expect([where(turns[0]), where(turns[1])].sort().join() === "back,front", `the menu's « front or back » on the mount: ${where(turns[0])}, then ${where(turns[1])}`);
+    ctx.expect(turns.every(t => t.rider > t.mount), `its rider above it both times (${turns.map(t => `rider ${t.rider}, mount ${t.mount}`).join(" ; ")})`);
+
     // --- 4. The mount walks ---------------------------------------------------------------------------------------------------
     // A move « by hand », as a drag: a click of movement on a square of the mount's own space would move nothing.
     const seated = q => (q.rider.x === q.mount.x + (at.size / 2)) && (q.rider.y === q.mount.y + (at.size / 2));
@@ -250,5 +302,56 @@ export default {
     p = await pair();
     ctx.expect((down.done === true) && (p.rider.mountedOn === null), "the rider dismounts");
     ctx.expect((p.rider.sort === kept) && (p.rider.kept === null), `it gets back the draw order it had (${p.rider.sort}, kept ${kept}), and nothing is left on its token`);
+
+    // --- 7. A kept order left from elsewhere, then a fall ------------------------------------------------------------------------
+    const QUIET = `{ "dnd5e-combat": { mountSync: true }, isUndo: true }`;
+    const remount = async () => {
+      const r = await ctx.engine("mount", { action: "mount", tokenId: built.rider, targetId: built.mount }, { timeoutMs: 60000 });
+      await pause(1200);
+      return r.done === true;
+    };
+    const own = p.rider.sort;
+    await script(`await canvas.scene.tokens.get(A.rider).update({ "flags.dnd5e-combat.sortBeforeMount": 99 }, ${QUIET}); return true;`, { rider: built.rider });
+    ctx.expect(await remount(), "set-up: back in the saddle, a kept order (99) left on the rider from elsewhere");
+    p = await pair();
+    ctx.expect((p.rider.sort > p.mount.sort) && (p.rider.kept === own), `the order kept is the rider's own, the leftover is forgotten (kept ${p.rider.kept}, own ${own})`);
+    await ctx.call("set-status", { tokenId: built.mount, statusId: "prone", active: true });
+    await pause(2500);
+    p = await pair();
+    ctx.expect(p.rider.mountedOn === null, "the mount falls Prone: the rider is thrown");
+    ctx.expect((p.rider.sort === own) && (p.rider.kept === null), `and gets back the draw order it had (${p.rider.sort}, own ${own})`);
+    for ( const tokenId of [built.mount, built.rider] ) await ctx.call("set-status", { tokenId, statusId: "prone", active: false });
+    await pause(800);
+
+    // --- 8. A pair of an older world, put right when the world loads --------------------------------------------------------------
+    ctx.expect(await remount(), "set-up: back in the saddle");
+    p = await pair();
+    await script(`const d = canvas.scene.tokens.get(A.rider);
+      await d.update({ sort: A.sort, "flags.dnd5e-combat.sortBeforeMount": new foundry.data.operators.ForcedDeletion() }, ${QUIET}); return true;`,
+      { rider: built.rider, sort: p.mount.sort - 2 });
+    await pause(600);
+    const older = await pair();
+    ctx.expect((older.rider.sort < older.mount.sort) && (older.rider.kept === null) && (older.rider.mountedOn === built.mount),
+      `set-up: the rider below its mount, nothing kept (rider ${older.rider.sort}, mount ${older.mount.sort})`);
+    const booted = await ctx.engine("status");
+    await ctx.engine("reload").catch(() => null);
+    let returned = null;
+    for ( const until = Date.now() + 120000; !returned && (Date.now() < until); ) {
+      await pause(2000);
+      const now = await ctx.engine("status").catch(() => null);
+      if ( now?.ready && (now.bootedAt !== booted.bootedAt) ) returned = now;
+    }
+    if ( !ctx.expect(!!returned, "the GM's client reloaded") ) return;
+    await pause(5000);
+    p = await pair();
+    ctx.expect(p.rider.sort > p.mount.sort, `the world loaded: the rider is above its mount (rider ${p.rider.sort}, mount ${p.mount.sort})`);
+    ctx.expect(p.rider.kept === older.rider.sort, `the order it had is kept (${p.rider.kept})`);
+
+    // --- 9. The mount removed ---------------------------------------------------------------------------------------------------------
+    await script(`await canvas.scene.deleteEmbeddedDocuments("Token", [A.mount]); return true;`, { mount: built.mount });
+    await pause(1500);
+    const alone = (await script(PAIR, { rider: built.rider, mount: built.rider })).rider;
+    ctx.expect(alone.mountedOn === null, "the mount removed: the rider rides nothing");
+    ctx.expect((alone.sort === older.rider.sort) && (alone.kept === null), `and gets back the draw order it had (${alone.sort}, it was ${older.rider.sort})`);
   }
 };

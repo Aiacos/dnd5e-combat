@@ -54,6 +54,14 @@ export function riderOf(token) {
   return id ? (token.parent?.tokens.get(id) ?? null) : null;
 }
 
+/** The tokens seated with this one: its mount and that mount's own, whoever rides it and whoever rides that rider. */
+export function seatMates(token) {
+  const mates = [];
+  for ( let t = mountOf(token); t && (mates.length < 8); t = mountOf(t) ) mates.push(t);
+  for ( let t = riderOf(token); t && (mates.length < 16); t = riderOf(t) ) mates.push(t);
+  return mates;
+}
+
 const statusesOf = token => Array.from(token?.actor?.statuses ?? []);
 const hpOf = token => token?.actor?.system?.attributes?.hp?.value ?? null;
 
