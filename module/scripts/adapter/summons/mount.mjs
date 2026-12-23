@@ -4,6 +4,8 @@
  * Le lien vit dans deux drapeaux de token, écrits par le MJ actif (runtime/summons/mount.mjs) :
  *  - sur le cavalier : `flags["dnd5e-combat"].mountedOn` = id du token de la monture ;
  *  - sur la monture : `flags["dnd5e-combat"].ridden` = id du token du cavalier.
+ * Le cavalier garde aussi `flags["dnd5e-combat"].sortBeforeMount` : son ordre de dessin (`sort`) d'avant la selle, quand il a fallu le
+ * relever au-dessus de sa monture ; il lui est rendu quand il la quitte.
  * L'ordre donné à un compagnon : `flags["dnd5e-combat"].commanded` = round de l'ordre, sur son acteur (comme le Compagnon primitif,
  * runtime/turn/turn.mjs C12-c).
  */
@@ -20,6 +22,8 @@ import { readUnitFactors, lengthIn } from "../movement/units.mjs";
 export const MOUNTED_ON = "mountedOn";
 export const RIDDEN = "ridden";
 export const COMMANDED = "commanded";
+/** The rider's own draw order from before the saddle, kept on its token while it is drawn above its mount. */
+export const SEAT_SORT = "sortBeforeMount";
 
 /** La règle `mount` que porte un des items de cet acteur, ou null. */
 export function mountRuleOf(actor) {
@@ -48,6 +52,14 @@ export function mountOf(token) {
 export function riderOf(token) {
   const id = token?.getFlag?.(MODULE_ID, RIDDEN);
   return id ? (token.parent?.tokens.get(id) ?? null) : null;
+}
+
+/** The tokens seated with this one: its mount and that mount's own, whoever rides it and whoever rides that rider. */
+export function seatMates(token) {
+  const mates = [];
+  for ( let t = mountOf(token); t && (mates.length < 8); t = mountOf(t) ) mates.push(t);
+  for ( let t = riderOf(token); t && (mates.length < 16); t = riderOf(t) ) mates.push(t);
+  return mates;
 }
 
 const statusesOf = token => Array.from(token?.actor?.statuses ?? []);

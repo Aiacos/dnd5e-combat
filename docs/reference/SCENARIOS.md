@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-918 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+919 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -772,6 +772,7 @@ la sélection sans rien jouer.
 | `resistances` |  | §18.9 | à la magie, légendaire |
 | `ressources-forcees` | Arène des refus | §410 | emplacement, préparation, utilisations |
 | `revele` |  | §16.36 | Poussière d'étoile annule Invisible |
+| `rider-above-mount` |  |  | a rider is drawn above its mount: an aim at the centre of the pair reaches the rider, GM and player |
 | `riposte` |  | §16.9 | Bouclier de feu (chaud), Armure d'Agathys |
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
 | `rodeur` |  | §26 §223 | Marque du chasseur, Frappe effroyable, Tueur de colosses, Tueur implacable, Chasseur précis |

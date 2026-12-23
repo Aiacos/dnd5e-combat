@@ -37,14 +37,17 @@ export function hudControlsFor({ chosen={}, isGM=false, canConfigure=false, canC
  * MNU-38, the « front or back » control for one token, as the core does for the controlled tokens (`_sendToBackOrBringToFront`,
  * client/canvas/layers/base/placeables-layer.mjs:246): first to the front, above every other token; if it is already there, to the
  * back. A locked token does not move. Returns its new `sort`, or null when nothing changes.
+ * The tokens seated with it (`apart`: its rider, its mount) do not count among the others: a rider is always drawn above its mount, so
+ * counted, it would send the mount to the front at every click and the mount would never go to the back.
  * @param {{ id: string, sort: number, locked?: boolean }[]} tokens  every token of the scene
  * @param {string} id  the menu's token
+ * @param {string[]} [apart]  ids left out of the comparison
  * @returns {number|null}
  */
-export function frontOrBack(tokens, id) {
+export function frontOrBack(tokens, id, apart=[]) {
   const me = tokens.find(t => t.id === id);
   if ( !me || me.locked ) return null;
-  const others = tokens.filter(t => t.id !== id).map(t => t.sort);
+  const others = tokens.filter(t => (t.id !== id) && !apart.includes(t.id)).map(t => t.sort);
   if ( !others.length ) return null;
   const top = Math.max(...others);
   if ( me.sort <= top ) return top + 1;

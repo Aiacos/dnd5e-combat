@@ -117,6 +117,21 @@ export function riderSeat(mountAt, mountSize, riderSize, grid) {
 }
 
 /**
+ * The draw order (`sort`) a rider needs to be drawn, and so hovered and clicked, above its mount; null when it already is. Both stand at
+ * the same elevation, and at the same elevation Foundry puts on top the token with the greater `sort`
+ * (client/canvas/layers/base/placeables-layer.mjs `#sortObjectsByElevationAndSort`). Without it the mount covered its rider wherever
+ * the pointer went, and no click of an aim could reach the rider.
+ * @param {number} [mountSort]  the mount's draw order
+ * @param {number} [riderSort]  the rider's own
+ * @returns {number|null}
+ */
+export function seatSort(mountSort, riderSort) {
+  const mount = Number.isFinite(mountSort) ? mountSort : 0;
+  const rider = Number.isFinite(riderSort) ? riderSort : 0;
+  return (rider > mount) ? null : mount + 1;
+}
+
+/**
  * #288: every creature tied to `start` by a mount link, `start` included — its mount, that mount's own mount, its rider, that rider's
  * rider… A rider and its mount share a space and never give each other cover (Player's Handbook 2024, "Mounted Combat"; the Mounted
  * Combatant feat's Veer exists because the mount does not shield its rider).
