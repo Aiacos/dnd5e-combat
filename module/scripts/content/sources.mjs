@@ -196,7 +196,28 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // #355: two Phandelver and Below attacks shipped with no damage type, under a shared identifier (`bite`, `constrict`): the fix
   // of the weapon's own dice must reach these two items only (content/phandelver.mjs).
   "pbsoTroglodyte00.ZZRSrIYKijnvt7Av": "pbso-troglodyte-bite",
-  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict"
+  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
+  // Tasha's Cauldron of Everything (dnd-tashas-cauldron), second lot: features whose items share an identifier or carry none.
+  tcoecreAnimating: "animating-performance",
+  tcoescrAwakenedS: "awakened-spellbook",
+  tcoewilBlazingRe: "blazing-revival",
+  tcoefatGraspingT: "grasping-tentacles",
+  tcoegloLivingLeg: "living-legend",
+  tcoewatMortalBul: "mortal-bulwark",
+  tcoealcAlchemica: "tce-alchemical-savant",
+  tcoeartArcaneFir: "tce-arcane-firearm",
+  tcoebatArcaneJol: "tce-arcane-jolt",
+  YqW8puLc9i6P8NR5: "tce-beast-of-the-land-charge",
+  tcoepsiBulwarkOf: "tce-bulwark-of-force",
+  tcoealcChemicalM: "tce-chemical-mastery",
+  jb0lrORzTp8wh9SQ: "tce-dancing-item-irrepressible-dance",
+  tcoeartEldritchC: "tce-eldritch-cannon",
+  tcoegloGloriousD: "tce-glorious-defense",
+  tcoemerHarmHand0: "tce-hand-of-harm",
+  tcoeHomunculusSe: "tce-homunculus-servant",
+  tcoebatSteelDefe: "tce-steel-defender",
+  NfC9HJrj1kIymWH2: "tce-steel-defender-deflect-attack",
+  "7YJU0jxReRQ14Y2y": "tce-wildfire-spirit-fiery-teleportation"
 });
 
 /**
