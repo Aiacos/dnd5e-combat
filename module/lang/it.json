@@ -656,6 +656,7 @@
   "DND5ECOMBAT.Amadou.Choisir": "Quale fonte di luce?",
   "DND5ECOMBAT.Marque.MauvaisOeil": "Ha resistito a Sguardo Penetrante",
   "DND5ECOMBAT.Marque.Huile": "Coperto d'olio",
+  "DND5ECOMBAT.Marque.Attache": "Agganciato (una creatura gli sta attaccata)",
   "DND5ECOMBAT.Marque.Immunite": "Immune (tiro salvezza superato)",
   "DND5ECOMBAT.Huile.Enflammee": "L'olio che ricopre {name} prende fuoco: 5 danni da fuoco.",
   "DND5ECOMBAT.Amadou.Allumer": "Accendi: {item}",

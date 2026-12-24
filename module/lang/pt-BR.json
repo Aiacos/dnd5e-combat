@@ -614,6 +614,7 @@
   "DND5ECOMBAT.Amadou.Choisir": "Qual fonte de luz?",
   "DND5ECOMBAT.Marque.MauvaisOeil": "Resistiu ao Mau-Olhado",
   "DND5ECOMBAT.Marque.Huile": "Coberto de óleo",
+  "DND5ECOMBAT.Marque.Attache": "Agarrado (uma criatura está presa a ele)",
   "DND5ECOMBAT.Huile.Enflammee": "O óleo que cobre {name} pega fogo: 5 de dano Ígneo.",
   "DND5ECOMBAT.Amadou.Allumer": "Acender: {item}",
   "DND5ECOMBAT.Amadou.Eteindre": "Apagar: {item}",

@@ -767,6 +767,7 @@
   "DND5ECOMBAT.Amadou.Choisir": "Which light source?",
   "DND5ECOMBAT.Marque.MauvaisOeil": "Resisted Eyebite",
   "DND5ECOMBAT.Marque.Huile": "Covered in oil",
+  "DND5ECOMBAT.Marque.Attache": "Attached (a creature holds on to it)",
   "DND5ECOMBAT.Marque.Immunite": "Immune (saving throw succeeded)",
   "DND5ECOMBAT.Huile.Enflammee": "The oil covering {name} catches fire: 5 fire damage.",
   "DND5ECOMBAT.Amadou.Allumer": "Light: {item}",
