@@ -54,9 +54,9 @@ export const FORGE_OF_THE_ARTIFICER = Object.freeze({
     swapPlaces: { activity: "w3tGc2nw2JehIbXc", teleport: true }
   },
   // ---- Class and subclass features ----
-  // Artificer 11, Spell-Storing Item: The stored-spell cast activity gets a use count of two per point of the artificer's Intelligence modifier
-  // instead of a flat ten.
-  "spell-storing-item": { dataFixes: [{ path: "system.activities.366lWSoyJhOQVMR1.uses.max", from: "10", value: "2 * @abilities.int.mod" }] },
+  // Artificer 11, Spell-Storing Item: The stored-spell cast activity gets a use count of two per point of the artificer's Intelligence modifier,
+  // two at least, instead of a flat ten.
+  "spell-storing-item": { dataFixes: [{ path: "system.activities.366lWSoyJhOQVMR1.uses.max", from: "10", value: "max(2, 2 * @abilities.int.mod)" }] },
   // Artificer 20, Soul of Artifice: Dropping to 0 Hit Points without dying, the artificer is asked whether to use Cheat Death; yes plays its heal and
   // the artificer stands at 20 Hit Points.
   "soul-of-artifice": { atZero: { activity: "k3npdfdvnyNijhx8" } },

@@ -67,9 +67,9 @@ describe("Forge of the Artificer: data fixes", () => {
     expect(dataFixPlan(edited, fixes("aberrant-dragonmark")).item?.["system.activities.YX4AZokwMKxkmXs6.consumption.targets"]).toBeUndefined();
   });
 
-  it("Spell-Storing Item: the stored spell's uses follow the Intelligence modifier; another maximum stays", () => {
+  it("Spell-Storing Item: the stored spell's uses follow the Intelligence modifier, two at least; another maximum stays", () => {
     const plan = dataFixPlan(act("366lWSoyJhOQVMR1", { uses: { max: "10" } }), fixes("spell-storing-item"));
-    expect(plan.item["system.activities.366lWSoyJhOQVMR1.uses.max"]).toBe("2 * @abilities.int.mod");
+    expect(plan.item["system.activities.366lWSoyJhOQVMR1.uses.max"]).toBe("max(2, 2 * @abilities.int.mod)");
     expect(planIsEmpty(dataFixPlan(act("366lWSoyJhOQVMR1", { uses: { max: "6" } }), fixes("spell-storing-item")))).toBe(true);
   });
 });
