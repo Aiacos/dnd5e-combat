@@ -51,7 +51,7 @@ describe("Tasha's Cauldron, second lot: data fixes", () => {
   };
 
   it("each fix is valid and names the value it expects", () => {
-    expect(FIXED).toHaveLength(8);
+    expect(FIXED).toHaveLength(7);
     for ( const id of FIXED ) {
       expect(validateDataFixes(CONTENT[id].dataFixes), id).toEqual([]);
       for ( const fix of CONTENT[id].dataFixes ) expect("from" in fix, id).toBe(true);

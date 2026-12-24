@@ -425,15 +425,8 @@ export const TASHAS_SECOND_LOT = Object.freeze({
     dataFixes: [{ path: "system.activities.ovWSSSwhcriNpTcF.damage.parts", from: [{ types: [] }], value: [{ bonus: "@prof", types: ["psychic"] }] }]
   },
   // ---- Spells ----
-  // Lightning Lure: On a failed save the target is pulled up to 10 ft toward the caster. The imported item's target (a "0-foot emanation" that never
-  // contains anyone) is corrected to one creature.
-  "lightning-lure": {
-    dataFixes: [
-      { path: "system.target.template.type", from: "radius", value: "" },
-      { path: "system.target.affects.type", from: "", value: "creature" }
-    ],
-    triggers: [{ on: "failedSave", do: [{ type: "move", mode: "pull", distance: 10, units: "ft", upTo: true }] }]
-  },
+  // Lightning Lure: On a failed save the target is pulled up to 10 ft toward the caster.
+  "lightning-lure": { triggers: [{ on: "failedSave", do: [{ type: "move", mode: "pull", distance: 10, units: "ft", upTo: true }] }] },
   // Tasha's Mind Whip: No reactions until the end of the target's next turn; on that turn, an action or a bonus action, not both.
   "tashas-mind-whip": { noReactions: true, actionOrBonus: true, effectEnds: { cX99599Nv7wRWKFn: "bearerTurnEnd" } },
   // Tasha's Caustic Brew: No damage on the cast; 2d4 acid at the start of each of the target's turns; an action ends it.
