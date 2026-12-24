@@ -130,19 +130,12 @@ export const WORLD_OF_WARCRAFT = Object.freeze({
   // Mechagnome, Built for Success: After a failed attack or save, any ability check, or initiative, the bearer is offered a d4 added to the total;
   // the trait's utility activity pays one use.
   "built-for-success": { rollBonus: { activity: "zaqNXlt4BWVqagDV", on: ["attack", "save", "check", "initiative"], formula: "1d4" } },
-  // Tauren, Highmountain Tauren: The trample action's save now deals proficiency plus Strength bludgeoning on a failure and nothing on a success,
-  // knocks Prone, and frees the turn from Opportunity Attacks.
+  // Tauren, Highmountain Tauren: A failed save against the trample action leaves the target Prone (nothing on a success), and the use frees the
+  // turn from Opportunity Attacks.
   "highmountain-tauren-lineage": {
     noOpportunity: "afterUse",
     saveDamage: { P4phBA7a93gt7XKG: "none" },
-    triggers: [{ on: "failedSave", if: { "activity.id": "P4phBA7a93gt7XKG" }, do: [{ type: "status", status: "prone" }] }],
-    dataFixes: [
-      {
-        path: "system.activities.P4phBA7a93gt7XKG.damage.parts",
-        from: [{ custom: { enabled: true, formula: "@prof + @abilities.str.mod" }, types: ["bludgeoning"] }],
-        value: [{ bonus: "@prof+@abilities.str.mod", types: ["bludgeoning"] }]
-      }
-    ]
+    triggers: [{ on: "failedSave", if: { "activity.id": "P4phBA7a93gt7XKG" }, do: [{ type: "status", status: "prone" }] }]
   },
   // Troll, Bloodied Frenzy: The troll's attack rolls get Advantage only while it carries the Bloodied status; the always-on effect of the item is
   // switched off.
@@ -280,21 +273,9 @@ export const WORLD_OF_WARCRAFT = Object.freeze({
   // Druid level.
   "starfall": {
     triggers: [
-      { on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "0eslIFVTQGNcpHrT" }] },
-      {
-        on: "preDamageRoll",
-        if: { "activity.id": "0eslIFVTQGNcpHrT" },
-        do: [{ type: "damage", formula: "@classes.druid.levels", damageType: "radiant" }]
-      }
+      { on: ["enter", "turnEnd"], do: [{ type: "replay", activity: "0eslIFVTQGNcpHrT" }] }
     ],
-    zoneLasts: { seconds: 6 },
-    dataFixes: [
-      {
-        path: "system.activities.0eslIFVTQGNcpHrT.damage.parts",
-        from: [{ custom: { enabled: true, formula: "@classes.druid.levels" }, types: ["radiant"] }],
-        value: [{ bonus: "0", types: ["radiant"] }]
-      }
-    ]
+    zoneLasts: { seconds: 6 }
   },
   // Tree of Life: While the caster carries an effect of this spell, its attack rolls with Druid spells are made with Advantage.
   "tree-of-life": {

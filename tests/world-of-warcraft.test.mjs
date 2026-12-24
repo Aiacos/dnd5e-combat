@@ -63,8 +63,8 @@ describe("World of Warcraft: data fixes", () => {
     return fix.effect ? { effects: [{ _id: fix.effect, ...leaf }] } : leaf;
   };
 
-  it("five items are corrected, each fix valid and naming the value it expects", () => {
-    expect(FIXED.sort()).toEqual(["bloodied-frenzy", "highmountain-tauren-lineage", "remorseless-winter", "soul-fragments", "starfall"]);
+  it("three items are corrected, each fix valid and naming the value it expects", () => {
+    expect(FIXED.sort()).toEqual(["bloodied-frenzy", "remorseless-winter", "soul-fragments"]);
     for ( const id of FIXED ) {
       expect(validateDataFixes(CONTENT[id].dataFixes), id).toEqual([]);
       for ( const fix of CONTENT[id].dataFixes ) expect("from" in fix, id).toBe(true);
