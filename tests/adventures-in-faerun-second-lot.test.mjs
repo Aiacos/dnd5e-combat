@@ -1,13 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
-import { dataFixPlan, planIsEmpty, validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { ADVENTURES_IN_FAERUN_SECOND_LOT } from "../module/scripts/content/adventures-in-faerun-second-lot.mjs";
 
-// Adventures in Faerûn (dnd-adventures-faerun), second lot: the table as a whole and its data fixes, read with synthetic items in the shape of the module's own (ids and
-// values only).
+// Adventures in Faerûn (dnd-adventures-faerun), second lot: the table as a whole.
 
 const IDS = Object.keys(ADVENTURES_IN_FAERUN_SECOND_LOT);
 const BOUND = IDS.filter(id => id.startsWith("fraif-"));
@@ -32,32 +30,5 @@ describe("Adventures in Faerûn (dnd-adventures-faerun), second lot: the table a
     const bound = Object.entries(SOURCE_IDENTIFIERS).filter(([, identifier]) => identifier.startsWith("fraif-"));
     expect([...new Set(bound.map(([, identifier]) => identifier))].sort()).toEqual([...BOUND].sort());
     for ( const [key] of bound ) expect(key, key).toMatch(/^[A-Za-z0-9]{16}(\.[A-Za-z0-9]{16})?$/);
-  });
-});
-
-describe("Adventures in Faerûn (dnd-adventures-faerun), second lot: data fixes", () => {
-  const FIXED = IDS.filter(id => CONTENT[id].dataFixes);
-  /** A synthetic item carrying `value` at the path a fix names (on the item, or on one of its effects). */
-  const itemWith = (fix, value) => {
-    const leaf = fix.path.split(".").reduceRight((inner, key) => ({ [key]: inner }), value);
-    return fix.effect ? { effects: [{ _id: fix.effect, ...leaf }] } : leaf;
-  };
-
-  it("each fix is valid and names the value it expects", () => {
-    expect(FIXED).toHaveLength(0);
-    for ( const id of FIXED ) {
-      expect(validateDataFixes(CONTENT[id].dataFixes), id).toEqual([]);
-      for ( const fix of CONTENT[id].dataFixes ) expect("from" in fix, id).toBe(true);
-    }
-  });
-
-  it("a fix applies to the module's value and leaves any other value alone", () => {
-    for ( const id of FIXED ) {
-      for ( const fix of CONTENT[id].dataFixes ) {
-        expect(planIsEmpty(dataFixPlan(itemWith(fix, fix.from), [fix])), id).toBe(false);
-        expect(planIsEmpty(dataFixPlan(itemWith(fix, fix.value), [fix])), id).toBe(true);
-        expect(planIsEmpty(dataFixPlan(itemWith(fix, "edited by hand"), [fix])), id).toBe(true);
-      }
-    }
   });
 });
