@@ -767,6 +767,8 @@
   "DND5ECOMBAT.Amadou.Choisir": "Quelle source de lumière ?",
   "DND5ECOMBAT.Marque.MauvaisOeil": "A résisté au Mauvais œil",
   "DND5ECOMBAT.Marque.Huile": "Couvert d'huile",
+  "DND5ECOMBAT.Marque.Lueur": "Luit (l'invisibilité ne lui profite pas)",
+  "DND5ECOMBAT.Marque.SansReaction": "Ne peut pas prendre de Réaction",
   "DND5ECOMBAT.Marque.Immunite": "Immunisé (sauvegarde réussie)",
   "DND5ECOMBAT.Huile.Enflammee": "L'huile qui couvre {name} s'enflamme : 5 dégâts de feu.",
   "DND5ECOMBAT.Amadou.Allumer": "Allumer : {item}",
