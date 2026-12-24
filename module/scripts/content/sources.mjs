@@ -196,7 +196,21 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // #355: two Phandelver and Below attacks shipped with no damage type, under a shared identifier (`bite`, `constrict`): the fix
   // of the weapon's own dice must reach these two items only (content/phandelver.mjs).
   "pbsoTroglodyte00.ZZRSrIYKijnvt7Av": "pbso-troglodyte-bite",
-  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict"
+  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
+  // Adventures in Faerûn (dnd-adventures-faerun), second lot: features whose items share an identifier or carry none.
+  MlwHFUOiTJ3hSPr8: "fraif-biha-babir-tail-marid-form-only",
+  aWOJR6VNvZoKnQiZ: "fraif-cultist-of-bane-determined-survivor",
+  XgyI7nMMlkBTtKmp: "fraif-cultist-of-bhaal-cursed-blade",
+  d5v96MsQsm8zIe7a: "fraif-dead-three-scion-culling-aura",
+  "8wryFjdk7jqjeNX1": "fraif-drow-of-lolth-drow-hand-crossbow",
+  "3wOC5dZIMHbtFVVv": "fraif-karas-chembryl-tyrants-blade",
+  "6QT5WotOgpcztHWT": "fraif-nimblewright-steed-hooves",
+  Jgxb6hmQ9fLQGVkm: "fraif-queen-forfallen-inspiring-presence",
+  fhCQRM6BzKY0CRdG: "fraif-spirit-dragon-wyrmling-time-warping-breath",
+  GvMP5gvamm1Ovfmv: "fraif-spore-of-moander-consume",
+  cfbTvFtHXkGWfIOb: "fraif-valindra-shadowmantle-disrupt-life",
+  qOcbsULcrJpjT93o: "fraif-werewyvern-stinger-wyvern-or-hybrid-form-only",
+  "8rKGjLScrbdZJ9YW": "fraif-zlan-stoke-paranoia"
 });
 
 /**
