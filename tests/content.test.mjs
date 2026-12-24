@@ -275,7 +275,7 @@ describe("contenu livré", () => {
       "hunters-prey", "hunters-rime", "hunting-trap", "hurl-through-hell", "hypnotic-pattern", "hypnotic-presence", "ice-knife", "ice-spear", "ice-storm",
       "illusion-adept", "illusory-self", "imprisonment", "improved-blessed-strikes", "improved-brutal-strike", "improved-brutal-strike-2",
       "improved-circle-forms", "improved-cunning-strike", "improved-elemental-fury", "improved-illusions", "improved-war-magic",
-      "improved-warding-flare", "incendiary-cloud", "indomitable", "indomitable-might", "indomitable-teleport", "inflict-doubt", "innate-sorcery", "insect-plague",
+      "improved-warding-flare", "incendiary-cloud", "indomitable", "indomitable-might", "indomitable-teleport", "inflict-doubt", "innate-sorcery", "insect-plague", "inspiring-commander",
       "inspiring-smite", "instinctive-charm", "instinctive-pounce", "interception", "intimidating-presence", "investment-of-the-chain-master",
       "invisibility", "invoke-duplicity", "iron-bands", "iron-bands-of-bilarro", "iron-body", "iron-flask",
       "iron-horn-of-valhalla", "ivory-goats", "jallarzis-storm-of-radiance",
