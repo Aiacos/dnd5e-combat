@@ -139,7 +139,7 @@ export const WORLD_OF_WARCRAFT = Object.freeze({
     dataFixes: [
       {
         path: "system.activities.P4phBA7a93gt7XKG.damage.parts",
-        from: [{ types: ["bludgeoning"] }],
+        from: [{ custom: { enabled: true, formula: "@prof + @abilities.str.mod" }, types: ["bludgeoning"] }],
         value: [{ bonus: "@prof+@abilities.str.mod", types: ["bludgeoning"] }]
       }
     ]
@@ -289,7 +289,11 @@ export const WORLD_OF_WARCRAFT = Object.freeze({
     ],
     zoneLasts: { seconds: 6 },
     dataFixes: [
-      { path: "system.activities.0eslIFVTQGNcpHrT.damage.parts", from: [{ types: ["radiant"] }], value: [{ bonus: "0", types: ["radiant"] }] }
+      {
+        path: "system.activities.0eslIFVTQGNcpHrT.damage.parts",
+        from: [{ custom: { enabled: true, formula: "@classes.druid.levels" }, types: ["radiant"] }],
+        value: [{ bonus: "0", types: ["radiant"] }]
+      }
     ]
   },
   // Tree of Life: While the caster carries an effect of this spell, its attack rolls with Druid spells are made with Advantage.
