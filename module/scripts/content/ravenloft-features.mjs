@@ -208,7 +208,7 @@ export const RAVENLOFT_FEATURES = Object.freeze({
   // Loup Garou, Multiattack: Declares the plan by the sheet's own identifiers: a pair of blade or claw strikes mixed freely, one of them swappable
   // for the bite.
   "rhw-loup-garou-multiattack": {
-    multiattackPlan: { options: [[{ n: 2, refs: ["identifier:longsword", "identifier:rend"] }]], replace: [{ n: 1, refs: ["identifier:bite"] }] }
+    multiattackPlan: { options: [[{ n: 2, refs: ["identifier:longsword", "identifier:rend"] }]], replace: [{ n: 1, refs: ["id:dWHvHc8hlpgJDz3f", "identifier:bite"] }] }
   },
   // Madam Eva, Apocalyptic Visions: The fear placed by a failed save lasts until the start of the user's next turn.
   "rhw-madam-eva-apocalyptic-visions": { effectEnds: { BwGRvan6HCMUjzCs: "casterTurnStart" } },
