@@ -1104,6 +1104,8 @@
   "DND5ECOMBAT.DegatsPorteur": "{item}: damage taken by {name}",
   "DND5ECOMBAT.DeplacementVolontaire": "{item}: {name} moved willingly — it goes off",
   "DND5ECOMBAT.Marque.DegatsAuDeplacement": "Charged (moving willingly hurts)",
+  "DND5ECOMBAT.Marque.MagieDrainee": "Magic drained (spells and magic items flagged)",
+  "DND5ECOMBAT.Marque.Designe": "Singled out (attacks against it have Advantage)",
   "DND5ECOMBAT.FormeVerrouillee.Echec": "{item}: {name} tries to change form — and fails.",
   "DND5ECOMBAT.FormeVerrouillee.Degats": "{item}: {name} tries to change form",
   "DND5ECOMBAT.SoinsPorteur": "{item}: {name} regains Hit Points",

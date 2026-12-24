@@ -3713,6 +3713,8 @@
   "DND5ECOMBAT.Lecture.Mecanique.light": "Luz ou escuridão mágica",
   "DND5ECOMBAT.DeplacementVolontaire": "{item}: {name} se moveu voluntariamente — o efeito termina",
   "DND5ECOMBAT.Marque.DegatsAuDeplacement": "Carregado (mover-se voluntariamente causa dano)",
+  "DND5ECOMBAT.Marque.MagieDrainee": "Magia drenada (magias e itens mágicos sinalizados)",
+  "DND5ECOMBAT.Marque.Designe": "Marcado (os ataques contra ele têm vantagem)",
   "DND5ECOMBAT.Poussee.Hexagones": "{name} não é movido: o DAS não move criaturas à força em uma grade hexagonal (apenas em grade quadrada ou sem grade).",
   "DND5ECOMBAT.RollBonus.Destroyed": "{item} se desintegra: {name} gastou seu último uso.",
   "DND5ECOMBAT.Recette.moveDamage.Nom": "Dano ao se mover",
