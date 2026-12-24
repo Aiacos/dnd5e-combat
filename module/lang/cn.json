@@ -1068,6 +1068,7 @@
   "DND5ECOMBAT.DegatsPorteur": "{item}：{name}受到伤害",
   "DND5ECOMBAT.DeplacementVolontaire": "{item}：{name}主动移动，触发效果",
   "DND5ECOMBAT.Marque.DegatsAuDeplacement": "已蓄能（主动移动时受伤）",
+  "DND5ECOMBAT.Marque.Designe": "被标定（对其攻击具有优势）",
   "DND5ECOMBAT.FormeVerrouillee.Echec": "{item}：{name}尝试改变形态，但失败了。",
   "DND5ECOMBAT.FormeVerrouillee.Degats": "{item}：{name}尝试改变形态",
   "DND5ECOMBAT.SoinsPorteur": "{item}：{name}恢复生命值",

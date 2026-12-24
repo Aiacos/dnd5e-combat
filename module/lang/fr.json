@@ -1104,6 +1104,7 @@
   "DND5ECOMBAT.DegatsPorteur": "{item} : dégâts subis par {name}",
   "DND5ECOMBAT.DeplacementVolontaire": "{item} : {name} s'est déplacé de son plein gré — ça éclate",
   "DND5ECOMBAT.Marque.DegatsAuDeplacement": "Chargé (se déplacer de son plein gré blesse)",
+  "DND5ECOMBAT.Marque.Designe": "Désigné (les attaques contre lui ont l'avantage)",
   "DND5ECOMBAT.FormeVerrouillee.Echec": "{item} : {name} tente de changer de forme — en vain.",
   "DND5ECOMBAT.FormeVerrouillee.Degats": "{item} : {name} tente de changer de forme",
   "DND5ECOMBAT.SoinsPorteur": "{item} : {name} regagne des points de vie",
