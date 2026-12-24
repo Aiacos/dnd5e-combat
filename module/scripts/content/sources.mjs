@@ -196,7 +196,9 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // #355: two Phandelver and Below attacks shipped with no damage type, under a shared identifier (`bite`, `constrict`): the fix
   // of the weapon's own dice must reach these two items only (content/phandelver.mjs).
   "pbsoTroglodyte00.ZZRSrIYKijnvt7Av": "pbso-troglodyte-bite",
-  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict"
+  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
+  // Player's Handbook 2024 (dnd-players-handbook), second lot: features whose items share an identifier or carry none.
+  VSfvWi5FOm2U6pfm: "xphb-beast-of-the-land-beasts-strike"
 });
 
 /**
