@@ -113,6 +113,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
           any: [
             { "target.hasEffectFrom": "crackling-wave" },
             { "target.hasEffectFrom": "tongue-twister" },
+            { "target.hasEffectFrom": "xmm-arch-hag-tongue-twister" },
             { "target.hasEffectFrom": "spiteful-escape" },
             { "target.hasEffectFrom": "xmm-arch-hag-spiteful-escape" }
           ]
@@ -267,13 +268,15 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   },
   // Giant Ape, Leap: Once on each of its turns the creature may jump up to 30 feet for 10 feet of movement, whatever its Strength.
   "xmm-giant-ape-leap": { jump: { fixed: { distance: 30, cost: 10 } } },
+  // The four Rampage entries read Bloodied at the hit (`attackHits`), before the damage: read after it (`dealsDamage`), a blow that takes the
+  // foe under half its Hit Points would open the offer too.
   // Giant Hyena, Rampage: After the hyena damages a foe that carries Bloodied, it is offered the feature for its Bonus Action; using it spends the
   // daily use and grants half its Speed of extra movement.
   "xmm-giant-hyena-rampage": {
     movesAfter: { item: "xmm-giant-hyena-rampage", disengage: false },
     triggers: [
       {
-        on: "dealsDamage",
+        on: "attackHits",
         free: true,
         if: { "source.hasStatus": "bloodied" },
         do: [{ type: "use", activity: "BnHr5C9OxhQv8tBC", target: "self", cost: "bonus" }]
@@ -292,7 +295,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     movesAfter: { item: "xmm-gnoll-demoniac-rampage", disengage: false },
     triggers: [
       {
-        on: "dealsDamage",
+        on: "attackHits",
         free: true,
         if: { "source.hasStatus": "bloodied" },
         do: [{ type: "use", activity: "BnHr5C9OxhQv8tBC", target: "self", cost: "bonus" }]
@@ -305,7 +308,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     movesAfter: { item: "xmm-gnoll-fang-of-yeenoghu-rampage", disengage: false },
     triggers: [
       {
-        on: "dealsDamage",
+        on: "attackHits",
         free: true,
         if: { "source.hasStatus": "bloodied" },
         do: [{ type: "use", activity: "BnHr5C9OxhQv8tBC", target: "self", cost: "bonus" }]
@@ -321,7 +324,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     movesAfter: { item: "xmm-gnoll-pack-lord-rampage", disengage: false },
     triggers: [
       {
-        on: "dealsDamage",
+        on: "attackHits",
         free: true,
         if: { "source.hasStatus": "bloodied" },
         do: [{ type: "use", activity: "BnHr5C9OxhQv8tBC", target: "self", cost: "bonus" }]

@@ -409,7 +409,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `allySaves → advantage` | 1 | `divination-adept` |
 | `allySaves → use` | 1 | `divination-adept` |
 | `attackHits → inspire` | 1 | `lords-alliance-agent` |
-| `attackHits → use` | 3 | `lords-alliance-agent`, `martialists-quarterstaff`, `spell-duelists-trophy` |
+| `attackHits → use` | 7 | `lords-alliance-agent`, `martialists-quarterstaff`, `spell-duelists-trophy`, `xmm-giant-hyena-rampage`, `xmm-gnoll-demoniac-rampage`, `xmm-gnoll-fang-of-yeenoghu-rampage`, … |
 | `attackMisses → retarget` | 1 | `curving-shot` |
 | `attackMisses → use` | 1 | `curving-shot` |
 | `attacks → advantage` | 1 | `martialists-quarterstaff` |
@@ -417,7 +417,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `becomesBloodied → use` | 3 | `harvest-undead`, `xmm-black-pudding-split`, `xmm-ochre-jelly-split` |
 | `castsSpell → use` | 4 | `absorption-ioun-stone`, `counterspell`, `greater-absorption-ioun-stone`, `xmm-haunting-revenant-haunted-zone` |
 | `creatureStartsTurn → use` | 1 | `boon-of-terror` |
-| `dealsDamage → use` | 7 | `blood-amulet`, `cold-caster`, `dragonscarred`, `xmm-giant-hyena-rampage`, `xmm-gnoll-demoniac-rampage`, `xmm-gnoll-fang-of-yeenoghu-rampage`, … |
+| `dealsDamage → use` | 3 | `blood-amulet`, `cold-caster`, `dragonscarred` |
 | `dropsNear → use` | 1 | `boon-of-the-soul-drinker` |
 | `endOfTurn → damage` | 7 | `acid-arrow`, `melfs-acid-arrow`, `phantasmal-killer`, `spell-mimicry-vitriolic-sphere`, `vampire-weakness`, `vitriolic-sphere`, … |
 | `endOfTurn → remove` | 9 | `acid-arrow`, `command`, `melfs-acid-arrow`, `moonlight-step`, `spell-mimicry-vitriolic-sphere`, `steady-aim`, … |
