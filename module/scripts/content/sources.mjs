@@ -121,6 +121,7 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // back on the name, which a translation changes. Spells (pack `spells`, 14 of 33):
   aunAuraofEvasiIJ: "aura-of-evasion",
   aunDetonate6PwEy: "detonate",
+  aunIllusoryDralw: "au-illusory-dragon",
   aunDisruptiveTaN: "disruptive-tune",
   aunDistortedDiLa: "distorted-distance",
   aunDuelingGrouLS: "dueling-ground",

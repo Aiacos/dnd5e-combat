@@ -134,6 +134,24 @@ const UNDEAD_THRALLS_FIX = Object.freeze({ effectSource: "WyUCK5w0TSWq7i7N", pat
   ] });
 
 export const ARCANA_UNLEASHED = Object.freeze({
+  // --- Three additions (played on the module's items) ---
+  // Transmuter 14, Master Transmuter: Panacea removes Poisoned or Petrified from the creature touched; the item's other activities remove
+  // nothing.
+  "master-transmuter": { cures: ["poisoned", "petrified"], curesOn: "Rjy8ZFJwwAu7F7LO" },
+  // Illusory Dragon: a piloted summon with no turn of its own: for a Bonus Action on the caster's turn it moves up to 60 ft and uses one of
+  // its activities (the breath); its use in the cast turn is free. Pinned in content/sources.mjs.
+  "au-illusory-dragon": { summon: { initiative: "after", pilot: { cost: "bonus", distance: 60, units: "ft", onCast: "use" } } },
+  // Mage's Manacle: the binding save only reaches a creature of size Large or below that is Grappled or Incapacitated.
+  "mages-manacle": {
+    targets: {
+      unaffectedIf: {
+        any: [
+          { not: { "target.sizeAtMost": "lg" } },
+          { not: { "target.hasStatus": ["grappled", "incapacitated", "paralyzed", "petrified", "stunned", "unconscious"] } }
+        ]
+      }
+    }
+  },
   // --- Spells ---
   // Uncertain Footing: the effect adds 0.5 to the movement multiplier (Speed ×1.5) where it should halve it (as Entrancing Mirrors does).
   "uncertain-footing": {
