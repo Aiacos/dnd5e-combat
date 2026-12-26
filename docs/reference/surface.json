@@ -404,6 +404,7 @@
     "ui.theme",
     "ui.themeClasses",
     "ui.timer",
+    "ui.timerIcons",
     "ui.toggleLight",
     "ui.tokenMenu",
     "ui.usages",
