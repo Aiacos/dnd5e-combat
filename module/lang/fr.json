@@ -831,7 +831,7 @@
   "DND5ECOMBAT.Chercher.EnCours": "{name} cherche déjà.",
   "DND5ECOMBAT.Chercher.Trouve": "Furtivité perdue",
   "DND5ECOMBAT.Chercher.Trouves": "{name} trouve : {names}.",
-  "DND5ECOMBAT.Chercher.Rien": "{name} ne trouve rien ({total}).",
+  "DND5ECOMBAT.Chercher.Rien": "{name} ne trouve rien.",
   "DND5ECOMBAT.Lumiere.bright.Nom": "Lumière vive",
   "DND5ECOMBAT.Lumiere.bright.Bas": "lumière vive",
   "DND5ECOMBAT.Lumiere.bright.Texte": "Vous êtes pleinement visible.",

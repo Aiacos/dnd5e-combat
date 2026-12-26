@@ -663,7 +663,7 @@
   "DND5ECOMBAT.Action.search.Texte": "Ação: faça um teste de Sabedoria (Percepção) para encontrar uma criatura escondida. Cada criatura hostil escondida que você poderia ver é encontrada se seu resultado alcançar a CD dela (resultado de Furtividade); encontrada, ela deixa de estar escondida. Desvantagem se estiver em área Pouco Obscurecida para você (Luz Fraca; Escuridão com Visão no Escuro); impossível através de paredes, névoa ou escuridão impenetrável. Uma criatura percebida pelos seus sentidos apesar de Invisível (Visão às Cegas, Visão Verdadeira) é encontrada sem rolagem. (Procurar objetos e pistas fica a critério do mestre.)",
   "DND5ECOMBAT.Chercher.Trouve": "Encontrado!",
   "DND5ECOMBAT.Chercher.Trouves": "{name} encontra: {names}.",
-  "DND5ECOMBAT.Chercher.Rien": "{name} não encontra nada ({total}).",
+  "DND5ECOMBAT.Chercher.Rien": "{name} não encontra nada.",
   "DND5ECOMBAT.Lumiere.bright.Nom": "Luz Plena",
   "DND5ECOMBAT.Lumiere.bright.Bas": "Luz Plena",
   "DND5ECOMBAT.Lumiere.bright.Texte": "Você está completamente visível.",

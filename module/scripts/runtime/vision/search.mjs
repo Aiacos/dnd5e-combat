@@ -5,6 +5,7 @@
  *    Sagesse (Perception), au Désavantage si l'une d'elles est en zone légèrement obscurcie pour lui (core/vision/search.mjs) ;
  *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
  *    actif quand elle n'appartient pas à celui qui cherche.
+ * The roll is hidden from every player (VIS-175): « ? » on the searcher's card, the total for the GMs only (adapter/rolls/hidden-roll.mjs).
  * A neighbour may make the roll wait for its own bar (hook `dnd5e-combat.beforeSearch`, VIS-112 to VIS-114): interrupted, no roll.
  * One that finds something with the same roll says so (hook `dnd5e-combat.searched`, VIS-115): the engine then does not say « finds nothing ».
  * Chercher un objet ou un indice reste au MJ : le test est lancé de toute façon.
@@ -17,6 +18,7 @@ import { hiddenEffectsOf } from "../../adapter/vision/hide.mjs";
 import { searchCandidates, perceptionRollParts, hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { usageTokenOf } from "../../adapter/turn/turn.mjs";
+import { hiddenMessage, hiddenOptions, isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
 import { searchRollMode, searchVerdicts, searchBonuses } from "../../core/vision/search.mjs";
 import { wornOrNotEquipment } from "../../adapter/engine/triggers.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -107,7 +109,7 @@ async function onPostUse(activity) {
     counts: wornOrNotEquipment(i), usesMax: i.system.uses?.max, usesLeft: i.system.uses?.value })));
   // §252 : le verdict attend la fin des dés 3D, puis se voit et s'entend chez tous.
   const rolls = await rolledAndShown(() => actor.rollSkill({ skill: "prc", disadvantage: mode === "disadvantage",
-    ...(keen ? { advantage: true } : {}), ...(parts.length ? { rolls: [{ parts }] } : {}) }, { configure: false }));
+    ...(keen ? { advantage: true } : {}), rolls: [{ ...(parts.length ? { parts } : {}), options: hiddenOptions() }] }, { configure: false }, hiddenMessage()));
   const roll = rolls?.[0];
   if ( !Number.isFinite(roll?.total) ) return;
   const verdicts = searchVerdicts(candidates, perceptionRollParts(roll));
@@ -130,10 +132,22 @@ async function onPostUse(activity) {
   notice(searcher, { key: found.length ? "Retour.Action.Trouve" : "Retour.Action.Rien" }, found.length ? "gain" : "ended",
     { all: true, action: "search", outcome: found.length ? "success" : "failure" });
   if ( found.length ) ui.notifications.info(loc("Chercher.Trouves", { name: actor.name, names: found.map(t => t.name).join(", ") }));
-  else ui.notifications.info(loc("Chercher.Rien", { name: actor.name, total: roll.total }));
+  else ui.notifications.info(loc("Chercher.Rien", { name: actor.name }));
+}
+
+/**
+ * VIS-175, 3D dice: Dice So Nice shows a player no dice for a hidden roll, or blank ones, unless the world turned off its « hide on
+ * secret rolls » setting — then the real faces. On a client that may not read the Search roll, its dice are always blank
+ * (`context.roll.ghost`, read after this hook: module/throw/ThrowPipeline.js `showForRoll`, 6.4.5).
+ */
+function blankDice(messageId, context) {
+  const message = game.messages.get(messageId);
+  const dice = context?.dsnRoll ?? context?.roll;
+  if ( dice && message && !message.isContentVisible && message.rolls.some(isHiddenRoll) ) dice.ghost = true;
 }
 
 export function registerSearch() {
+  route("diceSoNiceRollStart", blankDice, { always: true, label: "search: 3D dice not hidden from a player" });
   CONFIG.queries[SEARCH_QUERY] = ({ target, searcher=null }={}, { user=null }={}) => removeHiding(target, searcher, user);
   route("dnd5e.postUseActivity", activity => { onPostUse(activity).catch(err => console.error(`${MODULE_ID} | search`, err)); },
     { label: "search" });

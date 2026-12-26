@@ -831,7 +831,7 @@
   "DND5ECOMBAT.Chercher.EnCours": "{name} is already searching.",
   "DND5ECOMBAT.Chercher.Trouve": "Found!",
   "DND5ECOMBAT.Chercher.Trouves": "{name} finds: {names}.",
-  "DND5ECOMBAT.Chercher.Rien": "{name} finds nothing ({total}).",
+  "DND5ECOMBAT.Chercher.Rien": "{name} finds nothing.",
   "DND5ECOMBAT.Lumiere.bright.Nom": "Bright Light",
   "DND5ECOMBAT.Lumiere.bright.Bas": "Bright Light",
   "DND5ECOMBAT.Lumiere.bright.Texte": "You are fully visible.",
