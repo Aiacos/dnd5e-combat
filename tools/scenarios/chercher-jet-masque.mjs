@@ -28,6 +28,7 @@ const PLAY = `
   ${READ}
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms) => { for ( const end = Date.now() + ms; !test() && (Date.now() < end); ) await wait(50); return !!test(); };
+  await until(() => game.scenes.has(A.scene), 10000);   // a client opened a moment ago may not hold the new scene yet
   if ( canvas.scene?.id !== A.scene ) await game.scenes.get(A.scene).view();
   await until(() => canvas.ready && (canvas.scene?.id === A.scene) && canvas.tokens.get(A.token), 10000);
   const actor = game.actors.get(A.actor);
@@ -73,7 +74,8 @@ export default {
       const previous = canvas.scene?.id ?? null;
       const owner = game.users.find(u => u.active && !u.isGM);
       const scene = await Scene.create({ name: "DAS hidden search (test)", width: 2000, height: 1500, padding: 0, grid: { size: 100, distance: 5 },
-        tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 } });
+        // In the navigation bar: a player client opened after the scene was made would not have it otherwise.
+        tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, navigation: true });
       // Viewed before the tokens are made: a token takes the level of the scene on screen.
       await scene.view();
       for ( let i = 0; i < 40 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
