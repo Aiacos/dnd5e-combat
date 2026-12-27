@@ -197,6 +197,8 @@ import { registerCorrection, correctionApi } from "./runtime/table/correction.mj
 import { registerCorrectionUi, openCorrection } from "./ui/correction.mjs";
 import { registerVanillaMark } from "./ui/vanilla-mark.mjs";
 import { registerCombatLaunch, launchApi } from "./runtime/turn/combat-launch.mjs";
+import { registerObjectCombatants } from "./runtime/turn/object-combatants.mjs";
+import { registerObjectHud } from "./ui/object-hud.mjs";
 import { registerCombatLaunchUI, openCombatLaunch } from "./ui/combat-launch.mjs";
 import { registerClimbSystem } from "./runtime/movement/climb-system.mjs";
 import { registerReady } from "./runtime/turn/ready.mjs";
@@ -646,6 +648,7 @@ Hooks.once("init", () => {
   gated(registerHelp);
   gated(registerSkillAid);   // §113 : Assistance et Soutien demandés pour un test de compétence (requête à l'aidant)
   gated(registerGroupRoll);   // §242 : jets demandés par le MJ (requête au joueur, carte de demande de dnd5e)
+  gated(registerObjectCombatants);   // TRN-161: an object never enters a combat — before the launch's own preCreateCombatant
   gated(registerCombatLaunch);   // §397 : lancer un combat (pause, participants, initiative par la demande de jets, musique)
   gated(registerHide);
   gated(registerSearch);
@@ -698,6 +701,7 @@ Hooks.once("init", () => {
   gated(registerAutomation);
   gated(registerSpellWeaponsUI);   // §560: a spell weapon's favorite wears the spell's icon
   gated(registerMasteryUI);   // §222 : pastille de botte sur la fiche, fenêtre des bottes
+  gated(registerObjectHud);   // TRN-161: the Token HUD's combat button on an object — the reason, no empty combat
   gated(registerFactionsUI);   // §181 : fenêtre, outil de la barre, HUD du token
   gated(registerStealthUI);   // §183 : raccourci du mode furtif, cônes dessinés chez le joueur
   gated(registerAreaHeights);   // issue #416: area heights shown while a key is held

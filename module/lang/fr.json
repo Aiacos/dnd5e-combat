@@ -3349,6 +3349,7 @@
   "DND5ECOMBAT.Lancement.DejaEnCours": "Un combat est déjà en cours sur cette scène.",
   "DND5ECOMBAT.Lancement.Personne": "Aucun participant coché.",
   "DND5ECOMBAT.Lancement.MJ": "Seul le MJ peut lancer un combat.",
+  "DND5ECOMBAT.Lancement.PasUneCreature": "Pas ajouté au combat, ce n'est pas une créature : {names}.",
   "DND5ECOMBAT.Reglage.skipDefeatedNpcs.Nom": "Passer le tour des PNJ vaincus",
   "DND5ECOMBAT.Reglage.skipDefeatedNpcs.Aide": "Quand le tour arrive sur une créature qui n'est pas un personnage joueur et qui est vaincue (morte, marquée vaincue dans le suivi de combat, ou à 0 PV), il passe à la suivante. Les personnages joueurs ne sont jamais passés. Revenir en arrière dans le suivi de combat rend un tour à la main.",
   "DND5ECOMBAT.Reglage.deadIcon.Nom": "Crâne des créatures mortes",

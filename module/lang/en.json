@@ -3349,6 +3349,7 @@
   "DND5ECOMBAT.Lancement.DejaEnCours": "A combat is already running on this scene.",
   "DND5ECOMBAT.Lancement.Personne": "No participant ticked.",
   "DND5ECOMBAT.Lancement.MJ": "Only the GM can start a combat.",
+  "DND5ECOMBAT.Lancement.PasUneCreature": "Not added to the combat, not a creature: {names}.",
   "DND5ECOMBAT.Reglage.skipDefeatedNpcs.Nom": "Skip the turns of defeated NPCs",
   "DND5ECOMBAT.Reglage.skipDefeatedNpcs.Aide": "When the turn reaches a creature that is not a player character and is defeated (dead, marked defeated in the tracker, or at 0 HP), it goes on to the next one. Player characters are never skipped. Going back in the tracker gives a turn back by hand.",
   "DND5ECOMBAT.Reglage.deadIcon.Nom": "Dead creatures' skull",

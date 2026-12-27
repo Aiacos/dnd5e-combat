@@ -20,6 +20,7 @@ import { placeItemEffect } from "../../adapter/effects/effects.mjs";
 import { combatantFor, readBudget, writeBudget, distanceBetween, speakerTokenOf } from "../../adapter/turn/turn.mjs";
 import { pushAway } from "../../adapter/movement/movement.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
@@ -103,7 +104,7 @@ async function blastAround(item, level, target) {
   const blast = rule?.blast;
   if ( !blast || !target?.parent ) return 0;
   const radius = lengthIn(blast.radius, blast.units, target.parent.grid.units);
-  const caught = target.parent.tokens.filter(o => (o !== target) && o.actor && !o.hidden && ((o.actor.system.attributes?.hp?.value ?? 0) > 0)
+  const caught = target.parent.tokens.filter(o => (o !== target) && o.actor && !o.hidden && !isObjectToken(o) && ((o.actor.system.attributes?.hp?.value ?? 0) > 0)
     && (o._source.level === target._source.level) && (distanceBetween(target, o).value <= radius + 1e-6));
   if ( !caught.length ) { log(`${item.name}: nobody within ${blast.radius} ${blast.units} of ${target.name}`); return 0; }
   const speaker = ChatMessage.implementation.getSpeaker({ actor: item.actor });
@@ -225,7 +226,7 @@ async function onResolution(resolution) {
   if ( !burst ) return;
   let radius = lengthIn(burst.radius, burst.units, target.parent.grid.units);
   for ( const other of target.parent.tokens ) {
-    if ( (other === target) || !other.actor || other.hidden || ((other.actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
+    if ( (other === target) || !other.actor || other.hidden || isObjectToken(other) || ((other.actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
     if ( distanceBetween(target, other).value > radius + 1e-6 ) continue;
     log(`${smite.name}: ${other.name}, within ${burst.radius} ${burst.units} of ${target.name}, makes their saving throw`);
     await strikeAgainst(save, source, other, { flavor: "DND5ECOMBAT.Chatiment.Carte", scaling: smite.scaling ?? 0, concentration: concentration?.id ?? null });

@@ -7,6 +7,7 @@
  *
  * API publique (`api.combat`) : `addEvent({ combat, name, img, initiative, rounds, key, data, hidden })` → le combattant ;
  * `removeEvent(keyOrCombatant, combat)` ; `events(combat)` ; `isEvent(combatant)`. MJ seulement pour écrire.
+ * An object in the tracker (TRN-161): `allowObject(options)`, the creation options without which its combatant is refused.
  * Dead creatures (issue #340): `isDead(combatant)` ; `removeDead(combat)` takes them out of the initiative, tokens kept (GM only).
  */
 import { MODULE_ID } from "../../constants.mjs";
@@ -15,6 +16,7 @@ import { log } from "../shared.mjs";
 import { eventRounds, eventEnded } from "../../core/turn/combat-events.mjs";
 import { isDeadActor } from "../../adapter/health/death.mjs";
 import { isParty } from "../../adapter/table/factions.mjs";
+import { allowObject } from "../../adapter/turn/object-combatants.mjs";
 
 const removals = new WeakMap();
 
@@ -119,7 +121,7 @@ function announce(combat) {
   Hooks.callAll(EVENT_TURN_HOOK, { combat, combatant, key: event?.key ?? null, data: event?.data ?? {} });
 }
 
-export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent, isDead, removeDead });
+export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent, isDead, removeDead, allowObject });
 
 export function registerCombatEvents() {
   route("combatTurnChange", onTurnChange, { executor: true, label: "initiative event not announced" });

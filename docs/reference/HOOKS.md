@@ -1238,7 +1238,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `preCreateCombatant`
 
-1. combat launch: Hidden creature not masked in the tracker
+1. combat: an object is not a combatant _(stop)_
+2. combat launch: Hidden creature not masked in the tracker
 
 ### `preCreateItem`
 
@@ -1405,7 +1406,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `renderTokenHUD`
 
-1. factions: token HUD
+1. token HUD: combat button on an object
+2. factions: token HUD
 
 ### `renderWallConfig`
 

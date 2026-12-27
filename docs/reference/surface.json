@@ -32,6 +32,7 @@
     "climb.toward",
     "climb.up",
     "combat.addEvent",
+    "combat.allowObject",
     "combat.events",
     "combat.isDead",
     "combat.isEvent",
