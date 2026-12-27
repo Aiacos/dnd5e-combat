@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-405 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
+403 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -154,13 +154,6 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.correction.open` | `(subject)` | `ui/correction.mjs` | Ouvre la fenêtre de correction (MJ) sur un objet ou une activité. |
 | `api.correction.shape` | `(activity)` | `runtime/table/correction.mjs` | L'activité fait-elle un jet d'attaque, impose-t-elle une sauvegarde, a-t-elle des dégâts, des effets ? |
 | `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration repr… |
-
-## `api.createOnCanvas`
-
-| Chemin | Signature | Fichier | Description |
-|---|---|---|---|
-| `api.createOnCanvas.active` | `()` | `runtime/table/create-on-canvas.mjs` | Is « Create on canvas » on for this user? Always false for a player, and while the button is hidden. |
-| `api.createOnCanvas.set` | `(on)` | `runtime/table/create-on-canvas.mjs` | Switches this GM's « Create on canvas ». Returns false, with nothing written, for a player or while the button is hidden. |
 
 ## `api.debug`
 
@@ -368,7 +361,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.perf` | `({ limit=20, reset=false }={})` | `runtime/testing/testing.mjs` | §98 : le relevé des temps du moteur sur le client du MJ (les `limit` lignes les plus coûteuses), et les tâches longues. |
 | `api.mcp.pickTargets` | `(args)` | `runtime/testing/testing.mjs` | §293 : la liste « créatures de votre choix dans un rayon » qu'aurait la fenêtre (sans ce que voit l'utilisateur). |
 | `api.mcp.placeItemEffect` | `({ tokenId, casterId, itemId, effectId, uuid=null })` | `runtime/testing/testing-rules.mjs` | §285 : pose sur un token l'effet `effectId` de l'item `itemId` du lanceur `casterId`, avec son id (comme l'application de dnd5e) et l'item pour origine — ce que l'échec de la sauvegarde aurait posé, sans le hasard du je… |
-| `api.mcp.placeMenu` | `({ tokenId=null, wallId=null, x=null, y=null, probe=null, probeGroup=null })` | `runtime/testing/testing.mjs` | §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai aj… |
+| `api.mcp.placeMenu` | `({ tokenId=null, wallId=null, x=null, y=null, probe=null })` | `runtime/testing/testing.mjs` | §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai aj… |
 | `api.mcp.placeRegionAt` | `({ x, y })` | `runtime/testing/testing-areas.mjs` | §70 : valide la pose de région en cours (`RegionLayer#placeRegion` : celle de dnd5e pour la zone d'un sort, ou la visée de l'éclair) au point (x, y) de la scène, comme un clic : la forme y est centrée, puis la fin de `#… |
 | `api.mcp.plan` | `({ tokenId, cell, point, levelId, maxCost })` | `runtime/testing/testing-moves.mjs` | Le chemin que prendrait le moteur, sans bouger. `maxCost` : plafond de coût (unité de la grille), sinon celui du tour. |
 | `api.mcp.planning` | `()` | `runtime/testing/testing-areas.mjs` | La visée d'une téléportation en cours sur ce client : celle du moteur, et la planification du cœur (`_movementPlanningContext`). |
