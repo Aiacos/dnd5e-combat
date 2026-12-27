@@ -2,7 +2,7 @@
  * TRN-161: an object never enters a combat (rule: adapter/turn/object-combatants.mjs). The veto runs on the client that creates the
  * combatant, whatever the way: Foundry's Token HUD and `TokenDocument.createCombatants`, dnd5e's encounter placement, a module. That
  * user reads the reason. The combat launch leaves objects out of its lists (combat-launch.mjs); the Token HUD's button on objects only
- * is stopped earlier (ui/object-hud.mjs), before the core makes an empty combat.
+ * is stopped earlier (ui/object-hud.mjs), before the core makes an empty combat. Both hold in Theatre of the mind too (`always`).
  */
 
 import { refusesCombatant } from "../../adapter/turn/object-combatants.mjs";
@@ -31,5 +31,5 @@ export function registerObjectCombatants() {
     if ( !refusesCombatant(combatant, options) ) return true;
     tellNotCombatant(combatant.token?.name ?? combatant.actor?.name ?? "");
     return false;
-  }, { cancellable: true, label: "combat: an object is not a combatant" });
+  }, { cancellable: true, always: true, label: "combat: an object is not a combatant" });
 }

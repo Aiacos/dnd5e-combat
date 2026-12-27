@@ -98,6 +98,23 @@ describe("TRN-161: the veto on the creation of a combatant", () => {
   });
 });
 
+describe("TRN-161: in Theatre of the mind, where the engine's other listeners rest", () => {
+  it("the veto and the Token HUD's button still answer", async () => {
+    const { createRouter } = await vi.importActual("../module/scripts/runtime/router.mjs");
+    registerObjectCombatants();
+    registerObjectHud();
+    const hooks = {};
+    const router = createRouter({ subscribe: (hook, fn) => { hooks[hook] = fn; }, isExecutor: () => true, report: (_entry, err) => { throw err; }, paused: () => true });
+    for ( const [hook, { handler, options }] of routes ) router.on(hook, handler, options);
+    const trap = objects()["a « Trap » creature type"], g = goblin();
+    expect(hooks.preCreateCombatant({ token: trap }, {}, {})).toBe(false);
+    expect(hooks.preCreateCombatant({ token: g }, {}, {})).toBe(true);
+    const button = { addEventListener: vi.fn() };
+    hooks.renderTokenHUD({ document: trap }, { querySelector: () => button });
+    expect(button.addEventListener).toHaveBeenCalledWith("click", expect.any(Function));
+  });
+});
+
 describe("TRN-161: a piloted object keeps its place after its caster (§16.15)", () => {
   it("joinSummonerCombat adds it right after the caster, and the veto lets it in", async () => {
     registerObjectCombatants();

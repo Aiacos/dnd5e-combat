@@ -28,5 +28,5 @@ function onTokenHUD(hud, element) {
 }
 
 export function registerObjectHud() {
-  route("renderTokenHUD", onTokenHUD, { label: "token HUD: combat button on an object" });
+  route("renderTokenHUD", onTokenHUD, { always: true, label: "token HUD: combat button on an object" });
 }
