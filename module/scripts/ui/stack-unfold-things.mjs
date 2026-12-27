@@ -46,13 +46,11 @@ export function thingsAt(point) {
   return [...doors, ...declared];
 }
 
-/** STK-98: are all these things of a pile (read at one point) still there for this user? A chip never outlives what justifies it. */
+/** STK-98: are all these things of a pile (read at one point) still there for this user, with a menu? A chip never outlives what justifies it. */
 export function thingsStand(things) {
   if ( !things.length ) return true;
-  const { point } = things[0], me = actingToken();
-  if ( handless(me) ) return false;
-  const there = new Map([...doorsAt(point).map(wall => [wall.document.uuid, null]), ...declaredAt(point, me).filter(t => !t.declared.area).map(t => [t.id, declaredToken(t)])]);
-  return things.every(thing => there.has(thing.id) && (there.get(thing.id) === (thing.body ?? null)));
+  const there = new Map(thingsAt(things[0].point).map(thing => [thing.id, thing.body]));
+  return things.every(thing => there.has(thing.id) && ((there.get(thing.id) ?? null) === (thing.body ?? null)));
 }
 
 /** The menu target of a chip's thing as the scene has it now, for the token in hand now; null when it is no longer there. */

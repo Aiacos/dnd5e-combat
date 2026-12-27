@@ -248,7 +248,7 @@ export function onPointerUp(event) {
   const me = actingToken();
   if ( !me && !hover && gmPlaceClick(event) ) return openAt(event, clickTarget(event, null));
   if ( !me && hover && (start.handless === hover.id) ) {
-    if ( !doubleRightOnToken(hover, null) ) return openAt(event, tokenTarget(hover, null));
+    if ( !doubleRightOnToken(hover, null) ) return openAt(event, clickTarget(event, null, start.keys));   // MNU-04
     closeMenu();
     return hover.sheet?.render(true);
   }
