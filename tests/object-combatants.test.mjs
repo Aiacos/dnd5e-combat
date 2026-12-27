@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { MODULE_ID } from "../module/scripts/constants.mjs";
 
-/** TRN-161 (owner, 2026-12-27): a token the engine holds for an object is never offered nor added as a combatant. */
+/** TRN-161 (owner, 2026-12-27): an object is never offered nor added as a combatant; one the engine pilots (Spiritual Weapon) is. */
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler, options) => routes.set(hook, { handler, options }) }));
 vi.mock("../module/scripts/runtime/rolls/group-roll.mjs", () => ({ requestGroupRoll: vi.fn(async () => null) }));
@@ -22,6 +22,13 @@ const actor = (type="npc", creature=null) => ({ id: type, type, items: [], statu
 const TRAP = { value: "custom", custom: "Trap" };
 const token = (name, a, more={}) => ({ id: name, uuid: name, name, actor: a, actorId: a?.id, flags: {}, inCombat: false, ...more });
 const goblin = () => token("Goblin", actor());
+/** Spiritual Weapon on the scene: the object flag, and the caster's spell it comes from (`fromUuidSync`). */
+const piloted = (more={}) => {
+  const a = { ...actor(), getFlag: (_scope, key) => (key === "summon.origin" ? "spell" : null) };
+  globalThis.fromUuidSync = uuid => (uuid === "spell" ? SPELL : null);
+  return token("Spiritual Weapon", a, { flags: { [MODULE_ID]: { object: true } }, getFlag: () => null, ...more });
+};
+const SPELL = { actor: { id: "caster" }, name: "Spiritual Weapon", type: "spell", flags: {}, system: { identifier: "spiritual-weapon" }, getFlag: () => null };
 const objects = () => ({
   "a « Trap » creature type": token("Spikes", actor("npc", TRAP)),
   "the object flag": token("Weapon", actor(), { flags: { [MODULE_ID]: { object: true } } }),
@@ -51,6 +58,13 @@ describe("TRN-161: the veto on the creation of a combatant", () => {
     for ( const [kind, t] of Object.entries(objects()) ) expect(create({ token: t, actor: t.actor }), kind).toBe(false);
     const g = goblin();
     expect(create({ token: g, actor: g.actor })).toBe(true);
+  });
+
+  it("a piloted object goes through without the option; a trap by its type never does, whoever summoned it", () => {
+    expect(create({ token: piloted() })).toBe(true);
+    const trap = piloted();
+    trap.actor.system.details.type = TRAP;
+    expect(create({ token: trap })).toBe(false);
   });
 
   it("an object without a token on the scene is judged on its actor", () => {
@@ -84,20 +98,16 @@ describe("TRN-161: the veto on the creation of a combatant", () => {
 });
 
 describe("TRN-161: a piloted object keeps its place after its caster (§16.15)", () => {
-  it("joinSummonerCombat passes the explicit option", async () => {
-    const caster = { id: "caster" };
-    const summoned = token("Spiritual Weapon", actor(), { parent: { id: "S" }, hidden: false, flags: { [MODULE_ID]: { object: true } } });
-    const calls = [];
-    const combat = { started: true, scene: summoned.parent, combatants: [{ actor: caster, initiative: 12, tokenId: "c" }],
-      createEmbeddedDocuments: async (...args) => { calls.push(args); return [{ id: "new" }]; } };
-    const item = { actor: caster, name: "Spiritual Weapon", type: "spell", flags: {}, system: { identifier: "spiritual-weapon" }, getFlag: () => null };
+  it("joinSummonerCombat adds it right after the caster, and the veto lets it in", async () => {
+    registerObjectCombatants();
+    const summoned = piloted({ parent: { id: "S" }, hidden: false });
+    const combat = { started: true, scene: summoned.parent, combatants: [{ actor: SPELL.actor, initiative: 12, tokenId: "c" }],
+      createEmbeddedDocuments: async (_type, data, options) =>
+        data.filter(() => routes.get("preCreateCombatant").handler({ token: summoned, actor: summoned.actor }, {}, options) !== false) };
     globalThis.game.combats = [combat];
-    globalThis.fromUuidSync = () => item;
-    summoned.getFlag = () => null;
-    summoned.actor.getFlag = (_scope, key) => (key === "summon" ? { origin: "x" } : key === "summon.origin" ? "x" : null);
-    summoned.actor.flags = { dnd5e: { summon: { origin: "x" } } };
-    expect(await joinSummonerCombat(summoned)).toEqual({ id: "new" });
-    expect(calls[0][2]).toEqual({ [MODULE_ID]: { objectCombatant: true } });
+    const made = await joinSummonerCombat(summoned);
+    expect(made?.tokenId).toBe("Spiritual Weapon");
+    expect(made.initiative).toBeLessThan(12);
   });
 });
 
@@ -111,6 +121,9 @@ describe("TRN-161: the combat controls of the Token HUD", () => {
     vi.runAllTimers();
     expect(made).toEqual([g]);
     expect(warned).toEqual([`${REFUSAL} Spikes`]);
+    const weapon = piloted();
+    await toggleCombat(weapon);
+    expect(made).toEqual([g, weapon]);
     trap.inCombat = true;
     await toggleCombat(trap);
     expect(removed).toEqual([trap]);
@@ -141,6 +154,7 @@ describe("TRN-161: the combat controls of the Token HUD", () => {
     expect(click(goblin())).toBe(true);
     expect(click(trap, [trap, goblin()])).toBe(true);
     expect(click({ ...trap, inCombat: true })).toBe(true);
+    expect(click(piloted())).toBe(true);
     expect(warned).toEqual([]);
   });
 });
@@ -161,6 +175,14 @@ describe("TRN-161: the combat launch", () => {
     expect(lists.players.map(e => e.name)).toEqual(["Hero"]);
     expect(lists.seen.map(e => e.name)).toEqual(["Goblin"]);
     expect(lists.rest).toEqual([]);
+  });
+
+  it("a piloted object cast before the combat is listed, to act after its master", () => {
+    const weapon = piloted();
+    const s = scene([goblin()]);
+    s.tokens.push(Object.assign(weapon, { parent: s }));
+    const lists = launchCandidates(s);
+    expect([...lists.players, ...lists.seen, ...lists.rest].map(e => [e.name, e.summon])).toEqual([["Goblin", null], ["Spiritual Weapon", "after"]]);
   });
 
   it("the public launch given an object only starts nothing", async () => {

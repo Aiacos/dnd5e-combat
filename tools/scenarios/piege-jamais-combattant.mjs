@@ -9,6 +9,8 @@
  *  5. the explicit option (`api.combat.allowObject()`) lets the trap in, and the HUD takes it out again;
  *  6. contrary: an initiative event (no token) still enters, and a piloted weapon summoned during the combat still joins it after its
  *     caster (§16.15).
+ *  7. contrary (owner, same day): that weapon, on the scene before a launch, is in its lists and its window, and `createCombatants` adds it
+ *     without the option.
  * Everything created is deleted; the viewed scene is restored. Not applicable while a combat is viewed.
  */
 const CORE = "dnd5e-combat";
@@ -39,7 +41,7 @@ const HUD = `
   return { told, expected: refusal(args.name), combats: inCombat() };`;
 
 export default {
-  name: "an object (trap, piloted weapon) is never a combatant: launch, Token HUD, createCombatants, explicit option (TRN-161)",
+  name: "an object (trap) is never a combatant, a piloted weapon is: launch, Token HUD, createCombatants, explicit option (TRN-161)",
   players: true,
 
   async run(ctx) {
@@ -160,9 +162,26 @@ export default {
       const [token] = await scene.createEmbeddedDocuments("Token", [{ ...(await weapon.getTokenDocument({ x: 400, y: 700 })).toObject(), actorLink: false }]);
       const joined = () => combat.combatants.find(c => c.tokenId === token.id);
       for ( let i = 0; i < 50 && !(joined() && token.flags["${CORE}"]?.object); i++ ) await new Promise(r => setTimeout(r, 100));
-      return { started: combat.started, event: !!event && combat.combatants.has(event.id), object: token.flags["${CORE}"]?.object === true, joined: !!joined() };`, s);
+      return { token: token.id, started: combat.started, event: !!event && combat.combatants.has(event.id), object: token.flags["${CORE}"]?.object === true, joined: !!joined() };`, s);
     ctx.log(`contraries: ${JSON.stringify(r)}`);
     ctx.expect(r.event, "contrary: an initiative event still enters");
     ctx.expect(r.started && r.object && r.joined, "contrary: a piloted weapon summoned in the combat still joins it");
+
+    // 7. The same weapon, there before a launch.
+    await clear();
+    r = await gm(`${TOLD}
+      const api = game.modules.get("${CORE}").api.combatLaunch, t = canvas.scene.tokens.get(args.piloted), l = api.candidates();
+      const listed = [...l.players, ...l.seen, ...l.rest].find(e => e.id === t.id);
+      await api.open();
+      await wait(1500);
+      const app = foundry.applications.instances.get("das-combat-launch");
+      const tile = !!app?.element.querySelector('.das-launch__tile[data-uuid="' + t.uuid + '"]');
+      await app?.close();
+      let made;
+      const told = await telling(async () => { made = await TokenDocument.implementation.createCombatants([t]); });
+      return { object: t.flags["${CORE}"]?.object === true, summon: listed?.summon ?? null, tile, made: made.length, told };`, { ...s, piloted: r.token });
+    ctx.log(`piloted before the launch: ${JSON.stringify(r)}`);
+    ctx.expect(r.object && (r.summon === "after") && r.tile, "a piloted weapon placed before the launch is listed, and shown in the window");
+    ctx.expect((r.made === 1) && !r.told.length, "createCombatants adds the piloted weapon without the option, nothing refused");
   }
 };

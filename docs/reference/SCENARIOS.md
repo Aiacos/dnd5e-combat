@@ -616,7 +616,7 @@ la sélection sans rien jouer.
 | `petite-hutte` |  |  | its area ends with the spell (mark removed, recast, caster leaves, area deleted, 8 hours) |
 | `peur-source-transformee` |  |  | Fear, its caster in a Wild Shape in plain sight: Disadvantage kept, no save; a source never placed: Disadvantage kept |
 | `phb3` |  | §438 | Manuel des joueurs 3.0.0 : dés du Coup brutal, Affinité élémentaire comptée une fois |
-| `piege-jamais-combattant` |  | §16.15 | an object (trap, piloted weapon) is never a combatant: launch, Token HUD, createCombatants, explicit option (TRN-161) |
+| `piege-jamais-combattant` |  | §16.15 | an object (trap) is never a combatant, a piloted weapon is: launch, Token HUD, createCombatants, explicit option (TRN-161) |
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
 | `pnj-actions-base-combat` |  | §15.2 | in combat: at the start and when joining; never: none |

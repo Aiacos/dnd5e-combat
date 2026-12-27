@@ -7,7 +7,7 @@
 import { loc, log } from "../shared.mjs";
 import { frontOrBack, parseHudInput, statusGesture } from "../../core/table/hud-controls.mjs";
 import { seatMates } from "../../adapter/summons/mount.mjs";
-import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { neverCombatant } from "../../adapter/turn/object-combatants.mjs";
 import { tellNotCombatant } from "../turn/object-combatants.mjs";
 
 /**
@@ -22,11 +22,11 @@ function mayWrite(target, name) {
 
 /**
  * Combat: adds the token to the current combat (one is created if there is none) or removes it — token-hud.mjs `#onToggleCombat`.
- * TRN-161: an object is never added, the reason is shown, and no combat is created for it.
+ * TRN-161: an object is never added (a piloted one is), the reason is shown, and no combat is created for it.
  */
 export async function toggleCombat(doc) {
   if ( !mayWrite(doc, doc.name) ) return;
-  if ( !doc.inCombat && isObjectToken(doc) ) return tellNotCombatant(doc.name);
+  if ( !doc.inCombat && neverCombatant(doc) ) return tellNotCombatant(doc.name);
   const cls = TokenDocument.implementation;
   try {
     if ( doc.inCombat ) await cls.deleteCombatants([doc]);

@@ -14,7 +14,6 @@ import { identifierOf, summonRuleOf } from "../content/content.mjs";
 import { expiryTime } from "../../core/areas/area.mjs";
 import { readTimeFactors } from "../areas/areas.mjs";
 import { summonChoices, profilesAtLevel, mmActorId, srdMonsterId, actorIdOf, summonCountFormula } from "../../core/summons/summon.mjs";
-import { allowObject } from "../turn/object-combatants.mjs";
 import { castValuesOf, summonItemOf } from "./summon-item.mjs";
 
 export { summonItemOf };
@@ -309,8 +308,7 @@ export async function joinSummonerCombat(tokenDoc) {
     const others = combat.combatants.filter(c => c !== mine).map(c => c.initiative);
     data.initiative = initiativeAfter(mine.initiative, others);
   }
-  // TRN-161: a piloted object (Spiritual Weapon) is an object, and sits right after its caster (§16.15): said explicitly.
-  const [combatant] = await combat.createEmbeddedDocuments("Combatant", [data], allowObject());
+  const [combatant] = await combat.createEmbeddedDocuments("Combatant", [data]);
   if ( combatant && (rule.initiative === "own") ) await combat.rollInitiative([combatant.id]);
   return combatant ?? null;
 }
