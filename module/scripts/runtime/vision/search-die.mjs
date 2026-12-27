@@ -30,11 +30,20 @@ function optionLabel({ kind, label, formula, value }) {
   return loc(`FouilleDe.Choix.${kind}`, { label, formula, value });
 }
 
+/** What the window lists on this client: Heroic Inspiration leaves with this user's own setting on « never » (VIS-178). */
+const offered = actor => searchDiceOf(actor).filter(o => (o.id !== "heroic") || heroicWanted(heroicMode(), null));
+
+/** The other user whose screen gets the window; null when it opens on this client. */
+function askedUser(actor) {
+  const userId = game.user.isGM ? rollerFor(actor) : null;
+  return (userId && (userId !== game.user.id)) ? userId : null;
+}
+
 /** On the client of whoever plays the searcher: the window, when there is something to spend. The list is read here, never received. */
-export async function handleSearchDieQuery({ actor: uuid }={}) {
+async function handleSearchDieQuery({ actor: uuid }={}) {
   const actor = await fromUuid(uuid);
   if ( !actor?.isOwner ) return null;
-  const options = searchDiceOf(actor).filter(o => (o.id !== "heroic") || heroicWanted(heroicMode(), null));
+  const options = offered(actor);
   if ( !options.length ) return null;
   return handleChoiceQuery({
     actor: actor.uuid, title: loc("FouilleDe.Titre"), icon: "fa-solid fa-magnifying-glass", tiles: true, prompt: loc("FouilleDe.Question"),
@@ -94,9 +103,9 @@ async function spend(actor, option) {
  */
 export async function askSearchDie(actor) {
   if ( !actor?.isOwner || !searchDiceOf(actor).length ) return null;
-  const userId = game.user.isGM ? rollerFor(actor) : game.user.id;
+  const userId = askedUser(actor);
   let answer = null;
-  if ( !userId || (userId === game.user.id) ) answer = await handleSearchDieQuery({ actor: actor.uuid });
+  if ( !userId ) answer = await handleSearchDieQuery({ actor: actor.uuid });
   else {
     try { answer = await queryPlayer(game.users.get(userId), SEARCH_DIE_QUERY, { actor: actor.uuid }, { timeout: (seconds() + 15) * 1000, actor, label: waitLabel("Fouille") }); }
     catch(err) { console.warn(`${MODULE_ID} | search die for ${actor.name}: no answer from the player`, err); }
@@ -122,7 +131,8 @@ const gmLine = ({ kind, label, formula, total }, before, after) => locEsc(`Fouil
  */
 export async function rollSearchCheck(actor, skill, chosen=null, { config={}, parts=[], card=false }={}) {
   const die = cleanSearchDie(chosen);
-  const added = (die?.kind === "die") ? [`${die.total}[${die.label.replace(/[[\]{}@]/g, "")}]`] : [];
+  const tag = die?.label.replace(/[[\]{}@]/g, "").trim();
+  const added = (die?.kind === "die") ? [`${die.total}${tag ? `[${tag}]` : ""}`] : [];   // Foundry cannot parse an empty « [] »
   const all = [...parts, ...added];
   const rolls = await actor.rollSkill({ skill, ...config, rolls: [{ ...(all.length ? { parts: all } : {}), options: hiddenOptions() }] },
     { configure: false }, (card && !die) ? hiddenMessage() : { create: false });
@@ -146,8 +156,11 @@ function postCard(actor, skill, roll, line) {
 
 /** For the neighbours that roll for a search (`api.searchDie`). */
 export const searchDieApi = Object.freeze({
-  /** Has this character something to spend on a search → true when `ask` would open the window. */
-  available: actor => searchDiceOf(actor).length > 0,
+  /**
+   * Has this character something to spend on a search → true when `ask` may open the window. Asked from a GM's client for a character a player
+   * plays: that player's own setting for Heroic Inspiration is not known here, so with that alone to spend `ask` may open nothing.
+   */
+  available: actor => (askedUser(actor) ? searchDiceOf(actor) : offered(actor)).length > 0,
   /** Opens « Search: add a die? » on the screen of whoever plays the character and spends the choice → `{ kind, label, formula, total }`, or null. Before any roll. */
   ask: actor => askSearchDie(actor),
   /** One roll of a search, hidden and without a card, with what `ask` (or `searched.die`) gave → `{ roll, total, before }`, or null. */

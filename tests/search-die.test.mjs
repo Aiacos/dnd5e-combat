@@ -27,7 +27,7 @@ vi.mock("../module/scripts/runtime/shared.mjs", () => {
 
 const { searchKindOf, changedD20, cleanSearchDie } = await import("../module/scripts/core/vision/search-die.mjs");
 const { changeRoll, searchDiceOf } = await import("../module/scripts/adapter/vision/search-die.mjs");
-const { askSearchDie, rollSearchCheck } = await import("../module/scripts/runtime/vision/search-die.mjs");
+const { askSearchDie, rollSearchCheck, searchDieApi } = await import("../module/scripts/runtime/vision/search-die.mjs");
 
 let actor;
 const item = (id, rule, { formula="1d10", left=1, worn=true, activation=null }={}) => ({ id, name: id, rule: { activity: "a", ...rule }, worn,
@@ -116,6 +116,19 @@ describe("VIS-177, VIS-180, VIS-181: the window and what is spent", () => {
     expect(await askSearchDie(actor)).toBeNull();
     expect(windows).toEqual([]);
   });
+  it("api.searchDie.available: the same list as the window; from a GM's client, « maybe » for a character a player plays", () => {
+    expect(searchDieApi.available(actor)).toBe(false);
+    actor.heroic = true;
+    expect(searchDieApi.available(actor)).toBe(true);
+    state.heroicMode = "off";
+    expect(searchDieApi.available(actor)).toBe(false);
+    game.user = { id: "gm", isGM: true };   // the GM's own « never » says nothing of the player's
+    expect(searchDieApi.available(actor)).toBe(true);
+    state.roller = null;   // nobody plays it: the window would open here
+    expect(searchDieApi.available(actor)).toBe(false);
+    actor.inspired = bardic();
+    expect(searchDieApi.available(actor)).toBe(true);
+  });
   it("« without » first, no skill named; refused or closed: nothing spent", async () => {
     actor.inspired = bardic();
     for ( const answer of ["no", null] ) { state.answer = answer; expect(await askSearchDie(actor)).toBeNull(); }
@@ -164,6 +177,12 @@ describe("VIS-179, VIS-180: one hidden roll with what was chosen", () => {
     expect(posted).toHaveLength(1);
     expect(posted[0].options).toEqual({ rollMode: "blind" });
     expect(posted[0].data.flavor).toMatch(/CarteMJ\.die.*"before":13,"after":19/);
+  });
+  it("a label with nothing left once cleaned: no empty brackets, which Foundry cannot parse", async () => {
+    for ( const label of ["", "[]", " {@} "] ) {
+      await rollSearchCheck(actor, "prc", { ...die, label });
+      expect(state.config.rolls[0].parts).toEqual(["6"]);
+    }
   });
   it("without a card (a neighbour's roll): nothing posted; a reroll changes the roll", async () => {
     state.next = 18;

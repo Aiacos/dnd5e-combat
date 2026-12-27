@@ -39,6 +39,7 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
   if ( needsCheck(user) ) {
     heading = null;
     classes = [];
+    title = null;
     if ( !Array.isArray(options) ) options = [];
   }
   const actor = await fromUuid(actorUuid);

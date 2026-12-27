@@ -503,7 +503,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.searchDie.ask` | `(actor)` | `runtime/vision/search-die.mjs` | Opens « Search: add a die? » on the screen of whoever plays the character and spends the choice → `{ kind, label, formula, total }`, or null. Before any roll. |
-| `api.searchDie.available` | `(actor)` | `runtime/vision/search-die.mjs` | Has this character something to spend on a search → true when `ask` would open the window. |
+| `api.searchDie.available` | `(actor)` | `runtime/vision/search-die.mjs` | Has this character something to spend on a search → true when `ask` may open the window. Asked from a GM's client for a character a player plays: that player's own setting for Heroic Inspiration is not known here, so wi… |
 | `api.searchDie.roll` | `(actor, skill, die=null)` | `runtime/vision/search-die.mjs` | One roll of a search, hidden and without a card, with what `ask` (or `searched.die`) gave → `{ roll, total, before }`, or null. |
 
 ## `api.settings`
