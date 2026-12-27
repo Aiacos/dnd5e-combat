@@ -109,6 +109,13 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     // No creature under the pointer: nothing unfolds there, the portraits stay.
     tokens.length = 0;
     expect(ids(M.stackOf(at, gate))).toEqual(["d", "chest"]);
+    // Nor with traps alone (STK-81, STK-90): an object the engine does not pilot is no creature.
+    const object = { flags: { "dnd5e-combat": { object: true } } };
+    const spikes = token("spikes", {}, object);
+    token("pit", {}, object);
+    expect(ids(M.stackOf(at, T(spikes)))).toEqual(["spikes", "pit", "d", "chest"]);
+    token("hero");
+    expect(M.stackOf(at, T(spikes))).toEqual([]);
   });
 
   it("a flyer over a creature over a door: three, the pointed one first; a token elsewhere is not there", () => {

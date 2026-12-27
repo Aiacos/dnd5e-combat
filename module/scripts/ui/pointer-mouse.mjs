@@ -32,6 +32,7 @@ import { hasSelfMenu } from "./menu-entries-self.mjs";
 import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { stackOf, targetBelow } from "./menu-stack.mjs";
 import { aimedToken } from "./aim-stack.mjs";
+import { aimOver } from "./stack-objects.mjs";
 import { clickThing, unfoldedThing, unfoldedToken, unfoldPress } from "./stack-unfold.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensHud, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
@@ -426,7 +427,8 @@ const THING_HOVER = "unfolded-thing";
 function hoveredToken() {
   // MNU-157: over a pile, an open aim reads the token chosen with Tab (ui/aim-stack.mjs). The chip of the dynamic stack first.
   // The chip of a thing (a chest, a trap) is no token: nothing is under the mouse then, whatever Foundry hovers.
-  return unfoldedToken() ?? (unfoldedThing() ? null : aimedToken(canvas.tokens.hover?.document ?? null));
+  // STK-95: an open aim never reads a trap Foundry has there, but the creature standing on it.
+  return unfoldedToken() ?? (unfoldedThing() ? null : aimOver(aimedToken(canvas.tokens.hover?.document ?? null)));
 }
 
 /**

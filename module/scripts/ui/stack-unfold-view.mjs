@@ -11,6 +11,7 @@
  * ui/stack-unfold-things.mjs), drawn as a disc with its image or icon; what lies on the board under such a chip stays drawn.
  */
 
+import { chipAlpha } from "../core/table/stack-objects.mjs";
 import { UNFOLD_DEFAULTS as U } from "../core/table/stack-unfold.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 import { THING_RING, thingFace } from "./stack-unfold-things.mjs";
@@ -68,12 +69,17 @@ function faceOf(token, tint=0xffffff) {
  */
 const ringColor = token => token._getBorderColor?.() ?? token.getDispositionColor();
 
-/** One chip: its edge (dark copies below the face), its face, and the ring of the picked one. */
-function chipOf({ token=null, thing=null, from: start=null }, slot) {
+/**
+ * One chip: its edge (dark copies below the face), its face, and the ring of the picked one. A faded chip (STK-93: a hidden trap, for the GM)
+ * has no edge, which would show through its face.
+ */
+function chipOf({ token=null, thing=null, object=false, from: start=null }, slot) {
   const make = (tint, plain) => (token ? faceOf(token, tint) : thingFace(thing, tint, plain));
   const view = new PIXI.Container();
-  const edges = Array.from({ length: EDGE_STEPS }, () => view.addChild(make(EDGE_TINT, true)));
+  const alpha = chipAlpha({ object, hidden: token?.document.hidden });
+  const edges = Array.from({ length: (alpha < 1) ? 0 : EDGE_STEPS }, () => view.addChild(make(EDGE_TINT, true)));
   const face = view.addChild(make());
+  face.alpha = alpha;
   const ring = view.addChild(new PIXI.Graphics());
   ring.visible = false;
   // The copy starts from where the token's image is drawn: a flying creature's is already lifted by a neighbour module.

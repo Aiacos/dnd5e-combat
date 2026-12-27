@@ -1337,29 +1337,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. mouse: listeners not attached
 17. aim pile: listeners not attached
 18. dynamic stack: listener not attached
-19. actor menu: former Shift box not carried over
-20. real-time clock: not started
-21. vision: API check
-22. space: API check
-23. weapon index not read
-24. Sneak Attack default for existing worlds _(MJ)_
-25. Elemental Adept: type not asked _(MJ)_
-26. feat effect not synced _(MJ)_
-27. basic actions added _(MJ)_
-28. awaiting: not synchronised
-29. familiar: vision not enabled _(MJ)_
-30. climbing: out-of-combat checks
-31. armor training: shield AC not updated _(MJ)_
-32. granted speed not synced _(MJ)_
-33. combat launch: pause message not shown
-34. combat launch: pending launch not cleared
-35. single card
-36. light chat log
-37. summon permissions: GM alert
-38. chat log purge on load _(MJ)_
-39. floating texts: system texts muted
-40. debug report: errors raised during loading not shown
-41. settings window: late settings taken from Foundry's list
+19. dynamic stack: objects' listeners not attached
+20. actor menu: former Shift box not carried over
+21. real-time clock: not started
+22. vision: API check
+23. space: API check
+24. weapon index not read
+25. Sneak Attack default for existing worlds _(MJ)_
+26. Elemental Adept: type not asked _(MJ)_
+27. feat effect not synced _(MJ)_
+28. basic actions added _(MJ)_
+29. awaiting: not synchronised
+30. familiar: vision not enabled _(MJ)_
+31. climbing: out-of-combat checks
+32. armor training: shield AC not updated _(MJ)_
+33. granted speed not synced _(MJ)_
+34. combat launch: pause message not shown
+35. combat launch: pending launch not cleared
+36. single card
+37. light chat log
+38. summon permissions: GM alert
+39. chat log purge on load _(MJ)_
+40. floating texts: system texts muted
+41. debug report: errors raised during loading not shown
+42. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 

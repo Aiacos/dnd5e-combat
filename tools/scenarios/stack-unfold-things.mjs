@@ -10,7 +10,8 @@
  *     waits under the menu; the entry runs from the menu too;
  *  4. a right click on the trap's chip, the hand shaking, opens the trap's menu; the trap has no such entry: a left click opens its
  *     menu too, and runs nothing;
- *  5. the neighbour takes the chest back while the pile is unfolded: a click on its chip opens nothing and runs nothing;
+ *  5. the neighbour takes the chest back while the pile is unfolded: a click on its chip at that instant opens nothing and runs nothing; the
+ *     pointer still, the chip goes by itself (STK-98);
  *  6. in an aim nothing unfolds there: a thing cannot be aimed at, and one creature is no pile;
  *  7. opposite: the neighbour declares nothing — one creature, no pile;
  *  8. the neighbour declares an area there (`area`: a trap's zone of effect): it has no chip — alone with the creature, no pile; with
@@ -63,6 +64,7 @@ try {
     else if ( op === "rest" ) { uses.length = 0; await hoverAt(A.point); await pause(350); }
     else if ( op === "aim" ) { out.opened = await aimAt("attack", A.point); await pause(350); }
     else if ( op === "move" ) await moveTo(a);
+    else if ( op === "wait" ) await pause(a);
     else if ( op === "see" ) out[a] = { ...snap(), stack: now(), hand: canvas.tokens.controlled.map(t => t.document.name).sort(), menu: menuText(), ran: [...probe.ran], used: uses.length,
       portraits: [...document.querySelectorAll(".dnd5e-combat-menu-portraits button")].map(el => el.getAttribute("aria-label") ?? el.title ?? "").join(" | ") };
     else if ( op === "click" ) await clickAt(a, b ?? 0);
@@ -125,6 +127,9 @@ export default {
 
       const d = await run([...on, ["rest"], ["move", chestAt], ["give", ["trap"]], ["click", chestAt], ["see", "gone"], ["away"]]);
       ctx.expect((d.gone.menu === null) && !d.gone.ran.length && (d.gone.hand.join() === "Magicien") && !d.gone.used, `${who}: the neighbour took the chest back — a click on its chip opens nothing and does nothing else (menu « ${d.gone.menu} »; in hand ${d.gone.hand.join(", ")})`);
+      await s.back();
+      const d2 = await run([...on, ["rest"], ["see", "open"], ["give", ["trap"]], ["wait", 500], ["see", "gone"], ["away"]]);
+      ctx.expect((d2.open.stack?.chips.join() === "trap,chest,Guard") && (d2.gone.stack === null), `${who}: the neighbour took the chest back, the pointer still — its chip does not stay (${JSON.stringify(d2.gone.stack?.chips ?? null)})`);
       await s.back();
 
       const e = await run([...on, ["aim"], ["rest"], ["see", "aim"], ["close"]]);

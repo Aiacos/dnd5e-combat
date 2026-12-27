@@ -20,13 +20,17 @@
  * searched). The pointer on the door's own icon: the pile opens with the door picked, and a press there stays what it was without
  * the pile.
  *
+ * An object the engine does not pilot (a trap token, a group) is a token with the place of a thing: under the creatures, never where the
+ * column stands, no chip in an aim (core/table/stack-objects.mjs, ui/stack-objects.mjs).
+ *
  * While the setting is on, the context menu shows no portrait of what a pile unfolds (ui/menu-stack.mjs `stackOf`); a menu opened
  * from a chip keeps its first line, the name of what it is about.
  *
  * Geometry and first settings: core/table/stack-unfold.mjs. Setting: `stackUnfold` (user, on by default; ui/stack-unfold-on.mjs).
  */
 
-import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
+import { openingPick, pileOf, standingOn } from "../core/table/stack-objects.mjs";
 import { UNFOLD_DEFAULTS as U, unfoldChoice, unfoldHolds, unfoldKey, unfoldMoved, unfoldPick, unfoldSlots } from "../core/table/stack-unfold.mjs";
 import { route } from "../runtime/router.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
@@ -34,19 +38,22 @@ import { theaterActive } from "../runtime/table/theater-state.mjs";
 import { muteMenuOutline } from "./menu-outline.mjs";
 import { stackOf, tokensAt } from "./menu-stack.mjs";
 import { closeMenu, menu, openTargetMenu } from "./pointer-menu.mjs";
-import { exclusive, picking, placing, targeting } from "./pointer.mjs";
+import { exclusive, placing } from "./pointer.mjs";
 import { replayHover } from "./pointer-mouse.mjs";
+import { aiming, neverAimedAt } from "./stack-objects.mjs";
 import { registerUnfoldSetting, unfoldOn as on } from "./stack-unfold-on.mjs";
-import { hoveredDoorId, thingHovered, thingPrimary, thingsAt, thingTarget } from "./stack-unfold-things.mjs";
+import { hoveredDoorId, thingHovered, thingPrimary, thingsAt, thingsStand, thingTarget } from "./stack-unfold-things.mjs";
 import { buildView, destroyView, labelOf, placeView } from "./stack-unfold-view.mjs";
 
 /** Room kept under the top of the window, in screen pixels: the scene's navigation bar lies there. */
 const TOP_MARGIN_PX = 56;
+/** How often an open pile asks whether its things are still there (STK-98). */
+const THINGS_MS = 200;
 
 /**
- * The open pile: `{ key, items (bottom first: `{ id, token }` or `{ id, thing, from }`), under (its tokens' key), slots, chips, layer,
+ * The open pile: `{ key, items (bottom first: `{ id, token, object }` or `{ id, thing, from }`), under (its tokens' key), slots, chips, layer,
  * label, unveil, picked, at, moved, inside, goal, progress, timer, press (the press being held, if it began on the pile), pinned (a
- * menu is open over it) }`.
+ * menu is open over it), asked (when its things were last looked for) }`.
  */
 let pile = null;
 let rest = null;
@@ -61,22 +68,23 @@ const busy = () => !on() || theaterActive() || !canvas?.ready || !!placing || !c
 /** Nothing unfolds then, nor under an open menu (a pile already unfolded waits under its own menu, `pinned`). */
 const blocked = () => busy() || !!menu?.isConnected;
 
-/** An aim is open: its pile is the tokens alone — nothing else can be aimed at. */
-const aiming = () => !!targeting || !!picking;
+/** In an aim the pile is the creatures alone: neither a thing nor an object can be aimed at. */
+const unaimable = item => !!item.thing || (item.object && neverAimedAt(item.token.document));
 
 /**
  * What lies under a point of the scene, the lowest first: the tokens, and outside an aim what a neighbour module declares under them,
- * in the order of the menu's portraits (`orderStack`). Empty when there is no pile: no token there, or a single element.
+ * in the order of the menu's portraits, the objects lowest (`pileOf`). Empty when there is no pile: no creature there, or a single element.
  */
 function pileAt(point) {
   const tokens = tokensAt(point);
   if ( !tokens.length ) return [];
   const things = aiming() ? [] : thingsAt(point);
-  if ( (tokens.length + things.length) < STACK_MIN ) return [];
-  const items = orderStack([
-    ...tokens.map(t => ({ id: t.document.id, elevation: t.document.elevation, sort: t.document.sort, token: t })),
+  const elements = [
+    ...tokens.map(t => ({ id: t.document.id, elevation: t.document.elevation, sort: t.document.sort, token: t, object: isUnpilotedObject(t.document) })),
     ...things.map(thing => ({ id: thing.id, elevation: thing.elevation ?? -Infinity, thing }))
-  ]).reverse();
+  ];
+  const items = pileOf(aiming() ? elements.filter(e => !unaimable(e)) : elements);
+  if ( !items.length ) return [];
   // A thing's chip starts from where the column stands, one square wide.
   const anchor = lowest(items).center, grid = canvas.grid.size;
   for ( const item of items ) if ( item.thing ) item.from = { x: anchor.x, y: anchor.y, w: grid, h: grid };
@@ -86,7 +94,7 @@ const keyOf = items => unfoldKey(items.map(item => item.id));
 /** The tokens under a point, whatever their order: the pile holds while the pointer stays on the same ones. */
 const underKey = point => unfoldKey(tokensAt(point).map(t => t.document.id).sort());
 /** The lowest creature of a pile: where the column stands, and what a height is counted from. */
-const lowest = items => items.find(item => item.token).token;
+const lowest = items => standingOn(items).token;
 
 /** The chips' places for these elements: one column on the lowest creature's centre, kept under the top of the window. */
 function slotsOf(items) {
@@ -105,7 +113,12 @@ function changed() {
 function tick() {
   if ( !pile ) return;
   const gone = pile.layer.destroyed || pile.items.some(({ token }) => token && (token.destroyed || !token.visible));
-  if ( gone || busy() || (aiming() && pile.items.some(item => item.thing)) ) return close();
+  if ( gone || busy() || (aiming() && pile.items.some(unaimable)) ) return close();
+  const now = performance.now();
+  if ( (now - pile.asked) > THINGS_MS ) {
+    pile.asked = now;
+    if ( !thingsStand(pile.items.filter(item => item.thing).map(item => item.thing)) ) return close();
+  }
   // A menu opened from a chip: the pile waits under it as it is, and reads the pointer again when the menu closes.
   const under = !!menu?.isConnected;
   if ( under && !pile.pinned ) {
@@ -145,8 +158,8 @@ function open() {
   if ( door && !items.some(item => item.thing?.id === door) ) return;
   close();
   const hovered = items.findIndex(item => door ? (item.thing?.id === door) : (!!item.token && (item.token === canvas.tokens.hover)));
-  pile = { ...buildView(items, slotsOf(items)), key: keyOf(items), under: underKey(point), items, picked: (hovered >= 0) ? hovered : items.length - 1,
-    at: { ...last }, moved: false, inside: true, goal: 1, progress: 0, timer: null };
+  pile = { ...buildView(items, slotsOf(items)), key: keyOf(items), under: underKey(point), items, picked: openingPick(items, hovered),
+    at: { ...last }, moved: false, inside: true, goal: 1, progress: 0, timer: null, asked: performance.now() };
   canvas.app.ticker.add(tick);
   muteMenuOutline(true);
   changed();
@@ -257,7 +270,8 @@ export function unfoldedNow() {
   if ( !pile ) return null;
   const tokens = pile.items.filter(item => item.token).map(item => item.token);
   return { ids: pile.items.map(item => item.id), names: pile.items.map(({ token, thing }) => (token ? shownName(token) : thing.name)), picked: pile.items[pile.picked].id,
-    things: pile.items.filter(item => item.thing).map(item => item.id),
+    things: pile.items.filter(item => item.thing).map(item => item.id), objects: pile.items.filter(item => item.object).map(item => item.id),
+    alphas: pile.chips.map(c => c.face.alpha),
     inside: pile.inside, open: pile.progress, label: pile.label.visible ? pile.label.text : null,
     slots: pile.slots.map(s => ({ ...s })), pinned: !!pile.pinned, real: tokens.map(t => ({ x: t.document.x, y: t.document.y, drawn: t.mesh?.renderable ?? null })),
     rings: pile.chips.map(c => !!c.token && (c.face.object === c.token)), ring: pile.chips[pile.picked].ring.line?.color ?? null };

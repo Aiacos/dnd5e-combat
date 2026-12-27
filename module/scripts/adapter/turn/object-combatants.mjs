@@ -6,18 +6,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { isObjectToken } from "../movement/bodies.mjs";
-import { pilotOf } from "../summons/pilot.mjs";
+import { isUnpilotedObject } from "../table/unpiloted-object.mjs";
 
-/**
- * Must this token stay out of combats? By its actor (trap, group, encounter): always. By the object flag alone: unless it is piloted, i.e.
- * summoned by an item whose content declares a `summon.pilot` rule (`pilotOf`, what makes the engine put the flag on a summon).
- * @param {TokenDocument|{actor: Actor|null}} token
- */
-export function neverCombatant(token) {
-  if ( isObjectToken({ actor: token?.actor }) ) return true;
-  return isObjectToken(token) && !pilotOf(token);
-}
+/** Must this token stay out of combats? The engine's one test of « an object it does not pilot », shared with the dynamic stack. */
+export const neverCombatant = isUnpilotedObject;
 
 /**
  * Creation option `options["dnd5e-combat"].objectCombatant: true`: lets an object (trap, group) into the tracker, refused otherwise.

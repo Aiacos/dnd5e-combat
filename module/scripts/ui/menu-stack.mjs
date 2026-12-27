@@ -6,12 +6,13 @@
  * Setting: `menuPortraits` (user, on by default). Off: one element, one menu, as before.
  *
  * Dynamic stack (setting `stackUnfold`): while the dynamic stack is on for this user, no portrait where a creature is
- * among the elements — the pile unfolds them there (ui/stack-unfold.mjs). A door over a neighbour's element, no creature there, never
- * unfolds: it keeps its portraits.
+ * among the elements — the pile unfolds them there (ui/stack-unfold.mjs). A door over a neighbour's element, two traps on one square, no
+ * creature there: nothing unfolds, they keep their portraits.
  */
 
 import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
 import { shapeHolds as inside } from "../adapter/table/pointed.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { identityVeiled, shownName } from "../runtime/table/shown-name.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
@@ -107,7 +108,7 @@ export function stackOf(point, target, shown=[]) {
   const stack = targetsAt(point, target.token, target, kept).map(t => (sameTarget(t, target) ? target : t)).filter(t => (t === target) || hasMenu(t));
   if ( (stack.length < STACK_MIN) || !stack.includes(target) ) return [];
   // The dynamic stack shows these elements wherever a creature is among them.
-  return (unfoldOn() && stack.some(t => t.kind === "token")) ? [] : stack;
+  return (unfoldOn() && stack.some(t => (t.kind === "token") && !isUnpilotedObject(t.document))) ? [] : stack;
 }
 
 /**

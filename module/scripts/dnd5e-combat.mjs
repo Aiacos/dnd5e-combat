@@ -243,6 +243,7 @@ import { registerActorMenu } from "./ui/actor-menu.mjs";
 import { registerHudColumn } from "./ui/menu-hud-column.mjs";
 import { registerAimStack } from "./ui/aim-stack.mjs";
 import { registerStackUnfold } from "./ui/stack-unfold.mjs";
+import { registerStackObjects } from "./ui/stack-objects.mjs";
 import { registerEffectApplier } from "./runtime/effects/effect-applier.mjs";
 import { registerEffectApplierUI } from "./ui/effect-applier.mjs";
 import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
@@ -501,6 +502,7 @@ Hooks.once("init", () => {
   gated(registerPointer);
   gated(registerAimStack);   // MNU-147: after the mouse — Tab over a pile during an aim changes the token the click takes
   gated(registerStackUnfold);   // the dynamic stack: the pile under a resting pointer unfolds, the chip under the pointer is the click's
+  gated(registerStackObjects);   // STK-96, STK-97: the target key leaves out a trap under a creature, the selection rectangle a locked one
   gated(registerClaimWatch);   // §39.3: a neighbour's claim on the click, asked again when the creature under the mouse changes
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes
   gated(registerEffectApplierUI);   // §628: its menu entry's setting

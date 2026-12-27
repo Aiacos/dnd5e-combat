@@ -6,12 +6,18 @@
  * chance nor attack cursor while hovering. « Dead » is the engine's own test (adapter/health/death.mjs, `isDeadActor`): the Dead status,
  * or 0 HP for a creature that makes no death saving throws — not a character merely Unconscious at 0 HP. A corpse is still attacked from
  * the context menu, or through an aim opened first (a spell that targets a corpse takes it).
+ *
+ * Nor an object the engine does not pilot (a trap, STK-95, ui/stack-objects.mjs): like a corpse, it leaves the click to the creature there.
  */
 import { hostileTo, basicAttack } from "../runtime/engine/actions.mjs";
 import { isDeadActor } from "../adapter/health/death.mjs";
 import { orderStack } from "../core/table/menu-stack.mjs";
 import { tokensAt } from "./menu-stack.mjs";
 import { actingToken, inCombat, setting } from "./pointer.mjs";
+import { neverAimedAt } from "./stack-objects.mjs";
+
+/** What the click attack passes over: a dead creature, an object nothing aims at. */
+const passedOver = doc => isDeadActor(doc.actor) || neverAimedAt(doc);
 
 /** Does the click attack count now? A boolean stored by the former checkbox (true = in combat only) is read as such. */
 function clickAttackAllowed() {
@@ -27,7 +33,7 @@ export function clickAttackApplies(me, other) {
   // §110: for the GM, the left click on a token stays the core's (selection); the GM's actions go through the right click.
   if ( game.user.isGM ) return false;
   // §411: an enemy on another plane gets the click attack too — the legality window says why (`otherPlane`), and it can be forced.
-  return clickAttackAllowed() && hostileTo(me, other) && !!basicAttack(me.actor) && !isDeadActor(other.actor);
+  return clickAttackAllowed() && hostileTo(me, other) && !!basicAttack(me.actor) && !passedOver(other);
 }
 
 /**
@@ -52,10 +58,10 @@ function under(point) {
 export function clickAttackTarget(me, hover, point) {
   if ( !me || !hover || (hover === me) ) return null;
   if ( clickAttackApplies(me, hover) ) return hover;
-  if ( !isDeadActor(hover.actor) ) return null;
+  if ( !passedOver(hover) ) return null;
   const pile = under(point);
   if ( pile.includes(me) ) return null;
-  const below = pile.find(doc => (doc !== hover) && !isDeadActor(doc.actor)) ?? null;
+  const below = pile.find(doc => (doc !== hover) && !passedOver(doc)) ?? null;
   return (below && clickAttackApplies(me, below)) ? below : null;
 }
 

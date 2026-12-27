@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-945 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+946 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -860,6 +860,7 @@ la sélection sans rien jouer.
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
 | `srd61-roublard` |  | §434 §433 | Frappe rusée (Poison) et Frappes sournoises (Assommer) du SRD 6.1 : effet commun, sauvegarde rejouée, fin sur dégâts |
 | `stack-unfold-door` |  |  | the dynamic stack: a door whose icon lies on a creature gets its chip, a left click on the chip opens the door, a right click its menu, GM and player |
+| `stack-unfold-objects` |  |  | the GM's faded bottom chip, nothing for the player while hidden, never aimed at, GM and player |
 | `stack-unfold-sizes` |  |  | the dynamic stack: under a larger chip, a smaller one keeps a band of its own, GM and player |
 | `stack-unfold-things` |  |  | the dynamic stack: a chest and a trap a neighbour declares under a creature get their chips, a click opens their menu, GM and player |
 | `stack-unfold` |  |  | the dynamic stack: it opens under a resting pointer, each chip picks its creature, the click and the aim take it, GM and player |
