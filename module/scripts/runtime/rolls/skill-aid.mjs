@@ -26,7 +26,7 @@ export const SKILL_AID_QUERY = `${MODULE_ID}.skillAid`;
 const answerSeconds = () => Math.max(20, combatWindowSeconds());
 
 /** Le nom du test : la compétence ou l'outil. */
-export function testLabel({ skill=null, tool=null, search=false }) {
+function testLabel({ skill=null, tool=null, search=false }) {
   if ( search ) return loc("FouilleDe.Nom");   // VIS-180: a search names no skill
   if ( skill ) return game.i18n.localize(CONFIG.DND5E.skills?.[skill]?.label ?? skill);
   return globalThis.dnd5e?.documents?.Trait?.keyLabel?.(tool, { trait: "tool" }) ?? tool ?? "";

@@ -20,7 +20,7 @@
  * @property {string} actorKey          L'acteur (de base pour un token non lié) : sert au regroupement.
  * @property {boolean} player           Possédé par un joueur.
  * @property {boolean} online           Un de ses joueurs est connecté.
- * @property {boolean} creature         Une créature (personnage ou PNJ), not a group, a vehicle, nor an object that is not piloted (TRN-161).
+ * @property {boolean} creature         A creature (character or NPC), not a group, a vehicle, nor an object that is not piloted (TRN-161).
  * @property {boolean} alive            Plus de 0 PV, pas mort.
  * @property {boolean} sameLevel        Au niveau affiché de la scène.
  * @property {boolean} notCombatant     Marqué « hors combat » (`flags.dnd5e-combat.notCombatant`).
