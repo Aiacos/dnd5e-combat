@@ -96,6 +96,9 @@ export default {
     const chips = seen => seen?.stack?.names.join() ?? null;
     const onSpot = (slot, at) => (Math.abs(slot.x - at.x) < 1) && (Math.abs(slot.y - at.y) < 1);
 
+    // The Armor Class the badge prints holds the cover's bonus (a creature of the scene stands in between): taken off before comparing. The trap's is 10.
+    const ac = (badge, value) => { const shown = /(?:AC|CA) (\d+)/.exec(badge ?? ""); const cover = /\+(\d) (?:AC|CA)/.exec(badge ?? ""); return !!shown && ((Number(shown[1]) - Number(cover?.[1] ?? 0)) === value); };
+
     // 1. Hidden, locked, « secret ».
     let p = await play(player, [...on, ["rest"], ["see", "open"], ["away"], ["set", "stackUnfold", false], ["aim"], ["see", "aim"], ["close"]]);
     ctx.expect((chips(p.open) === "Guard,Flier") && !p.open.trapSeen && !p.open.stack.objects.length, `player, hidden trap: the pile is the two creatures, nothing of the trap (${chips(p.open)})`);
@@ -128,12 +131,12 @@ export default {
     }
 
     // 3. One creature left on the trap.
-    await set(s.ids.Flier, { x: s.at.x + (2 * size), elevation: 0, hidden: true });   // hidden: it gives the Guard no cover
+    await set(s.ids.Flier, { x: s.at.x + (2 * size), elevation: 0 });
     for ( const [who, run] of s.sides ) {
       const a = await play(run, [...on, ["rest"], ["see", "open"], ["away"]]);
       ctx.expect((chips(a.open) === `${TRAP},Guard`) && (a.open.hover === TRAP) && (a.open.stack.picked === "Guard"), `${who}: Foundry has the trap under the pointer, the creature is the one picked on opening (Foundry: ${a.open.hover}; ${a.open.stack?.picked})`);
       const b = await play(run, [...on, ["aim"], ["see", "aim"], ["click", point], ["used", "use"], ["close"]]);
-      ctx.expect(b.opened && (b.aim.stack === null) && /(?:AC|CA) 15/.test(b.aim.badge ?? ""), `${who}, in an aim: one creature is no pile, the badge is the creature's although Foundry has the trap there (« ${b.aim.badge} »)`);
+      ctx.expect(b.opened && (b.aim.stack === null) && ac(b.aim.badge, 15), `${who}, in an aim: one creature is no pile, the badge is the creature's although Foundry has the trap there (« ${b.aim.badge} »)`);
       ctx.expect((b.use?.targets ?? []).join() === "Guard", `${who}, in an aim: the click takes the creature (${JSON.stringify(b.use)})`);
       await s.back();
       const c = await play(run, [...on, ["rest"], ["target", "key"], ["see", "targeted"], ["away"]]);
