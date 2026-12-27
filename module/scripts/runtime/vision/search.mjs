@@ -6,6 +6,7 @@
  *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
  *    actif quand elle n'appartient pas à celui qui cherche.
  * The roll is hidden from every player (VIS-175): « ? » on the searcher's card, the total for the GMs only (adapter/rolls/hidden-roll.mjs).
+ * Before the roll, « Search: add a die? » when the character has something to spend (VIS-177 to VIS-182, runtime/vision/search-die.mjs).
  * A neighbour may make the roll wait for its own bar (hook `dnd5e-combat.beforeSearch`, VIS-112 to VIS-114): interrupted, no roll.
  * One that finds something with the same roll says so (hook `dnd5e-combat.searched`, VIS-115): the engine then does not say « finds nothing ».
  * Chercher un objet ou un indice reste au MJ : le test est lancé de toute façon.
@@ -18,13 +19,14 @@ import { hiddenEffectsOf } from "../../adapter/vision/hide.mjs";
 import { searchCandidates, perceptionRollParts, hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { usageTokenOf } from "../../adapter/turn/turn.mjs";
-import { hiddenMessage, hiddenOptions, isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
+import { isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
 import { searchRollMode, searchVerdicts, searchBonuses } from "../../core/vision/search.mjs";
 import { wornOrNotEquipment } from "../../adapter/engine/triggers.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, viaOwnerOrGM, rolledAndShown } from "../shared.mjs";
 import { spendItemUses } from "../../adapter/turn/uses.mjs";
+import { askSearchDie, registerSearchDie, rollSearchCheck } from "./search-die.mjs";
 
 export const SEARCH_QUERY = `${MODULE_ID}.search`;
 
@@ -64,13 +66,10 @@ async function waitForNeighbours(actor, searcher) {
   // On the searcher's client, once the Search action is used and before its Perception roll (in or out of combat): `({ actor, token, waits })` — `token` the searcher's TokenDocument. A neighbour whose search takes time pushes a promise into `waits`, synchronously; the roll comes when all have settled. One that resolves to `false` cancels the Search (no roll, no `searched`): the neighbour tells the player why. Each promise must settle.
   Hooks.callAll(`${MODULE_ID}.beforeSearch`, { actor, token: searcher, waits });
   if ( !waits.length ) return true;
-  waiting.add(actor.uuid);
-  try {
-    const ended = await Promise.allSettled(waits);
-    for ( const e of ended ) if ( e.status === "rejected" ) log("search: a neighbour's wait failed, the roll is made", e.reason);
-    if ( ended.some(e => e.value === false) ) { log(`search: ${actor.name} interrupted, no roll`); return false; }
-    return searcher.parent?.tokens.has(searcher.id) === true;
-  } finally { waiting.delete(actor.uuid); }
+  const ended = await Promise.allSettled(waits);
+  for ( const e of ended ) if ( e.status === "rejected" ) log("search: a neighbour's wait failed, the roll is made", e.reason);
+  if ( ended.some(e => e.value === false) ) { log(`search: ${actor.name} interrupted, no roll`); return false; }
+  return searcher.parent?.tokens.has(searcher.id) === true;
 }
 
 /**
@@ -100,7 +99,12 @@ async function onPostUse(activity) {
   const searcher = usageTokenOf(activity);
   if ( !actor || !searcher ) return;
   if ( waiting.has(actor.uuid) ) { ui.notifications.info(loc("Chercher.EnCours", { name: actor.name })); return; }
-  if ( !(await waitForNeighbours(actor, searcher)) ) return;
+  waiting.add(actor.uuid);
+  let die = null;
+  try {
+    if ( !(await waitForNeighbours(actor, searcher)) ) return;
+    die = await askSearchDie(actor);   // VIS-177: once nothing can interrupt the search any more, before every roll
+  } finally { waiting.delete(actor.uuid); }
   const candidates = searchCandidates(searcher);
   const mode = searchRollMode(candidates);
   // §94 : ce que les traits ajoutent à la fouille — un dé (Guetteurs), l'Avantage (Œil vif, une utilisation de l'item s'il en reste).
@@ -108,10 +112,10 @@ async function onPostUse(activity) {
   const { parts, keen } = searchBonuses(actor.items.map(i => ({ item: i, rule: contentOf(i).entry?.searchBonus ?? null,
     counts: wornOrNotEquipment(i), usesMax: i.system.uses?.max, usesLeft: i.system.uses?.value })));
   // §252 : le verdict attend la fin des dés 3D, puis se voit et s'entend chez tous.
-  const rolls = await rolledAndShown(() => actor.rollSkill({ skill: "prc", disadvantage: mode === "disadvantage",
-    ...(keen ? { advantage: true } : {}), rolls: [{ ...(parts.length ? { parts } : {}), options: hiddenOptions() }] }, { configure: false }, hiddenMessage()));
-  const roll = rolls?.[0];
-  if ( !Number.isFinite(roll?.total) ) return;
+  const checked = await rolledAndShown(() => rollSearchCheck(actor, "prc", die, { parts, card: true,
+    config: { disadvantage: mode === "disadvantage", ...(keen ? { advantage: true } : {}) } }));
+  if ( !checked ) return;
+  const { roll } = checked;
   const verdicts = searchVerdicts(candidates, perceptionRollParts(roll));
   const byId = new Map(candidates.map(c => [c.id, c.token]));
   log(`search: ${actor.name} (${roll.total}, ${mode}) - `
@@ -125,8 +129,8 @@ async function onPostUse(activity) {
     notice(token, { key: "Chercher.Trouve" }, "ended", { all: true, sound: null });
   }
   const alsoFound = [];
-  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found, alsoFound })` — `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only, except `alsoFound`: that neighbour pushes a promise into it, synchronously, resolved to `true` once it has found something and told the player. When no creature is found, « finds nothing » waits for these answers and is not said if one is `true`. Each promise must settle (after 100 seconds the line is said anyway), and must not say that something was missed.
-  Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found, alsoFound });
+  // Core#327: on the searcher's client, after the Perception roll of the Search action (in or out of combat) and its verdicts: `({ actor, token, roll, total, found, alsoFound, die })` — `die`: what the player chose to add to this search (VIS-177), already in `total`, or null: `{ kind, label, formula, total, before }` (`before`: the Perception total without it), to hand to `api.searchDie.roll` for every other roll of this search; never shown to a player. `token` the searcher's TokenDocument, `found` the creature tokens found. A neighbour judges what else this same total finds (objects, traps, secret doors); no second roll. Read only, except `alsoFound`: that neighbour pushes a promise into it, synchronously, resolved to `true` once it has found something and told the player. When no creature is found, « finds nothing » waits for these answers and is not said if one is `true`. Each promise must settle (after 100 seconds the line is said anyway), and must not say that something was missed.
+  Hooks.callAll(`${MODULE_ID}.searched`, { actor, token: searcher, roll, total: roll.total, found, alsoFound, die: die && { ...die, before: checked.before } });
   const elsewhere = foundByNeighbours(alsoFound);   // listened to in every case: an answer that fails is always caught
   if ( !found.length && await elsewhere ) { log(`search: ${actor.name}, no creature, but a neighbour found something`); return; }
   notice(searcher, { key: found.length ? "Retour.Action.Trouve" : "Retour.Action.Rien" }, found.length ? "gain" : "ended",
@@ -148,6 +152,7 @@ function blankDice(messageId, context) {
 
 export function registerSearch() {
   route("diceSoNiceRollStart", blankDice, { always: true, label: "search: 3D dice not hidden from a player" });
+  registerSearchDie();
   CONFIG.queries[SEARCH_QUERY] = ({ target, searcher=null }={}, { user=null }={}) => removeHiding(target, searcher, user);
   route("dnd5e.postUseActivity", activity => { onPostUse(activity).catch(err => console.error(`${MODULE_ID} | search`, err)); },
     { label: "search" });

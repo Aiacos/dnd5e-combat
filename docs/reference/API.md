@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-405 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
+408 fonctions dans 38 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -502,6 +502,14 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.scrolls.spellOf` | `(item)` | `adapter/items/scrolls.mjs` | Le sort d'un parchemin `{ identifier, level, school }`, ou null (pas un parchemin, ou sort introuvable). Un parchemin fait depuis un compendium (`createScrollFromCompendiumSpell`, documents/item.mjs) ne recopie pas le s… |
+
+## `api.searchDie`
+
+| Chemin | Signature | Fichier | Description |
+|---|---|---|---|
+| `api.searchDie.ask` | `(actor)` | `runtime/vision/search-die.mjs` | Opens « Search: add a die? » on the screen of whoever plays the character and spends the choice → `{ kind, label, formula, total }`, or null. Before any roll. |
+| `api.searchDie.available` | `(actor)` | `runtime/vision/search-die.mjs` | Has this character something to spend on a search → true when `ask` would open the window. |
+| `api.searchDie.roll` | `(actor, skill, die=null)` | `runtime/vision/search-die.mjs` | One roll of a search, hidden and without a card, with what `ask` (or `searched.die`) gave → `{ roll, total, before }`, or null. |
 
 ## `api.settings`
 
