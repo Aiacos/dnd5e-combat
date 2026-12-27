@@ -16,6 +16,7 @@ import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, notice } from "../shared.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { isUnpilotedObject } from "../../adapter/table/unpiloted-object.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 
@@ -52,7 +53,7 @@ async function onResolution(resolution) {
   seen.add(resolution.id);
   for ( const entry of fallen ) {
     const victim = fromUuidSync(entry.token, { strict: false });
-    if ( !victim?.parent ) continue;
+    if ( !victim?.parent || isUnpilotedObject(victim) ) continue;   // REA-117: a destroyed trap is no enemy brought down
     for ( const token of victim.parent.tokens ) {
       if ( (token === victim) || !token.actor || isObjectToken(token) || ((token.actor.system.attributes?.hp?.value ?? 0) <= 0) ) continue;
       for ( const found of fellRulesOf(token.actor) ) {

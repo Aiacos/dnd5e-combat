@@ -9,6 +9,9 @@ const listeners = new Map();
 const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", async importOriginal => ({ ...(await importOriginal()),
   route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
+// The weapons of the token in hand, given by the test; the real reader otherwise.
+const armed = vi.hoisted(() => ({ weapons: null }));
+vi.mock("../module/scripts/runtime/engine/actions.mjs", async importOriginal => { const real = await importOriginal(); return { ...real, weaponAttacks: actor => armed.weapons ?? real.weaponAttacks(actor) }; });
 
 const kept = Object.fromEntries(["Hooks", "foundry", "game", "canvas", "CONFIG", "CONST", "ui"].map(k => [k, globalThis[k]]));
 let menuEntriesFor, handlessTokenEntries;
@@ -111,6 +114,26 @@ describe("issue #470: a token's entries with no token in hand", () => {
       target.isOwner = false;
       try { expect(tokenEntries(hero, target)).toEqual([]); }
       finally { target.isOwner = true; }
+    });
+    it("marked attackable, a token in hand: the attacks first, then its own entries; opposite: not offensive, no mark, nobody in hand (MNU-162)", async () => {
+      const { tokenEntries } = await import("../module/scripts/ui/menu-entries-token.mjs");
+      const { attackEntries } = await import("../module/scripts/ui/menu-entries-attack.mjs");
+      target.actor = { ...actor, ...objects.trap };
+      target.flags = { "dnd5e-combat": { attackable: true } };
+      const hero = { ...target, id: "hero", actor, flags: {} };
+      const blade = { type: "attack", name: "", item: { name: "Blade", system: { attackModes: [] } }, attack: { type: { value: "melee" } } };
+      armed.weapons = [{ activity: blade, melee: true }];
+      try {
+        const own = attackEntries(hero, target);
+        expect(own.map(e => [e.label, e.group])).toEqual([["DND5ECOMBAT.Menu.Attaquer", "attack"]]);
+        const keys = o => tokenEntries(hero, target, o).map(e => e.label);
+        expect(keys({ aggressive: true })).toEqual(["DND5ECOMBAT.Menu.Attaquer", ...keys({ aggressive: false })]);
+        expect(keys({ aggressive: false }).sort()).toEqual(OWN.slice(1).sort());
+        expect(menuEntriesFor(target).map(e => e.label)).toEqual(OWN);
+        target.flags = {};
+        expect(keys({ aggressive: true }).sort()).toEqual(OWN.slice(1).sort());
+      }
+      finally { target.flags = {}; armed.weapons = null; }
     });
     it("no quick-conditions drawer, cover included; opposite: a creature has one", async () => {
       const { quickConditionsFor } = await import("../module/scripts/ui/quick-conditions.mjs");

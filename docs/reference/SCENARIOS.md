@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-947 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+948 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -859,6 +859,7 @@ la sélection sans rien jouer.
 | `srd61-barbare` |  | §434 §433 | Coup brutal du SRD 6.1 : handicapant, puissant, chancelant, fendant, deux effets |
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
 | `srd61-roublard` |  | §434 §433 | Frappe rusée (Poison) et Frappes sournoises (Assommer) du SRD 6.1 : effet commun, sauvegarde rejouée, fin sur dégâts |
+| `stack-unfold-attackable` |  |  | aimed at, attacked by a click, targeted, in the menu, in an area; the creature on it first; GM and player |
 | `stack-unfold-badge` |  | §813 | a trap token: its chip is its own image with its state, its menu has no creature's entry, GM and player |
 | `stack-unfold-door` |  |  | the dynamic stack: a door whose icon lies on a creature gets its chip, a left click on the chip opens the door, a right click its menu, GM and player |
 | `stack-unfold-objects` |  |  | the GM's faded bottom chip, nothing for the player while hidden, never aimed at, GM and player |

@@ -183,7 +183,7 @@ function counterCandidates(activity, origin, castLevel=null) {
   const out = [];
   const factors = readUnitFactors();
   for ( const token of origin.parent?.tokens ?? [] ) {
-    if ( (token === origin) || !token.actor || token.hidden || !areEnemies(token, origin) ) continue;
+    if ( (token === origin) || !token.actor || token.hidden || isObjectToken(token) || !areEnemies(token, origin) ) continue;   // REA-117
     if ( token.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ) continue;
     const actor = token.actor;
     const options = reactionOptions(actor, "castsSpell",

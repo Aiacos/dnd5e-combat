@@ -8,13 +8,14 @@
  * the context menu, or through an aim opened first (a spell that targets a corpse takes it).
  *
  * Nor an object the engine does not pilot (a trap, STK-95, ui/stack-objects.mjs): like a corpse, it leaves the click to the creature there.
+ * One marked attackable (STK-103) is attacked when no creature stands on it, or by its own chip.
  */
 import { hostileTo, basicAttack } from "../runtime/engine/actions.mjs";
 import { isDeadActor } from "../adapter/health/death.mjs";
 import { orderStack } from "../core/table/menu-stack.mjs";
 import { tokensAt } from "./menu-stack.mjs";
 import { actingToken, inCombat, setting } from "./pointer.mjs";
-import { neverAimedAt } from "./stack-objects.mjs";
+import { givesWay, neverAimedAt } from "./stack-objects.mjs";
 import { chosenToken } from "./stack-unfold.mjs";
 
 /** What the click attack passes over: a dead creature, an object nothing aims at. */
@@ -55,16 +56,18 @@ function under(point) {
  * corpse has left the click to that creature. Only the dead are passed: a living creature the click does not attack (an ally) hides
  * what stands under it, and with the token in hand itself in that pile the click is no attack (one's own token wins).
  * An object is passed the same way. Neither is passed when the pointer has chosen its own chip of an unfolded pile (STK-95, STK-102): that
- * click is about it alone.
+ * click is about it alone. An attackable object gives way to the creature there, and is struck itself when nothing else is (STK-104).
  * `hover`: the hovered token's document; `point`: the mouse, in scene coordinates.
  */
 export function clickAttackTarget(me, hover, point) {
   if ( !me || !hover || (hover === me) ) return null;
-  if ( clickAttackApplies(me, hover) ) return hover;
-  if ( !passedOver(hover) || (hover === chosenToken()) ) return null;
+  const alone = hover === chosenToken();
+  if ( (alone || !givesWay(hover)) && clickAttackApplies(me, hover) ) return hover;
+  if ( alone || !(passedOver(hover) || givesWay(hover)) ) return null;
   const pile = under(point);
   if ( pile.includes(me) ) return null;
-  const below = pile.find(doc => (doc !== hover) && !passedOver(doc)) ?? null;
+  const living = pile.filter(doc => !passedOver(doc));
+  const below = living.find(doc => !givesWay(doc)) ?? living[0] ?? null;
   return (below && clickAttackApplies(me, below)) ? below : null;
 }
 

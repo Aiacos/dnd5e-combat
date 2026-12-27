@@ -83,7 +83,7 @@ vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => [...worl
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => { if ( hook === "ready" ) handler(); } }));
 const saved = Object.fromEntries(["document", "canvas", "game"].map(k => [k, globalThis[k]]));
 globalThis.document = { addEventListener: (type, handler) => { listeners[type] = handler; } };
-const { aimOver, neverAimedAt, registerStackObjects } = await import("../module/scripts/ui/stack-objects.mjs");
+const { aimOver, givesWay, neverAimedAt, registerStackObjects } = await import("../module/scripts/ui/stack-objects.mjs");
 registerStackObjects();
 afterAll(() => { for ( const [k, v] of Object.entries(saved) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
 
@@ -137,6 +137,42 @@ describe("an object and the mouse", () => {
     expect(key().stopImmediatePropagation).not.toHaveBeenCalled();
     canvas.tokens.hover = hero;
     expect(key().stopImmediatePropagation).not.toHaveBeenCalled();
+  });
+  describe("marked attackable (STK-103, STK-104)", () => {
+    beforeEach(() => { spikes.document.flags = { [MODULE_ID]: { attackable: true } }; });
+    it("alone, an aim reads it; it still gives way", () => {
+      world.under = [spikes];
+      expect(aimOver(spikes.document)).toBe(spikes.document);
+      expect(neverAimedAt(spikes.document)).toBe(false);
+      expect(givesWay(spikes.document)).toBe(true);
+    });
+    it("a creature standing on it comes first; opposite: the mark on a creature changes nothing", () => {
+      expect(aimOver(spikes.document)).toBe(hero.document);
+      hero.document.flags = { [MODULE_ID]: { attackable: true } };
+      expect(givesWay(hero.document)).toBe(false);
+      expect(aimOver(spikes.document)).toBe(hero.document);
+    });
+    it("an object that is not marked, drawn above one that is: the marked one", () => {
+      const plate = token("plate", "Trap", { sort: 90 });
+      world.under = [plate, spikes];
+      expect(aimOver(plate.document)).toBe(spikes.document);
+      spikes.document.flags = {};
+      expect(aimOver(plate.document)).toBeNull();
+    });
+    it("the target key: the creature on it; alone, Foundry's own", () => {
+      expect(key().stopImmediatePropagation).toHaveBeenCalled();
+      expect(hero.setTarget).toHaveBeenCalledWith(true, { releaseOthers: true });
+      world.under = [spikes];
+      expect(key().stopImmediatePropagation).not.toHaveBeenCalled();
+    });
+    it("a rectangle drawn to target keeps it", () => {
+      listeners.pointerdown({ button: 0, target: view });
+      canvas.controls.select.active = true;
+      listeners.pointermove({});
+      game.user.targets = new Set([hero, spikes]);
+      listeners.pointerup({ shiftKey: false });
+      expect(canvas.tokens.setTargets).not.toHaveBeenCalled();
+    });
   });
   it("a drawn rectangle releases the locked trap, not an unlocked one; a plain click releases nothing (STK-97)", () => {
     const draw = drawn => {

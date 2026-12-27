@@ -14,7 +14,7 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { announce } from "../engine/triggers.mjs";
 import { log } from "../shared.mjs";
-import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { cannotBeStruck } from "../../adapter/movement/bodies.mjs";
 import { sideOf, areEnemies } from "../../adapter/table/factions.mjs";
 import { zoneChoiceMode, askZoneChoice } from "../../adapter/areas/zone-choice.mjs";
 import { registerAreaVisibilitySetting, applyAreaVisibility } from "../../adapter/areas/area-visibility.mjs";
@@ -40,7 +40,7 @@ export const inArea = (token, region, at) => isInside(token, region, at) && area
 /** Le token peut-il subir la zone ? Pas celui qui l'a posée depuis lui-même, pas un mort. */
 export function isAffectable(token, state) {
   if ( !token?.actor || (token.uuid === state.exclude) ) return false;
-  if ( isObjectToken(token) ) return false;   // un objet piloté ou un tas au sol n'est pas une créature (§16.15, §16.60)
+  if ( cannotBeStruck(token) ) return false;   // an object is no creature (§16.15, §16.60), unless marked attackable (AOE-221)
   if ( token.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ) return false;
   // §225 : une zone n'agit que sur son plan, celui de son lanceur.
   const caster = state.source ? fromUuidSync(state.source, { strict: false }) : null;

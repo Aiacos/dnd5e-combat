@@ -52,6 +52,40 @@ describe("an object the engine does not pilot (STK-95)", () => {
     world.chip = trap;
     expect(clickAttackTarget(me, trap, at)).toBeNull();
   });
+  describe("marked attackable (STK-103, STK-104)", () => {
+    const marked = { ...trap, flags: { "dnd5e-combat": { attackable: true } } };
+    it("alone, it is attacked; a neighbour is told so", () => {
+      lay(marked);
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+      expect(clickAttacks(marked)).toBe(true);
+    });
+    it("an enemy standing on it is attacked first; the trap by its own chip", () => {
+      lay({ ...enemy, elevation: 0, sort: 0 }, marked);
+      expect(clickAttackTarget(me, marked, at)?.id).toBe("enemy");
+      world.chip = marked;
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+    });
+    it("opposite: an ally or oneself on it, no attack; a corpse on it hides nothing", () => {
+      world.hostile = (a, b) => b.id !== "ally";
+      lay({ ...ally, elevation: 0, sort: 0 }, marked);
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      lay(me, marked);
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      const body = { ...corpse, elevation: 0, sort: 90 };
+      lay(marked, body);
+      expect(clickAttackTarget(me, body, at)).toBe(marked);
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+    });
+    it("opposite: not an enemy, or destroyed: no attack", () => {
+      lay(marked);
+      world.hostile = () => false;
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      world.hostile = () => true;
+      const wreck = { ...marked, actor: { ...marked.actor, dead: true } };
+      lay(wreck);
+      expect(clickAttackTarget(me, wreck, at)).toBeNull();
+    });
+  });
   it("opposite: a trap alone, or under an ally: no attack", () => {
     lay(trap);
     expect(clickAttackTarget(me, trap, at)).toBeNull();

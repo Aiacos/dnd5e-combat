@@ -17,6 +17,7 @@ import { eventRounds, eventEnded } from "../../core/turn/combat-events.mjs";
 import { isDeadActor } from "../../adapter/health/death.mjs";
 import { isParty } from "../../adapter/table/factions.mjs";
 import { allowObject } from "../../adapter/turn/object-combatants.mjs";
+import { isAttackableObject } from "../../adapter/movement/bodies.mjs";
 
 const removals = new WeakMap();
 
@@ -121,7 +122,7 @@ function announce(combat) {
   Hooks.callAll(EVENT_TURN_HOOK, { combat, combatant, key: event?.key ?? null, data: event?.data ?? {} });
 }
 
-export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent, isDead, removeDead, allowObject });
+export const combatApi = Object.freeze({ addEvent, removeEvent, events, isEvent, isDead, removeDead, allowObject, isAttackableObject });
 
 export function registerCombatEvents() {
   route("combatTurnChange", onTurnChange, { executor: true, label: "initiative event not announced" });

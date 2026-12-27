@@ -34,6 +34,7 @@
     "combat.addEvent",
     "combat.allowObject",
     "combat.events",
+    "combat.isAttackableObject",
     "combat.isDead",
     "combat.isEvent",
     "combat.removeDead",

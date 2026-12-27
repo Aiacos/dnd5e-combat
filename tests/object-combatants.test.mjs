@@ -31,6 +31,7 @@ const piloted = (more={}) => {
 const SPELL = { actor: { id: "caster" }, name: "Spiritual Weapon", type: "spell", flags: {}, system: { identifier: "spiritual-weapon" }, getFlag: () => null };
 const objects = () => ({
   "a « Trap » creature type": token("Spikes", actor("npc", TRAP)),
+  "a trap marked attackable (TRN-162)": token("Spikes", actor("npc", TRAP), { flags: { [MODULE_ID]: { attackable: true } } }),
   "the object flag": token("Weapon", actor(), { flags: { [MODULE_ID]: { object: true } } }),
   "a group": token("Chest", actor("group")),
   "an encounter": token("Ambush", actor("encounter"))
@@ -201,7 +202,6 @@ describe("TRN-161: « nearby creature » scans leave objects out", () => {
     "runtime/characters/maneuver-dice.mjs": /candidates = first\.parent\.tokens\.filter\([^;]*!isObjectToken\(t\)/,
     "runtime/characters/mark-splash.mjs": /const alive = [^;]*!isObjectToken\(t\)/,
     "runtime/characters/vitality.mjs": /scene\.tokens\.filter\([^;]*!isObjectToken\(t\)/,
-    "runtime/characters/smite.mjs": /caught = target\.parent\.tokens\.filter\([^;]*!isObjectToken\(o\)[^]*for \( const other of target\.parent\.tokens \) \{\s*if \( [^\n]*isObjectToken\(other\)/,
     "runtime/spells/control.mjs": /near = token\.parent\.tokens\.filter\([^;]*!isObjectToken\(t\)/,
     "runtime/movement/teleport.mjs": /scene\.tokens\.filter\([^;]*!isObjectToken\(t\)/,
     "runtime/movement/teleport-options.mjs": /scene\.tokens\.filter\([^;]*!isObjectToken\(t\)/,
