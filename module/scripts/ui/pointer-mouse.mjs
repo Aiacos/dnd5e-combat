@@ -431,7 +431,7 @@ const THING_HOVER = "unfolded-thing";
 function hoveredToken() {
   // MNU-157: over a pile, an open aim reads the token chosen with Tab (ui/aim-stack.mjs). The chip of the dynamic stack first.
   // The chip of a thing (a chest, a trap) is no token: nothing is under the mouse then, whatever Foundry hovers.
-  // STK-95: an open aim never reads a trap Foundry has there, but the creature standing on it.
+  // STK-95, STK-104: with a trap there, an open aim reads the creature standing on it, else the trap when it is marked attackable.
   return unfoldedToken() ?? (unfoldedThing() ? null : aimOver(aimedToken(canvas.tokens.hover?.document ?? null)));
 }
 

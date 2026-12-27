@@ -1,7 +1,8 @@
 /**
  * « An object the engine does not pilot »: a token that is no creature — a trap, a group or encounter actor, a token with the engine's
- * object flag — and that no caster commands. One predicate, two uses: such an object never enters a combat (TRN-161,
- * adapter/turn/object-combatants.mjs), and lies under everything else in the dynamic stack (STK-90, ui/stack-objects.mjs).
+ * object flag — and that no caster commands. One predicate for them all: such an object never enters a combat (TRN-161,
+ * adapter/turn/object-combatants.mjs), lies under everything else in the dynamic stack (STK-90, ui/stack-objects.mjs), has no creature's
+ * menu (MNU-03) and causes no reaction (REA-117).
  * An object the engine pilots (Spiritual Weapon) is not one of them (the owner, 2026-12-27).
  */
 

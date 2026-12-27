@@ -9,7 +9,8 @@
  *  3. its menu, GM: nobody, the Wizard, then the object itself in hand: no Observe, roll, effect nor attack, no quick conditions;
  *     opposite: the creature's menu has them;
  *  4. the object no longer « secret » and nothing declared, so nothing to offer a player: a right click on it alone, or on its own chip,
- *     opens the square's menu; with a creature under it and the setting off, that creature's;
+ *     opens the square's menu; with a creature under it and the setting off, that creature's — for the GM with no token in hand too, once
+ *     the two entries the engine gives them on an object are hidden (settings);
  *  5. `api.ui.showGroundMenu`: the square's menu for the token in hand, where asked; a player with none: nothing;
  *  6. a corpse over a living enemy, player: the pile just opened, the click strikes the enemy (§813); the pointer on the corpse's own
  *     chip, the click strikes nobody.
@@ -38,7 +39,7 @@ const moveTo = async p => { const at = client(p); view.dispatchEvent(mk("pointer
 const menuNow = () => { const el = document.querySelector(".dnd5e-combat-menu"); return el ? { text: el.innerText.replace(/\s+/g, " ").trim().slice(0, 300), labels: [...el.querySelectorAll(":scope > button")].map(b => b.textContent.trim()),
   drawer: !!el.querySelector(".quick-conditions"), left: Math.round(parseFloat(el.style.left)), top: Math.round(parseFloat(el.style.top)) } : null; };
 const out = { words: { ...forbidden, move: L("Menu.SeDeplacer"), hud: L("Menu.Hud") } };
-const keys = ["stackUnfold", "clickToAttack"];
+const keys = ["stackUnfold", "clickToAttack", "tokenHudMenu", "debugMenu"];
 const was = Object.fromEntries(keys.map(k => [k, game.settings.get("dnd5e-combat", k)]));
 try {
   for ( const [op, a, b] of A.steps ) {
@@ -128,6 +129,9 @@ export default {
     ctx.expect(!p.object.length, `player: the engine offers nothing on the object (${p.object.join(" | ")})`);
     ctx.expect((chips(p.open) === "Statue,Guard") && p.chip.menu?.labels.includes(p.words.move), `player: a right click on its own chip opens the square's menu (« ${p.chip.menu?.text} »)`);
     ctx.expect(p.below.menu?.labels.includes(p.words.observe), `player, the pile off, the object drawn above the creature: the creature's menu (« ${p.below.menu?.text} »)`);
+    g = await play(gm, [["give", null], ["hand", null], ["set", "tokenHudMenu", false], ["set", "debugMenu", false], ["entries", "object", statue],
+      ["set", "stackUnfold", false], ["rest"], ["click", point, 2], ["see", "below"], ["escape"], ["away"]]);
+    ctx.expect(!g.object.length && g.below.menu?.labels.includes(g.words.observe), `GM, no token in hand, the object with nothing to offer: the creature's menu (${g.object.join(" | ")}; « ${g.below.menu?.text} »)`);
     await set(s.ids.Guard, { x: s.at.x + size, y: s.at.y });
     p = await play(player, [["rest"], ["click", point, 2], ["see", "alone"], ["escape"], ["away"]]);
     ctx.expect(p.alone.menu?.labels.includes(p.words.move) && !p.alone.menu.labels.includes(p.words.observe), `player, the object alone: the square's menu (« ${p.alone.menu?.text} »)`);

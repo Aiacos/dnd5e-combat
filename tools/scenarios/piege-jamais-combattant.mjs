@@ -11,6 +11,7 @@
  *     caster (§16.15).
  *  7. contrary (owner, same day): that weapon, on the scene before a launch, is in its lists and its window, and `createCombatants` adds it
  *     without the option.
+ *  8. in Theatre of the mind, where the engine's other listeners rest: the Token HUD and `createCombatants` still refuse the trap.
  * Everything created is deleted; the viewed scene is restored. Not applicable while a combat is viewed.
  */
 const CORE = "dnd5e-combat";
@@ -183,5 +184,18 @@ export default {
     ctx.log(`piloted before the launch: ${JSON.stringify(r)}`);
     ctx.expect(r.object && (r.summon === "after") && r.tile, "a piloted weapon placed before the launch is listed, and shown in the window");
     ctx.expect((r.made === 1) && !r.told.length, "createCombatants adds the piloted weapon without the option, nothing refused");
+
+    // 8. Theatre of the mind.
+    await clear();
+    const theater = await ctx.engine("setting", { key: "theaterOfMind" });
+    ctx.restore(() => ctx.engine("setting", { key: "theaterOfMind", value: theater.before ?? false }));
+    await ctx.engine("setting", { key: "theaterOfMind", value: true });
+    r = await gm(HUD, { ...s, token: s.trap, selected: [s.trap], name: "TRN-161 trap" });
+    ctx.expect(same(r.combats, []) && r.told.includes(r.expected), `theatre, HUD on the trap: nothing added, no empty combat, the reason told (${JSON.stringify(r)})`);
+    r = await gm(`${TOLD}
+      const scene = canvas.scene, active = game.modules.get("${CORE}").api.theater.active();
+      const made = await TokenDocument.implementation.createCombatants([args.trap, args.goblin].map(id => scene.tokens.get(id)));
+      return { active, made: made.map(c => c.name) };`, s);
+    ctx.expect(r.active && same(r.made, ["TRN-161 goblin"]), `theatre, createCombatants: the goblin enters, the trap does not (${JSON.stringify(r)})`);
   }
 };

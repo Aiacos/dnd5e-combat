@@ -21,7 +21,7 @@
  * the pile.
  *
  * An object the engine does not pilot (a trap token, a group) is a token with the place of a thing: under the creatures, never where the
- * column stands, no chip in an aim (core/table/stack-objects.mjs, ui/stack-objects.mjs).
+ * column stands, no chip in an aim unless marked attackable (STK-103; core/table/stack-objects.mjs, ui/stack-objects.mjs).
  *
  * While the setting is on, the context menu shows no portrait of what a pile unfolds (ui/menu-stack.mjs `stackOf`); a menu opened
  * from a chip keeps its first line, the name of what it is about.
@@ -68,7 +68,7 @@ const busy = () => !on() || theaterActive() || !canvas?.ready || !!placing || !c
 /** Nothing unfolds then, nor under an open menu (a pile already unfolded waits under its own menu, `pinned`). */
 const blocked = () => busy() || !!menu?.isConnected;
 
-/** In an aim the pile is the creatures alone: neither a thing nor an object can be aimed at. */
+/** In an aim the pile is what can be aimed at: the creatures and an object marked attackable (STK-103), no thing nor other object. */
 const unaimable = item => !!item.thing || (item.object && neverAimedAt(item.token.document));
 
 /**
