@@ -8,8 +8,7 @@ import { moveTo, jumpTo, takeStairs } from "../runtime/engine/actions.mjs";
 import { doorState, setDoorOpen, setDoorLocked, pickLock, forceDoor, unlockWithKey, lockEntriesFor, hasLockTries, resetLockTries } from "../runtime/movement/doors.mjs";
 import { mayUseDoor } from "../runtime/movement/door-reach.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { MENU_GROUPS, squareEntries, tagEntries } from "../core/table/menu-groups.mjs";
-import { createOnCanvasActive } from "../runtime/table/create-on-canvas.mjs";
+import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 
 /**
  * §18.24 : la porte sous la souris — le cœur note dans `canvas.walls.hover` le mur dont on survole l'icône de porte
@@ -83,9 +82,8 @@ const highJumpOffered = () => { try { return game.settings.get(MODULE_ID, HIGH_J
  */
 function neighbourGroundEntries(token, point) {
   // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
-  // Reserved `group: "create"`: creates something here, shown only to a GM whose « Create on canvas » is on, never to a player (MNU-91). Placed before the engine's
-  // entries; a listener only pushes (the hook fires several times per right-click).
-  return squareEntries(neighbourEntries("groundMenu", { token, point }), createOnCanvasActive());
+  // Placed before the engine's entries; a listener only pushes (the hook fires several times per right-click).
+  return neighbourEntries("groundMenu", { token, point });
 }
 
 /**
