@@ -83,7 +83,11 @@ export default {
       const data = (await actor.getTokenDocument({ x: A.x, y: A.y, hidden: true, locked: true, disposition: CONST.TOKEN_DISPOSITIONS.SECRET, displayName: 50, sort: 50, width: 1, height: 1 })).toObject();
       const [doc] = await canvas.scene.createEmbeddedDocuments("Token", [data]);
       return { actor: actor.id, trap: doc.id };`, { name: TRAP, x: s.at.x, y: s.at.y + size });
-    ctx.restore(() => s.script(`if ( canvas.scene.tokens.has(A.trap) ) await canvas.scene.deleteEmbeddedDocuments("Token", [A.trap]); await game.actors.get(A.actor)?.delete(); return true;`, made));
+    ctx.restore(() => s.script(`// DAS · Loot & Trade gives a trap token its region and asks before it is deleted: its own option passes the question, the region goes here.
+      const region = canvas.scene.regions.find(r => r.flags["darsh-loot"]?.trapToken === A.trap);
+      if ( canvas.scene.tokens.has(A.trap) ) await canvas.scene.deleteEmbeddedDocuments("Token", [A.trap], { dloTrapDelete: true });
+      if ( region && canvas.scene.regions.has(region.id) ) await canvas.scene.deleteEmbeddedDocuments("Region", [region.id], { dloTrapDelete: true });
+       await game.actors.get(A.actor)?.delete(); return true;`, made));
     const set = (id, data) => s.script(`await canvas.scene.updateEmbeddedDocuments("Token", [{ _id: A.id, ...A.data }], { animate: false, teleport: true }); await new Promise(r => setTimeout(r, 900)); return true;`, { id, data });
     const trap = data => set(made.trap, data);
     const on = [["set", "stackUnfold", true]];
@@ -116,7 +120,7 @@ export default {
     for ( const [who, run] of s.sides ) {
       const a = await play(run, [...on, ["set", "clickToAttack", "always"], ["rest"], ["see", "open"], ["move", lowAt], ["click", lowAt], ["see", "clicked"], ["away"]]);
       ctx.expect((chips(a.open) === `${TRAP},Guard,Flier`) && (a.open.stack.alphas.join() === "1,1,1") && (a.open.stack.picked === "Flier"), `${who}, trap shown: its chip is at the bottom, drawn as the others, not the picked one (${chips(a.open)}; ${a.open.stack?.picked})`);
-      if ( who !== "GM" ) ctx.expect((a.clicked.stack?.picked === TRAP) && !a.clicked.used && !a.clicked.targets.length && (a.clicked.hand.join() === "Magicien"), `${who}: a left click on the trap's chip attacks nothing and selects nothing (uses ${a.clicked.used}; in hand ${a.clicked.hand.join()})`);
+      if ( who !== "GM" ) ctx.expect((a.clicked.stack?.picked === TRAP) && !a.clicked.used && !a.clicked.targets.length && (a.clicked.hand.join() === "Magicien"), `${who}: a left click on the trap's chip attacks nothing and selects nothing (uses ${a.clicked.used}; targets ${a.clicked.targets.join()}; picked ${a.clicked.stack?.picked}; in hand ${a.clicked.hand.join()})`);
       await s.back();
       const b = await play(run, [...on, ["aim"], ["see", "aim"], ["close"]]);
       ctx.expect(b.opened && (chips(b.aim) === "Guard,Flier") && onSpot(b.aim.stack.slots[0], point), `${who}, in an aim: the pile is the two creatures alone, the trap cannot be picked (${chips(b.aim)})`);
@@ -124,7 +128,7 @@ export default {
     }
 
     // 3. One creature left on the trap.
-    await set(s.ids.Flier, { x: s.at.x + (2 * size), elevation: 0 });
+    await set(s.ids.Flier, { x: s.at.x + (2 * size), elevation: 0, hidden: true });   // hidden: it gives the Guard no cover
     for ( const [who, run] of s.sides ) {
       const a = await play(run, [...on, ["rest"], ["see", "open"], ["away"]]);
       ctx.expect((chips(a.open) === `${TRAP},Guard`) && (a.open.hover === TRAP) && (a.open.stack.picked === "Guard"), `${who}: Foundry has the trap under the pointer, the creature is the one picked on opening (Foundry: ${a.open.hover}; ${a.open.stack?.picked})`);

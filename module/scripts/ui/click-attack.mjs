@@ -15,6 +15,7 @@ import { orderStack } from "../core/table/menu-stack.mjs";
 import { tokensAt } from "./menu-stack.mjs";
 import { actingToken, inCombat, setting } from "./pointer.mjs";
 import { neverAimedAt } from "./stack-objects.mjs";
+import { unfoldedToken } from "./stack-unfold.mjs";
 
 /** What the click attack passes over: a dead creature, an object nothing aims at. */
 const passedOver = doc => isDeadActor(doc.actor) || neverAimedAt(doc);
@@ -53,12 +54,13 @@ function under(point) {
  * a creature (at equal elevation and sort, Foundry puts the later-created token on top), and the neighbour that would open the
  * corpse has left the click to that creature. Only the dead are passed: a living creature the click does not attack (an ally) hides
  * what stands under it, and with the token in hand itself in that pile the click is no attack (one's own token wins).
+ * An object is passed the same way, except when the click is on its own chip of an unfolded pile (STK-95): that click is about it alone.
  * `hover`: the hovered token's document; `point`: the mouse, in scene coordinates.
  */
 export function clickAttackTarget(me, hover, point) {
   if ( !me || !hover || (hover === me) ) return null;
   if ( clickAttackApplies(me, hover) ) return hover;
-  if ( !passedOver(hover) ) return null;
+  if ( !passedOver(hover) || (neverAimedAt(hover) && (hover === unfoldedToken())) ) return null;
   const pile = under(point);
   if ( pile.includes(me) ) return null;
   const below = pile.find(doc => (doc !== hover) && !passedOver(doc)) ?? null;

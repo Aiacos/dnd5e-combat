@@ -17,6 +17,8 @@ vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: acto
 // test placed at the mouse point with a shape that holds it — the one drawn on top first, as the reader gives them (the layer's own
 // order runs from the bottom to the top).
 vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => canvas.tokens.placeables.filter(t => t.offered && t.shape).reverse() }));
+vi.mock("../module/scripts/ui/stack-unfold-on.mjs", () => ({ unfoldOn: () => true }));
+vi.mock("../module/scripts/ui/stack-unfold.mjs", () => ({ unfoldedToken: () => world.chip ?? null }));
 
 const saved = { game: globalThis.game, canvas: globalThis.canvas };
 globalThis.game = { user: { isGM: false } };
@@ -33,6 +35,30 @@ beforeEach(() => {
   canvas.tokens.hover = null;
   Object.assign(world, { me, combat: false, settings: { clickToAttack: "always" }, attack: { activity: { type: "attack" } }, asked: [],
     hostile: (a, b) => (a === me) && (b !== ally) });
+});
+
+describe("an object the engine does not pilot (STK-95)", () => {
+  const trap = { id: "spikes", elevation: 0, sort: 50, actor: { name: "Spikes", type: "npc", system: { details: { type: { value: "custom", custom: "Trap" } } } } };
+  const at = { x: 0, y: 0 };
+  const lay = (...docs) => { canvas.tokens.placeables = docs.map(document => ({ document, offered: true, shape: {} })); };
+  beforeEach(() => { world.chip = null; });
+  it("is never attacked; the enemy standing on it is, though Foundry hovers the trap", () => {
+    lay({ ...enemy, elevation: 0, sort: 0 }, trap);
+    expect(clickAttackApplies(me, trap)).toBe(false);
+    expect(clickAttackTarget(me, trap, at)?.id).toBe("enemy");
+  });
+  it("its own chip in an unfolded pile: the click attacks nobody", () => {
+    lay({ ...enemy, elevation: 0, sort: 0 }, trap);
+    world.chip = trap;
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+  });
+  it("opposite: a trap alone, or under an ally: no attack", () => {
+    lay(trap);
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+    world.hostile = () => false;
+    lay({ ...ally, elevation: 0, sort: 0 }, trap);
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+  });
 });
 
 describe("the click attack applies to", () => {
