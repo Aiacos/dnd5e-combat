@@ -118,6 +118,22 @@ describe("MNU-101 to MNU-107: what is offered", () => {
     expect(M.stackOf(at, T(spikes))).toEqual([]);
   });
 
+  it("a declared element that is a token wears that token's own image, only while this client draws it, and never beside the token itself (STK-99)", () => {
+    const spikes = token("spikes", { interactive: false, mesh: { visible: true } });
+    const give = { id: "trap", name: "Trap", icon: "fa-solid fa-burst", token: spikes, entries: () => [{ label: "x" }] };
+    on.listen = targets => { targets.push(give); };
+    const hero = token("hero");
+    const shown = () => M.portraitOf(M.stackOf(at, T(hero)).at(-1));
+    expect(shown()).toEqual({ name: "Trap", img: "spikes.webp" });
+    // Not drawn for this user, or its module draws no image: the declared look, and nothing tells there is a token.
+    spikes.object.mesh.visible = false;
+    expect(shown()).toEqual({ name: "Trap", icon: "fa-solid fa-burst" });
+    Object.assign(spikes.object, { visible: false, mesh: { visible: true } });
+    expect(shown()).toEqual({ name: "Trap", icon: "fa-solid fa-burst" });
+    // This user may point at the token: it has its own portrait, the declaration adds none.
+    Object.assign(spikes.object, { visible: true, interactive: true });
+    expect(ids(M.stackOf(at, T(hero)))).toEqual(["hero", "spikes"]);
+  });
   it("a flyer over a creature over a door: three, the pointed one first; a token elsewhere is not there", () => {
     const low = token("low"), high = token("high", {}, { elevation: 20 });
     token("away", { x: 500 });

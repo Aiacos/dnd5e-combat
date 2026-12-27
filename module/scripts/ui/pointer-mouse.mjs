@@ -15,6 +15,7 @@ import { leapProblem } from "../runtime/spells/projectiles.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
 import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
 import { askAnyway, closeLegalityDialogs, openLegalityDialogs } from "../runtime/turn/turn.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { doorState, setDoorOpen } from "../runtime/movement/doors.mjs";
 import { cleaveCandidates } from "../adapter/attack/mastery.mjs";
 import { cancelPendingRoll, pendingRoll } from "../runtime/engine/cancel.mjs";
@@ -29,7 +30,7 @@ import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, fi
 import { closeMenu, menu, openMenu, openTargetMenu } from "./pointer-menu.mjs";
 import { doorEntries, hoveredDoor, stairsEntries } from "./menu-entries-place.mjs";
 import { hasSelfMenu } from "./menu-entries-self.mjs";
-import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
+import { doorTarget, entriesOf, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { stackOf, targetBelow } from "./menu-stack.mjs";
 import { aimedToken } from "./aim-stack.mjs";
 import { aimOver } from "./stack-objects.mjs";
@@ -292,22 +293,25 @@ export function onPointerUp(event) {
 /**
  * What a right-click (or the middle click that opens the menu) is about, or null when it is Foundry's: the element under the pointer;
  * when that one has no menu — one's own token with nothing to offer, an open door for the GM — the next one below that this press opens
- * (MNU-106). `keys`: the button and modifier keys of the press.
+ * (MNU-106). An object the engine does not pilot with nothing to offer gives way too, to the square when nothing else is there; so does its
+ * own chip of an unfolded pile, to the square alone (MNU-04). `keys`: the button and modifier keys of the press.
  */
 function clickTarget(event, me, keys=event) {
   const target = targetUnder(event, me);
-  const empty = (target.kind === "token") ? ((target.document === me) && !ownMenu(me))
+  const object = (target.kind === "token") && (target.document !== me) && isUnpilotedObject(target.document);
+  const empty = (target.kind === "token") ? (object ? !entriesOf(target).length : ((target.document === me) && !ownMenu(me)))
     : (target.kind === "door") && !doorEntries(me, target.wall).length;
   if ( !empty ) return target;
   const opens = other => (other.kind !== "token") ? (plain(keys) && (keys.button === 2))
     : me ? pressOpensMenu(keys, other.document) : gmTokenClick(keys, other.document);
-  return targetBelow(scenePoint(event), target, opens);
+  const below = (object && unfoldedToken()) ? null : targetBelow(scenePoint(event), target, opens);
+  return below ?? (object ? squareTarget(scenePoint(event), me) : null);
 }
 
 /** Opens the menu of a target, with the portraits of what lies under the same point (MNU-101). */
 function openAt(event, target) {
-  // Opened from a chip of the dynamic stack, the menu names what it is about (the portraits are cut there).
-  if ( target ) openTargetMenu(event, target, stackOf(scenePoint(event), target), null, { named: !!(unfoldedToken() || unfoldedThing()) });
+  // Opened from a chip of the dynamic stack, the menu names what it is about (the portraits are cut there); a square has no name.
+  if ( target ) openTargetMenu(event, target, stackOf(scenePoint(event), target), null, { named: (target.kind !== "square") && !!(unfoldedToken() || unfoldedThing()) });
 }
 
 /** What a right-click is about: the token under the pointer, else the door, else the square; seen by `me` (null: #470, no token in hand). */

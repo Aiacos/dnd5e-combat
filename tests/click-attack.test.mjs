@@ -18,7 +18,7 @@ vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: acto
 // order runs from the bottom to the top).
 vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => canvas.tokens.placeables.filter(t => t.offered && t.shape).reverse() }));
 vi.mock("../module/scripts/ui/stack-unfold-on.mjs", () => ({ unfoldOn: () => true }));
-vi.mock("../module/scripts/ui/stack-unfold.mjs", () => ({ unfoldedToken: () => world.chip ?? null }));
+vi.mock("../module/scripts/ui/stack-unfold.mjs", () => ({ chosenToken: () => world.chip ?? null }));
 
 const saved = { game: globalThis.game, canvas: globalThis.canvas };
 globalThis.game = { user: { isGM: false } };
@@ -155,6 +155,12 @@ describe("§813 — what a click attack strikes at a point", () => {
   it("a corpse drawn above a living enemy (review of 2026-12-23): the enemy standing at that point is struck", () => {
     canvas.tokens.placeables = [placed(enemy), placed(corpse)];
     expect(clickAttackTarget(me, corpse, POINT)).toBe(enemy);
+  });
+  it("a corpse's own chip, chosen in an unfolded pile: the click attacks nobody (STK-102)", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(corpse)];
+    world.chip = corpse;
+    try { expect(clickAttackTarget(me, corpse, POINT)).toBe(null); }
+    finally { world.chip = null; }
   });
   it("opposite: under the corpse, an ally, an enemy elsewhere on the scene, one this client does not see, the token in hand", () => {
     canvas.tokens.placeables = [placed(ally), placed(enemy, { here: false }), placed(token("unseen"), { visible: false }), placed(me), placed(corpse)];

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { MODULE_ID } from "../module/scripts/constants.mjs";
-import { chipAlpha, OBJECT_CHOICES, openingPick, pileOf, rectangleDrops, standingOn } from "../module/scripts/core/table/stack-objects.mjs";
+import { chipAlpha, chipBadge, OBJECT_CHOICES, openingPick, pileOf, rectangleDrops, standingOn } from "../module/scripts/core/table/stack-objects.mjs";
 
 /** Spec STACK.md STK-90 to STK-98: an object the engine does not pilot (a trap token) in the dynamic stack. */
 const ids = list => list.map(e => e.id);
@@ -40,6 +40,12 @@ describe("an object in a pile", () => {
     expect(chipAlpha({ object: true, hidden: true })).toBe(0.5);
     expect(chipAlpha({ object: true, hidden: false })).toBe(1);
     expect(chipAlpha({ object: false, hidden: true })).toBe(1);
+  });
+  it("its badge is the first one given whole, an image and a label; none otherwise (STK-100)", () => {
+    const badge = { img: "state.svg", label: "Disarmed" };
+    expect(chipBadge([])).toBeNull();
+    expect(chipBadge([null, {}, { img: "a.svg" }, { label: "Armed" }, { img: "", label: "Armed" }, { img: "a.svg", label: " " }, { img: 3, label: "Armed" }])).toBeNull();
+    expect(chipBadge([{ img: "a.svg" }, { ...badge, other: 1 }, { img: "b.svg", label: "Armed" }])).toEqual(badge);
   });
   it("each choice is switched in one place", () => {
     const other = { ...OBJECT_CHOICES, chip: false, hiddenAlpha: 1, pickedOnOpening: true, lockedInRectangle: true };

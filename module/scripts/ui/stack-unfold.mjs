@@ -43,7 +43,7 @@ import { replayHover } from "./pointer-mouse.mjs";
 import { aiming, neverAimedAt } from "./stack-objects.mjs";
 import { registerUnfoldSetting, unfoldOn as on } from "./stack-unfold-on.mjs";
 import { hoveredDoorId, thingHovered, thingPrimary, thingsAt, thingsStand, thingTarget } from "./stack-unfold-things.mjs";
-import { buildView, destroyView, labelOf, placeView } from "./stack-unfold-view.mjs";
+import { bodyOf, buildView, destroyView, labelOf, placeView, refreshBadges } from "./stack-unfold-view.mjs";
 
 /** Room kept under the top of the window, in screen pixels: the scene's navigation bar lies there. */
 const TOP_MARGIN_PX = 56;
@@ -78,16 +78,16 @@ const unaimable = item => !!item.thing || (item.object && neverAimedAt(item.toke
 function pileAt(point) {
   const tokens = tokensAt(point);
   if ( !tokens.length ) return [];
-  const things = aiming() ? [] : thingsAt(point);
+  const things = aiming() ? [] : thingsAt(point).filter(thing => !tokens.includes(thing.body));   // a token has one chip
   const elements = [
     ...tokens.map(t => ({ id: t.document.id, elevation: t.document.elevation, sort: t.document.sort, token: t, object: isUnpilotedObject(t.document) })),
     ...things.map(thing => ({ id: thing.id, elevation: thing.elevation ?? -Infinity, thing }))
   ];
   const items = pileOf(aiming() ? elements.filter(e => !unaimable(e)) : elements);
   if ( !items.length ) return [];
-  // A thing's chip starts from where the column stands, one square wide.
+  // The chip of a thing that is no token starts from where the column stands, one square wide.
   const anchor = lowest(items).center, grid = canvas.grid.size;
-  for ( const item of items ) if ( item.thing ) item.from = { x: anchor.x, y: anchor.y, w: grid, h: grid };
+  for ( const item of items ) if ( !bodyOf(item) ) item.from = { x: anchor.x, y: anchor.y, w: grid, h: grid };
   return items;
 }
 const keyOf = items => unfoldKey(items.map(item => item.id));
@@ -100,24 +100,25 @@ const lowest = items => standingOn(items).token;
 function slotsOf(items) {
   const anchor = lowest(items).center, grid = canvas.grid.size;
   const ceiling = scenePoint({ x: 0, y: canvas.app.view.getBoundingClientRect().top + TOP_MARGIN_PX }).y;
-  return unfoldSlots(items.map(({ id, token }) => ({ id, x: anchor.x, y: anchor.y, w: token?.w ?? grid, h: token?.h ?? grid })),
+  return unfoldSlots(items.map(item => ({ id: item.id, x: anchor.x, y: anchor.y, w: bodyOf(item)?.w ?? grid, h: bodyOf(item)?.h ?? grid })),
     { grid, zoom: canvas.stage.scale.x, ceiling });
 }
 
 /** What the engine's mouse reads changed (the picked chip, the pointer in or out): its previews follow. */
 function changed() {
-  if ( pile ) pile.label.text = labelOf(pile.items[pile.picked], lowest(pile.items));
+  if ( pile ) pile.label.text = labelOf(pile.items[pile.picked], lowest(pile.items), pile.chips[pile.picked].badge);
   replayHover(true);
 }
 
 function tick() {
   if ( !pile ) return;
-  const gone = pile.layer.destroyed || pile.items.some(({ token }) => token && (token.destroyed || !token.visible));
+  const gone = pile.layer.destroyed || pile.items.map(bodyOf).some(token => token && (token.destroyed || !token.visible));
   if ( gone || busy() || (aiming() && pile.items.some(unaimable)) ) return close();
   const now = performance.now();
   if ( (now - pile.asked) > THINGS_MS ) {
     pile.asked = now;
     if ( !thingsStand(pile.items.filter(item => item.thing).map(item => item.thing)) ) return close();
+    if ( refreshBadges(pile) ) changed();
   }
   // A menu opened from a chip: the pile waits under it as it is, and reads the pointer again when the menu closes.
   const under = !!menu?.isConnected;
@@ -223,6 +224,9 @@ export function unfoldedToken() {
   return (pile && pile.inside && pile.goal) ? (pile.items[pile.picked].token?.document ?? null) : null;
 }
 
+/** The same, once the pointer has moved to choose that chip: null while the pile has just opened with it picked by itself (STK-31). */
+export const chosenToken = () => (pile?.moved ? unfoldedToken() : null);
+
 /**
  * What the chip under the pointer stands for when it is no token (a chest, a trap a neighbour module declares there); null otherwise.
  * The engine's mouse then has no token under it, whatever Foundry hovers, and previews nothing.
@@ -271,7 +275,8 @@ export function unfoldedNow() {
   const tokens = pile.items.filter(item => item.token).map(item => item.token);
   return { ids: pile.items.map(item => item.id), names: pile.items.map(({ token, thing }) => (token ? shownName(token) : thing.name)), picked: pile.items[pile.picked].id,
     things: pile.items.filter(item => item.thing).map(item => item.id), objects: pile.items.filter(item => item.object).map(item => item.id),
-    alphas: pile.chips.map(c => c.face.alpha),
+    alphas: pile.chips.map(c => c.face.alpha), badges: pile.chips.map(c => (c.badge ? { label: c.badge.label, img: c.badge.img, drawn: c.badge.view.visible } : null)),
+    bodies: pile.items.map(item => bodyOf(item)?.id ?? null), hiddenBodies: pile.items.map(item => (bodyOf(item)?.mesh?.renderable === false)),
     inside: pile.inside, open: pile.progress, label: pile.label.visible ? pile.label.text : null,
     slots: pile.slots.map(s => ({ ...s })), pinned: !!pile.pinned, real: tokens.map(t => ({ x: t.document.x, y: t.document.y, drawn: t.mesh?.renderable ?? null })),
     rings: pile.chips.map(c => !!c.token && (c.face.object === c.token)), ring: pile.chips[pile.picked].ring.line?.color ?? null };
@@ -284,7 +289,7 @@ export function registerStackUnfold() {
     window.addEventListener("pointerdown", onDown, { capture: true, passive: true });
   }, { always: true, label: "dynamic stack: listener not attached" });
   // A token of the pile moved, changed or left: the picture would lie.
-  const stale = doc => { if ( pile?.items.some(item => item.token?.document === doc) ) close(); };
+  const stale = doc => { if ( pile?.items.some(item => bodyOf(item)?.document === doc) ) close(); };
   route("updateToken", stale, { always: true, label: "dynamic stack: not folded" });
   route("deleteToken", stale, { always: true, label: "dynamic stack: not folded" });
   // A door of the pile opened, closed or left: its chip would lie.

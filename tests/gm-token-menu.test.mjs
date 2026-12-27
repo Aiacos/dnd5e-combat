@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from "vitest";
 
 /**
  * Issue #470 (MNU-67, MNU-69, MNU-70): the menu of a token read through the engine's own entry builders (`menuEntriesFor`, what
@@ -89,6 +89,37 @@ describe("issue #470: a token's entries with no token in hand", () => {
     for ( const key of ["Attaquer", "MainsNues", "MainsNuesChoix", "Soutien", "Relacher", "Suivre", "SuisMoi", "PremiersSoins", "FaireBoire", "MajOffensives"] ) {
       expect(labels).not.toContain(`DND5ECOMBAT.Menu.${key}`);
     }
+  });
+  describe("an object the engine does not pilot (MNU-03)", () => {
+    const { actor } = target;
+    const objects = { trap: { type: "npc", system: { attributes: {}, abilities: {}, details: { type: { value: "custom", custom: "Trap" } } } },
+      group: { type: "group", system: {} } };
+    const OWN = ["Neighbour", "DND5ECOMBAT.Menu.Hud", "DND5ECOMBAT.Debogueur.Menu"];
+    afterEach(() => { target.actor = actor; });
+    for ( const [name, data] of Object.entries(objects) ) it(`a ${name}: the neighbour's entries, Token HUD and the bug report, nothing else — nobody in hand, another in hand, itself in hand`, async () => {
+      target.actor = { ...actor, ...data };
+      expect(menuEntriesFor(target).map(e => e.label)).toEqual(OWN);
+      expect(seen).toEqual([{ token: null, target, aggressive: false }]);
+      const { tokenEntries } = await import("../module/scripts/ui/menu-entries-token.mjs");
+      const { selfEntries } = await import("../module/scripts/ui/menu-entries-self.mjs");
+      const labels = entries => entries.map(e => e.label);
+      const hero = { ...target, id: "hero", actor };
+      for ( const aggressive of [true, false] ) expect(labels(tokenEntries(hero, target, { aggressive })).sort()).toEqual(OWN.slice(1).sort());
+      expect(labels(selfEntries(target)).sort()).toEqual([...OWN].sort());
+      // A player who does not own it: nothing of the engine's.
+      game.user.isGM = false;
+      target.isOwner = false;
+      try { expect(tokenEntries(hero, target)).toEqual([]); }
+      finally { target.isOwner = true; }
+    });
+    it("no quick-conditions drawer, cover included; opposite: a creature has one", async () => {
+      const { quickConditionsFor } = await import("../module/scripts/ui/quick-conditions.mjs");
+      game.i18n.lang = "en";
+      CONFIG.statusEffects = [];
+      expect(quickConditionsFor(target)).not.toBeNull();
+      target.actor = { ...actor, ...objects.trap };
+      expect(quickConditionsFor(target)).toBeNull();
+    });
   });
   it("Observe opens the sheet; Token HUD selects the token, then opens Foundry's HUD on it", () => {
     const [observe, hud] = handlessTokenEntries(target);

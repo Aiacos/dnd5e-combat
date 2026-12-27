@@ -70,7 +70,7 @@ import { NONLETHAL_MENU_SETTING } from "./menu-entries-self.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollAttack, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
 import { applyTheme } from "./theme.mjs";
-export { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu } from "./pointer-menu.mjs";
+export { menuEntriesFor, doorMenuFor, groundMenuFor, showGroundMenu, showTokenMenu } from "./pointer-menu.mjs";
 
 export const setting = key => game.settings.get(MODULE_ID, key);
 export const inCombat = () => game.combat?.started === true;

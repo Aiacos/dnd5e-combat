@@ -8,12 +8,14 @@
  * would show under the chips. Nothing else of them changes — not their visibility, not their place, not their document.
  *
  * An element of the pile is `{ id, token }`, or `{ id, thing, from }` for what a neighbour module declares there (a chest, a trap:
- * ui/stack-unfold-things.mjs), drawn as a disc with its image or icon; what lies on the board under such a chip stays drawn.
+ * ui/stack-unfold-things.mjs), drawn as a disc with its image or icon; what lies on the board under such a chip stays drawn. A thing that
+ * is a token (`thing.body`, STK-99) is drawn as that token, which is veiled too. An object's chip wears its state badge (ui/stack-badge.mjs).
  */
 
 import { chipAlpha } from "../core/table/stack-objects.mjs";
 import { UNFOLD_DEFAULTS as U } from "../core/table/stack-unfold.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
+import { badgeOf, placeBadge, wearBadge } from "./stack-badge.mjs";
 import { THING_RING, thingFace } from "./stack-unfold-things.mjs";
 
 const EDGE_STEPS = 3;
@@ -40,6 +42,11 @@ function ringMesh() {
     }
   };
 }
+
+/** The Token an element of a pile is drawn as; null for what is no token. */
+export const bodyOf = ({ token=null, thing=null }) => token ?? thing?.body ?? null;
+/** The Token whose state a chip shows (STK-100): an object's, or the one a declared thing is; never a creature's. */
+const badged = item => ((item.object || item.thing) ? bodyOf(item) : null);
 
 /** A copy of a token's image as the board shows it, ring included; a plain disc when the image is not loaded. */
 function faceOf(token, tint=0xffffff) {
@@ -73,8 +80,9 @@ const ringColor = token => token._getBorderColor?.() ?? token.getDispositionColo
  * One chip: its edge (dark copies below the face), its face, and the ring of the picked one. A faded chip (STK-93: a hidden trap, for the GM)
  * has no edge, which would show through its face.
  */
-function chipOf({ token=null, thing=null, object=false, from: start=null }, slot) {
-  const make = (tint, plain) => (token ? faceOf(token, tint) : thingFace(thing, tint, plain));
+function chipOf(item, slot) {
+  const { token=null, thing=null, object=false, from: start=null } = item, body = bodyOf(item);
+  const make = (tint, plain) => (body ? faceOf(body, tint) : thingFace(thing, tint, plain));
   const view = new PIXI.Container();
   const alpha = chipAlpha({ object, hidden: token?.document.hidden });
   const edges = Array.from({ length: (alpha < 1) ? 0 : EDGE_STEPS }, () => view.addChild(make(EDGE_TINT, true)));
@@ -83,8 +91,22 @@ function chipOf({ token=null, thing=null, object=false, from: start=null }, slot
   const ring = view.addChild(new PIXI.Graphics());
   ring.visible = false;
   // The copy starts from where the token's image is drawn: a flying creature's is already lifted by a neighbour module.
-  const from = start ?? { x: token.mesh?.x ?? token.center.x, y: token.mesh?.y ?? token.center.y, w: token.w, h: token.h };
-  return { token, thing, slot, view, edges, face, ring, from, out: 0 };
+  const from = start ?? { x: body.mesh?.x ?? body.center.x, y: body.mesh?.y ?? body.center.y, w: body.w, h: body.h };
+  const chip = { token, thing, badged: badged(item), badge: null, slot, view, edges, face, ring, from, out: 0 };
+  wearBadge(chip, badgeOf(chip.badged));
+  return chip;
+}
+
+/** STK-101: asks the state of each chip again; true when one changed. */
+export function refreshBadges(pile) {
+  let changed = false;
+  for ( const chip of pile.chips ) {
+    const badge = badgeOf(chip.badged);
+    if ( (badge?.img === chip.badge?.img) && (badge?.label === chip.badge?.label) ) continue;
+    wearBadge(chip, badge);
+    changed = true;
+  }
+  return changed;
 }
 
 /**
@@ -109,13 +131,13 @@ export function buildView(items, slots) {
   layer.zIndex = (canvas.controls?.zIndex ?? 1000) + 2;   // over the tokens' names and bars, the doors' icons and the menu's frame
   canvas.interface.sortChildren();
   const base = layer.addChild(new PIXI.Graphics());
-  if ( U.base ) base.beginFill(0x000000, 0.45).drawEllipse(slots[0].x, slots[0].y + (U.edge * canvas.grid.size), slots[0].w * 0.56, (items[0].token?.h ?? canvas.grid.size) * 0.56).endFill();
+  if ( U.base ) base.beginFill(0x000000, 0.45).drawEllipse(slots[0].x, slots[0].y + (U.edge * canvas.grid.size), slots[0].w * 0.56, (bodyOf(items[0])?.h ?? canvas.grid.size) * 0.56).endFill();
   const chips = items.map((item, i) => chipOf(item, slots[i]));
   for ( const chip of chips ) layer.addChild(chip.view);
   const label = layer.addChild(new foundry.canvas.containers.PreciseText("", foundry.canvas.containers.PreciseText.getTextStyle(
     { fill: 0xffffff, stroke: 0x000000, strokeThickness: 4, fontSize: Math.max(16, canvas.grid.size / 5), align: "left" })));
   label.anchor.set(0, 0.5);
-  return { layer, slots, chips, base, label, unveil: veil(items.filter(item => item.token).map(item => item.token)) };
+  return { layer, slots, chips, base, label, unveil: veil(items.map(bodyOf).filter(Boolean)) };
 }
 
 /** Removes the pile's drawing and draws the real tokens again. */
@@ -142,6 +164,7 @@ export function placeView(pile, dt) {
     chip.view.position.set(lerp(from.x, slot.x, t) + (chip.out * U.detach * grid * t), lerp(from.y, slot.y, t));
     size(chip.face, w, h);
     chip.face.tint = (pile.inside && !picked) ? DIMMED : 0xffffff;
+    placeBadge(chip, w, h, chip.face.tint);
     for ( const [k, edge] of chip.edges.entries() ) {
       size(edge, w, h);
       edge.y = U.edge * grid * t * ((EDGE_STEPS - k) / EDGE_STEPS);
@@ -154,8 +177,13 @@ export function placeView(pile, dt) {
   if ( chip ) pile.label.position.set(chip.view.x + (chip.slot.w / 2) + (grid * 0.12), chip.view.y);
 }
 
-/** The name on the picked chip, and how much higher than the lowest creature of the pile its creature is. */
-export function labelOf({ token, thing }, bottom) {
+/** The name on the picked chip, how much higher than the lowest creature of the pile its creature is, and its state (`badge`, STK-100). */
+export function labelOf(item, bottom, badge=null) {
+  const text = nameOf(item, bottom);
+  return badge ? `${text} — ${badge.label}` : text;
+}
+
+function nameOf({ token, thing }, bottom) {
   if ( !token ) return thing.name;
   const up = (token.document.elevation ?? 0) - (bottom.document.elevation ?? 0);
   const name = shownName(token);

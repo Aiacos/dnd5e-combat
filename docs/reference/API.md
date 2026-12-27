@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-404 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
+405 fonctions dans 36 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -563,6 +563,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.potion` | `(activity)` | `ui/api.mjs` | Issue #31 : `potion(activity)` — la règle maison des potions de soins (réglage `potionHealing`) : null si elle ne s'applique pas (réglage coupé, autre chose qu'une potion de soins en action Bonus) ; sinon `{ ask, mode,… |
 | `api.ui.quickConditions` | `(target)` | `ui/quick-conditions.mjs` | The public reading of the drawer (`api.ui.quickConditions(token)`), for an interface that offers it elsewhere than on the map: the same rows, plus `toggle(id)` (sets or removes the condition on that token; a cover condi… |
 | `api.ui.ritual` | `(activity)` | `ui/api.mjs` | §139 : comment ce sort se lancerait maintenant — « ritual » : en rituel d'office (sans emplacement, même non préparé avec Savoir rituel) ; « ask » : le joueur choisira rituel ou emplacement ; « none » : comme d'habitude… |
+| `api.ui.showGroundMenu` | `(point, at=null)` | `ui/pointer-menu.mjs` | MNU-72: opens the menu of a square (`point`: `{ x, y }` of the viewed scene) as a right-click there does, for the token in hand or, for the GM with none, with `token: null`; at `at` (`{ clientX, clientY }`; absent: on t… |
 | `api.ui.showTokenMenu` | `(target, point=null)` | `ui/pointer-menu.mjs` | Opens the engine's context menu of `target` for the token in hand or, for the GM with no token selected, what needs no acting creature (#470), as a right-click on it does (its own menu on itself), at `point` (`{ clientX… |
 | `api.ui.spellWeapons` | `(actor)` | `ui/api.mjs` | §554: the actor's active spell weapons (a spell that puts an attack in hand while it lasts: Flame Blade, Produce Flame) — `[{ uuid, item, itemId, activityId, effect, name, img, level, favorite }]`, `uuid` the attack act… |
 | `api.ui.targeting` | `()` | `ui/pointer.mjs` | §118 : la visée que ce client attend, pour les modules voisins (`api.ui.targeting()`) — tant qu'elle est ouverte, le clic gauche est au moteur, quel que soit ce qu'il y a sous la souris (cadavre, coffre, marchand). `{ t… |

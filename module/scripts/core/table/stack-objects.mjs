@@ -45,6 +45,13 @@ export function openingPick(items, hovered, choices=OBJECT_CHOICES) {
   return (items[hovered].object && !choices.pickedOnOpening) ? items.findLastIndex(isCreature) : hovered;
 }
 
+/** STK-100: the badge of a chip among what the modules gave: the first with an image and a label; null with none. */
+export function chipBadge(found) {
+  const text = value => (typeof value === "string") && !!value.trim();
+  const badge = found.find(b => text(b?.img) && text(b.label));
+  return badge ? { img: badge.img, label: badge.label } : null;
+}
+
 /** STK-93: how much of its light a chip is drawn with. */
 export const chipAlpha = ({ object=false, hidden=false }={}, choices=OBJECT_CHOICES) => ((object && hidden) ? choices.hiddenAlpha : 1);
 

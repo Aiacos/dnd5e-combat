@@ -16,7 +16,7 @@ import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { identityVeiled, shownName } from "../runtime/table/shown-name.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
-import { declaredAt, stillDeclared } from "./menu-declared.mjs";
+import { declaredAt, declaredToken, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
 import { unfoldOn } from "./stack-unfold-on.mjs";
@@ -88,7 +88,7 @@ function targetsAt(point, token, first, kept=new Set()) {
   const elements = [
     ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: { ...tokenTarget(t.document, token), ...(kept.has(t.document) ? { kept: true } : {}) } })),
     ...doors.map(w => ({ id: w.document.uuid, elevation: -Infinity, target: doorTarget(w, token) })),
-    ...declaredAt(point, token).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
+    ...declaredAt(point, token).filter(t => !tokens.includes(declaredToken(t))).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
   ];
   return orderStack(elements, keyOf(first)).map(e => e.target);
 }
@@ -130,6 +130,8 @@ export function portraitOf(target) {
   const still = src => !!src && !foundry.helpers.media.VideoHelper.hasVideoExtension(src);
   if ( target.kind === "declared" ) {
     const { name, img, icon } = target.declared;
+    const own = declaredToken(target)?.document.texture.src;   // STK-99
+    if ( still(own) ) return { name, img: own };
     return still(img) ? { name, img } : { name, icon: icon || "fa-solid fa-circle-dot" };
   }
   const doc = target.document;

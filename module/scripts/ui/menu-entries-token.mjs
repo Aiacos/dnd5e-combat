@@ -28,6 +28,7 @@ import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
+import { objectEntries } from "./menu-entries-object.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
 import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
@@ -83,9 +84,11 @@ function potionEntries(token, target) {
 /**
  * #470 (MNU-67): the menu of a token for the GM with no token selected — Observe, Token HUD, the GM's entries that need no acting
  * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`). « Token HUD » selects the token first
- * (ui/token-hud.mjs).
+ * (ui/token-hud.mjs). An object the engine does not pilot: what is no creature's (MNU-03).
  */
 export function handlessTokenEntries(target) {
+  const object = objectEntries(target, { hud: true });
+  if ( object ) return withNeighbourEntries(object, null, target, false);
   const entries = [
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW },
     ...tokenHudEntries(target)
@@ -95,6 +98,8 @@ export function handlessTokenEntries(target) {
 }
 
 export function tokenEntries(token, target, { aggressive=true }={}) {
+  const object = objectEntries(target, { hud: game.user.isGM });   // MNU-03
+  if ( object ) return object;
   const entries = [];
   // §16.15 : un objet piloté propose les activités de ses commandes (attaque de l'Arme spirituelle, effets de la Main).
   const pilot = pilotOf(token);

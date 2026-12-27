@@ -10,7 +10,7 @@
 
 import { clickDoor } from "../adapter/movement/door-click.mjs";
 import { hoveredDoor } from "./menu-entries-place.mjs";
-import { declaredAt, declaredEntries } from "./menu-declared.mjs";
+import { declaredAt, declaredEntries, declaredToken } from "./menu-declared.mjs";
 import { doorsAt, portraitOf } from "./menu-stack.mjs";
 import { doorTarget, entriesOf } from "./menu-target.mjs";
 import { actingToken } from "./pointer.mjs";
@@ -31,7 +31,7 @@ const handless = me => !me && (!game.user.isGM || !!canvas.tokens.controlled.len
 
 /**
  * The doors and the declared elements under a point of the scene, as chips, in the order of the menu's portraits (the doors first):
- * `{ id, name, img | icon, elevation, point, door? }`. Empty when no menu would open there for this user. A declared element that is
+ * `{ id, name, img | icon, elevation, point, door?, body? }` (`body`: the Token it is, whose image the chip wears, STK-99). Empty when no menu would open there for this user. A declared element that is
  * only an area around the point (`area`: a trap's zone of effect, away from its trigger) has no chip: it would give a pile to every
  * creature standing in it (the owner, 2026-12-26). The menu's portraits keep it.
  * @param {{ x: number, y: number }} point
@@ -42,7 +42,7 @@ export function thingsAt(point) {
   const doors = doorsAt(point).map(wall => doorTarget(wall, me)).filter(target => entriesOf(target).length)
     .map(target => ({ id: target.document.uuid, door: true, point, ...portraitOf(target) }));
   const declared = declaredAt(point, me).filter(target => !target.declared.area && declaredEntries(target).length)
-    .map(target => ({ id: target.id, elevation: target.declared.elevation, point: target.point, ...portraitOf(target) }));
+    .map(target => ({ id: target.id, elevation: target.declared.elevation, point: target.point, body: declaredToken(target), ...portraitOf(target) }));
   return [...doors, ...declared];
 }
 
@@ -51,8 +51,8 @@ export function thingsStand(things) {
   if ( !things.length ) return true;
   const { point } = things[0], me = actingToken();
   if ( handless(me) ) return false;
-  const there = new Set([...doorsAt(point).map(wall => wall.document.uuid), ...declaredAt(point, me).filter(t => !t.declared.area).map(t => t.id)]);
-  return things.every(thing => there.has(thing.id));
+  const there = new Map([...doorsAt(point).map(wall => [wall.document.uuid, null]), ...declaredAt(point, me).filter(t => !t.declared.area).map(t => [t.id, declaredToken(t)])]);
+  return things.every(thing => there.has(thing.id) && (there.get(thing.id) === (thing.body ?? null)));
 }
 
 /** The menu target of a chip's thing as the scene has it now, for the token in hand now; null when it is no longer there. */

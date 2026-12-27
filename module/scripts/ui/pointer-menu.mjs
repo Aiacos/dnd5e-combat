@@ -9,12 +9,12 @@ import { arrangeEntries, groupOf, separatorsBefore } from "../core/table/menu-gr
 import { loc } from "../runtime/shared.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
 import { hideHitChance } from "./hitchance.mjs";
-import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
+import { doorEntries } from "./menu-entries-place.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 import { clearMenuOutline, outlinePointed, outlineTarget } from "./menu-outline.mjs";
 import { buildPortraits, buildTargetName, portraitKey } from "./menu-portraits.mjs";
 import { stackOf, targetOffered } from "./menu-stack.mjs";
-import { entriesOf, menuOf, tokenTarget } from "./menu-target.mjs";
+import { entriesOf, menuOf, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { actingToken, exclusive } from "./pointer.mjs";
 import { clearPreview, previewMenuAttack, refusalFor } from "./pointer-mouse.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
@@ -253,13 +253,38 @@ export function showTokenMenu(target, point=null) {
   const me = actingToken();
   const doc = target?.document ?? target;
   if ( !doc?.object || !sameSceneForMenu(me, doc) ) return null;
-  let at = point;
-  if ( !Number.isFinite(at?.clientX) || !Number.isFinite(at?.clientY) ) {
-    const { x, y } = canvas.clientCoordinatesFromCanvas(doc.object.center);
-    at = { clientX: x, clientY: y };
-  }
-  openTargetMenu(at, tokenTarget(doc, me));
+  openTargetMenu(screenPoint(point, doc.object.center), tokenTarget(doc, me));
   return menu;
+}
+
+/** Where a menu opens: the point of the screen given, else that point of the scene. */
+function screenPoint(at, scenePoint) {
+  if ( Number.isFinite(at?.clientX) && Number.isFinite(at?.clientY) ) return at;
+  const { x, y } = canvas.clientCoordinatesFromCanvas(scenePoint);
+  return { clientX: x, clientY: y };
+}
+
+/**
+ * MNU-72: opens the menu of a square (`point`: `{ x, y }` of the viewed scene) as a right-click there does, for the token in hand or, for
+ * the GM with none, with `token: null`; at `at` (`{ clientX, clientY }`; absent: on the point). Returns the menu's element, or null when
+ * there is none (a player with no token in hand, another scene, nothing to offer).
+ * @param {{ x: number, y: number }} point
+ * @param {{ clientX: number, clientY: number }} [at]
+ * @returns {HTMLElement|null}
+ */
+export function showGroundMenu(point, at=null) {
+  const target = groundTarget(point);
+  if ( !target ) return null;
+  openTargetMenu(screenPoint(at, target.point), target);
+  return menu;
+}
+
+/** The square at a point of the scene as this user may have its menu, or null. #470: the GM with no token in hand, `token: null`. */
+function groundTarget(point) {
+  const me = actingToken();
+  if ( !me && !game.user.isGM ) return null;
+  if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return null;
+  return squareTarget({ x: point.x, y: point.y }, me);
 }
 
 /**
@@ -317,10 +342,8 @@ export function doorMenuFor(wall) {
  * en main.
  */
 export function groundMenuFor(point) {
-  const me = actingToken();
-  if ( !me && !game.user.isGM ) return [];   // #470: the GM with no token in hand gets the cell's menu with `token: null`
-  if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
-  return publicEntries(groundEntries(me, { x: point.x, y: point.y }));
+  const target = groundTarget(point);
+  return target ? publicEntries(entriesOf(target)) : [];
 }
 
 /** MNU-122: a key pressed while the menu shows portraits — Up, Down and Enter are the column's, never the scene's (a token that moves). */

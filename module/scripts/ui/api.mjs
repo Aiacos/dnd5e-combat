@@ -16,7 +16,7 @@ import { useIssues, gripOf } from "../runtime/turn/turn.mjs";
 import { refusal } from "../runtime/engine/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
 import { openUsages } from "../runtime/engine/lifecycle.mjs";
-import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
+import { menuEntriesFor, doorMenuFor, groundMenuFor, showGroundMenu, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
 import { openEffectApplier } from "./effect-applier.mjs";
 import { poolsOf } from "../adapter/damage/absorb.mjs";
@@ -276,6 +276,11 @@ export const uiApi = {
   /** `doorMenu(wall)`, `groundMenu({ x, y })` — le menu d'une porte, d'une case, pour le token en main (ui/pointer-menu.mjs). */
   doorMenu: doorMenuFor,
   groundMenu: groundMenuFor,
+  /**
+   * `showGroundMenu({ x, y }, { clientX, clientY }?)` — opens the engine's menu of a square of the viewed scene, as a right-click there does
+   * (without a screen point: on the square); returns the menu's element, or null when there is none (MNU-72).
+   */
+  showGroundMenu,
   /**
    * §118 : `targeting()` — la visée que ce client attend (`{ token, activity, identifier }`, uuids), ou null. Tant qu'elle est
    * ouverte, le clic gauche est au moteur ; ses changements se publient par le hook `dnd5e-combat.targeting` (ui/pointer.mjs).

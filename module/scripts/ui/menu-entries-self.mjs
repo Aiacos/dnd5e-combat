@@ -34,6 +34,7 @@ import { climbEntries } from "../runtime/movement/climb.mjs";
 import { flightEntries } from "../runtime/movement/altitude.mjs";
 import { standingMasteryEntries } from "./standing-mastery.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
+import { objectEntries } from "./menu-entries-object.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
 import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
@@ -62,6 +63,8 @@ function escapeLabel(token) {
 /** §102 : le menu de son propre token s'ouvre dès qu'il a une entrée — du moteur ou d'un module voisin. */
 export const hasSelfMenu = token => selfEntries(token).length > 0;
 export function selfEntries(token) {
+  const object = objectEntries(token, { hud: token.isOwner });   // MNU-03
+  if ( object ) return withNeighbourEntries(object, token, token, false);
   const entries = [];
   if ( canStandUp(token) ) entries.push({ icon: "fa-solid fa-person-arrow-up-from-line", label: loc("Menu.SeRelever"), run: () => standUp(token) });
   // §285 : entretenir un sort par l'action Magie (Couronne du dément).
