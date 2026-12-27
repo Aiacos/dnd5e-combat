@@ -166,6 +166,7 @@ import { playerWaits } from "./adapter/table/player-wait.mjs";
 import { registerHelp } from "./runtime/attack/help.mjs";
 import { registerHide } from "./runtime/vision/hide.mjs";
 import { registerSearch } from "./runtime/vision/search.mjs";
+import { searchDieApi } from "./runtime/vision/search-die.mjs";
 import { registerPassivePerception } from "./runtime/vision/passive.mjs";
 import { registerIllumination } from "./runtime/vision/illumination.mjs";
 import { registerLights } from "./runtime/vision/lights.mjs";
@@ -344,6 +345,7 @@ const state = {
     /** Ouvre (ou ramène devant) la fenêtre des factions sur ce client. */
     open: () => openFactions() },
   sneak: stealthApi,
+  searchDie: searchDieApi,   // VIS-177: « Search: add a die? » for a neighbour that rolls for a search — `available`, `ask`, `roll`
   climb: climbApi,
   ethereal: etherealApi,   // §225 : `is(token)`, `perceives(observer, target)`, `toggle(tokens?, active?)`
   correction: { ...correctionApi, open: openCorrection },   // §396 : `apply({ activity, level, targets, damage, attack, save, concentration, effects, consume, zone, public })`, `shape(activity)`, `open(item|activity)`

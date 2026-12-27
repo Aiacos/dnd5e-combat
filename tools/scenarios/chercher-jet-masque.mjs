@@ -1,11 +1,11 @@
 /**
  * VIS-175, VIS-176 (2026-12-26): the Perception roll of the Search action is hidden from the players. Its total is made recognisable
  * (+5000); the hidden enemy's DC is out of reach, so the Search finds nothing.
- *  1. from a real PLAYER client, its character holding Heroic Inspiration: the card shows « ? » and no total, « finds nothing » has no
- *     total, no Heroic Inspiration window, the total still in `searched`, the 3D dice blank if Dice So Nice draws them;
+ *  1. from a real PLAYER client, its character holding Heroic Inspiration, « add a die? » (VIS-177) refused: the card shows « ? » and no
+ *     total, « finds nothing » has no total, no Heroic Inspiration window on the roll, the total still in `searched`, the 3D dice blank if Dice So Nice draws them;
  *  2. the same card on the GM's client: the skill and the total, the 3D dice left alone;
  *  3. contrary, on the player's client: Perception rolled from the sheet keeps the client's own mode, and the window comes;
- *  4. a Search by the GM: the same hidden card, readable by the GM.
+ *  4. a Search by the GM, nothing to spend: the same hidden card, readable by the GM.
  * The installed neighbours' waits and reasons are left out; their own messages are logged, not judged. Out of combat only.
  * On a temporary scene with test actors, all deleted; the viewed scene and `passivePerception` restored.
  */
@@ -34,7 +34,13 @@ const PLAY = `
   const actor = game.actors.get(A.actor);
   canvas.tokens.get(A.token).control({ releaseOthers: true });
   const heroicWindow = () => [...foundry.applications.instances.values()].find(a => a.element?.classList?.contains("dnd5e-combat-heroic"));
-  const hooks = [], told = [];
+  const hooks = [], told = [], asked = [];
+  // « Search: add a die? » (VIS-177): refused, its first choice.
+  const refuse = setInterval(() => { for ( const app of foundry.applications.instances.values() ) {
+    if ( app.options?.window?.title !== game.i18n.localize("DND5ECOMBAT.FouilleDe.Titre") ) continue;
+    const button = app.element?.querySelector('button[data-action="pick0"]');
+    if ( button ) { asked.push(app.element.textContent); button.click(); }
+  } }, 200);
   let message = null, total = null;
   const on = (name, fn) => hooks.push([name, Hooks.on(name, fn)]);
   on("createChatMessage", m => { if ( !message && m.rolls?.length && (m.speaker?.actor === A.actor) ) message = m; });
@@ -50,10 +56,11 @@ const PLAY = `
     await wait(2500);
     const app = heroicWindow();
     if ( app ) await app.close();
-    return { card: message ? await read(message) : null, total: total ?? message?.rolls[0].total ?? null, told, heroicWindow: !!app,
+    return { card: message ? await read(message) : null, total: total ?? message?.rolls[0].total ?? null, told, asked: asked.length, askedSkill: asked.some(t => t.includes(A.perception)), heroicWindow: !!app,
       inspiration: actor.system.attributes.inspiration, mode: game.settings.get("core", "messageMode"),
       nothing: game.i18n.format("DND5ECOMBAT.Chercher.Rien", { name: actor.name }) };
   } finally {
+    clearInterval(refuse);
     ui.notifications.notify = notify;
     for ( const [name, id] of hooks ) Hooks.off(name, id);
   }`;
@@ -110,6 +117,7 @@ export default {
       `player: the card shows « ? », nowhere the total (« ${r.card?.header} » « ${r.card?.content} »)`);
     ctx.expect(!!r.card && !r.card.html.includes(s.perception), "player: the card does not name the skill");
     ctx.expect(r.told.includes(r.nothing) && !r.nothing.includes(String(r.total)), `player: « finds nothing », without the total (${JSON.stringify(r.told)})`);
+    ctx.expect((r.asked > 0) && !r.askedSkill, `player: « add a die? » offered, without naming the skill (${r.asked})`);
     ctx.expect(!r.heroicWindow && r.inspiration, "player: no Heroic Inspiration window on the hidden roll, the Inspiration kept");
     ctx.expect(r.card?.ghost === true, "player: 3D dice of this roll would be blank");
 
@@ -128,7 +136,8 @@ export default {
       `player: Perception from the sheet keeps the client's mode (${r.mode}, total ${r.total})`);
     ctx.expect(r.heroicWindow, "player: Heroic Inspiration is still offered on that check");
 
-    // 4. A Search by the GM.
+    // 4. A Search by the GM (with something to spend, the window would open at the character's player).
+    await gm(`await game.actors.get(args.actor).update({ "system.attributes.inspiration": false }); return true;`, s);
     r = await gm(PLAY, s);
     show("GM", r);
     ctx.expect(toGMs(r.card) && r.card.visible && r.card.content.includes(String(r.total)), `a Search by the GM: hidden too, readable by the GM (${r.total})`);

@@ -30,10 +30,11 @@ const LIST_ABOVE = 6;
  *   lieu de celui des fenêtres de combat (un test demandé hors combat laisse au joueur le temps de lire). `front` (§282) : la fenêtre
  *   passe devant les autres (Inspiration héroïque, posée avant les autres questions d'après le jet). `heading` (HTML sûr), `icon`
  *   (icône du titre), `classes` : l'habillage d'une question qui doit se reconnaître d'un coup d'œil (§282). `tiles` (§572): one button
- *   per option whatever their number, never the dropdown — the Heroic Inspiration dice wrap onto several rows instead.
+ *   per option whatever their number, never the dropdown — the Heroic Inspiration dice wrap onto several rows instead. `title`: the
+ *   window's whole title, for a question that is about no item (a die added to a search).
  * @returns {Promise<{id: string}|null>}  null si la fenêtre est fermée sans choisir.
  */
-export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[], tiles=false }, { user=null }={}) {
+export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[], tiles=false, title=null }, { user=null }={}) {
   // §472 : d'un joueur, pas d'en-tête ni d'habillage (réservés aux questions du moteur posées par le MJ) ; Foundry nettoie la fenêtre.
   if ( needsCheck(user) ) {
     heading = null;
@@ -57,7 +58,7 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
     .map((o, i) => ({ i, label: o.label, preselect: !!o.preselect })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang))
     .map(o => `<option value="${o.i}"${o.preselect ? " selected" : ""}>${foundry.utils.escapeHTML(String(o.label))}</option>`).join("")}</select>` : "";
   const config = {
-    window: { title: game.i18n.format("DND5ECOMBAT.ChoixTitre", { item, name: actor?.name ?? "" }), ...(icon ? { icon } : {}) },
+    window: { title: title ?? game.i18n.format("DND5ECOMBAT.ChoixTitre", { item, name: actor?.name ?? "" }), ...(icon ? { icon } : {}) },
     classes: [...classes, "das-themed"],
     content: `${question}${list}`,
     buttons
