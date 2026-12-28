@@ -14,6 +14,7 @@
  *  g. a wall between Rim's centre and its east corners: those corners do not count, Lit does not see it;
  *  h. two short walls in front of FogRim's east corners, a gap in front of its centre: every line is stopped, by a wall or by the fog. Not
  *     seen, and the player's screen says so (the core, which knows no fog, would draw it through the gap).
+ *  i. the player's screen follows at once a target that moves, a light that goes out and an area that ends: no answer is kept too long.
  * Player's client (« claude player », owner of the observers): the same verdicts, Rim and FogRim drawn without « Heard, not seen ».
  * The time of the sight tests is logged, not judged. Everything is put back by deleting the scene and the actors.
  */
@@ -38,6 +39,16 @@ const HIDING = `
   const seeing = (H.enemiesSeeing(doc) ?? []).map(t => t.name);
   if ( args.clear && effects.length ) await doc.actor.deleteEmbeddedDocuments("ActiveEffect", effects);
   return { hidden: effects.length > 0, seeing };`;
+
+/** What the player's screen shows of a target, without asking for a refresh: up to 6 s for it to become one of `wanted`. */
+const FOLLOW = `
+  const target = canvas.tokens.get(args.target);
+  let shown = null;
+  for ( const stop = Date.now() + 6000; Date.now() < stop; await new Promise(r => setTimeout(r, 200)) ) {
+    shown = (await game.modules.get("dnd5e-combat").api.mcp.screenHere({ targetIds: [args.target] })).tokens[0]?.shown ?? null;
+    if ( target && args.wanted.includes(shown) ) break;
+  }
+  return shown;`;
 
 export default {
   name: "a clear line to one corner of the target's space is enough to see it, on the rim of a darkness or a fog (GM and player)",
@@ -71,9 +82,10 @@ export default {
     const cast = async (caster, uuid, y, type, name) => {
       const itemId = await ctx.ensureItem(t[caster], uuid, { system: { method: "atwill" } });
       const used = await ctx.use({ tokenId: t[caster].id, itemId, activityType: type, area: { shape: "circle", x: 2000, y, radius: 400 } });
-      return ctx.expect(used.used && !!used.regionId, `${name} placed`);
+      return ctx.expect(used.used && !!used.regionId, `${name} placed`) && used.regionId;
     };
-    if ( !(await cast("Caster", HADAR, 2000, "utility", "Hunger of Hadar")) ) return;
+    const darkness = await cast("Caster", HADAR, 2000, "utility", "Hunger of Hadar");
+    if ( !darkness ) return;
     await pause(1500);
     ctx.log(`cost with the darkness (µs per call): ${JSON.stringify(await gm(COST, { pairs: [["centre clear", ...pair("Lit", "Out")],
       ["observer on the rim", ...pair("Rim", "Lit")], ["target on the rim", ...pair("Lit", "Rim")], ["target fully inside", ...pair("Lit", "Deep")],
@@ -144,5 +156,23 @@ export default {
     ctx.log(`  walls in front of FogRim's corners: sees ${gap.sees}, screen ${JSON.stringify(told)}`);
     ctx.expect(gap.sees === false, "walls before the corners, fog before the centre: not seen");
     ctx.expect((told.shown === "heard") && (told.marks === 1), `the player's screen agrees: « Heard, not seen » (${told.shown})`);
+
+    // i. The screen follows what changes.
+    await ctx.asPlayer(SCREEN, { observer: t.Lit.id, target: t.Rim.id });
+    const move = (x, y) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); return true;",
+      { id: t.Rim.id, x, y });
+    const light = on => gm("await canvas.scene.update({ environment: { darknessLevel: args.on ? 0 : 1, globalLight: { enabled: args.on } } }); return true;", { on });
+    for ( const [what, change, wanted] of [
+      ["Rim moves inside the darkness", () => move(1900, 1900), ["heard"]],
+      ["Rim comes back to the rim", () => move(...SQUARES.Rim), drawn],
+      ["the scene goes dark", () => light(false), ["heard"]],
+      ["the scene is lit again", () => light(true), drawn],
+      ["Rim moves inside again", () => move(1900, 1900), ["heard"]],
+      ["the darkness ends", () => gm("await canvas.scene.regions.get(args.id).delete(); return true;", { id: darkness }), ["seen"]]
+    ] ) {
+      await change();
+      const shown = await ctx.asPlayer(FOLLOW, { target: t.Rim.id, wanted });
+      ctx.expect(wanted.includes(shown), `player's screen, ${what}: ${wanted.join(" or ")} (${shown})`);
+    }
   }
 };
