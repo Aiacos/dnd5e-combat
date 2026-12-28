@@ -20,8 +20,8 @@ import { reactionAvailable } from "../../core/turn/turn.mjs";
 import { eligibleReactions, attributeTargetsAffordable, costsNoReaction } from "../../core/engine/reaction.mjs";
 import { stepsOf } from "../../core/engine/triggers.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
-import { timedWait } from "../table/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { timedWait, answerWaitMs } from "../table/dialogs.mjs";
+import { queryPlayer, waitLabel, lateAnswer } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { summonItemOfActor } from "../summons/summon-item.mjs";
 import { chosenMeleeAttack } from "./weapon-choice.mjs";
@@ -40,9 +40,6 @@ import { logQuiet } from "../../quiet.mjs";
 import { slotReactionOptions, slotFollowUp, spendReactionSlot } from "./slot-reactions.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
-
-/** Délai de sécurité d'une demande de réaction. Le MJ n'attend jamais plus. */
-const REACTION_TIMEOUT = 20000;   // au-delà du délai de la fenêtre (adapter/table/dialogs.mjs) : le joueur n'a plus la main
 
 /** §16.47 : l'acteur porte-t-il un effet d'un sort qui interdit les Réactions (`noReactions` : Tentacules de Hadar) ? */
 export function reactionsBlocked(actor) {
@@ -357,7 +354,7 @@ export async function askReaction(actor, payload) {
   const userId = rollerFor(actor) ?? game.users.activeGM?.id ?? null;
   try {
     if ( userId && (userId !== game.user.id) ) return await queryPlayer(game.users.get(userId), REACTION_QUERY, payload,
-      { timeout: REACTION_TIMEOUT, actor, label: waitLabel("Reaction") });
+      { timeout: answerWaitMs(), actor, label: waitLabel("Reaction") });
     return await handleReactionQuery(payload);
   } catch(err) {
     console.warn(`${MODULE_ID} | reaction of ${actor.name}: no answer`, err);
@@ -405,7 +402,8 @@ export function setReactionApproach(fn) { approachSource = fn; }
 let reactionSpellGate = null;
 export function setReactionSpellGate(fn) { reactionSpellGate = fn; }
 
-export async function handleReactionQuery(payload, { user=null }={}) {
+export async function handleReactionQuery(payload, { user=null, timeout=null }={}) {
+  const late = lateAnswer(timeout);   // the asking side gave up: nothing is used
   // §471 : d'un autre client qu'un MJ, ce client ne répond que pour
   // une créature qu'il contrôle et que l'expéditeur ne contrôle pas (sinon celui-ci se serait posé la question lui-même, `askReaction`),
   // la fenêtre est toujours posée, et l'utilisation ne garde que les formes légitimes (core/engine/requests.mjs). Refus de sécurité : non forçable.
@@ -431,7 +429,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     buttons
   }, { fallback: "none", awaiting: { actor, kind: "reaction" } });
   const option = options[Number(String(choice ?? "").replace("use", ""))];
-  if ( !choice?.startsWith?.("use") || !option ) return null;
+  if ( !choice?.startsWith?.("use") || !option || late(option.name) ) return null;
 
   // §72 : une réaction qui vise le réacteur lui-même ; sinon la source, si la fenêtre en a une.
   const selfToken = option.targetSelf ? (actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null) : null;
@@ -505,7 +503,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // il ne part pas (la Réaction est perdue, l'emplacement non) et la fenêtre qui l'a ouvert continue comme sans réaction.
   if ( reactionSpellGate && isSpellCast(activity.item) ) {
     const goes = await reactionSpellGate(activity, actor).catch(err => { console.error(`${MODULE_ID} | counter-counterspell`, err); return true; });
-    if ( goes === false ) return null;
+    if ( (goes === false) || late(option.name) ) return null;
   }
   // REA-77 (#443): an area with no template placed (REA-17) acts on the creature the reaction is aimed at — the message carries it as
   // its only target (`givenTargets`, §104) instead of waiting for a template that never comes. No creature designated: unchanged.

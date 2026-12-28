@@ -300,6 +300,7 @@
   "DND5ECOMBAT.Egide.Creer.Non": "Pas maintenant",
   "DND5ECOMBAT.PartageDegats": "{item} : {name} subit {n} dégâts, comme {bearer}.",
   "DND5ECOMBAT.ReactionSort": "{caster} lance {spell}. Réagir ?",
+  "DND5ECOMBAT.ReactionTropTard": "{name} : trop tard, l'action a continué sans attendre votre réponse. Rien n'a été dépensé.",
   "DND5ECOMBAT.ReactionCible": "{caster} vous vise avec {spell}. Réagir ?",
   "DND5ECOMBAT.PorteAttaquePerdue": "{name} rate sa sauvegarde contre {item} : {target} est hors d'atteinte, l'attaque est perdue (ou une autre cible).",
   "DND5ECOMBAT.PorteAttaqueTenue": "{name} réussit sa sauvegarde contre {item} de {target} : l'attaque a lieu.",

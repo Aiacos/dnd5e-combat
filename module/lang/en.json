@@ -300,6 +300,7 @@
   "DND5ECOMBAT.Egide.Creer.Non": "Not now",
   "DND5ECOMBAT.PartageDegats": "{item}: {name} takes {n} damage, as {bearer} did.",
   "DND5ECOMBAT.ReactionSort": "{caster} casts {spell}. React?",
+  "DND5ECOMBAT.ReactionTropTard": "{name}: too late, the action went on without waiting for your answer. Nothing was spent.",
   "DND5ECOMBAT.ReactionCible": "{caster} targets you with {spell}. React?",
   "DND5ECOMBAT.PorteAttaquePerdue": "{name} fails the save against {item}: {target} is out of reach, the attack is lost (or pick another target).",
   "DND5ECOMBAT.PorteAttaqueTenue": "{name} succeeds on the save against {target}'s {item}: the attack goes on.",

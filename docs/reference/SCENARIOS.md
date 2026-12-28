@@ -662,6 +662,7 @@ la sélection sans rien jouer.
 | `reaction-condition` | Arène des refus | §19.8 | gaining a condition opens a reaction window |
 | `reaction-disengage` | Arène des refus | §133 §179 | a hostile creature disengaging next to you opens a reaction window (Sentinel's line) |
 | `reaction-free` | Arène des refus | §129 §489 | a « free » reaction is offered without the Reaction and does not spend it |
+| `reaction-late-answer-player` |  |  | the reaction still counts; a late answer spends nothing |
 | `reaction-legality` | Arène des refus | §408 §418 | legality window: « Use my Reaction » outside its turn, no Reaction left is refused and forceable |
 | `reaction-no-preattack` | Arène des refus | §34 | an Opportunity Attack opens no « before the attack » window |
 | `reaction-perdue` |  | §501 | réactions multiples : Neutralisé ou Étourdi ne lui ôtent qu'une réaction chacun, avec un avis ; sans la règle, il ne réagit plus (§501, brique B21) |
