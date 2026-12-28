@@ -69,9 +69,18 @@ export default {
     // 2. The end of a turn.
     await follow("Copper", () => s.use("Copper", "mmGigglingMagic0", { type: "save", targets: ["Human"] }), x => has(x, "kJRvXVPZ8vkRrrsa"), BEARER_END);
     await follow("Copper2", () => s.use("Copper2", "mmGigglingMagic0", { type: "save", targets: ["Human"] }), x => has(x, "3W5EIHf9CRJQ3NyK"), BEARER_END);
-    await s.use("Copper2", "mmGigglingMagic0", { type: "save", targets: ["Human"] });
-    const bonus = await s.gm(`const rolls = await canvas.scene.tokens.get(args.t).actor.rollAbilityCheck({ ability: "str" }, { configure: false }, { create: false }); return rolls?.[0]?.formula ?? "";`, { t: s.token("Human").id });
-    ctx.expect(/-\s*1d8/.test(bonus), `Ancient Copper Dragon: the penalty is a d8 (${JSON.stringify(bonus)})`);
+    // The die, read on a check while the effect is there: the adult's d6 is the data's, the ancient's d8 is declared.
+    for ( const [who, die] of [["Copper", "1d6"], ["Copper2", "1d8"]] ) {
+      await s.clean("Human", 900);
+      if ( await s.fight([who, "Human", "Human2"]) ) {
+        await s.use(who, "mmGigglingMagic0", { type: "save", targets: ["Human"] });
+        const got = await s.gm(`const a = canvas.scene.tokens.get(args.t).actor, e = a.effects.find(x => x.name === "Giggling");
+          const rolls = await a.rollAbilityCheck({ ability: "str" }, { configure: false }, { create: false });
+          return { formula: rolls?.[0]?.formula ?? "", active: e?.active ?? null, changes: (e?._source.system?.changes ?? []).map(c => c.key + " " + c.type + " " + c.value) };`, { t: s.token("Human").id });
+        ctx.expect(new RegExp("-\\s*" + die).test(got?.formula ?? ""), `${who}: the penalty is a ${die} (${JSON.stringify(got)})`);
+      }
+      await ctx.endCombat();
+    }
     await s.place("Ettin", [8, 10]); await s.place("Slaad", [9, 13]);
     await follow("Ettin", () => s.use("Ettin", "5LN8JEIko2tgE2WO", { targets: ["Human"], face: 19 }), x => has(x, "1SUTrOeGym7HuWxB"), BEARER_END);
     await s.place("Human", [9, 24]);
@@ -99,8 +108,8 @@ export default {
 
     // 4. Euphoria Breath on a creature that never saves.
     await s.clean("Human", 900);
-    if ( await s.fight(["Faerie", "Human", "Human2"]) ) {
-      await s.use("Faerie", "mmEuphoriaBreath", { type: "save", targets: ["Human"] });
+    if ( await s.place("Human", [10, 10]) || await s.fight(["Faerie", "Human", "Human2"]) ) {
+      await s.use("Faerie", "mmEuphoriaBreath", { type: "save", targets: ["Human"], area: { shape: "circle", ...s.centre(10.5, 10.5), radius: 60 } });
       const on = async () => has(await s.read("Human"), "hv7my3sOURYES70U");
       ctx.expect(await on(), `Euphoria Breath: placed (${said(await s.read("Human"))})`);
       await s.turnOf("Human"); await s.turnOf("Human2"); await pause(2500);
@@ -146,7 +155,7 @@ export default {
     await s.clean("Human", 900);
     await s.place("Human", [36, 25]);
     if ( await s.fight(["Brass", "Human", "Human2"]) ) {
-      await s.use("Brass", "mmSleepBreath000", { type: "save", activityId: "6ce9oevQRWomSVSF", targets: ["Human"] });
+      await s.use("Brass", "mmSleepBreath000", { type: "save", activityId: "6ce9oevQRWomSVSF", targets: ["Human"], area: { shape: "circle", ...s.centre(36.5, 25.5), radius: 60 } });
       ctx.expect((await s.read("Human")).statuses.includes("incapacitated"), "Sleep Breath: Incapacitated first");
       await s.turnOf("Human"); await s.turnOf("Human2"); await pause(2500);
       r = await s.read("Human");

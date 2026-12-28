@@ -120,6 +120,7 @@ export default {
     await s.place("Human", [31, 12]);
     if ( await s.fight(["Stalker", "Human", "Human2"]) ) {
       await s.use("Stalker", "mmVortex00000000", { type: "save", activityId: "cZy0VYbCVY8aRB4z", targets: ["Human"] });
+      ctx.log(`Vortex: stalker ${JSON.stringify(await at("Stalker"))}, target ${JSON.stringify(await at("Human"))}`);
       r = await s.read("Human");
       ctx.expect(held(r) && r.statuses.includes("silenced"), `Vortex: held, no Verbal spell (${said(r)})`);
       await s.turnOf("Human2");

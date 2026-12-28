@@ -109,7 +109,10 @@ export async function openStage(ctx, cast) {
     },
     /** The creature put on a square, without a walk. */
     async place(name, [x, y]) {
-      await gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "blink" }], { "${MODULE_ID}": { cleared: true } }); return true;`, { t: built.tokens[name], x: x * G, y: y * G });
+      await gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "blink" }], { "${MODULE_ID}": { cleared: true } });
+        const t = canvas.scene.tokens.get(args.t);
+        if ( (t._source.x !== args.x) || (t._source.y !== args.y) ) await t.update({ x: args.x, y: args.y }, { animate: false, teleport: true, "${MODULE_ID}": { cleared: true } });
+        return true;`, { t: built.tokens[name], x: x * G, y: y * G });
       await pause(700);
     },
     /** The creature walks to a square. */
