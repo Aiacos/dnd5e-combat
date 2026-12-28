@@ -33,6 +33,7 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { closeRollDialogAfter } from "../../adapter/table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
+import { endOnDamageDealt } from "../effects/breaks.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, loc, notice, logQuiet } from "../shared.mjs";
@@ -80,6 +81,7 @@ async function graze(attackMessage, source, target, weapon) {
     flags: { mastery: { kind: "graze", target: target.uuid, amount: n } }
   });
   log(`Graze: ${target.name} takes ${n} ${type}${logged ? ` (HP ${logged.before?.value} -> ${logged.after?.value})` : ""}`);
+  await endOnDamageDealt(source, [logged]);   // #487: a miss that wounds is damage dealt (Psychic Veil)
 }
 
 /**

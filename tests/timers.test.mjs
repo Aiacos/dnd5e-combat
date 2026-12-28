@@ -1,6 +1,7 @@
 /** §272 : minuteries au-dessus des tokens — ce qui se calcule sans Foundry. */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { TIMER_FALLBACK_COLOR, cssColorNumber, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
+import { existsSync } from "node:fs";
+import { TIMER_FALLBACK_COLOR, TIMER_ICONS, cssColorNumber, timerIconFrame, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
 
 describe("minuteries", () => {
   it("avance, secondes restantes arrondies au-dessus, fin", () => {
@@ -12,6 +13,16 @@ describe("minuteries", () => {
   it("les secondes s'écrivent, sauf si la table les masque", () => {
     expect(timerSecondsText(4)).toBe("4 s");
     expect(timerSecondsText(4, { hideSeconds: true })).toBe("");
+  });
+  it("a blinking picture opens frame by frame, stays open, closes frame by frame and starts again", () => {
+    const eye = { frames: 4, step: 100 };
+    const seen = Array.from({ length: 13 }, (_, i) => timerIconFrame(eye, i * 100));
+    expect(seen).toEqual([0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 2, 1, 0]);
+    expect(timerIconFrame(eye, -50)).toBe(0);
+    expect(timerIconFrame({ frames: 1, step: 100 }, 250)).toBe(0);
+  });
+  it("every timer picture ships with the module", () => {
+    for ( const icon of Object.values(TIMER_ICONS) ) expect(existsSync(new URL(`../module/${icon.file}`, import.meta.url))).toBe(true);
   });
   it("a computed CSS colour becomes the number PIXI draws with; unreadable, dnd5e's gold", () => {
     expect(cssColorNumber("rgb(159, 146, 117)")).toBe(0x9f9275);
@@ -35,7 +46,9 @@ function fakeCanvas() {
     drawRoundedRect() { return this; }
     lineStyle() { return this; }
   }
-  vi.stubGlobal("PIXI", { Container: Node, Graphics: Node, Text: Node, Sprite: Node, Texture: { WHITE: {} } });
+  class Texture { constructor(base, frame) { this.base = base; this.frame = frame; } static WHITE = {}; static EMPTY = {}; }
+  class Rectangle { constructor(x, y, w, h) { Object.assign(this, { x, y, w, h }); } }
+  vi.stubGlobal("PIXI", { Container: Node, Graphics: Node, Text: Node, Sprite: Node, Texture, Rectangle });
   const theme = { accent: "rgb(159, 146, 117)", probes: 0 };
   vi.stubGlobal("HTMLElement", class {});
   vi.stubGlobal("document", { createElement: () => ({ style: {}, remove: () => { theme.probes--; } }), body: { append: () => { theme.probes++; } } });
@@ -47,7 +60,7 @@ function fakeCanvas() {
   vi.stubGlobal("canvas", canvas);
   vi.stubGlobal("game", { users: [], settings: { get: () => false }, i18n: { localize: k => k, format: k => k } });
   vi.stubGlobal("CONFIG", { queries: {} });
-  vi.stubGlobal("foundry", { utils: { randomID: () => "id1" } });
+  vi.stubGlobal("foundry", { utils: { randomID: () => "id1" }, canvas: { loadTexture: async src => { state.loaded = src; return { baseTexture: { width: 768, height: 192 } }; } } });
   vi.stubGlobal("fromUuidSync", uuid => ((uuid === document.uuid) ? document : null));
   return { state, theme, uuid: document.uuid };
 }
@@ -69,6 +82,24 @@ describe("minuterie dessinée (ui)", () => {
     await Promise.resolve();
     expect(done).toBe(true);
     expect(state.tick).toBe(null);         // plus rien à animer : le ticker est rendu
+  });
+
+  it("a timer asked with the eye blinks instead of turning; the gear still turns", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { state, uuid } = fakeCanvas();
+    const { startTimer, timerReadings } = await import("../module/scripts/ui/timers.mjs");
+    const eye = startTimer({ token: uuid, seconds: 60, id: "eye", icon: "eye" });
+    const gear = startTimer({ token: uuid, seconds: 60, id: "gear" });
+    state.tick({ deltaTime: 1 });
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();   // the strip is loaded
+    expect(state.loaded).toBe("modules/dnd5e-combat/assets/timers/search-eye.png");
+    const frames = [];
+    for ( let i = 0; i < 4; i++ ) { state.tick({ deltaTime: 1 }); frames.push(timerReadings().find(t => t.id === "eye").frame); vi.advanceTimersByTime(TIMER_ICONS.eye.step); }
+    expect(frames).toEqual([0, 1, 2, 3]);
+    expect(timerReadings().find(t => t.id === "gear")).toMatchObject({ icon: "gear", frame: null });
+    eye.stop(); gear.stop();
+    state.tick({ deltaTime: 1 });          // nothing left to animate: the ticker is given back
+    expect(state.tick).toBe(null);
   });
 
   it("the bar is drawn in the theme's accent, read again at each new bar, and leaves nothing on the page", async () => {

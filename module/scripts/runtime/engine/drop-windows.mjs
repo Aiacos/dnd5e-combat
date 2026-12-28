@@ -4,12 +4,13 @@
  */
 
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { isUnpilotedObject } from "../../adapter/table/unpiloted-object.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { fireTargetWindow } from "./reactions.mjs";
 
 /** `dropsNear`: every other creature of the scene, on the plane of the one that dropped (it is the source), sight or not. */
 export function windowDropsNear(droppedToken) {
-  if ( !droppedToken?.parent ) return;
+  if ( !droppedToken?.parent || isUnpilotedObject(droppedToken) ) return;   // REA-117
   const reactors = droppedToken.parent.tokens.filter(t => (t !== droppedToken) && t.actor && !isObjectToken(t) && samePlane(t, droppedToken)).map(t => t.uuid);
   if ( reactors.length ) fireTargetWindow("dropsNear", reactors, droppedToken.uuid, droppedToken.name, { promptKey: "ReactionTombe", what: "a creature dropping nearby" });
 }

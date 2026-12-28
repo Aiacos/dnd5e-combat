@@ -12,6 +12,9 @@
  * The pile is read by the menu's reader (`tokensAt`, ui/menu-stack.mjs): only what this user sees and may point at.
  * Everywhere else Tab stays Foundry's: no aim, one token or none under the pointer, an area's aim, Ctrl / Alt / Meta held, a field
  * being typed in, a window's button or field holding the keyboard (MNU-149).
+ *
+ * Dynamic stack (ui/stack-unfold.mjs, the owner, 2026-12-25): while the dynamic stack is on for this user, the pointer on a chip
+ * chooses the token and Tab is not the aim's — no key, no line in the banner.
  */
 
 import { MODULE_ID } from "../constants.mjs";
@@ -26,6 +29,7 @@ import { clearMenuOutline, outlineTarget } from "./menu-outline.mjs";
 import { tokensAt } from "./menu-stack.mjs";
 import { picking, targetTypeRefusal, targeting } from "./pointer.mjs";
 import { replayHover } from "./pointer-mouse.mjs";
+import { unfoldOn } from "./stack-unfold-on.mjs";
 
 /** How often the pile under a moving pointer is read again; and under a still one, while a token is chosen. */
 const REFRESH_MS = 60;
@@ -53,7 +57,7 @@ const taken = (pile, press={}) => aimKeyTaken({ key: "Tab", focused: windowHasKe
 /** MNU-140 to MNU-144: the pile under the pointer for the open aim, in order; empty with no aim or off the scene. */
 function pileNow() {
   const open = aim();
-  if ( !open || !pointer || !canvas?.ready ) return [];
+  if ( !open || !pointer || !canvas?.ready || unfoldOn() ) return [];
   const me = open.token ?? null;
   const self = !!me && (targetTypeRefusal(me, me, open.activity) === null);
   const point = canvas.canvasCoordinatesFromClient(pointer);

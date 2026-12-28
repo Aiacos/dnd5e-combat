@@ -3,8 +3,7 @@
  * Taken out of ui/pointer-menu.mjs.
  */
 
-import { isObjectToken } from "../adapter/movement/bodies.mjs";
-import { canBeThrown } from "../adapter/turn/turn.mjs";
+import { isAttackableObject, isObjectToken } from "../adapter/movement/bodies.mjs";
 import { areAdjacent } from "../adapter/effects/conditions.mjs";
 import { readUnitFactors } from "../adapter/movement/units.mjs";
 import { isKnockedOut } from "../adapter/health/knockout.mjs";
@@ -12,12 +11,9 @@ import { firstAid } from "../runtime/health/knockout.mjs";
 import { administerPotion } from "../runtime/items/potion-choice.mjs";
 import { healingPotionActivity } from "../adapter/items/potions.mjs";
 import { grappleShoveOf, unarmedAttackOf, helpActivityOf } from "../adapter/turn/basics.mjs";
-import { pilotOf, commandActivities, commandLabel } from "../adapter/summons/pilot.mjs";
-import { grappleEffectsOf, grapplerOf } from "../adapter/attack/grapple.mjs";
-import { weaponAttacks, hostileTo } from "../runtime/engine/actions.mjs";
+import { pilotOf } from "../adapter/summons/pilot.mjs";
+import { hostileTo } from "../runtime/engine/actions.mjs";
 import { leaderOf, canFollow, follow, unfollow } from "../runtime/movement/follow.mjs";
-import { traceAttacks } from "../adapter/effects/traces.mjs";
-import { tetheredToken, tetherItems, tetherRuleOf } from "../adapter/spells/tether.mjs";
 import { holdsOf, releaseGrapple } from "../runtime/attack/grapple.mjs";
 import { endingsOn, endFor } from "../runtime/effects/action-end.mjs";
 import { loc } from "../runtime/shared.mjs";
@@ -27,6 +23,8 @@ import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 import { openMenu } from "./pointer-menu.mjs";
 import { familiarEntries, mountEntries } from "./menu-entries-self.mjs";
 import { pushGroupRoll } from "./menu-entries-gm.mjs";
+import { objectEntries } from "./menu-entries-object.mjs";
+import { attackEntries, commandEntries, strikeEntries, unarmedEntry } from "./menu-entries-attack.mjs";
 import { withNeighbourEntries } from "./menu-neighbours.mjs";
 import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
@@ -82,9 +80,11 @@ function potionEntries(token, target) {
 /**
  * #470 (MNU-67): the menu of a token for the GM with no token selected — Observe, Token HUD, the GM's entries that need no acting
  * creature, and the neighbours' (hook `tokenMenu` with `token: null`, `aggressive: false`). « Token HUD » selects the token first
- * (ui/token-hud.mjs).
+ * (ui/token-hud.mjs). An object the engine does not pilot: what is no creature's (MNU-03).
  */
 export function handlessTokenEntries(target) {
+  const object = objectEntries(target, { hud: true });
+  if ( object ) return withNeighbourEntries(object, null, target, false);
   const entries = [
     { icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW },
     ...tokenHudEntries(target)
@@ -94,19 +94,12 @@ export function handlessTokenEntries(target) {
 }
 
 export function tokenEntries(token, target, { aggressive=true }={}) {
+  const object = objectEntries(target, { hud: game.user.isGM });   // MNU-03
+  if ( object ) return [...((aggressive && isAttackableObject(target)) ? attackEntries(token, target) : []), ...object];   // MNU-162
   const entries = [];
   // §16.15 : un objet piloté propose les activités de ses commandes (attaque de l'Arme spirituelle, effets de la Main).
   const pilot = pilotOf(token);
-  // Des dégâts sans jet (« Écraser » de la Main agrippante) ne valent que contre la créature que l'objet agrippe.
-  const heldByPilot = pilot && grappleEffectsOf(target.actor).some(e => grapplerOf(e)?.uuid === token.actor?.uuid);
-  for ( const activity of pilot ? commandActivities(pilot) : [] ) {
-    if ( (activity.type === "damage") && !heldByPilot ) continue;
-    if ( !aggressive && ["attack", "damage", "save"].includes(activity.type) ) continue;
-    const attack = activity.type === "attack";
-    entries.push({ icon: attack ? "fa-solid fa-sword" : "fa-solid fa-wand-sparkles",
-      label: loc(attack ? "Menu.Attaquer" : "Menu.Utiliser", { name: commandLabel(activity) }),
-      run: event => engageWith(token, target, activity, { event }), preview: { token, target, activity } });
-  }
+  entries.push(...commandEntries(token, target, pilot, { aggressive }));
   tagEntries(entries, MENU_GROUPS.ATTACK);
   if ( pilot ) {   // ni arme, ni mains nues, ni Lutte : un objet n'a que ses commandes
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
@@ -132,51 +125,13 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     pushGroupRoll(entries, target);
     return entries;
   }
-  for ( const { activity, melee } of weaponAttacks(token.actor) ) {
-    entries.push({ icon: melee ? "fa-solid fa-sword" : "fa-solid fa-bow-arrow",
-      label: loc("Menu.Attaquer", { name: activity.item.name }), run: event => engageWith(token, target, activity, { event }),
-      preview: { token, target, activity } });
-    // §15.2 : une arme Légère offre le mode « main secondaire » de dnd5e (action Bonus, ou Coup double).
-    if ( activity.item.system.attackModes?.some(m => m.value === "offhand") ) {
-      entries.push({ icon: "fa-solid fa-hand-back-fist",
-        label: loc("Menu.MainSecondaire", { name: activity.item.name }), run: event => engageWith(token, target, activity, { mode: "offhand", event }),
-        preview: { token, target, activity, mode: "offhand" } });
-    }
-    if ( canBeThrown(activity) ) {
-      entries.push({ icon: "fa-solid fa-hand-point-right",
-        label: loc("Menu.Lancer", { name: activity.item.name }), run: event => engageWith(token, target, activity, { mode: "thrown", event }),
-        preview: { token, target, activity, mode: "thrown" } });
-      // §240 (issue #13) : une arme Légère et de Lancer offre aussi le lancer de la main secondaire (`thrown-offhand` de dnd5e,
-      // weapon.mjs:204) — même coût que la main secondaire (action Bonus, ou Coup double).
-      if ( activity.item.system.attackModes?.some(m => m.value === "thrown-offhand") ) {
-        entries.push({ icon: "fa-solid fa-hand-point-right",
-          label: loc("Menu.LancerMainSecondaire", { name: activity.item.name }),
-          run: event => engageWith(token, target, activity, { mode: "thrown-offhand", event }),
-          preview: { token, target, activity, mode: "thrown-offhand" } });
-      }
-    }
-  }
-  // §16.43 : l'action suivante d'un lien (Trait ensorcelé : 1d12, action Bonus), sur la créature liée.
-  for ( const item of tetherItems(token.actor) ) {
-    const activity = item.system.activities?.get(tetherRuleOf(item)?.activity ?? "");
-    if ( activity && (tetheredToken(item) === target) ) {
-      entries.push({ icon: "fa-solid fa-bolt", label: loc("Menu.Utiliser", { name: item.name }), run: event => engageWith(token, target, activity, { event }),
-        preview: { token, target, activity } });
-    }
-  }
-  // §16.41 : une arme de sort invoquée (Lame de feu), tant que sa trace est là.
-  for ( const activity of traceAttacks(token.actor) ) {
-    entries.push({ icon: "fa-solid fa-fire", label: loc("Menu.Attaquer", { name: activity.item.name }), run: event => engageWith(token, target, activity, { event }),
-      preview: { token, target, activity } });
-  }
+  entries.push(...strikeEntries(token, target));
   // §15.2 : l'attaque à mains nues et sa Lutte / Bousculade (la nôtre, ou celle d'une classe), sur une autre créature.
   // §16.44 : un seul bouton, qui ouvre le choix (attaque à mains nues, Lutte, Bousculade : à terre, Bousculade : repoussé).
   const unarmed = unarmedAttackOf(token.actor);
   const grapple = grappleShoveOf(token.actor);
   const bare = [];
-  // MNU-20 (#460): the choice opens its own menu, so its offensive entries say so themselves (« Release » is not one).
-  if ( unarmed ) bare.push({ icon: "fa-solid fa-hand-fist", label: loc("Menu.MainsNues"), run: event => engageWith(token, target, unarmed, { event }),
-    preview: { token, target, activity: unarmed }, offensive: true });
+  if ( unarmed ) bare.push(unarmedEntry(token, target, unarmed));
   // §18.23 : une créature qu'on agrippe déjà ne se ré-agrippe pas — la Lutte laisse place à « Relâcher ».
   const holding = holdsOf(token, target).length > 0;
   if ( holding ) bare.push({ icon: "fa-solid fa-hand-holding", label: loc("Menu.Relacher"), run: () => releaseGrapple(token, target) });

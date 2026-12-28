@@ -116,12 +116,12 @@ describe("VIS-110 — the searcher is told who was found; creatures not found ar
     expect(missed.actor.effects).toHaveLength(1);
   });
 
-  it("nothing found: the total is told, no creature is named", async () => {
+  it("nothing found: said without the total (VIS-175), no creature is named", async () => {
     const scene = { tokens: [] };
     const searcher = creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 9 });
     candidates = [candidate(creature(scene, { name: "Missed", dc: 25, isOwner: true }))];
     await searchBy(searcher);
-    expect(info).toEqual([`Chercher.Rien ${JSON.stringify({ name: "Searcher", total: 9 })}`]);
+    expect(info).toEqual([`Chercher.Rien ${JSON.stringify({ name: "Searcher" })}`]);
   });
 });
 
@@ -270,7 +270,7 @@ describe("VIS-115 — a neighbour that found something with the same roll: no «
     const scene = { tokens: [] };
     return { scene, searcher: creature(scene, { name: "Searcher", disposition: 1, isOwner: true, roll: 9 }) };
   }
-  const nothing = `Chercher.Rien ${JSON.stringify({ name: "Searcher", total: 9 })}`;
+  const nothing = `Chercher.Rien ${JSON.stringify({ name: "Searcher" })}`;
 
   it("found elsewhere, no creature: neither the line nor the floating « Nothing »", async () => {
     const { searcher } = setup(Promise.resolve(false), Promise.resolve(true));
@@ -337,5 +337,53 @@ describe("VIS-115 — a neighbour that found something with the same roll: no «
     await settle();
     expect(info).toEqual([`Chercher.Trouves ${JSON.stringify({ name: "Searcher", names: "Found" })}`]);
     expect(notices.map(n => n.text.key)).toEqual(["Chercher.Trouve", "Retour.Action.Trouve"]);
+  });
+});
+
+describe("VIS-175 — the Perception roll of the Search action is hidden from every player", () => {
+  const scene = () => ({ tokens: [] });
+
+  it("the roll is a blind message (a mode the core knows), marked hidden, with or without added dice", async () => {
+    const searcher = creature(scene(), { name: "Searcher", disposition: 1, isOwner: true });
+    await searchBy(searcher);
+    const [config, dialog, message] = searcher.actor.rollSkill.mock.calls[0];
+    expect(message).toEqual({ rollMode: "blind" });
+    expect(dialog).toEqual({ configure: false });
+    expect(config.rolls).toEqual([{ options: { "dnd5e-combat": { hidden: true } } }]);
+  });
+
+  it("no text shown names the total, a creature found or not; the neighbours still receive it", async () => {
+    for ( const dc of [5, 99] ) {
+      info = []; notices.length = 0; hooks.length = 0;
+      const s = scene();
+      const searcher = creature(s, { name: "Searcher", disposition: 1, isOwner: true, roll: 47 });
+      candidates = [candidate(creature(s, { name: "Foe", dc, isOwner: true }))];
+      await searchBy(searcher);
+      expect(info).toHaveLength(1);
+      expect(JSON.stringify([info, notices])).not.toContain("47");
+      expect(hooks.find(h => h.hook === "dnd5e-combat.searched").data.total).toBe(47);
+    }
+  });
+
+  it("no language quotes a total in « finds nothing »", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = new URL("../module/lang/", import.meta.url);
+    for ( const file of readdirSync(dir).filter(f => f.endsWith(".json")) ) {
+      expect(JSON.parse(readFileSync(new URL(file, dir), "utf8"))["DND5ECOMBAT.Chercher.Rien"] ?? "", file).not.toContain("{total}");
+    }
+  });
+
+  it("3D dice: blank on a client that may not read the Search roll; untouched for a GM, and for any other roll", () => {
+    const play = (isContentVisible, options) => {
+      game.messages = new Map([["m1", { isContentVisible, rolls: [{ options }] }]]);
+      const context = { roll: {} };
+      for ( const h of routes.get("diceSoNiceRollStart") ) h("m1", context);
+      return context.roll.ghost === true;
+    };
+    const hidden = { "dnd5e-combat": { hidden: true } };
+    expect(play(false, hidden)).toBe(true);
+    expect(play(true, hidden)).toBe(false);
+    expect(play(false, {})).toBe(false);
+    for ( const h of routes.get("diceSoNiceRollStart") ) expect(() => h(null, { roll: {} })).not.toThrow();
   });
 });

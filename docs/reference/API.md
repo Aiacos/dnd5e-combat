@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-405 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
+409 fonctions dans 37 groupes, relevées sur l'objet réel du module chargé. La description est le
 commentaire de la fonction dans le code (début seulement) ; le fichier est relatif à `module/scripts/`. Les valeurs non
 fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de test du connecteur, MJ seulement.
 
@@ -23,7 +23,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.routes` | `()` | `runtime/router.mjs` | Qui écoute quoi, dans quel ordre : pour l'inspection (`api.routes()`). |
 | `api.save` | `(actor, { ability, dc, advantage=false, disadvantage=false, flavor=null }={})` | `runtime/turn/neighbours.mjs` | §180 : une sauvegarde demandée à une créature hors d'une résolution (un voisin : le test de moral d'un PNJ), lancée sans fenêtre, visible dans le chat comme les sauvegardes des PNJ que le moteur lance. Rend `{ total, d2… |
 | `api.skippedRoutes` | `()` | `runtime/router.mjs` | Les inscriptions écartées par `withoutRoutes` : `[{ hook, label, feature }]`. |
-| `api.stopWalks` | `()` | `adapter/movement/movement.mjs` | §102 : arrête toutes les marches du moteur lancées par ce client (chaque token, au prochain point de contrôle) ; ne rend rien. |
+| `api.stopWalks` | `()` | `adapter/movement/movement.mjs` | §102: `api.stopWalks` — stops every engine walk this client started, asked by a neighbour module: the player did not ask for it, and is told what it cost them (ATK-202). Returns nothing. |
 | `api.unitFactors` | _valeur_ |  |  |
 
 ## `api.ammo`
@@ -90,7 +90,9 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.combat.addEvent` | `({ combat=game.combat, name, img=null, initiative=20, rounds=1, key=null, data={}, hidden=false }={})` | `runtime/turn/combat-events.mjs` | Ajouter un évènement au combat. `rounds` : combien de rounds il joue à partir du round courant (1 par défaut : ce round seulement ; null : jusqu'à ce qu'on le retire). Un évènement de même `key` déjà là est remplacé. @r… |
+| `api.combat.allowObject` | `(options={})` | `adapter/turn/object-combatants.mjs` | Creation option `options["dnd5e-combat"].objectCombatant: true`: lets an object (trap, group) into the tracker, refused otherwise. `combat.createEmbeddedDocuments("Combatant", data, api.combat.allowObject())`. Other opt… |
 | `api.combat.events` | `(combat=game.combat)` | `runtime/turn/combat-events.mjs` | Les évènements d'un combat. |
+| `api.combat.isAttackableObject` | `(token)` | `adapter/movement/bodies.mjs` | Can this object's token be struck? A neighbour module says so with the token flag `flags.dnd5e-combat.attackable: true` (a destructible trap; AOE-221, STK-103): it is then aimed at, attacked by a click or from the menu,… |
 | `api.combat.isDead` | `(combatant)` | `runtime/turn/combat-events.mjs` | A dead combatant to remove from initiative? A creature dead according to engine rules, never an event or member of the PC party (a PC or something owned by a player): down or dead, it remains in combat. |
 | `api.combat.isEvent` | `(combatant)` | `runtime/turn/combat-events.mjs` | Un évènement du combat (pas une créature) ? |
 | `api.combat.removeDead` | `(combat=game.combat)` | `runtime/turn/combat-events.mjs` | Removes from combat creatures dead according to engine rules, without deleting their tokens or actors. GM only. Creatures still alive at 0 HP, the PC party and events remain; Foundry adjusts the current turn. @returns {… |
@@ -112,7 +114,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1320 clés)_ |  |  |
+| `api.content.builtin` | _données (1321 clés)_ |  |  |
 | `api.content.facts` | _liste (112)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | L'identifiant sous lequel un item est reconnu, et d'où il vient. §19.9 : un item premium sans identifiant (Ravenloft) en reçoit un à sa création sur une fiche — dnd5e 6 l'écrit d'après le nom (documents/item.mjs:1146, `… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | Pour l'inspection en jeu : ce que chaque item d'un acteur déclare, et d'où. |
@@ -135,7 +137,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Enregistre la table de contenu d'un autre module (voir l'en-tête). Validée entrée par entrée comme le contenu livré. @param {string} source L'id du module qui l'apporte. @param {Record<string, object>} table `{ identifi… |
 | `api.content.registered` | `()` | `content/index.mjs` | Ce qui est enregistré : `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Écrit (ou retire, avec `null`) l'entrée d'un identifiant dans la surcouche du monde. MJ uniquement. |
-| `api.content.shipped` | _données (1320 clés)_ |  |  |
+| `api.content.shipped` | _données (1321 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | Les sources enregistrées : `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Retire la table d'un module (et ses sources, §277). @returns {boolean} Si elle était enregistrée. |
@@ -154,13 +156,6 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.correction.open` | `(subject)` | `ui/correction.mjs` | Ouvre la fenêtre de correction (MJ) sur un objet ou une activité. |
 | `api.correction.shape` | `(activity)` | `runtime/table/correction.mjs` | L'activité fait-elle un jet d'attaque, impose-t-elle une sauvegarde, a-t-elle des dégâts, des effets ? |
 | `api.correction.undo` | `(messageId)` | `runtime/table/correction.mjs` | MJ : défait une correction — les PV rendus en écart (les dégâts reviennent, un soin est repris ; Inconscient / Mort partent alors avec leurs propriétaires, voir plus bas), les effets posés retirés, la concentration repr… |
-
-## `api.createOnCanvas`
-
-| Chemin | Signature | Fichier | Description |
-|---|---|---|---|
-| `api.createOnCanvas.active` | `()` | `runtime/table/create-on-canvas.mjs` | Is « Create on canvas » on for this user? Always false for a player, and while the button is hidden. |
-| `api.createOnCanvas.set` | `(on)` | `runtime/table/create-on-canvas.mjs` | Switches this GM's « Create on canvas ». Returns false, with nothing written, for a player or while the button is hidden. |
 
 ## `api.debug`
 
@@ -368,7 +363,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.mcp.perf` | `({ limit=20, reset=false }={})` | `runtime/testing/testing.mjs` | §98 : le relevé des temps du moteur sur le client du MJ (les `limit` lignes les plus coûteuses), et les tâches longues. |
 | `api.mcp.pickTargets` | `(args)` | `runtime/testing/testing.mjs` | §293 : la liste « créatures de votre choix dans un rayon » qu'aurait la fenêtre (sans ce que voit l'utilisateur). |
 | `api.mcp.placeItemEffect` | `({ tokenId, casterId, itemId, effectId, uuid=null })` | `runtime/testing/testing-rules.mjs` | §285 : pose sur un token l'effet `effectId` de l'item `itemId` du lanceur `casterId`, avec son id (comme l'application de dnd5e) et l'item pour origine — ce que l'échec de la sauvegarde aurait posé, sans le hasard du je… |
-| `api.mcp.placeMenu` | `({ tokenId=null, wallId=null, x=null, y=null, probe=null, probeGroup=null })` | `runtime/testing/testing.mjs` | §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai aj… |
+| `api.mcp.placeMenu` | `({ tokenId=null, wallId=null, x=null, y=null, probe=null })` | `runtime/testing/testing.mjs` | §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai aj… |
 | `api.mcp.placeRegionAt` | `({ x, y })` | `runtime/testing/testing-areas.mjs` | §70 : valide la pose de région en cours (`RegionLayer#placeRegion` : celle de dnd5e pour la zone d'un sort, ou la visée de l'éclair) au point (x, y) de la scène, comme un clic : la forme y est centrée, puis la fin de `#… |
 | `api.mcp.plan` | `({ tokenId, cell, point, levelId, maxCost })` | `runtime/testing/testing-moves.mjs` | Le chemin que prendrait le moteur, sans bouger. `maxCost` : plafond de coût (unité de la grille), sinon celui du tour. |
 | `api.mcp.planning` | `()` | `runtime/testing/testing-areas.mjs` | La visée d'une téléportation en cours sur ce client : celle du moteur, et la planification du cœur (`_movementPlanningContext`). |
@@ -503,6 +498,14 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 |---|---|---|---|
 | `api.scrolls.spellOf` | `(item)` | `adapter/items/scrolls.mjs` | Le sort d'un parchemin `{ identifier, level, school }`, ou null (pas un parchemin, ou sort introuvable). Un parchemin fait depuis un compendium (`createScrollFromCompendiumSpell`, documents/item.mjs) ne recopie pas le s… |
 
+## `api.searchDie`
+
+| Chemin | Signature | Fichier | Description |
+|---|---|---|---|
+| `api.searchDie.ask` | `(actor)` | `runtime/vision/search-die.mjs` | Opens « Search: add a die? » on the screen of whoever plays the character and spends the choice → `{ kind, label, formula, total }`, or null. Before any roll. |
+| `api.searchDie.available` | `(actor)` | `runtime/vision/search-die.mjs` | Has this character something to spend on a search → true when `ask` may open the window. Asked from a GM's client for a character a player plays: that player's own setting for Heroic Inspiration is not known here, so wi… |
+| `api.searchDie.roll` | `(actor, skill, die=null)` | `runtime/vision/search-die.mjs` | One roll of a search, hidden and without a card, with what `ask` (or `searched.die`) gave → `{ roll, total, before }`, or null. |
+
 ## `api.settings`
 
 | Chemin | Signature | Fichier | Description |
@@ -569,12 +572,14 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.ui.potion` | `(activity)` | `ui/api.mjs` | Issue #31 : `potion(activity)` — la règle maison des potions de soins (réglage `potionHealing`) : null si elle ne s'applique pas (réglage coupé, autre chose qu'une potion de soins en action Bonus) ; sinon `{ ask, mode,… |
 | `api.ui.quickConditions` | `(target)` | `ui/quick-conditions.mjs` | The public reading of the drawer (`api.ui.quickConditions(token)`), for an interface that offers it elsewhere than on the map: the same rows, plus `toggle(id)` (sets or removes the condition on that token; a cover condi… |
 | `api.ui.ritual` | `(activity)` | `ui/api.mjs` | §139 : comment ce sort se lancerait maintenant — « ritual » : en rituel d'office (sans emplacement, même non préparé avec Savoir rituel) ; « ask » : le joueur choisira rituel ou emplacement ; « none » : comme d'habitude… |
+| `api.ui.showGroundMenu` | `(point, at=null)` | `ui/pointer-menu.mjs` | MNU-72: opens the menu of a square (`point`: `{ x, y }` of the viewed scene) as a right-click there does, for the token in hand or, for the GM with none, with `token: null`; at `at` (`{ clientX, clientY }`; absent: on t… |
 | `api.ui.showTokenMenu` | `(target, point=null)` | `ui/pointer-menu.mjs` | Opens the engine's context menu of `target` for the token in hand or, for the GM with no token selected, what needs no acting creature (#470), as a right-click on it does (its own menu on itself), at `point` (`{ clientX… |
 | `api.ui.spellWeapons` | `(actor)` | `ui/api.mjs` | §554: the actor's active spell weapons (a spell that puts an attack in hand while it lasts: Flame Blade, Produce Flame) — `[{ uuid, item, itemId, activityId, effect, name, img, level, favorite }]`, `uuid` the attack act… |
 | `api.ui.targeting` | `()` | `ui/pointer.mjs` | §118 : la visée que ce client attend, pour les modules voisins (`api.ui.targeting()`) — tant qu'elle est ouverte, le clic gauche est au moteur, quel que soit ce qu'il y a sous la souris (cadavre, coffre, marchand). `{ t… |
 | `api.ui.theme` | `()` | `ui/theme.mjs` | The theme this user sees: `{ id, scheme, interfaceScheme }`. `id`: `dnd5e-auto` \| `dnd5e-light` \| `dnd5e-dark` \| `bg3` (the user's choice, else the table's); `scheme`: what windows wear (`light` \| `dark`; « dnd5e auto »… |
 | `api.ui.themeClasses` | `({ onMap=false, application=false }={})` | `ui/theme.mjs` | The classes a themed element wears for the theme in force: `["dnd5e2", "themed", "theme-dark", "das-theme-bg3"]`, plus `titlebar` with `{ application: true }`. `{ onMap: true }`: laid over the map, dark whatever the sch… |
 | `api.ui.timer` | `({ token, seconds, label="", icon="gear", id=null }={})` | `ui/timers.mjs` | Lance une minuterie au-dessus d'un token, chez tous les clients connectés. @param {{token: TokenDocument\|Token\|string, seconds: number, label?: string, icon?: string, id?: string}} options @returns {{id: string, done: P… |
+| `api.ui.timerIcons` | _liste (1)_ |  |  |
 | `api.ui.toggleLight` | `(item, on=null, options={})` | `ui/api.mjs` | §121 : allume ou éteint une source portée (item ou uuid ; `on` absent : l'inverse), sur le client du porteur → `{ changed, lit?, left?, refilled?, reason? }`. |
 | `api.ui.tokenMenu` | `(target)` | `ui/pointer-menu.mjs` | §41.4 : les entrées du menu contextuel d'un token (#470: the GM with no token selected gets those that need no acting creature; a player, or several tokens selected: none), pour une interface qui veut les offrir ailleur… |
 | `api.ui.usages` | `()` | `runtime/engine/lifecycle.mjs` | The uses open on this client: `[{ id, kind, activity, item, actor, token, since }]` (uuids). |

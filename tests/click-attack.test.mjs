@@ -17,6 +17,8 @@ vi.mock("../module/scripts/adapter/health/death.mjs", () => ({ isDeadActor: acto
 // test placed at the mouse point with a shape that holds it — the one drawn on top first, as the reader gives them (the layer's own
 // order runs from the bottom to the top).
 vi.mock("../module/scripts/ui/menu-stack.mjs", () => ({ tokensAt: () => canvas.tokens.placeables.filter(t => t.offered && t.shape).reverse() }));
+vi.mock("../module/scripts/ui/stack-unfold-on.mjs", () => ({ unfoldOn: () => true }));
+vi.mock("../module/scripts/ui/stack-unfold.mjs", () => ({ chosenToken: () => world.chip ?? null }));
 
 const saved = { game: globalThis.game, canvas: globalThis.canvas };
 globalThis.game = { user: { isGM: false } };
@@ -33,6 +35,64 @@ beforeEach(() => {
   canvas.tokens.hover = null;
   Object.assign(world, { me, combat: false, settings: { clickToAttack: "always" }, attack: { activity: { type: "attack" } }, asked: [],
     hostile: (a, b) => (a === me) && (b !== ally) });
+});
+
+describe("an object the engine does not pilot (STK-95)", () => {
+  const trap = { id: "spikes", elevation: 0, sort: 50, actor: { name: "Spikes", type: "npc", system: { details: { type: { value: "custom", custom: "Trap" } } } } };
+  const at = { x: 0, y: 0 };
+  const lay = (...docs) => { canvas.tokens.placeables = docs.map(document => ({ document, offered: true, shape: {} })); };
+  beforeEach(() => { world.chip = null; });
+  it("is never attacked; the enemy standing on it is, though Foundry hovers the trap", () => {
+    lay({ ...enemy, elevation: 0, sort: 0 }, trap);
+    expect(clickAttackApplies(me, trap)).toBe(false);
+    expect(clickAttackTarget(me, trap, at)?.id).toBe("enemy");
+  });
+  it("its own chip in an unfolded pile: the click attacks nobody", () => {
+    lay({ ...enemy, elevation: 0, sort: 0 }, trap);
+    world.chip = trap;
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+  });
+  describe("marked attackable (STK-103, STK-104)", () => {
+    const marked = { ...trap, flags: { "dnd5e-combat": { attackable: true } } };
+    it("alone, it is attacked; a neighbour is told so", () => {
+      lay(marked);
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+      expect(clickAttacks(marked)).toBe(true);
+    });
+    it("an enemy standing on it is attacked first; the trap by its own chip", () => {
+      lay({ ...enemy, elevation: 0, sort: 0 }, marked);
+      expect(clickAttackTarget(me, marked, at)?.id).toBe("enemy");
+      world.chip = marked;
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+    });
+    it("opposite: an ally or oneself on it, no attack; a corpse on it hides nothing", () => {
+      world.hostile = (a, b) => b.id !== "ally";
+      lay({ ...ally, elevation: 0, sort: 0 }, marked);
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      lay(me, marked);
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      const body = { ...corpse, elevation: 0, sort: 90 };
+      lay(marked, body);
+      expect(clickAttackTarget(me, body, at)).toBe(marked);
+      expect(clickAttackTarget(me, marked, at)).toBe(marked);
+    });
+    it("opposite: not an enemy, or destroyed: no attack", () => {
+      lay(marked);
+      world.hostile = () => false;
+      expect(clickAttackTarget(me, marked, at)).toBeNull();
+      world.hostile = () => true;
+      const wreck = { ...marked, actor: { ...marked.actor, dead: true } };
+      lay(wreck);
+      expect(clickAttackTarget(me, wreck, at)).toBeNull();
+    });
+  });
+  it("opposite: a trap alone, or under an ally: no attack", () => {
+    lay(trap);
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+    world.hostile = () => false;
+    lay({ ...ally, elevation: 0, sort: 0 }, trap);
+    expect(clickAttackTarget(me, trap, at)).toBeNull();
+  });
 });
 
 describe("the click attack applies to", () => {
@@ -129,6 +189,12 @@ describe("§813 — what a click attack strikes at a point", () => {
   it("a corpse drawn above a living enemy (review of 2026-12-23): the enemy standing at that point is struck", () => {
     canvas.tokens.placeables = [placed(enemy), placed(corpse)];
     expect(clickAttackTarget(me, corpse, POINT)).toBe(enemy);
+  });
+  it("a corpse's own chip, chosen in an unfolded pile: the click attacks nobody (STK-102)", () => {
+    canvas.tokens.placeables = [placed(enemy), placed(corpse)];
+    world.chip = corpse;
+    try { expect(clickAttackTarget(me, corpse, POINT)).toBe(null); }
+    finally { world.chip = null; }
   });
   it("opposite: under the corpse, an ally, an enemy elsewhere on the scene, one this client does not see, the token in hand", () => {
     canvas.tokens.placeables = [placed(ally), placed(enemy, { here: false }), placed(token("unseen"), { visible: false }), placed(me), placed(corpse)];
