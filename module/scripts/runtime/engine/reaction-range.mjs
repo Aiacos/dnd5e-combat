@@ -4,13 +4,12 @@
  * Runs on the client of the creature that reacts (adapter/engine/reactions.mjs, `handleReactionQuery`).
  */
 
-import { MODULE_ID } from "../../constants.mjs";
 import { canBeThrown, usageTokenOf as usageToken } from "../../adapter/turn/turn.mjs";
 import { forcedReasons } from "../../core/engine/forced.mjs";
 import { assessRange, rangeProblems, confirmDialog, rememberForced } from "../turn/turn.mjs";
 import { rangeLine } from "../turn/range-lines.mjs";
 import { reportForced } from "./forced.mjs";
-import { loc } from "../shared.mjs";
+import { loc, log } from "../shared.mjs";
 
 /** An attack that cannot reach, as opposed to the long-range reminder. */
 const blocks = problem => ["outOfRange", "tooClose"].includes(problem.issue);
@@ -35,6 +34,6 @@ export async function confirmReactionRange(weapon, target, late) {
   rememberForced(range.key, range.blocking);
   reportForced({ actor: weapon.actor, item: weapon.item, reasons: forcedReasons({ lines, action: choice }),
     targets: range.blocking.map(problem => problem.name), token: usageToken(weapon) })
-    .catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
+    .catch(err => log("forced: alert not sent", err));
   return true;
 }
