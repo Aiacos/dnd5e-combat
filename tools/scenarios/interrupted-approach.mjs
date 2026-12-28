@@ -9,13 +9,14 @@
  *  4. opposite, the player's own click elsewhere stops the walk: no attack, no message;
  *  5. opposite, the GM pauses the game on the way: no attack, no message;
  *  6. the GM drives the same character from the menu, the trap hidden again: the other sentence, on the GM's screen.
+ *  7. the trap on the way and never noticed: it goes off, which stops Foundry's own movement (`stopMovement`): the player is told too.
  * Restored: the player's settings, the scene shown, the pause; the scene and the two actors are deleted.
  */
 const TOOLS = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 50; i++ ) { const r = await test(); if ( r ) return r; await wait(50); } return null; };
   const scene = game.scenes.get(args.scene);
-  const tok = k => scene.tokens.get(args[k]);
+  const tok = k => scene?.tokens.get(args[k]) ?? null;   // no scene yet at the first call
   /** What this client uses and what its screen says, from now on. */
   const watch = () => {
     const w = globalThis.dasApproach ??= { uses: [], notes: [], notify: ui.notifications.notify };
@@ -156,6 +157,15 @@ export default {
       return { ...said(w), at: at(), label: entry.label, found: tok("trap").getFlag("darsh-loot", "trap")?.hidden?.found };`);
     ctx.log(`6. GM, menu: ${JSON.stringify(menu)}`);
     ctx.expect(!menu?.error && menu.found && !menu.uses.length && (menu.again === 1) && !menu.click, `6. the GM from the menu (« ${menu?.label} »): stopped, told to choose the action again (${menu?.error ?? menu?.notes.join(" | ")})`);
+
+    // 7. A trap that goes off under the character.
+    await reset(false);
+    await gm(`await tok("trap").update({ x: 500, y: 300, "flags.darsh-loot.trap.hidden.passive": 0 }); await wait(1500); return true;`);
+    r = await play("7. click, a trap goes off");
+    master = await gmSaw();
+    const armed = await gm(`return tok("trap").getFlag("darsh-loot", "trap")?.armed;`);
+    ctx.expect(r.left && (r.at.x > 1) && !beside(r) && !r.uses.length && (r.click === 1) && r.onScreen && !master.click,
+      `7. the trap that goes off (still armed: ${armed}) stops the walk on square ${r.at?.x}, ${r.at?.y}: no attack, the player told once (${r.notes?.join(" | ") || "nothing"})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
