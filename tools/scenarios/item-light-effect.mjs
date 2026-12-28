@@ -5,11 +5,13 @@
  *     applies by itself while carried; with an effect that sets a colour and an animation only, DAS supplies the radii.
  *  b'. A Lamp whose utility activity also offers the GM's effect: lit by its activity, one single effect; used again, everything is out.
  *  c. The Light cantrip held by the caster and placed on the ground: untouched (20/40), then with the GM's effect; a colour picked.
+ *  f. A Hooded Lantern with the GM's effect: hood lowered, dim 5 ft in the GM's colour; raised, the GM's light again. Produce Flame with the
+ *     GM's effect: the flame held sheds the GM's light.
  *  d. After every step, the light put out, the token sheds exactly what it did before.
  *  e. Two sources on one token: the brightest radii count whatever the order; one put out, the other stays.
  */
 import { script, MODULE_ID } from "../lib/faerun-f8.mjs";
-import { TORCH, LAMP, LIGHT, OWN, ownChanges, customise, isOwn, lightBearer, pause, same, show } from "../lib/item-light.mjs";
+import { TORCH, LAMP, LIGHT, HOODED, PRODUCE_FLAME, OWN, ownChanges, customise, isOwn, lightBearer, pause, same, show } from "../lib/item-light.mjs";
 
 export default {
   name: "an item's own light effect wins over DAS's light: torch, lamp, Light cantrip",
@@ -124,6 +126,26 @@ export default {
     l = await toggle(torch, false);
     ctx.expect((l.bright === 15) && (l.dim === 45) && (l.type === "torch"), `e. the Torch put out: DAS's lamp stays (${show(l)})`);
     await out(lamp, "the last source");
+    // f. The hood, and a light the engine places as its own mark.
+    const lantern = await ctx.ensureItem(token, HOODED);
+    await customise(ctx, token, lantern);
+    l = await toggle(lantern, true);
+    ctx.expect(isOwn(l), `f. Hooded Lantern with the GM's effect: the GM's light (${show(l)})`);
+    await ctx.engine("hood", { actorId, itemId: lantern, down: true });
+    await pause(700);
+    l = await light();
+    ctx.expect((l.bright === 0) && (l.dim === 5) && (l.color === OWN.color), `f. hood lowered: dim 5 ft, the GM's colour (${show(l)})`);
+    await ctx.engine("hood", { actorId, itemId: lantern, down: false });
+    await pause(700);
+    l = await light();
+    ctx.expect(isOwn(l), `f. hood raised: the GM's light again (${show(l)})`);
+    await out(lantern, "the Hooded Lantern");
+    const flame = await ctx.ensureItem(token, PRODUCE_FLAME);
+    await customise(ctx, token, flame);
+    await ctx.use({ tokenId: token.id, itemId: flame, activityId: "MModRd17Oi6hhztj", targetTokenIds: [] });
+    await pause(2500);
+    l = await light();
+    ctx.expect(isOwn(l), `f. Produce Flame with the GM's effect: the GM's light (${show(l)})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

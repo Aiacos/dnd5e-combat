@@ -10,6 +10,9 @@ export const TORCH = `${EQ}phbagTorch000000`;
 export const LAMP = `${EQ}Ekz3r0UKJ261oBJj`;
 export const LIGHT = "Compendium.dnd-players-handbook.spells.Item.phbsplLight00000";
 
+export const HOODED = `${EQ}phbagLanternHood`;
+export const PRODUCE_FLAME = "Compendium.dnd-players-handbook.spells.Item.phbsplProduceFla";
+
 /** The GM's own light: SMALLER than DAS's torch, lamp and Light, so that a mix of the two cannot pass for it. */
 export const OWN = Object.freeze({ bright: 10, dim: 15, color: "#3366ff", type: "pulse", speed: 7 });
 export const ownChanges = (own=OWN) => [["bright", own.bright], ["dim", own.dim], ["color", own.color], ["animation.type", own.type],

@@ -40,6 +40,7 @@ import { isSpellCast, spellLevelOf, spellSchoolOf } from "../items/scrolls.mjs";
 import { templateOf } from "../areas/template.mjs";
 import { isPotion, potionOfCast } from "../items/potions.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
+import { carriedLightOf, itemLightOf } from "../vision/carried-lights.mjs";
 
 /** Clé stable d'un effet de l'activité (`_id` pour un effet de l'item, `uuid` pour un effet de référence). */
 export const effectKey = e => e._id ?? e.uuid;
@@ -501,9 +502,13 @@ function readPlan(message) {
         return effects.length ? { ...common, targets, plan: { effects } } : null;
       }
       return { ...common, targets, plan: { damage: message.getFlag?.(MODULE_ID, "areaTick") ? "author" : "system", heal: true, effects: effectsOf(activity, () => "always") } };
-    case "utility":
+    case "utility": {
+      // A carried light whose activity offers the light effect saved on the item: lighting it already gives that light
+      // (adapter/vision/carried-lights.mjs), placed a second time it would outlive the source.
+      const ownLight = carriedLightOf(activity.item) ? itemLightOf(activity.item)?.id : null;
+      const effects = effectsOf(activity, () => "always").filter(e => e.id !== ownLight);
       // §226 : Silence — ses effets n'existent que dans sa zone (`effectsOf` n'en rend aucun) : rien à résoudre.
-      if ( !effectsOf(activity, () => "always").length ) return null;
+      if ( !effects.length ) return null;
       // Une activité qui prend une action de base (Ruse : Se cacher, §20) : le moteur la fait (runtime/vision/hide.mjs) ; l'effet
       // « Hiding » de l'item n'est pas posé.
       if ( declaredBasicsOf(activity) ) return null;
@@ -522,7 +527,8 @@ function readPlan(message) {
       // O9h (§363) : une émanation sur soi qui pose ses effets (Poussière de disparition : « vous et chaque créature dans 3 m ») — ses
       // cibles sont ceux qu'elle recouvre, comme une zone de sauvegarde.
       return { ...common, targets, ...(!self && (rangeUnitsOf(activity) === "self") && activity.target?.template?.type ? { area: templated(activity, message) } : {}),
-        plan: { effects: effectsOf(activity, () => "always") } };
+        plan: { effects } };
+    }
     case "check": {
       // §402 : une activité de test que le contenu déclare porteuse d'effets (`checkPoses` : Dédale — la donnée en fait un test, le
       // texte bannit d'office) pose ses effets sur la cible, sans test ; le test d'évasion reste celui de `actionEnds`.
