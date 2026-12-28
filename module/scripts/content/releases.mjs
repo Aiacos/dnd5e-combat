@@ -28,22 +28,22 @@ export const RELEASES = Object.freeze([
     // `tested`: full bench pass of 2026-12-28 on 6c00425b, split over benches 1 and 2 (resume-2026-12-28-01-41-deux-bancs.md), without
     // the 49 arcana-* scenarios (played on demand only): 884 played, 866 held at first try, 16 at the second, 2 failed twice. Those two,
     // faerun-f8-c-bloodied and heroique-beaucoup-de-des, are put down to weaknesses of the scenarios, not of the module; both held when
-    // replayed the same morning on the same commit (resume-2026-12-28-07-33-banc2.md). In that replay issue-488-inspiring-smite-player,
+    // replayed the same morning on the same commit (resume-2026-12-28-07-33-banc2.md), then failed again (resume-2026-12-28-08-00.md; a
+    // copy of the second one): they come and go. In the first of these replays, issue-488-inspiring-smite-player,
     // held at the second try in the full pass, failed twice on its own set-up (the lent class had no Channel Divinity yet).
     // Loot & Trade ran at bf2a67d, whose module.json still said 0.28.0: that code ships as 0.29.0, with this Core; its own scenarios:
     // 96 played, 96 held (resume-2026-12-28-00-36.md and its -banc2 twin). Unit tests: Core 6046, Loot & Trade 1792.
-    // The code between 6c00425b and this version is this note alone. Screenshot missing: fouilleDes.
+    // The code between 6c00425b and this version is this note alone.
     version: "0.309.0",
     features: [
-      { id: "pileDynamique", image: "docs/releases/0.309.0/dynamic-stack.webp" },
-      { id: "fouilleDes" }
+      { id: "pileDynamique", image: "docs/releases/0.309.0/dynamic-stack.webp" }
     ],
     fixes: [
       { id: "empoisonneAttaque", refs: ["#491"] }, { id: "espritsGardiens", refs: ["#476"] }, { id: "bouclierChaqueCoup", refs: ["#452"] },
       "reactionsCa", { id: "lamePsychiqueBonus", refs: ["#464"] }, { id: "voilePsychique", refs: ["#487"] },
       { id: "chatimentExaltant", refs: ["#488"] }, "initiativeEtats", "legendaireNeutralise", "filetTombant"
     ],
-    changes: ["objetsHorsCombat", "objetsAttaquables", "menuObjets", "creerSurSceneRetire", "apiObjets"],
+    changes: ["fouilleDes", "objetsHorsCombat", "objetsAttaquables", "menuObjets", "creerSurSceneRetire", "apiObjets"],
     tested: {
       foundry: "14.371",
       system: "6.1.2",
