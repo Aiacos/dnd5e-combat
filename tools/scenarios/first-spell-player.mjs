@@ -13,6 +13,7 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
+const CREATURE = "Compendium.dnd-monster-manual.actors.Actor.mmLich0000000000";
 const SCENES = 3;
 const PER_SCENE = 100;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -36,17 +37,19 @@ export default {
     const spell = await ctx.ensureItem(mage, `${PHB}phbsplFalseLife0`);
     const steed = await ctx.ensureItem(mage, `${PHB}phbsplFindSteed0`);
 
-    // The world's NPC with the most items, copied: the tokens go with the temporary scenes, the copy after them.
+    // A creature of the Monster Manual, copied: the tokens go with the temporary scenes, the copy after them.
     const made = [];
     let extra = null;
     ctx.restore(async () => {
       await gm(`for ( const id of args.made ) await game.scenes.get(id)?.delete(); await game.actors.get(args.extra)?.delete(); return true;`, { made, extra });
     });
     const base = await gm(`
-      const source = game.actors.filter(a => a.type === "npc").sort((a, b) => b.items.size - a.items.size)[0];
+      const source = await fromUuid(args.creature);
+      if ( !source ) return null;
       const data = source.toObject(); delete data._id; data.name = "DAS test - crowd"; data.folder = null;
       const actor = await Actor.implementation.create(data);
-      return { id: actor.id, from: source.name, items: actor.items.size, effects: actor.effects.size };`);
+      return { id: actor.id, from: source.name, items: actor.items.size, effects: actor.effects.size };`, { creature: CREATURE });
+    if ( !base ) { ctx.log("Monster Manual absent: not applicable"); return; }
     extra = base.id;
     const caster = await gm(`return canvas.scene.tokens.get(args.id).actor.uuid;`, { id: mage.id });
     for ( let i = 0; i < SCENES; i++ ) {
