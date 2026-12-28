@@ -49,6 +49,7 @@ import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
 import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
+import { followsCast } from "../../core/spells/once-per-cast.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -428,7 +429,6 @@ const legendaryOwnerOf = activity => castItemOf(activity?.item) ?? activity?.ite
 const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?:action|ability)? ?again until the start of (?:its|their|his|her) next turn/i;
 
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
-
 /**
  * After a legendary action (GM): the cost is spent (`resources.legact.spent`, reset by dnd5e at the creature's turn end) unless the
  * data or dnd5e already spent it (#406: dnd5e 6.x spends it itself when its consumption is on, `_prepareUsageUpdates`); the turn is
@@ -1014,7 +1014,7 @@ export function registerTurn() {
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
   route("dnd5e.postUseActivity", activity => markUsedThisTurn(activity), { label: "\"once per turn\" limit not recorded" });
-  route("dnd5e.postUseActivity", (activity, usageConfig, results) => onLegendaryUsed(activity, results), { label: "legendary action not spent" });
+  route("dnd5e.postUseActivity", (activity, usageConfig, results) => followsCast(usageConfig?.[MODULE_ID]) ? null : onLegendaryUsed(activity, results), { label: "legendary action not spent" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack mode preselected" });
   route("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration, { cancellable: true, label: "attack roll range" });
 
