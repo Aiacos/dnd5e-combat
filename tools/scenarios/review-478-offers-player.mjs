@@ -122,14 +122,15 @@ export default {
 
     // 4. Sunlight.
     for ( const sun of [false, true] ) {
-      await s.gm(`await canvas.scene.setFlag("dnd5e-combat", "sunlight", args.sun); return true;`, { sun });
+      await s.gm(`await canvas.scene.update({ environment: { globalLight: { enabled: args.sun, bright: args.sun } } }); return true;`, { sun });
+      await pause(1500);
       await s.clean("Nosferatu");
       const before = (await s.read("Nosferatu")).hp;
       if ( await s.fight(["Striker", "Nosferatu"]) ) {
         await s.turnOf("Nosferatu");
         await pause(2500);
         r = await s.read("Nosferatu");
-        ctx.log(`Nosferatu, scene flag sunlight ${sun}: ${before} -> ${r.hp}`);
+        ctx.expect((r.hp < before) === sun, `Nosferatu, ${sun ? "in the sun: hurt" : "in the dark: not hurt"} at the start of its turn (${before} -> ${r.hp})`);
       }
       await ctx.endCombat();
     }
