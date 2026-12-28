@@ -14,6 +14,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { isBloodiedActor, hasStatusRead } from "../characters/bloodied.mjs";
 import { areaShapeOf } from "../../core/areas/area-shield.mjs";
 import { coverAcBonus } from "../../core/attack/cover.mjs";
+import { missesAc } from "../../core/attack/attack.mjs";
+import { CAST_ENCHANTMENT_ID } from "../../core/diagnostic/phb-update.mjs";
 import { hasLineOfEffect } from "../attack/cover.mjs";
 import { seesBetween, canSee } from "../vision/vision.mjs";
 import { chargedFeet } from "../monsters/variants.mjs";
@@ -376,6 +378,9 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false, summons=false }
   for ( const owned of actor?.items ?? [] ) {
     for ( const effect of owned.effects ?? [] ) {
       if ( (effect.type !== "enchantment") || effect.disabled ) continue;
+      // Core#452: dnd5e's own enchantment on the copy of a spell that a "cast" activity grants says how it is cast, not that it is on its
+      // bearer — else a Mage (Protective Magic) counted as already under Shield, neither offered it nor hurt by Magic Missile.
+      if ( (effect.id ?? effect._id) === CAST_ENCHANTMENT_ID ) continue;
       if ( effectId && !comesFromItemEffect(effect, effectId) ) continue;
       const item = originItemOf(effect) ?? owned;
       if ( identifierOf(item).id !== identifier ) continue;
@@ -668,15 +673,16 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     // §133 : la créature visée manie une arme équipée de cette propriété (Duelliste défensif : « Finesse ») ; c'est le réacteur lui-même
     // (Protection : « une cible autre que vous ») ; le réacteur porte un bouclier.
     // §135 : la créature blessée résiste à l'un des types de ces dégâts (Faveur de résistance aux énergies : Redirection d'énergie).
-    // §138 : le coup qui vient de toucher `target` deviendrait-il un échec avec n de CA en plus (Bouclier : +5) ? Jamais sur un coup
-    // critique (un 20 naturel touche toujours) ; sans résolution connue (avant la fenêtre), on ne l'exclut pas.
+    // §138, corrected after Core#452: would the hit that just landed on `target` miss with n more AC? The engine's own verdict (`missesAc`): a
+    // natural 20 is never stopped, a Critical Hit on a 19 can be. The AC judged (`hit.ac`) already holds the cover. A Critical Hit that is
+    // not the die's (defenceless target, « AC + 10 » house rule) stays out. No resolution yet (before the window): not excluded.
     "hit.stoppableBy": n => {
       const hit = (resolution?.targets ?? []).find(t => fromUuidSync(t.token, { strict: false })?.actor === target);
-      const total = resolution?.attack?.roll?.total;
-      if ( !hit || !Number.isFinite(total) ) return true;
-      if ( hit.critical ) return false;
-      const ac = Number.isFinite(hit.ac) ? hit.ac : (target?.system?.attributes?.ac?.value ?? 0);
-      return total < ac + (coverAcBonus(hit.cover) ?? 0) + Number(n);
+      const roll = resolution?.attack?.roll;
+      if ( !hit || !Number.isFinite(roll?.total) ) return true;
+      if ( hit.critical && !roll.isCritical ) return false;
+      const ac = Number.isFinite(hit.ac) ? hit.ac : (target?.system?.attributes?.ac?.value ?? 0) + (coverAcBonus(hit.cover) ?? 0);
+      return Number.isFinite(Number(n)) && missesAc(roll, ac + Number(n));
     },
     // O5c (§341) : le coup qui vient de toucher `target` est un critique (Épée acérée : « sur un 20 au d20 »).
     "hit.critical": want => {

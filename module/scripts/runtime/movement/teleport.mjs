@@ -6,6 +6,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { distanceBetween, tokenCenter } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { cellUnder } from "../../adapter/movement/movement.mjs";
 import { canSeePoint, isVisionAvailable } from "../../adapter/vision/vision.mjs";
@@ -110,7 +111,7 @@ function nearCreature(doc, to, { within, units, trigger=false }) {
   const reach = lengthIn(within, units, scene.grid.units);
   const at = { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation ?? 0 };
   const targeted = trigger ? Array.from(game.user.targets ?? []).map(t => t.document).filter(t => t && (t !== doc) && (t.parent === scene)) : [];
-  const pool = targeted.length ? targeted : scene.tokens.filter(t => (t !== doc) && t.actor && !t.hidden);
+  const pool = targeted.length ? targeted : scene.tokens.filter(t => (t !== doc) && t.actor && !t.hidden && !isObjectToken(t));
   return pool.some(t => {
     if ( distanceBetween(doc, t, { posA: at }).value > reach + 1e-6 ) return false;
     if ( !isVisionAvailable() ) return true;

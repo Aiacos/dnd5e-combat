@@ -5,6 +5,8 @@
  */
 
 import { summonedLightOf, lightsOfItem } from "../adapter/vision/lights.mjs";
+import { itemLightOf } from "../adapter/vision/carried-lights.mjs";
+import { lightFromChanges } from "../core/vision/light.mjs";
 import { loc, logQuiet } from "../runtime/shared.mjs";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -16,13 +18,16 @@ const HEX = /^#[0-9a-f]{6}$/i;
  * @returns {Promise<{where: "ground"|"self"|"off", color: string|null}|null>}  null : on renonce.
  */
 export async function askLightChoice(activity) {
-  const light = await summonedLightOf(activity);
+  const own = itemLightOf(activity.item);
+  const light = own ? lightFromChanges(own.system.changes) : await summonedLightOf(activity);
   const initial = HEX.test(light.color ?? "") ? light.color : "#ffffff";
   const content = `<div class="form-group"><label>${loc("Lumiere.Couleur")}</label>
     <input type="color" name="color" value="${initial}"></div>`;
   const pick = where => (event, button) => {
     const color = button.form?.elements?.color?.value;
-    return { where, color: HEX.test(color ?? "") ? color : null };
+    // The light effect saved on the spell keeps its own colour, unless another one is picked.
+    const kept = own && (color?.toLowerCase() === initial.toLowerCase());
+    return { where, color: (HEX.test(color ?? "") && !kept) ? color : null };
   };
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["das-themed"],

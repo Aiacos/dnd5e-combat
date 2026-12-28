@@ -60,11 +60,21 @@ try {
     await pause(80);
     view.dispatchEvent(new PointerEvent("pointermove", { ...base, button: -1, buttons: 0 }));
     await pause(200);
-    view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 2, buttons: 2 }));
-    await pause(60);
-    view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 2, buttons: 0 }));
-    await pause(300);
-    out.menu = read(document.querySelector(".dnd5e-combat-menu"));
+    // A page that stalls between the press and the release makes a long press, which opens no menu (over 350 ms, ui/pointer-mouse.mjs):
+    // that gesture alone is made again. Any other empty menu stays a failure, with what the gesture was in "out.gesture".
+    out.gesture = [];
+    for ( let n = 0; n < 3; n++ ) {
+      const pressed = Date.now();
+      view.dispatchEvent(new PointerEvent("pointerdown", { ...base, button: 2, buttons: 2 }));
+      await pause(60);
+      const state = { hover: canvas.tokens.hover?.name ?? null, tool: ui.controls.tool?.name, tokens: canvas.tokens.active, controlled: canvas.tokens.controlled.length };
+      view.dispatchEvent(new PointerEvent("pointerup", { ...base, button: 2, buttons: 0 }));
+      const press = Date.now() - pressed;
+      await pause(300);
+      out.menu = read(document.querySelector(".dnd5e-combat-menu"));
+      out.gesture.push({ press, ...state });
+      if ( out.menu || (press <= 350) ) break;
+    }
   }
 } finally {
   Hooks.off(hook, id);
@@ -75,6 +85,8 @@ return out;
 
 /** The menu as text: labels, "|" for a line, "[class]" for anything else. */
 const text = menu => (menu ?? []).map(c => (c.line ? "|" : c.other ? `[${c.other}]` : c.label)).join(" · ");
+/** How the right-clicks were made, when no menu came or one had to be made again. */
+const gesture = r => ((r.menu && (r.gesture.length === 1)) ? "" : ` — right-clicks: ${JSON.stringify(r.gesture)}`);
 /** Are the lines sound: never first, last or doubled among the entries (the column, the hint and the drawer set aside)? */
 function sound(menu) {
   const core = (menu ?? []).filter(c => c.line || c.label);
@@ -162,9 +174,9 @@ export default {
     const point = spots.find(clear(1.5));
     if ( !point ) throw new Error("no free cell near the token");
     r = await script(READ, { me: me.id, point, probes: [{ label: "OLD" }] });
-    ctx.expect((labels(r.menu)[0] === "OLD") && (labels(r.menu).length > 1) && !r.menu.some(c => c.line), `cell, a neighbour without category: as before (${text(r.menu)})`);
+    ctx.expect((labels(r.menu)[0] === "OLD") && (labels(r.menu).length > 1) && !r.menu.some(c => c.line), `cell, a neighbour without category: as before (${text(r.menu)})${gesture(r)}`);
     r = await script(READ, { me: me.id, point, probes: [{ label: "T1", group: "das-test" }] });
-    ctx.expect(text(r.menu).startsWith("T1 · | · ") && (r.menu.filter(c => c.line).length === 1), `cell, with a category: one line (${text(r.menu)})`);
+    ctx.expect(text(r.menu).startsWith("T1 · | · ") && (r.menu.filter(c => c.line).length === 1), `cell, with a category: one line (${text(r.menu)})${gesture(r)}`);
     ctx.expect(JSON.stringify(r.api.map(e => e.label)) === JSON.stringify(labels(r.menu)) && r.api.slice(1).every(e => e.group === "move"),
       `api.ui.groundMenu: the same, « move » (${JSON.stringify(r.api)})`);
 
@@ -178,9 +190,9 @@ export default {
     await pause(800);
     r = await script(READ, { me: me.id, wallId, probes: [{ label: "T1", group: "das-test" }] });
     ctx.expect(sound(r.menu) && (r.menu.filter(c => c.line).length === 2) && (JSON.stringify([...new Set(r.api.map(e => e.group))]) === '["door","das-test","gm"]'),
-      `door: open, the neighbour's, then the GM's lock, a line between each (${text(r.menu)})`);
+      `door: open, the neighbour's, then the GM's lock, a line between each (${text(r.menu)})${gesture(r)}`);
     ctx.expect(JSON.stringify(r.api.map(e => e.label)) === JSON.stringify(labels(r.menu)), "api.ui.doorMenu: the menu's order");
     r = await script(READ, { me: null, wallId, probes: [] });
-    ctx.expect((labels(r.menu).length === 1) && !r.menu.some(c => c.line), `door, no token in hand: « Lock » alone, no line (${text(r.menu)})`);
+    ctx.expect((labels(r.menu).length === 1) && !r.menu.some(c => c.line), `door, no token in hand: « Lock » alone, no line (${text(r.menu)})${gesture(r)}`);
   }
 };

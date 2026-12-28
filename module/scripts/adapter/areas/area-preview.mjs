@@ -14,7 +14,7 @@ import { isInstantaneous } from "./areas.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
 import { committedPosition, usageTokenOf } from "../turn/turn.mjs";
-import { isObjectToken } from "../movement/bodies.mjs";
+import { cannotBeStruck } from "../movement/bodies.mjs";
 
 /** A band already set by whoever built the data (the engine's tilted Cone or Line). */
 const hasBand = data => !!data.elevation && (((data.elevation.bottom ?? null) !== null) || ((data.elevation.top ?? null) !== null));
@@ -103,7 +103,7 @@ export function placementData(activity, source) {
  */
 export function wouldTake(activity, data, scene, { region=aimedRegion(activity, data, scene) }={}) {
   return scene.tokens.filter(t => {
-    if ( !t.actor || isObjectToken(t) ) return false;
+    if ( !t.actor || cannotBeStruck(t) ) return false;
     const pos = committedPosition(t);
     return t.testInsideRegion(region, pos) && !areaWallCut(region, t, pos, { force: true }) && areaReachesAt(region, t);
   });

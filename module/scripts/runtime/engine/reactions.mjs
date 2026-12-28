@@ -2,8 +2,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
 import { opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
-import {
-  REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
+import { REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
 import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
@@ -26,6 +25,7 @@ import { levelAtLeast } from "./levels.mjs";
 import { reactionApproach, reachCells, gapCells } from "./actions.mjs";
 import { missHolds, deflectTargets } from "../../core/attack/deflect.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { isUnpilotedObject } from "../../adapter/table/unpiloted-object.mjs";
 import { poolsOf } from "../../adapter/damage/absorb.mjs";
 import { takeReactionDamage, noteReactionAttack } from "../../adapter/engine/marks.mjs";
 import { areEnemies, areSworn, sideOf } from "../../adapter/table/factions.mjs";
@@ -41,6 +41,7 @@ import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../../core/areas/area-shield.mjs";
 import { ownReactionSettlesFirst, targetWindowContext } from "../../core/engine/triggers.mjs";
 import { followUpsOf } from "./reaction-follow-ups.mjs";
+import { withAcVerdict } from "./reaction-verdict.mjs";
 import { turnResistanceChanges } from "../../core/damage/turn-resistance.mjs";
 import { attackDamageTypes } from "../../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../../core/summons/summon-source.mjs";
@@ -64,7 +65,7 @@ export function hamperedBy(actor) {
 function reactionsOf(actor, window, context={}, { publish=false }={}) {
   const full = { actor, ...context };
   if ( publish ) announce(window, full);
-  return reactionOptions(actor, window, matching(window, full));
+  return isObjectToken({ actor }) ? [] : reactionOptions(actor, window, matching(window, full));   // REA-117: a trap takes no reaction
 }
 
 /** Cette créature a-t-elle de quoi réagir si elle est touchée ? Consulté avant d'ouvrir une fenêtre : sans candidat, aucune attente. */
@@ -88,7 +89,7 @@ export async function canReactToHit(tokenUuid, { activity=null, source=null, att
  */
 function guardiansOf(hitToken, attackerToken, activity, { publish=false, resolution=null }={}) {
   const target = hitToken?.actor;
-  if ( !target || !hitToken.parent ) return [];
+  if ( !target || !hitToken.parent || isUnpilotedObject(hitToken) ) return [];   // REA-117
   const out = [];
   for ( const other of hitToken.parent.tokens ) {
     const actor = other.actor;
@@ -162,9 +163,8 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null, 
       answer = await askReaction(actor, {
         actor: actor.uuid,
         prompt: { key: "ReactionTouche", data: { attacker, total: resolution.attack.roll.total } },
-        options,
-        // §29 : une réaction qui vise l'attaquant (Défenses envoûtantes : sa sauvegarde de Sagesse).
-        target: options.some(o => o.targetSource) ? (tokenOf(source)?.uuid ?? null) : null,
+        options: await withAcVerdict(options, resolution, target, actor),
+        target: options.some(o => o.targetSource) ? (tokenOf(source)?.uuid ?? null) : null,   // §29 : une réaction qui vise l'attaquant (Défenses envoûtantes)
         auto: auto === "first"
       });
     }
@@ -242,7 +242,7 @@ export async function askDamageGuardians(targetUuid, sourceUuid, activity, { aut
   if ( auto === "none" ) return null;
   const hurtToken = await fromUuid(targetUuid ?? "");
   const target = hurtToken?.actor;
-  if ( !target || !hurtToken.parent ) return null;
+  if ( !target || !hurtToken.parent || isUnpilotedObject(hurtToken) ) return null;   // REA-117
   const attacker = sourceUuid ? await fromUuid(sourceUuid) : null;
   for ( const other of hurtToken.parent.tokens ) {
     const actor = other.actor;
@@ -568,7 +568,7 @@ export function windowBecomesBloodied(tokenUuid) {
 
 /** Arcana lot 8 (F12): `seesDrop` — every other creature of the scene that sees the one that dropped to 0; it is the source. */
 export function windowSeesDrop(droppedToken) {
-  if ( !droppedToken?.parent ) return;
+  if ( !droppedToken?.parent || isUnpilotedObject(droppedToken) ) return;
   const reactors = droppedToken.parent.tokens.filter(t => (t !== droppedToken) && t.actor && !isObjectToken(t) && samePlane(t, droppedToken)
     && (canSee(t, droppedToken) !== false)).map(t => t.uuid);
   if ( reactors.length ) fireTargetWindow("seesDrop", reactors, droppedToken.uuid, droppedToken.name, { promptKey: "ReactionTombe", what: "seeing a creature drop" });
@@ -738,7 +738,7 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
  * @returns {Promise<{advantage: boolean, disadvantage: boolean, names: string[]}|null>}
  */
 export async function askSaveReactions(token, activity, { auto=null, declined=new Set() }={}) {
-  if ( !token?.actor || !token.parent ) return null;
+  if ( !token?.actor || !token.parent || isUnpilotedObject(token) ) return null;   // REA-117
   const mods = { advantage: false, disadvantage: false, names: [] };
   for ( const other of token.parent.tokens ) {
     if ( (other === token) || !other.actor || other.hidden || isObjectToken(other) || declined.has(other.uuid) ) continue;
@@ -865,7 +865,7 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
   const mover = combatantFor(token.actor);
   if ( !mover ) return [];
   // §16.15 : un objet piloté (Arme spirituelle) n'est pas une créature qui quitte une allonge.
-  if ( pilotOf(token) ) return [];
+  if ( pilotOf(token) || isUnpilotedObject(token) ) return [];   // REA-117: nor is a trap
   const teleported = waypoints.some(w => CONFIG.Token.movement.actions[w.action]?.teleport || (w.action === "displace"));
   const factors = readUnitFactors();
   const gridUnits = token.parent.grid.units;
@@ -882,7 +882,7 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
     if ( !other?.actor || (other === token) || combatant.isDefeated || (other.parent !== token.parent) ) continue;
     // Une victime traînée par cet agrippeur le suit : elle ne voit pas « partir » celui qui l'emporte.
     if ( dragged.includes(other) ) continue;
-    if ( pilotOf(other) ) continue;   // ni ne menace d'attaque d'opportunité
+    if ( pilotOf(other) || isUnpilotedObject(other) ) continue;   // ni ne menace d'attaque d'opportunité
     if ( !samePlane(other, token) ) continue;   // §225 : ni attaque d'opportunité ni action préparée d'un plan à l'autre
     if ( opportunityBlocked(other.actor) ) continue;   // §23 : Poigne électrique
     // §136 : Attaque réactive — l'allonge de l'arme d'hast tenue, pas celle de l'attaque d'opportunité.

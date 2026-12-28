@@ -12,6 +12,7 @@ import { tempHpGain } from "../../adapter/characters/bountiful-health.mjs";
 import { factsFor } from "../../adapter/engine/facts.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { log, tokenOfActor, logQuiet } from "../shared.mjs";
@@ -34,7 +35,7 @@ export async function onVitalityResolution(resolution) {
   const scene = self?.parent;
   if ( !self || !scene ) return;
   const range = lengthIn(rule.range.value, rule.range.units, scene.grid.units, readUnitFactors());
-  const tokens = scene.tokens.filter(t => t.actor && !t.hidden && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0))
+  const tokens = scene.tokens.filter(t => t.actor && !t.hidden && !isObjectToken(t) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0))
     .map(t => ({ id: t.id, name: t.name, self: t.id === self.id, ally: !areEnemies(self, t),
       distance: (t.id === self.id) ? 0 : distanceBetween(self, t).value }));   // `{ value, units }`, dans l'unité de la scène
   const recipients = vitalityRecipients(tokens, range);

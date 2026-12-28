@@ -1,10 +1,14 @@
 /**
  * États des créatures et situation d'une attaque, lus dans Foundry pour le cœur (core/effects/conditions.mjs).
  *
+ * Checked in dnd5e 6.1.2 (#491): `CONFIG.DND5E.conditionEffects.attackDisadvantage` (Poisoned; Exhaustion 3 with the 2014 rules) and
+ * `physicalAttackDisadvantage` (Heavily Encumbered) are declared (dnd5e.mjs:55213-55214, 59543) and read by nobody: `rollAttack`
+ * (22806) only combines the modes active effects write. The engine applies them (`attackConditionsOf`).
+ *
  * Vérifié dans dnd5e 6.0.3 :
  *  - avant un jet, `roll.options.advantage` / `.disadvantage` sont des booléens que le système
  *    combine lui-même : les deux à la fois = jet normal (dice/d20-roll.mjs:95-99, 252-255). Le
- *    moteur ne fait qu'ajouter ses sources à celles du système (Empoisonné, effets, touches).
+ *    moteur ne fait qu'ajouter ses sources à celles du système (effets, touches).
  *  - les états du système sont construits à `i18nInit` à partir de `CONFIG.DND5E.statusEffects`
  *    (dnd5e.mjs:447-467, 545) : y ajouter une entrée à `init` suffit à créer un état de token.
  */
@@ -21,7 +25,7 @@ import { grappledElsewhere, headlockAgainst } from "../attack/grapple.mjs";
 import { helpedAgainst } from "../attack/help.mjs";
 import { flankingAlly, flankingMode } from "../attack/flanking.mjs";
 import { seesEffectSource, sourceTokenOn } from "./effect-source.mjs";
-import { spellCommandOf } from "../summons/pilot.mjs";
+import { spellCommandOf, pilotOfActor } from "../summons/pilot.mjs";
 import { declaredAttackModifiers } from "../engine/triggers.mjs";
 import { isDeadActor } from "../health/death.mjs";
 import { contentOf } from "../content/content.mjs";
@@ -312,16 +316,43 @@ export function heavyTooWeak(actor, activity) {
 }
 
 /**
+ * #491: the conditions dnd5e lists as giving Disadvantage on this attack roll. `Actor5e#hasConditionEffect` decides (immunities and
+ * levels included); the names are read from the same table, for the reason shown. An object its caster directs (Spiritual Weapon) makes
+ * its caster's spell attack: the caster's conditions count, and no Strength, Dexterity or Constitution is used.
+ * @param {Activity} activity
+ * @param {string|null} [ability]  The ability the roll uses, when it is not the activity's own.
+ * @returns {string[]}  Status ids.
+ */
+export function attackConditionsOf(activity, ability=null) {
+  const caster = pilotOfActor(activity?.actor)?.summoner ?? null;
+  const actor = caster ?? activity?.actor;
+  if ( !actor?.hasConditionEffect ) return [];
+  const { abilities, conditionEffects } = CONFIG.DND5E;
+  const physical = !caster && (abilities[ability ?? activity.ability]?.type === "physical");
+  const out = new Set();
+  for ( const key of ["attackDisadvantage", ...(physical ? ["physicalAttackDisadvantage"] : [])] ) {
+    if ( !actor.hasConditionEffect(key) ) continue;
+    for ( const entry of conditionEffects[key] ) {
+      const [status, level] = entry.split("-");
+      const immune = actor.system.traits?.ci?.value?.has(status);
+      if ( !immune && actor.statuses.has(status) && (!level || (actor.system.conditions?.[status] >= Number(level))) ) out.add(status);
+    }
+  }
+  return [...out];
+}
+
+/**
  * Contexte d'attaque attendu par attackModifiers(), pour une cible. `posA` : position hypothétique
  * de l'attaquant (au bout d'une approche, pour la chance de toucher au survol) ; la vision reste
- * celle de sa position actuelle.
+ * celle de sa position actuelle. `ability` : the ability the roll uses, when it is not the activity's own.
  */
-export function attackContext(origin, target, activity, attackMode, factors, { posA }={}) {
+export function attackContext(origin, target, activity, attackMode, factors, { posA, ability=null }={}) {
   const ranged = isRangedAttack(activity, attackMode);
   const feats = rangedFeatsOf(origin?.actor, activity, attackMode);   // §131
   const flankMode = flankingMode();
   return {
     attacker: statusesOf(origin, target),
+    attackerConditions: attackConditionsOf(activity, ability),
     target: statusesOf(target, origin),
     adjacent: areAdjacent(origin, target, factors, { posA }),
     ranged,

@@ -336,19 +336,23 @@ function checkpointed(move, stoppable=true) {
 /**
  * Les marches en cours sur ce client, par token (SPEC §99) : un nouveau clic ailleurs ou la pause les arrêtent, et les
  * morceaux que le cœur enchaîne gardent les options du moteur (`continuedFlags`).
- * @type {Map<TokenDocument, {stopped: boolean, flags: object}>}
+ * @type {Map<TokenDocument, {stopped: boolean, halted: boolean, flags: object}>}
  */
 const walks = new Map();
+
+/** ATK-202: the tokens whose last walk was cut short by neither this client's own click nor the pause (`takeHalted`). */
+const halted = new WeakSet();
 
 /**
  * Arrête la marche de ce token au prochain point de contrôle (la case libre où l'animation en cours le mène). Rend vrai
  * s'il marchait. Seul le client qui a lancé un déplacement peut l'arrêter (`stopMovement`, documents/token.mjs:762) :
  * c'est celui de la marche.
  */
-export function stopWalking(token) {
+export function stopWalking(token, byModule=false) {
   const state = walks.get(token);
   if ( !state ) return false;
   state.stopped = true;
+  state.halted = byModule;
   if ( token.movement?.user?.isSelf && ["pending", "paused"].includes(token.movement.state) ) {
     try { token.stopMovement(); }
     catch(err) { console.warn(`${MODULE_ID} | stopping the movement of ${token.name}`, err); }
@@ -360,6 +364,14 @@ export function stopWalking(token) {
 export function stopAllWalks() {
   for ( const token of Array.from(walks.keys()) ) stopWalking(token);
 }
+
+/** §102: `api.stopWalks` — stops every engine walk this client started, asked by a neighbour module: the player did not ask for it, and is told what it cost them (ATK-202). Returns nothing. */
+export function haltWalks() {
+  for ( const [token, { stopped }] of Array.from(walks) ) if ( !stopped ) stopWalking(token, true);
+}
+
+/** ATK-202: was this token's last walk cut short by something its player did not ask for? Read once: the answer is forgotten. */
+export const takeHalted = token => halted.delete(token);
 
 /**
  * B12 : le canevas démonté (changement de scène), une marche en cours ne finira jamais — le `move` du cœur reste en attente.
@@ -410,9 +422,14 @@ export async function walk(token, plan, flags={}) {
   }
   stopWalking(token);
   const options = { [MODULE_ID]: { planned: true, ...flags } };
-  const state = { stopped: false, flags: options[MODULE_ID] };
+  const state = { stopped: false, halted: false, flags: options[MODULE_ID] };
   walks.set(token, state);
-  try { return await walkMoves(token, plan, options, state); }
+  halted.delete(token);
+  try {
+    const done = await walkMoves(token, plan, options, state);
+    if ( !done && state.halted ) halted.add(token);
+    return done;
+  }
   finally { if ( walks.get(token) === state ) walks.delete(token); }
 }
 
@@ -423,7 +440,7 @@ async function walkMoves(token, plan, options, state) {
   for ( const move of movesOf(plan.waypoints) ) {
     if ( state.stopped ) return false;
     const change = (move.at(-1).action === "displace") && move.at(-1).level ? move.at(-1) : null;
-    const from = token._source.level;
+    const from = token._source.level, prior = token.movement;
     // §16.15 : un objet qui n'occupe pas son espace (Main de Bigby) traverse les créatures — option `ignoreTokens` que
     // dnd5e lit dans les options de contrainte (canvas/token.mjs:88), passées par le cœur (documents/token.mjs:1723).
     // §219 : `overWalls` — sauter du bord d'un toit à ciel ouvert vers plus bas, par-dessus le mur « garde-fou » qui borde ce bord.
@@ -436,6 +453,8 @@ async function walkMoves(token, plan, options, state) {
     // Une marche arrêtée aussi : on attend que le token ait fini d'aller au point de contrôle où le cœur l'a laissé.
     const animation = change && !state.stopped ? null : token.object?.movementAnimationPromise;
     if ( animation ) await Promise.race([animation, new Promise(resolve => setTimeout(resolve, 10000))]);
+    // Stopped on the way by the core's `stopMovement` (a trap that goes off). A move refused at its start leaves `movement` as it was.
+    if ( !state.stopped && (done === false) && (token.movement !== prior) && (token.movement?.state === "stopped") ) state.halted = true;
     if ( state.stopped || (done === false) ) return false;
     if ( change ) {
       if ( token._source.level !== change.level ) return false;   // le cœur n'a pas changé de niveau : on n'insiste pas
