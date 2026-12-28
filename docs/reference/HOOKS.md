@@ -1121,7 +1121,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.rollDeathSaveV2`
 
-1. Death Saving Throw: Stable or Dead not applied
+1. Death Saving Throw: Stable or Dead not applied _(stop)_
 
 ### `dnd5e.rollSavingThrow`
 

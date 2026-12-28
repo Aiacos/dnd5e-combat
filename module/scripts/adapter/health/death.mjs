@@ -18,7 +18,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
-import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
+import { makesDeathSaves, damageAtZero, needsDeathSave, deathSaveCounts, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
@@ -313,6 +313,11 @@ export async function settleDeathSave(actor, outcome) {
   }
   if ( status === "dead" ) return markDead(actor, "failures", { failures: 3 }, { written: true });   // dnd5e writes it right after this hook
   return null;
+}
+
+/** `dnd5e.rollDeathSaveV2`: was the creature healed while its roll window was open? The result is then void (core/health/death.mjs). */
+export function deathSaveVoid(actor) {
+  return !deathSaveCounts({ hp: actor?.system?.attributes?.hp?.value ?? 0 });
 }
 
 /** La créature doit-elle lancer un jet contre la mort ? */

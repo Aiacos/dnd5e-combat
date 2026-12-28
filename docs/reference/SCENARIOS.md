@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-978 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+979 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -208,6 +208,8 @@ la sélection sans rien jouer.
 | `dard-pseudodragon` |  | §526 | plus Inconscient une fois l'effet fini (#255) |
 | `daylight-sunlight` |  |  | Daylight's Bright Light is sunlight for a vampire, its Dim Light is not, walls stop it (Core#289) |
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
+| `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
+| `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
@@ -609,6 +611,7 @@ la sélection sans rien jouer.
 | `niveaux` | keep | §14.2 | un plancher arrête la zone et l'attaque |
 | `npc-saves-window-concentration` |  |  | Concentration: Advantage, closed on a 1 and a 20, player away, ended behind the window (#363) |
 | `npc-saves-window-death` |  |  | Death Saving Throw of a character whose player is away: Advantage, unanswered, healed meanwhile (#363) |
+| `npc-saves-window-player-waits` |  |  | a player listed after the GM's creatures does not wait for the GM's answers (#363) |
 | `npc-saves-window-player` |  |  | Fireball on two NPCs and a connected player: the GM's windows in turn, the player's own unchanged (#363) |
 | `npc-saves-window` | Arène des refus |  | a spell's save: switch on, Advantage clicked, closed, unanswered, scenario tools (#363) |
 | `nuee-espace` |  | §505 | nuée : aucun PV temporaire reçu ; une capacité réservée aux créatures dans son espace, refusée (forçable) hors de lui (§505, brique B25) |
@@ -998,5 +1001,3 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#504 review) |
-| `npc-saves-window-player-waits` |  |  | a player listed after the GM's creatures does not wait for the GM's answers (#504 review) |

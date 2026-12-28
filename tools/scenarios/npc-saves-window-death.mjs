@@ -3,7 +3,7 @@
  * whose player is away) at 0 HP, in combat with the Zombi; his turn starts.
  *  1. Switch on: no window, one death save. 2. Off, Advantage clicked: one death save with Advantage. 3. Off, unanswered: the window
  *     closes after the delay, one plain die. 4. Healed while the window is open, then closed: no death save.
- * Healed, then a button clicked: `to-fix/death-save-healed-meanwhile`.
+ * Healed, then a button clicked: `death-save-healed-meanwhile`.
  */
 import { pause, watch, seen, opened, answer, savesSince, prepare, noErrors } from "../lib/gm-save-window.mjs";
 

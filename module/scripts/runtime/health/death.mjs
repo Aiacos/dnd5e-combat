@@ -4,7 +4,7 @@
  */
 
 import {
-  DEATH_QUERY, handleDeathSaveQuery, planDamageAtZero, settleDamageAtZero, settleDeathSave, deathSaveDue,
+  DEATH_QUERY, handleDeathSaveQuery, planDamageAtZero, settleDamageAtZero, settleDeathSave, deathSaveDue, deathSaveVoid,
   requestDeathSave, clearDeathMarks, ensureDowned
 } from "../../adapter/health/death.mjs";
 import { gmSaveWindow } from "../../core/engine/auto-roll.mjs";
@@ -53,8 +53,12 @@ export function registerDeath() {
     if ( outcome ) log(`${actor.name}: damage at 0 HP → ${outcome.stable ? "stabilized by the weapon" : outcome.dead ? `dead (${outcome.reason})` : `${outcome.failures} failure(s)`}`);
   }, { label: "0 HP: death or failure not applied" });
   // Sur le client qui a lancé le jet (le joueur, ou le moteur).
-  route("dnd5e.rollDeathSaveV2", (rolls, { outcome, subject }) => settleDeathSave(subject, outcome),
-    { label: "Death Saving Throw: Stable or Dead not applied" });
+  // #363: `false` keeps dnd5e from writing the result (documents/actor/actor.mjs, `rollDeathSave`), in the GM's window as in a player's.
+  route("dnd5e.rollDeathSaveV2", (rolls, { outcome, subject }) => {
+    if ( !deathSaveVoid(subject) ) return settleDeathSave(subject, outcome);
+    log(`${subject.name}: healed while the Death Saving Throw was being rolled, its result is not applied`);
+    return false;
+  }, { cancellable: true, label: "Death Saving Throw: Stable or Dead not applied" });
   route("combatTurnChange", onTurnChange, { executor: true, label: "Death Saving Throw not requested" });
   route("updateActor", async (actor, changed) => {
     const hp = foundry.utils.getProperty(changed, "system.attributes.hp.value");
