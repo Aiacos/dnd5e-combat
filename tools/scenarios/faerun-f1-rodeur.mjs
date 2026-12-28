@@ -368,15 +368,34 @@ export default {
     const stunned = t => page("const a = canvas.tokens.get(args.t).actor; return { stunned: a.statuses.has('stunned'), speed: a.system.attributes.movement.walk };", { t: t.id });
     const fresh = async () => { await setSpentR(0); await resetReaction(); await tough(bandit); await clean(); await setHp(ranger, 11); await pause(800); };
 
+    /**
+     * The Bandit's attack and what it opened are settled. With `autoReact: "ask"` the engine suspends the use while the window of the
+     * Reactions taken before the attack roll is open, then uses the activity again itself (runtime/engine/gates.mjs): `use-activity`
+     * returns at once, with no usage card to follow (waiting on its `usageMessageId` ran to its 60 s, at each strike, until 2026-12-26).
+     * The card is looked for instead: the Bandit's attack created since `since`; it and every other resolution opened since (the
+     * Reaction's own save) must be settled.
+     */
+    const strikeSettled = async (since, timeoutMs=60000) => {
+      let open = [];
+      for ( const until = Date.now() + timeoutMs; Date.now() < until; ) {
+        open = (await ctx.messagesSince(since)).map(m => ({ tokenId: m.tokenId, resolution: m.flags?.[MODULE_ID]?.resolution ?? null })).filter(x => x.resolution);
+        const hit = open.find(x => (x.tokenId === bandit.id) && x.resolution.plan?.attack);
+        if ( hit && open.every(x => ["done", "missed", "undone"].includes(x.resolution.step)) ) return hit.resolution;
+        await pause(500);
+      }
+      ctx.log(`⏱ the Bandit's attack is not settled after ${Math.round(timeoutMs / 1000)} s (steps: ${open.map(x => x.resolution.step).join(", ") || "no card"})`);
+      return null;
+    };
+
     /** The Bandit hits the Rôdeur (attack d20 `attack`); the Reaction question answered by `pick`, the Bandit's save d20 forced to `save`. */
     const strike = async ({ attack=19, save=1, pick="yes" }={}) => {
       const known = await openDialogs(ctx);
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { face: attack, count: 1 });
-      const u = await ctx.use({ tokenId: bandit.id, itemId: scimitar, activityType: "attack", targetTokenIds: [ranger.id], usageConfig: { [MODULE_ID]: { autoReact: "ask" } } });
+      await ctx.use({ tokenId: bandit.id, itemId: scimitar, activityType: "attack", targetTokenIds: [ranger.id], usageConfig: { [MODULE_ID]: { autoReact: "ask" } } });
       const asked = await answerChoice(ctx, /Chilling Retribution|Rétribution/i, buttonLike(pick === "yes" ? /Chilling Retribution|Retribution|Rétribution/i : /^(No|Non|Decline)/i),
         { ms: 14000, known, before: () => ctx.engine("rigD20", { face: save, count: 1 }) });
-      await ctx.settle(u.usageMessageId, { timeoutMs: 60000 }).catch(() => null);
+      await strikeSettled(since);
       await pause(2500);
       const msgs = await ctx.messagesSince(since);
       const saveMsg = msgs.find(m => (m.type === "save") && (m.alias === "Bandit"));

@@ -52,6 +52,8 @@ function validateStep(step, at, errors) {
   if ( (step.type === "use") && ("target" in step) && !["source", "self", "target"].includes(step.target) ) errors.push(`${at}.target: "source", "self" or "target"`);
   if ( (step.type === "use") && ("advantage" in step) && (step.advantage !== true) ) errors.push(`${at}.advantage: true or absent`);
   if ( (step.type === "use") && ("consume" in step) && (step.consume !== false) ) errors.push(`${at}.consume: false or absent`);
+  // Core#452: the AC the reaction gives, for the window to say whether the hit will miss.
+  if ( (step.type === "use") && ("acBonus" in step) && (!Number.isInteger(step.acBonus) || (step.acBonus < 1)) ) errors.push(`${at}.acBonus: positive integer`);
   // §489 : une utilisation qui ne coûte rien au budget (la riposte d'une Parade, partie de la réaction déjà prise).
   if ( (step.type === "use") && ("free" in step) && (step.free !== true) ) errors.push(`${at}.free: true or absent`);
   // Arcana lot 8 (F12): a window's use paid with another part of the budget than the Reaction (Curving Shot: a Bonus Action).

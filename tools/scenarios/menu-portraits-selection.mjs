@@ -11,7 +11,7 @@
 import { FREE_SQUARE, PICK, PICK_RIGHT, PLACE, PRESS, PROBE, UNPROBE } from "../lib/menu-stack-page.mjs";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const SETTINGS = { menuPortraits: true, actorMenuGesture: "right" };
+const SETTINGS = { menuPortraits: true, stackUnfold: false, actorMenuGesture: "right" };
 
 /** Player page: views the scene, sets this user's settings, returns the previous ones. */
 const SETUP = `

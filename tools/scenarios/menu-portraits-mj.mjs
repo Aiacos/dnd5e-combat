@@ -32,7 +32,7 @@ export default {
     if ( !spot ) throw new Error("no free square near the Fighter");
     const placed = [];
     const before = {};
-    for ( const [key, value] of [["menuPortraits", true], ["actorMenuGesture", "right"]] ) before[key] = (await ctx.engine("setting", { key, value })).before;
+    for ( const [key, value] of [["menuPortraits", true], ["stackUnfold", false], ["actorMenuGesture", "right"]] ) before[key] = (await ctx.engine("setting", { key, value })).before;
     ctx.restore(async () => {
       await script(UNPROBE);
       await script(`await canvas.scene.deleteEmbeddedDocuments("Token", A.ids.filter(id => canvas.scene.tokens.has(id))); return true;`, { ids: placed });

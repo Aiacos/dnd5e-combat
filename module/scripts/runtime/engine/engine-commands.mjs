@@ -6,6 +6,7 @@
 
 import { deathWardOf } from "../../adapter/health/ward.mjs";
 import { banishToken } from "../spells/banish.mjs";
+import { withinGrappleCap } from "../attack/grapple.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS, damageFor } from "../../core/engine/action.mjs";
@@ -355,7 +356,7 @@ export const COMMANDS = {
         return ok;
       });
       // « Repoussé » (Bousculade) n'est pas un effet : c'est un déplacement subi, loin de l'auteur.
-      const { effects: toApply, pushes } = await splitPushes(carrier, allowed);
+      const { effects: toApply, pushes } = await splitPushes(carrier, await withinGrappleCap(activity, target, allowed));   // #471
       for ( const push of pushes ) await forcedMove(source, target, { mode: "push", ...push });
       const effects = [...early, ...await applyEffectsToToken(carrier, entry.token, toApply)];
       if ( toApply.length > effects.length - early.length ) log(`${target?.name ?? entry.token}: ${toApply.length - effects.length} planned effect(s) not applied (${toApply.map(e => e.id).join(", ")})`);

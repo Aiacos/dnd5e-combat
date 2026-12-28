@@ -19,6 +19,7 @@ import { d20Keep } from "../../core/rolls/d20.mjs";
 import { MODULE_ID } from "../../constants.mjs";
 import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
+import { isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../../core/turn/initiative.mjs";
 import { swapPartners } from "../../core/characters/feats.mjs";
@@ -44,6 +45,7 @@ async function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subje
   if ( !actor?.isOwner || !Number.isFinite(total) ) return;
   // §242 : un jet demandé par le MJ — ses dés d'après le jet passent par la demande, qui les compte (runtime/rolls/group-roll.mjs).
   if ( rolls[0].options?.[MODULE_ID]?.groupRoll ) return;
+  if ( isHiddenRoll(rolls[0]) ) return;   // VIS-175: every offer below quotes the total
   const what = checkName({ skill, tool, ability });
   // §148 : le DD du test quand le jet le porte (carte de demande, DD donné au jet : `options.target` du D20Roll).
   const dc = Number.isFinite(rolls?.[0]?.options?.target) ? rolls[0].options.target : null;

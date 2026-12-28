@@ -8,6 +8,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { readAreaState, lastingRegions } from "../../adapter/areas/areas.mjs";
 import { placeItemEffect } from "../../adapter/effects/effects.mjs";
 import { enqueue } from "../queue.mjs";
@@ -33,7 +34,7 @@ function carrierZones(scene) {
 /** Brings the copies on one token in step with the zones: placed where it is affected and inside, removed elsewhere. */
 async function syncToken(token, zones) {
   const actor = token.actor;
-  if ( !actor ) return 0;
+  if ( !actor || isObjectToken(token) ) return 0;   // AOE-222: an object can be hurt by the area, it does not carry its effect
   let changed = 0;
   const wanted = new Set();
   for ( const zone of zones ) {

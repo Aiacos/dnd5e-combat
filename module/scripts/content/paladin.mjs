@@ -30,8 +30,9 @@ export const PALADIN = Object.freeze({
   // §123 : Imposition des mains — « touchez une créature (vous y compris) » ; les données du Manuel des joueurs disent « personnelle »,
   // et le moteur soignait toujours le paladin. Au contact : la visée s'ouvre, on clique la créature (soi compris).
   // §296 : Châtiment exaltant — « 2d8 + niveau de Paladin PV temporaires répartis entre des créatures de votre choix à 9 m, vous compris ».
+  // #488: the paladin divides the total as they like (`choose`): the even split is only what the window proposes.
   "inspiring-smite": { pickTargets: { activities: ["oBkPCmC2KsH2WUJp"], radius: 30, units: "ft", self: true, check: "allies" },
-    healPool: { activities: ["oBkPCmC2KsH2WUJp"], temp: true } },
+    healPool: { activities: ["oBkPCmC2KsH2WUJp"], temp: true, choose: true } },
   // §298 : Arme sacrée — « lorsque vous prenez l'action Attaque, vous pouvez dépenser une utilisation de Conduit divin » : sans coût
   // d'action (la donnée dit « action », le paladin ne pouvait plus attaquer ce tour-là).
   "sacred-weapon": { usageLimits: { Ew70lNTD8dR3vREt: { cost: "free" } } },

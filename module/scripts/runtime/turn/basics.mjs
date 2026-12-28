@@ -9,6 +9,7 @@
  * - Issue #420 (N3): at the end of a combat, an unlinked NPC token loses the ones it got in that combat (flag `basicGiven`:
  *   "combat"), unless it is still in another combat; so does a token taken out of a running combat; those given on request
  *   ("request") stay.
+ * Never an object (TRN-161): a trap, a piloted weapon, a group takes no Dash, Dodge or Search, in combat or on request.
  * Who gets what: core/turn/npc-basics.mjs. World setting `provideBasicActions` off: nobody.
  *
  * Also the off-hand attack's damage: dnd5e already drops the positive modifier in `offhand` mode
@@ -19,6 +20,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { basicActionData, missingBasicActions } from "../../adapter/turn/basics.mjs";
 import { rangedFeatsOf } from "../../adapter/effects/conditions.mjs";
 import { isFamiliarActor, isFamiliarToken } from "../../adapter/summons/familiar.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
@@ -37,7 +39,7 @@ async function provide(actors, moment) {
   const npcMode = game.settings.get(MODULE_ID, NPC_SETTING);
   const seen = new Set();
   for ( const actor of actors ) {
-    if ( !actor || seen.has(actor.uuid) ) continue;
+    if ( !actor || seen.has(actor.uuid) || isObjectToken(actor.token ?? { actor }) ) continue;
     // Only a token's own actor (unlinked) or a linked actor: the base actor of an unlinked token is never changed.
     const onToken = actor.isToken || (actor.prototypeToken?.actorLink === true);
     const familiar = (actor.type !== "character") && onToken && isFamiliarActor(actor);
@@ -98,7 +100,7 @@ const modes = () => ({ enabled: game.settings.get(MODULE_ID, SETTING), npcMode: 
 /** #420 (TRN-N05): may the GM give the base actions to this token's actor now (an NPC, not a familiar, something missing)? */
 function canGiveBasics(tokenDoc) {
   const actor = tokenDoc?.actor;
-  if ( !actor || (actor.type !== "npc") || isFamiliarToken(tokenDoc) ) return false;
+  if ( !actor || (actor.type !== "npc") || isFamiliarToken(tokenDoc) || isObjectToken(tokenDoc) ) return false;
   const onToken = actor.isToken || (actor.prototypeToken?.actorLink === true);
   if ( basicsGrantFor({ ...modes(), type: actor.type, onToken, moment: "request" }) !== "all" ) return false;
   return missingBasicActions(actor).length > 0;

@@ -23,6 +23,7 @@ import { log, loc, isExecutor, say, esc } from "../shared.mjs";
 import { isHidden, spottedBy, stealthRules, RULES_SETTING } from "../../adapter/vision/stealth.mjs";
 import { canLocate } from "../../adapter/vision/vision.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { lightAt, tokenPoint } from "../../adapter/vision/illumination.mjs";
 import { LIGHT } from "../../core/vision/illumination.mjs";
 import { toggleHidden, endHiding } from "./hide.mjs";
@@ -68,7 +69,7 @@ export async function check(scene) {
   try {
     for ( const target of scene.tokens.filter(t => isHidden(t) && able(t)) ) {
       for ( const obs of scene.tokens ) {
-        if ( (obs === target) || !able(obs) || !areEnemies(target, obs) ) continue;
+        if ( (obs === target) || !able(obs) || isObjectToken(obs) || !areEnemies(target, obs) ) continue;
         if ( !isHidden(target) ) break;
         if ( spottedBy(target).includes(obs.id) ) continue;
         const key = `${obs.id}|${target.id}`;

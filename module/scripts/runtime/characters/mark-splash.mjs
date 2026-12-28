@@ -11,6 +11,7 @@ import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { originItemOf } from "../../adapter/engine/facts.mjs";
 import { distanceBetween, turnKeyOf as combatTurnKey } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
 import { inflict } from "../../adapter/damage/retaliation.mjs";
@@ -54,7 +55,7 @@ export async function onMarkSplashResolution(resolution) {
   const turn = turnKeyOf(self);
   if ( !splashAvailable(source.getFlag(MODULE_ID, "markSplash") ?? null, turn) ) return;
   const range = lengthIn(rule.range.value, rule.range.units, scene.grid.units, readUnitFactors());
-  const alive = t => t.actor && !t.hidden && (t.id !== self.id) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0);
+  const alive = t => t.actor && !t.hidden && !isObjectToken(t) && (t.id !== self.id) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0);
   const tokens = scene.tokens.filter(alive).map(t => ({ id: t.id, name: t.name, first: t.id === first.id,
     enemy: areEnemies(self, t), seen: canSee(self, t) !== false,   // des documents de token (adapter/vision/vision.mjs)
     distance: (t.id === first.id) ? 0 : distanceBetween(first, t).value }));   // dans l'unité de la scène

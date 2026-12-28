@@ -1,8 +1,9 @@
 import { MODULE_ID } from "../../constants.mjs";
-import { attackModifiers, combineTargets, manualModeOverride } from "../../core/effects/conditions.mjs";
+import { attackModifiers, attackerConditionReasons, combineTargets, manualModeOverride } from "../../core/effects/conditions.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
-import { attackContext, registerTurnStatuses, setStatus, TURN_STATUSES, frightenedSourceSeen } from "../../adapter/effects/conditions.mjs";
+import { attackContext, attackConditionsOf, registerTurnStatuses, setStatus, TURN_STATUSES, frightenedSourceSeen } from "../../adapter/effects/conditions.mjs";
 import { tokenOnViewedScene } from "../../adapter/vision/vision.mjs";
+import { offeredAbilityOf } from "../../adapter/attack/offered-ability.mjs";
 import { declaredAttackBonuses } from "../../adapter/engine/triggers.mjs";
 import { readBudget, usageTokenOf as usageToken } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
@@ -15,6 +16,29 @@ import { enqueue } from "../queue.mjs";
 import { normalizeTargetModes, attackModeAgainst } from "../../core/attack/target-modes.mjs";
 
 /**
+ * The tokens the attack's own message names, on the attacker's scene: a reaction's attack is aimed that way, with nothing targeted on the
+ * client that rolls.
+ */
+function namedTargets(origin, messageConfig) {
+  const uuids = (messageConfig?.data?.system?.targets ?? []).map(t => t.token).filter(Boolean);
+  return uuids.map(uuid => fromUuidSync(uuid, { strict: false })).filter(t => t?.actor && (t !== origin) && (t.parent === origin.parent));
+}
+
+/**
+ * #491: an attack rolled at no known creature, or without a token (a plain roll from the sheet). Nothing about a target can be judged;
+ * the attacker's own conditions (Poisoned) still hold.
+ */
+function onUntargetedAttack(conditions, roll, messageConfig) {
+  if ( !conditions.length ) return true;
+  const disadvantage = attackerConditionReasons(conditions);
+  roll.options ??= {};
+  roll.options.disadvantage = true;
+  foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.modifiers`, { agreed: true, advantage: [], disadvantage });
+  log("attack: disadvantage", disadvantage.map(r => `${r.who}.${r.key}`).join(", "));
+  return true;
+}
+
+/**
  * Avant le dialogue du jet d'attaque, sur le client de l'attaquant : les états des deux créatures
  * et la situation (portée longue, tir au corps à corps) posent l'avantage ou le désavantage par
  * défaut. Le joueur voit ce choix dans le dialogue et peut le changer ; les raisons partent avec
@@ -23,14 +47,20 @@ import { normalizeTargetModes, attackModeAgainst } from "../../core/attack/targe
 function onPreRollAttack(config, dialogConfig, messageConfig) {
   const activity = config.subject;
   const roll = config.rolls?.[0];
-  if ( !activity?.item || !roll || !canvas.ready ) return true;
-  const origin = usageToken(activity);
-  const targets = Array.from(game.user.targets).map(t => t.document).filter(t => t !== origin);
-  if ( !origin || !targets.length ) return true;
+  if ( !activity?.item || !roll ) return true;
+  const ability = offeredAbilityOf(activity, config.ability);
+  const origin = canvas.ready ? usageToken(activity) : null;
+  let targets = Array.from(game.user.targets).map(t => t.document).filter(t => t !== origin);
+  if ( !origin || !targets.length ) {
+    const conditions = attackConditionsOf(activity, ability);
+    // Judged against the creature the message names, so that an Advantage (it is Restrained) cancels the condition's Disadvantage.
+    if ( origin && conditions.length ) targets = namedTargets(origin, messageConfig);
+    if ( !origin || !targets.length ) return onUntargetedAttack(conditions, roll, messageConfig);
+  }
 
   const factors = readUnitFactors();
   const attackMode = config.attackMode ?? roll.options?.attackMode ?? null;
-  const contexts = targets.map(t => attackContext(origin, t, activity, attackMode, factors));
+  const contexts = targets.map(t => attackContext(origin, t, activity, attackMode, factors, { ability }));
   for ( const [i, c] of contexts.entries() ) {
     if ( c.vision ) log(`vision: ${origin.name} ${c.vision.attackerSees ? "sees" : "does not see"} ${targets[i].name}, who ${c.vision.targetSees ? "sees them" : "does not see them"}`);
   }
@@ -112,12 +142,25 @@ function onPreRollAttack(config, dialogConfig, messageConfig) {
 function onPreRollAbilityCheck(config) {
   const actor = config.subject;
   const roll = config.rolls?.[0];
-  if ( !actor?.statuses?.has("frightened") || !roll ) return true;
-  if ( frightenedSourceSeen(tokenOnViewedScene(actor)) === false ) return true;
+  if ( !roll || !hamperedByFear(actor) ) return true;
   roll.options ??= {};
   roll.options.disadvantage = true;
   log(`${actor.name}: Frightened → disadvantage on ability check`);
   return true;
+}
+
+/** Frightened, and the source of the fear in sight, or unknown. */
+const hamperedByFear = actor => !!actor?.statuses?.has("frightened") && (frightenedSourceSeen(tokenOnViewedScene(actor)) !== false);
+
+/**
+ * §821: the same on Initiative, a Dexterity check. Every Initiative roll is built from this configuration (dnd5e.mjs:45286, 45359);
+ * those of `Combat#rollInitiative` (roll all, NPCs, combat launch) never reach the hook of ability checks. The others go through both
+ * hooks, which set the same flag.
+ */
+function onConfigureInitiative(actor, rollConfig) {
+  if ( !rollConfig?.options || !hamperedByFear(actor) ) return;
+  rollConfig.options.disadvantage = true;
+  log(`${actor.name}: Frightened → disadvantage on Initiative`);
 }
 
 /* -------------------------------------------- */
@@ -194,6 +237,7 @@ export function registerConditions() {
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "condition advantage and disadvantage" });
   route("dnd5e.preRollAttackV2", onGivenTargetModes, { cancellable: true, label: "advantage and disadvantage given per target" });
   route("dnd5e.preRollAbilityCheckV2", onPreRollAbilityCheck, { label: "Frightened: disadvantage on checks" });
+  route("dnd5e.preConfigureInitiative", onConfigureInitiative, { label: "Frightened: disadvantage on Initiative" });
 
   const statuses = { executor: true, label: "turn statuses not synchronized" };
   route("updateCombatant", (combatant, changes) => {
