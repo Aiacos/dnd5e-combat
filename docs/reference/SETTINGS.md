@@ -60,6 +60,7 @@ avec l'interrupteur « Règles maison ».
 | `fumbleNpc` | Table d'échecs critiques pour les PNJ aussi | world | Boolean | `false` |  | règle maison | `runtime/attack/criticals.mjs` |
 | `fumbleTable` | Table d'échecs critiques | world | String | `""` |  | règle maison | `runtime/attack/criticals.mjs` |
 | `heroicInspiration` | Inspiration héroïque (ce poste) | client | String | `"on"` | on, failure, off | simple | `runtime/rolls/heroic.mjs` |
+| `legendaryActions` | Actions légendaires (PNJ) | world | String | `"auto"` | auto, ask | avancé | `runtime/turn/basics.mjs` |
 | `legendaryResistance` | Résistance légendaire (PNJ) | world | String | `"ask"` | ask, always, never | avancé | `runtime/turn/basics.mjs` |
 | `masteryRules` | Bottes d'arme : nombre et changements | world | Boolean | `true` |  | avancé | `runtime/attack/mastery-choices.mjs` |
 | `npcChoices` | Choix des créatures du MJ | world | String | `"max"` | max, ask | avancé | `runtime/turn/basics.mjs` |
