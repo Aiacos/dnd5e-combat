@@ -21,6 +21,9 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc, waitForDice, logQuiet } from "../shared.mjs";
 
+/** Told of each slot the Core spends itself to cast a spell, with no usage card (runtime/spells/after-cast.mjs): (actor, spell, level, activity). */
+let onSlotWithoutCard = null;
+
 /** How many dice of one size: the window lists "none" then 1 to `limit`; the GM reads its own list, never the number a client names. */
 async function askCount(actor, effect, spell, size, level, remaining) {
   const counts = countsFor(size.available, remaining);
@@ -79,6 +82,7 @@ export async function offerEffectHitDice(cast, message) {
 /** The Core's smite (no usage card), on the active GM: the slot it spent. Free uses and features that are not spells offer nothing. */
 export function offerAfterSmite(actor, item, level) {
   if ( !actor || (item?.type !== "spell") || !(level >= 1) ) return Promise.resolve();
+  onSlotWithoutCard?.(actor, item, level, null);
   return offerAfterSlot(actor, item, level).catch(err => { logQuiet(err); log(`Hit Dice after ${item.name}: ${err.message}`); });
 }
 
@@ -92,11 +96,16 @@ async function onReadied(combatant, changes) {
   const plan = readBudget(combatant)?.readied;
   const level = slotLevelOfKey(plan?.slot, actor?.system?.spells?.pact?.level);
   if ( !actor || !plan?.held || !level ) return;
-  const spell = (await fromUuid(plan.activity))?.item;
-  if ( spell?.type === "spell" ) await offerAfterSlot(actor, spell, level);
+  const activity = await fromUuid(plan.activity);
+  const spell = activity?.item;
+  if ( spell?.type !== "spell" ) return;
+  onSlotWithoutCard?.(actor, spell, level, activity);
+  await offerAfterSlot(actor, spell, level);
 }
 
-export function registerEffectHitDice() {
+/** @param {Function} [withoutCard]  Told of the slots the Core spends itself (`onSlotWithoutCard`). */
+export function registerEffectHitDice(withoutCard=null) {
+  onSlotWithoutCard = withoutCard;
   // The caster's modifier is written on the effect when it is placed: an hour later the caster may be gone.
   route("createActiveEffect", effect => (effect.parent?.documentName === "Actor")
     ? writeModOn(effect).catch(err => { logQuiet(err); log(`${effect.name}: the caster's modifier was not written (${err.message})`); }) : undefined,

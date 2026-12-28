@@ -8,11 +8,12 @@
  *    le moteur le retire une fois l'initiative de la créature lancée (il ne vaut que pour ce jet), et, avec le réglage `surpriseFromStealth`
  *    (actif par défaut), une créature qui ne perçoit pas un ennemi caché de la scène (Furtivité du moteur, `hiddenFrom`) lance son
  *    initiative avec le Désavantage — « un embusqué caché qui commence le combat surprend qui ne se doute de rien ».
+ *  - A hidden creature has Advantage on its own Initiative (§821), whatever `surpriseFromStealth` says.
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
 import { KNOCKED_OUT_FLAG, FIRST_AID_DC, isKnockedOut } from "../../adapter/health/knockout.mjs";
-import { hiddenFrom } from "../../adapter/vision/stealth.mjs";
+import { hiddenFrom, isHidden } from "../../adapter/vision/stealth.mjs";
 import { route } from "../router.mjs";
 import { log, loc, locEsc, notice, say, viaOwnerOrGM, rolledAndShown } from "../shared.mjs";
 
@@ -99,6 +100,16 @@ function onConfigureInitiative(actor, rollConfig) {
   log(`${actor.name}: surprised (${hidden.name} is hidden from them), initiative with Disadvantage`);
 }
 
+/**
+ * §821: to be hidden is to be Invisible, which gives Advantage on Initiative. dnd5e looks for the Invisible status, which the engine's
+ * Hidden effect does not carry (§185). A mode forced in the window of a requested roll is kept.
+ */
+function onHiddenInitiative(actor, rollConfig) {
+  if ( !rollConfig?.options || rollConfig.options[MODULE_ID]?.forcedMode || !isHidden(actor) ) return;
+  rollConfig.options.advantage = true;
+  log(`${actor.name}: hidden → advantage on Initiative`);
+}
+
 /** MJ actif : l'initiative d'une créature Surprise est lancée — l'état a servi, il est retiré. */
 function onCombatantUpdate(combatant, changes) {
   if ( !("initiative" in changes) || (changes.initiative === null) ) return;
@@ -115,5 +126,6 @@ export function registerKnockout() {
   CONFIG.queries[WAKE_QUERY] = handleWake;
   route("updateActor", onActorUpdate, { executor: true, label: "knocked out: not woken up" });
   route("dnd5e.preConfigureInitiative", onConfigureInitiative, { label: "surprise: initiative Disadvantage" });
+  route("dnd5e.preConfigureInitiative", onHiddenInitiative, { label: "hidden: initiative Advantage" });
   route("updateCombatant", onCombatantUpdate, { executor: true, label: "surprise: Surprised not removed" });
 }

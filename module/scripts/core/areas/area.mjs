@@ -84,6 +84,30 @@ export function pickedAtPose(state, token) {
   return null;
 }
 
+/**
+ * Issue #476: does the effect an area carries (dnd5e's region behavior « apply active effect ») follow the choice of its save? Only in a
+ * « creatures of your choice » area (`choice`) the engine reads as sparing the caster's side (`affects`), whose item asks for a save
+ * (`saves`). dnd5e hands that effect to everybody inside. Without a save the engine has no judgement to follow (a homebrew aura that
+ * helps the creatures of your choice, say): dnd5e's own stands.
+ * @param {{choice: boolean, affects: string, saves: boolean}} area
+ * @returns {boolean}
+ */
+export function carriedFollowsSave({ choice, affects, saves }) {
+  return (choice === true) && (affects === "enemy") && (saves === true);
+}
+
+/**
+ * Issue #476: does such an effect go to this creature? The sides as the save reads them: the caster's pick when there is one (`picked` /
+ * `spared`), else `selectAreaTargets` (never the caster, nor its side: factions first, dispositions otherwise).
+ * @param {{token: string, disposition: number, faction?: string|null, stance?: string|null}} creature
+ * @param {{origin: string|null, originDisposition: number|null, originSide?: object|null, affects: string}} area
+ * @param {{picked?: string[], spared?: string[]}|null} [state]
+ * @returns {boolean}
+ */
+export function carriedEffectTakes(creature, area, state=null) {
+  return pickedAtPose(state, creature.token) ?? (selectAreaTargets([creature], area).length > 0);
+}
+
 /* -------------------------------------------- */
 /*  Zones qui durent                            */
 /* -------------------------------------------- */

@@ -154,6 +154,20 @@ describe("#420: the hooks", () => {
     expect(goblin.created).toEqual([]);
   });
 
+  it("TRN-161: an object (trap, piloted weapon) gets none, in combat or from the GM's menu", async () => {
+    mode = "combat";
+    const trap = actor("Spikes", { isToken: true });
+    trap.system = { details: { type: { value: "custom", custom: "Trap" } } };
+    const weapon = actor("Weapon", { isToken: true });
+    weapon.token = { actor: weapon, flags: { "dnd5e-combat": { object: true } } };
+    await routes.get("combatStart")({ combatants: [{ actor: trap }, { actor: weapon }] });
+    expect(trap.created).toEqual([]);
+    expect(weapon.created).toEqual([]);
+    const entries = [];
+    for ( const target of [{ actor: trap }, weapon.token] ) routes.get("dnd5e-combat.tokenMenu")(entries, { target });
+    expect(entries).toEqual([]);
+  });
+
   it("a familiar in combat keeps the familiar's list in mode \"combat\"", async () => {
     mode = "combat";
     const owl = actor("Owl", { isToken: true, familiar: true });

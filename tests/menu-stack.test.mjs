@@ -45,6 +45,7 @@ describe("MNU-105: who reads a name", () => {
 
 const on = { portraits: true, column: false, empty: new Set() };
 vi.mock("../module/scripts/ui/actor-menu.mjs", () => ({ menuPortraitsOn: () => on.portraits }));
+vi.mock("../module/scripts/ui/stack-unfold-on.mjs", () => ({ unfoldOn: () => !!on.pile }));
 vi.mock("../module/scripts/ui/menu-hud-column.mjs", () => ({ hasHudColumn: () => on.column }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: key => key }));
 const { veiledTokens } = await import("../module/scripts/runtime/table/shown-name.mjs");
@@ -85,13 +86,54 @@ describe("MNU-101 to MNU-107: what is offered", () => {
   afterAll(() => { for ( const [k, v] of Object.entries(kept) ) { if ( v === undefined ) delete globalThis[k]; else globalThis[k] = v; } });
   beforeEach(() => {
     tokens = []; doors = [];
-    Object.assign(on, { portraits: true, column: false, listen: null });
+    Object.assign(on, { portraits: true, column: false, listen: null, pile: false });
     globalThis.Hooks = { callAll: (hook, ...args) => { if ( hook === "dnd5e-combat.pointTargets" ) on.listen?.(...args); } }; veiledTokens.clear(); on.empty.clear();
     globalThis.game = { user: { isGM: true, can: () => true }, paused: false };
     globalThis.canvas = { tokens: { controlled: [], quadtree: { getObjects: (_, { collisionTest }) => new Set(tokens.filter(t => collisionTest({ t }))) } },
       walls: { get doors() { return doors; } } };
   });
 
+  it("the dynamic stack on: no portrait where a creature is among the elements; a door over a neighbour's element keeps its own", () => {
+    const low = token("low"), high = token("high", {}, { elevation: 20 });
+    const wall = door("d");
+    on.listen = targets => { targets.push({ id: "chest", name: "Chest", entries: () => [{ label: "x" }] }); };
+    const gate = { kind: "door", document: wall.document, wall, token: null };
+    expect(ids(M.stackOf(at, T(high)))).toEqual(["high", "low", "d", "chest"]);
+    on.pile = true;
+    expect(M.stackOf(at, T(high))).toEqual([]);
+    expect(M.stackOf(at, T(low))).toEqual([]);
+    expect(M.stackOf(at, gate)).toEqual([]);
+    // The element below one with no menu is still reached (MNU-106): the pile changes what is shown, not what a press opens.
+    on.empty.add("high");
+    expect(M.targetBelow(at, T(high), () => true)?.document).toBe(low);
+    // No creature under the pointer: nothing unfolds there, the portraits stay.
+    tokens.length = 0;
+    expect(ids(M.stackOf(at, gate))).toEqual(["d", "chest"]);
+    // Nor with traps alone (STK-81, STK-90): an object the engine does not pilot is no creature.
+    const object = { flags: { "dnd5e-combat": { object: true } } };
+    const spikes = token("spikes", {}, object);
+    token("pit", {}, object);
+    expect(ids(M.stackOf(at, T(spikes)))).toEqual(["spikes", "pit", "d", "chest"]);
+    token("hero");
+    expect(M.stackOf(at, T(spikes))).toEqual([]);
+  });
+
+  it("a declared element that is a token wears that token's own image, only while this client draws it, and never beside the token itself (STK-99)", () => {
+    const spikes = token("spikes", { interactive: false, mesh: { visible: true } });
+    const give = { id: "trap", name: "Trap", icon: "fa-solid fa-burst", token: spikes, entries: () => [{ label: "x" }] };
+    on.listen = targets => { targets.push(give); };
+    const hero = token("hero");
+    const shown = () => M.portraitOf(M.stackOf(at, T(hero)).at(-1));
+    expect(shown()).toEqual({ name: "Trap", img: "spikes.webp" });
+    // Not drawn for this user, or its module draws no image: the declared look, and nothing tells there is a token.
+    spikes.object.mesh.visible = false;
+    expect(shown()).toEqual({ name: "Trap", icon: "fa-solid fa-burst" });
+    Object.assign(spikes.object, { visible: false, mesh: { visible: true } });
+    expect(shown()).toEqual({ name: "Trap", icon: "fa-solid fa-burst" });
+    // This user may point at the token: it has its own portrait, the declaration adds none.
+    Object.assign(spikes.object, { visible: true, interactive: true });
+    expect(ids(M.stackOf(at, T(hero)))).toEqual(["hero", "spikes"]);
+  });
   it("a flyer over a creature over a door: three, the pointed one first; a token elsewhere is not there", () => {
     const low = token("low"), high = token("high", {}, { elevation: 20 });
     token("away", { x: 500 });

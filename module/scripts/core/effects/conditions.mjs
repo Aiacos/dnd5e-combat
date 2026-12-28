@@ -1,13 +1,12 @@
 /**
- * Ce que les états (règles 2024) changent à un jet, quand cela dépend de DEUX créatures ou de la
- * situation. Fonctions pures, aucune dépendance à Foundry.
+ * What the conditions (2024 rules) change to a roll, when it depends on TWO creatures or on the situation. Pure functions, no
+ * dependency on Foundry.
  *
- * Un seul propriétaire par effet : tout ce qu'un état fait à celui qui le porte, dnd5e 6.0
- * l'applique déjà (CONFIG.DND5E.conditionEffects, config.mjs:3799-3819) et n'est PAS repris ici :
- * Empoisonné (désavantage aux attaques et aux tests), Entravé (désavantage aux sauvegardes de
- * Dextérité), Esquive (avantage aux sauvegardes de Dextérité), encombrement, épuisement,
- * initiative. Seule exception assumée : l'attaquant Entravé, À terre, Aveuglé ou Effrayé, que le
- * système ne traite pas.
+ * One owner per effect. What dnd5e 6 itself applies to the bearer's own rolls is not done again here: ability checks (Poisoned, Heavily
+ * Encumbered), saving throws (Restrained, Dodging, Heavily Encumbered), Exhaustion's penalty, Initiative. Its table
+ * (`CONFIG.DND5E.conditionEffects`) also lists who has Disadvantage on ATTACK rolls, but no code of dnd5e reads those two entries
+ * (6.1.2, #491): the engine applies them, read by the adapter (`attackConditionsOf`) and given here as `attackerConditions`. The
+ * attacker's conditions absent from that table (Restrained, Prone, Blinded, Frightened) are listed below.
  */
 
 import { dodgeLost } from "../turn/dodge.mjs";
@@ -65,11 +64,13 @@ const SUBSUMED_BY_VISION = ["blinded", "invisible"];
  * @param {boolean|null} [context.frightenedSourceSeen]
  *        Effrayé : « tant que la source de la peur est en vue ». false = aucune source connue n'est
  *        en vue, l'état ne gêne pas l'attaque ; null = source inconnue ou non jugée, l'état s'applique.
+ * @param {string[]} [context.attackerConditions]
+ *        The attacker's conditions dnd5e lists as giving Disadvantage on this attack roll (#491: Poisoned, Heavily Encumbered…).
  * @param {{advantage?: string[], disadvantage?: string[]}} [context.declared]
  *        Ce que le contenu déclare (§16, B6 : Lueurs féeriques, Tactique de meute…), par nom d'item.
  * @returns {{advantage: Reason[], disadvantage: Reason[]}}
  */
-export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, flankingMode="advantage", declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false }) {
+export function attackModifiers({ attacker, target, adjacent, ranged, longRange=false, closeCombat=false, vision=null, frightenedSourceSeen=null, grappledElsewhere=null, helped=false, flankedWith=null, flankingMode="advantage", declared=null, elusive=false, untrainedArmor=false, heavyTooWeak=false, headlock=false, attackerConditions=[] }) {
   const advantage = (declared?.advantage ?? []).map(key => ({ who: "content", key }));
   const disadvantage = (declared?.disadvantage ?? []).map(key => ({ who: "content", key }));
   const kept = key => !vision || !SUBSUMED_BY_VISION.includes(key);
@@ -79,6 +80,8 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
     if ( (key === "frightened") && (frightenedSourceSeen === false) ) continue;
     disadvantage.push({ who: "attacker", key });
   }
+  // A condition already counted above keeps its own rule (Frightened's source, Blinded and sight): never named twice.
+  disadvantage.push(...attackerConditionReasons(attackerConditions.filter(key => !ATTACKER_DISADVANTAGE.includes(key))));
   for ( const key of TARGET_ADVANTAGE ) if ( target.includes(key) && kept(key) ) advantage.push({ who: "target", key });
   for ( const key of TARGET_DISADVANTAGE ) {
     if ( !target.includes(key) || !kept(key) ) continue;
@@ -110,6 +113,9 @@ export function attackModifiers({ attacker, target, adjacent, ranged, longRange=
   if ( elusive ) return { advantage: [], disadvantage };
   return { advantage, disadvantage };
 }
+
+/** The Disadvantage reasons of the attacker's own conditions: no target is needed to judge them. */
+export const attackerConditionReasons = conditions => conditions.map(key => ({ who: "attacker", key }));
 
 /**
  * Le mode du jet : dès qu'il y a au moins un avantage ET un désavantage, ils s'annulent tous,
@@ -215,15 +221,17 @@ export function grappleHolds({ grapplerStatuses, withinReach }) {
  * l'entraînent (Étourdi, Paralysé, Pétrifié, Inconscient) et Mort.
  * §409 : aussi pour tout sort lancé (`castsSpell` : rituel, sort d'une minute ou plus) et toute activité longue (`longActivation` :
  * minute, heure, jour).
- * @param {{statuses: string[], cost: string|null, castsSpell?: boolean, longActivation?: boolean}} use  États de l'utilisateur, coût.
+ * §821: a legendary action too (`legendary`), though it costs nothing of the turn budget (Monster Manual 2024, "Parts of a Stat Block").
+ * @param {{statuses: string[], cost: string|null, castsSpell?: boolean, longActivation?: boolean, legendary?: boolean}} use  États de l'utilisateur, coût.
  * @returns {string[]}  ["incapacitated"], ["incapacitatedCasting"] (sort ou activité longue sans coût d'action), ou [].
  */
-export function conditionUseIssues({ statuses, cost, noReactions=false, actionOrBonus=false, budget=null, castsSpell=false, longActivation=false }) {
+export function conditionUseIssues({ statuses, cost, noReactions=false, actionOrBonus=false, budget=null, castsSpell=false, longActivation=false,
+  legendary=false }) {
   // §409 (issue #44) : lancer un sort (rituel ou temps d'incantation d'une minute ou plus compris) ou une activité longue demande d'agir,
   // tour après tour — un Neutralisé ne le peut pas, quel que soit le coût lu.
   const acting = ["action", "bonus", "reaction"].includes(cost);
-  if ( !acting && !castsSpell && !longActivation ) return [];
-  if ( INCAPACITATING.some(s => statuses.includes(s)) ) return [acting ? "incapacitated" : "incapacitatedCasting"];
+  if ( !acting && !castsSpell && !longActivation && !legendary ) return [];
+  if ( INCAPACITATING.some(s => statuses.includes(s)) ) return [(acting || (legendary && !castsSpell)) ? "incapacitated" : "incapacitatedCasting"];
   if ( !acting ) return [];
   // §16.47 : « ne peut pas prendre de Réaction » (Tentacules de Hadar).
   if ( (cost === "reaction") && noReactions ) return ["noReactions"];

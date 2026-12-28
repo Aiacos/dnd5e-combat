@@ -16,6 +16,7 @@
       "HEROIC_QUERY": "fenêtre d'Inspiration héroïque chez le joueur, qui décide ; l'en-tête est fixé ici, pas pris des données",
       "PORTENT_QUERY": "fenêtre du devin, qui décide de dépenser son propre jet ; textes échappés",
       "SKILL_AID_QUERY": "fenêtre chez l'aidant, qui accepte ou refuse ; rien sans son accord",
+      "SEARCH_DIE_QUERY": "window at the searcher's player, who decides; the list is read there, nothing of the request is shown; the answer only goes back to the sender",
       "AT_COST_QUERY": "fenêtre « réussite à un prix » chez le joueur, qui décide ; textes échappés, réponse à l'expéditeur seul",
       "NOTICE_QUERY": "un texte flottant (PIXI, pas de HTML) au-dessus d'un token ; au pire une fausse annonce",
       "DAMAGE_QUERY": "le détail des dégâts par type affiché en texte flottant ; valeurs filtrées (nombres, 14 au plus)",

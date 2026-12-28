@@ -98,6 +98,35 @@ export function expiryFromText(html, statuses=[], { alone=false, fallback=false 
 }
 
 /**
+ * #492 (§840): what an effect's stored length is worth against an ending written in a text.
+ *  - "none": no length, no expiry: the text gives it;
+ *  - "turn": the core's "1 turn", which does not say whose turn (§77): the text wins, even by its fallback reading (§79);
+ *  - "round": one round ("1 round", or up to 6 seconds) that ends at a turn's edge — the data's stand-in for "until … next turn": the
+ *    text wins when it ties an ending to the effect;
+ *  - "longer": anything else (a minute, an expiry of its own): kept.
+ * @param {{value?: number|null, units?: string, expiry?: string|null}} [duration]  the stored (unprepared) duration
+ * @returns {"none"|"turn"|"round"|"longer"}
+ */
+export function nativeLength({ value=null, units="", expiry=null }={}) {
+  const n = Number(value) || 0;
+  if ( ["turnStart", "turnEnd"].includes(expiry) ) {
+    if ( (units === "turns") && (n <= 1) ) return "turn";
+    if ( ((units === "rounds") && (n > 0) && (n <= 1)) || ((units === "seconds") && (n > 0) && (n <= 6)) ) return "round";
+  }
+  return (expiry || (n > 0)) ? "longer" : "none";
+}
+
+/**
+ * #492 (§840): does a stored start belong to another moment than now? In a started combat, a start with no combat or another combat's.
+ * Out of combat a turn edge means nothing: never.
+ * @param {{combat?: string|null}|null} start
+ * @param {string|null} combatId  the started combat, if any
+ */
+export function startsElsewhere(start, combatId) {
+  return !!combatId && ((start?.combat ?? null) !== combatId);
+}
+
+/**
  * §403 : la durée et la concentration d'un sort selon l'emplacement (Malédiction : « niveau 4, Concentration jusqu'à 10 minutes ;
  * niveau 5+, sans Concentration, 8 heures (5–6) ou 24 heures (7–8) ; niveau 9, jusqu'à dissipation »). `rule` : paliers
  * `{ from, seconds?, concentration? }` ; le dernier dont `from` ≤ `level` s'applique. Rend null sous le premier palier, sinon

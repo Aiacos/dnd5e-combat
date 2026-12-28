@@ -48,6 +48,7 @@ import { movementCap } from "../engine/actions.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { swapActivities, swapIssues } from "../../core/movement/swap.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { acceptedBeforeWalk, moveOnceDecided } from "../movement/move-gate.mjs";
 import { exchangePlaces } from "../movement/exchange.mjs";
 import { exchangeSpots } from "../../core/movement/exchange.mjs";
@@ -232,7 +233,7 @@ async function sweep(resolution, actor, attacker) {
     const units = attack.range?.units ?? attack.item?.system?.range?.units ?? "ft";
     const reachValue = (units === grid.units) ? reach : (grid.distance * reach / 5);
     const struck = new Set((resolution.targets ?? []).map(t => t.token));
-    const candidates = first.parent.tokens.filter(t => t.actor && (t !== first) && (t !== attacker) && !struck.has(t.uuid)
+    const candidates = first.parent.tokens.filter(t => t.actor && !isObjectToken(t) && (t !== first) && (t !== attacker) && !struck.has(t.uuid)
       && ((t.actor.system.attributes?.hp?.value ?? 0) > 0) && within(first, t, grid.distance) && within(attacker, t, reachValue)
       && (total >= (t.actor.system.attributes?.ac?.value ?? Infinity)));
     if ( !candidates.length ) return;

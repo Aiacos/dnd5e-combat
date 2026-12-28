@@ -17,6 +17,9 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   dmgEarthRingOfEl: "ring-of-elemental-command-earth",
   dmgFireRingOfEle: "ring-of-elemental-command-fire",
   dmgWaterRingOfEl: "ring-of-elemental-command-water",
+  // The eight traps of the Guide all carry the identifier "new-item" on their one item. The falling net's gets its own: its
+  // escape check is declared (content/gear.mjs).
+  "dmgFallingNetTra.tPDfcQTDsVmAeML0": "dmg-falling-net-trap",
   rhwHarkonsBite2Q: "harkons-bite",
   // K6 (§327) : capacités du Monster Manual et de Ravenloft dont l'identifiant est celui d'une règle du PHB — la Riposte du Capitaine
   // pirate n'est pas la manœuvre du Maître de guerre, la Protection du Gardien bouclier pas le style de combat, le Présage du Cyclope
