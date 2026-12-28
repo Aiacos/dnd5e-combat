@@ -15,10 +15,11 @@ const BUILD = `
   if ( missing.length ) return { missing };
   const scene = await Scene.implementation.create({ name: "DAS test - creature stage", width: 5000, height: 4000, padding: 0,
     grid: { size: ${G}, distance: 5, units: "ft" }, tokenVision: false, environment: { globalLight: { enabled: true } } });
-  const viewed = canvas.scene?.id ?? null;
+  const viewed = canvas.scene?.id ?? null, active = game.scenes.active?.id ?? null;
+  await scene.activate();
   await scene.view();
   for ( let i = 0; (i < 60) && !(canvas.ready && (canvas.scene === scene)); i++ ) await new Promise(r => setTimeout(r, 200));
-  return { scene: scene.id, viewed };`;
+  return { scene: scene.id, viewed, active };`;
 
 /** A few creatures at a time: one script may last 30 seconds at most. */
 const ADD = `
@@ -35,6 +36,7 @@ const ADD = `
   return { actors, tokens };`;
 
 const CLEAN = `
+  if ( args.active ) await game.scenes.get(args.active)?.activate();
   await game.scenes.get(args.viewed)?.view();
   await game.scenes.get(args.scene)?.delete();
   const ids = args.actors.filter(id => game.actors.has(id));
@@ -57,7 +59,7 @@ export async function openStage(ctx, cast) {
   if ( built?.missing ) { ctx.log(`missing from the compendiums: ${built.missing.join(", ")}: not applicable`); return null; }
   if ( !built?.scene ) { ctx.expect(false, "the temporary scene is built"); return null; }
   built.actors = {}; built.tokens = {};
-  ctx.restore(() => gm(CLEAN, { scene: built.scene, viewed: built.viewed, actors: Object.values(built.actors) }));
+  ctx.restore(() => gm(CLEAN, { scene: built.scene, viewed: built.viewed, active: built.active, actors: Object.values(built.actors) }));
   const list = Object.entries(cast);
   for ( let i = 0; i < list.length; i += 4 ) {
     const added = await gm(ADD, { scene: built.scene, cast: Object.fromEntries(list.slice(i, i + 4)) }, 30000);

@@ -44,7 +44,9 @@ export default {
     ctx.expect(r.hp < 400, `Hand of Fate: a Medium creature that fails is hurt (${said(r)})`);
     await s.place("Human", [10, 15]);
     await fresh("Giant", "Human");
-    await s.use("Cthulhu", "GSx10MvvKK9gPDxo", { type: "save", targets: ["Giant", "Human"], area: { shape: "circle", ...s.centre(13, 12), radius: 600 } });
+    const warp = await s.use("Cthulhu", "GSx10MvvKK9gPDxo", { type: "save", targets: ["Giant", "Human"], area: { shape: "circle", ...s.centre(13, 12), radius: 600 } });
+    ctx.log(`Warp: ${JSON.stringify(warp?.targets ?? null)}`.slice(0, 900));
+    ctx.log(`places: ${JSON.stringify(await s.gm("return canvas.scene.tokens.filter(t => /Human$|Giant|Cthulhu/.test(t.name)).map(t => [t.name, t.x, t.y]);"))}`);
     let g = await s.read("Giant"); r = await s.read("Human");
     ctx.expect((g.hp < 400) && !g.statuses.includes("prone"), `Warp: a Huge creature is hurt, not Prone (${said(g)})`);
     ctx.expect((r.hp < 400) && r.statuses.includes("prone"), `Warp: a Medium creature is hurt and Prone (${said(r)})`);
@@ -52,7 +54,8 @@ export default {
     // 2. Creature types.
     await fresh("Undead", "Human", "Construct");
     await s.use("Dullahan", "eLOSKOLzVSfZQiB1", { type: "save", targets: ["Undead", "Construct", "Human"] });
-    const u = await s.read("Undead"), c = await s.read("Construct"); r = await s.read("Human");
+    const u = await s.read("Undead");
+    let c = await s.read("Construct"); r = await s.read("Human");
     ctx.expect((u.hp === 400) && (c.hp === 400), `Headless Wail: Undead and Construct spared (${said(u)}; ${said(c)})`);
     ctx.expect((r.hp < 400) && r.statuses.includes("frightened"), `Headless Wail: the Humanoid is hurt and Frightened (${said(r)})`);
     for ( const [who, item, activityId, curse, mark] of [["Harkon", "bkbAP80CotZv5I6H", "Oe62AyLV6BHr5mlF", "Uk8FgTtAoBHvlNUd", "immune:harkon-lukas-curse"],
