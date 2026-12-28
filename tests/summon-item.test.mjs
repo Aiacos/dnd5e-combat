@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 
-let keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, noteSummonExpiry, beyondSpellRange, summonTokenFor, built;
+let keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf, pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, replacedSummons, noteSummonExpiry, beyondSpellRange, summonTokenFor, summonsOfWith, built;
 const docs = new Map();
 
 const CACHED = ".Item.scroll0000000000.Activity.cast000000000000";
@@ -50,7 +50,7 @@ beforeAll(async () => {
   globalThis.game = { settings: { get: () => undefined }, modules: { get: () => null }, actors: new Map(), scenes: [], user: { isGM: true }, i18n: { lang: "en", localize: k => k } };
   globalThis.CONFIG = { ...globalThis.CONFIG, DND5E: { sourceBooks: {}, timeUnits: { minute: { conversion: 1 }, hour: { conversion: 60 } } } };
   ({ keepSummonItem, summonItemOf, summonItemOfActor, placingItemOf } = await import("../module/scripts/adapter/summons/summon-item.mjs"));
-  ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, beyondSpellRange, summonTokenFor } = await import("../module/scripts/adapter/summons/pilot.mjs"));
+  ({ pilotOf, leashedObjectsOf, groupTokens, spellCommandOf, beyondSpellRange, summonTokenFor, summonsOfWith } = await import("../module/scripts/adapter/summons/pilot.mjs"));
   ({ replacedSummons, noteSummonExpiry } = await import("../module/scripts/adapter/summons/summons.mjs"));
 }, 60000);
 
@@ -269,5 +269,64 @@ describe("SUI-83: a token placed without DAS is not its summoner's in DAS's rule
     expect([summonerOf(usual.actor), summonInfoOf(usual.actor)?.summoner]).toEqual([actor, actor]);
     consume(spell);
     expect([summonerOf(usual.actor), summonInfoOf(usual.actor)?.summoner]).toEqual([actor, actor]);
+  });
+});
+
+describe("the mark of a summon, read without building the actors of the unlinked tokens", () => {
+  /** An unlinked token whose actor is not built, as core leaves it until `actor` is read (`isLazyDelta`, documents/token.mjs). */
+  let read;
+  const lazyToken = ({ delta = null, actorId = "wolf", origin = null, on = scene }={}) => {
+    const token = { id: `lazy${on.tokens.length}`, parent: on, actorLink: false, actorId, flags: {}, isLazyDelta: true, _source: { delta },
+      getFlag(scope, key) { return this.flags[scope]?.[key]; },
+      get actor() { if ( token.isLazyDelta ) read.push(token); token.isLazyDelta = false; return { getFlag: (_scope, key) => (key === "summon.origin" ? origin : undefined) }; } };
+    on.tokens.push(token);
+    return token;
+  };
+  const marked = origin => ({ flags: { dnd5e: { summon: { origin } } } });
+  let steed;
+  beforeEach(() => {
+    read = [];
+    game.actors.set("wolf", { flags: {} });
+    steed = new FakeItem(itemData({ _id: "steed", flags: {}, system: { identifier: "find-steed" } }), { parent: actor });
+    actor.items.set("steed", steed);
+    docs.set(steed.uuid, steed);
+  });
+
+  it("no mark on the token nor on its base actor: not a summon, nothing built", () => {
+    expect([lazyToken(), lazyToken({ delta: { system: {} } }), lazyToken({ actorId: "gone" })].map(placingItemOf)).toEqual([null, null, null]);
+    expect(read).toEqual([]);
+  });
+
+  it("opposite: the mark stored on the token, or on the actor it is made from: its actor is built and gives the item", () => {
+    const own = lazyToken({ delta: marked(steed.uuid), origin: steed.uuid });
+    game.actors.set("summoned", { flags: { dnd5e: { summon: { origin: steed.uuid } } } });
+    const inherited = lazyToken({ actorId: "summoned", origin: steed.uuid });
+    expect([placingItemOf(own), placingItemOf(inherited)]).toEqual([steed, steed]);
+    expect(read).toEqual([own, inherited]);
+  });
+
+  it("the actor decides: a mark of the base actor taken off the token is no mark", () => {
+    game.actors.set("summoned", { flags: { dnd5e: { summon: { origin: steed.uuid } } } });
+    expect(placingItemOf(lazyToken({ actorId: "summoned", origin: null }))).toBeNull();
+  });
+
+  it("the summons of a caster: every scene is searched, only the summons are built; one scene, only its own", () => {
+    const other = { tokens: [], grid: scene.grid };
+    game.scenes = [scene, other];
+    lazyToken(); lazyToken({ on: other });
+    const here = lazyToken({ delta: marked(steed.uuid), origin: steed.uuid });
+    const there = lazyToken({ delta: marked(steed.uuid), origin: steed.uuid, on: other });
+    expect(summonsOfWith(actor, "vanishesWithCaster", { scene })).toEqual([here]);
+    expect(read).toEqual([here]);
+    expect(summonsOfWith(actor, "vanishesWithCaster")).toEqual([here, there]);
+    expect(summonsOfWith(actor, "castFrom")).toEqual([]);
+    expect(summonsOfWith(actor, "vanishesWithCaster", { scene: null })).toEqual([]);
+    expect(read).toEqual([here, there]);
+  });
+
+  it("a spell that commands its objects looks for them without building the others", () => {
+    lazyToken();
+    expect(spellCommandOf({ item: { ...steed, uuid: steed.uuid, system: { identifier: "dancing-lights" } }, type: "utility", activation: { type: "bonus" } })).toBeNull();
+    expect(read).toEqual([]);
   });
 });
