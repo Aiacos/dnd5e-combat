@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-190 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+191 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -230,6 +230,7 @@ avec l'interrupteur « Règles maison ».
 | `actorMenuShiftOnly` |  | user | Boolean | `false` |  |  | `ui/actor-menu.mjs` |
 | `autoRollAttackNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRollAttackPlayers` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
+| `autoRollSavesNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRotateNotice` |  | world | Boolean | `false` |  |  | `ui/welcome.mjs` |
 | `combatLaunch` |  | world | Object | `{}` |  |  | `runtime/turn/combat-launch.mjs` |
 | `combatLaunchPlaylist` |  | client | String | `""` |  |  | `runtime/turn/combat-launch.mjs` |
