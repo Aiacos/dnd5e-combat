@@ -60,13 +60,21 @@ export function sightingOf(observer, target) {
   // diable et la vision véritable ne repéraient jamais une créature cachée dans des Ténèbres.
   const lineFrom = (point, zone, end=null) => hasLineOfSight(point, target, observer.parent.levels?.get?.(observer.level), { end,
     throughDarkness: zone.darkness ? throughDarkness : zone.ownDarkness, externalRadius: observer.object?.externalRadius ?? 0 });
-  // Along a clear line between corners of the two spaces; failing that, from its eyes, as what covers them allows.
-  let corner = null;
-  for ( const line of lines ?? [] ) if ( lineFrom(line.eye ?? eye, best, line.end) ) { corner = line; break; }
-  const blocked = (corner || !lines) ? best : centre;
-  if ( !corner && !lineFrom(eye, blocked) ) return { sensed, seeable: false, disadvantage: false };
   if ( outsideCone(observer, target) ) return { sensed, seeable: false, disadvantage: false };   // §182 : dans son dos
-  const light = corner?.end ? perceivedAt(observer, corner.end) : perceivedOnToken(observer, target);   // on the part of it that shows
+  // Along the clear lines between corners of the two spaces: the best lit of the parts that show. Failing that, from its eyes, as what
+  // covers them allows.
+  let shown = null;
+  for ( const line of lines ?? [] ) {
+    if ( !lineFrom(line.eye ?? eye, best, line.end) ) continue;
+    const light = line.end ? perceivedAt(observer, line.end) : perceivedOnToken(observer, target);
+    if ( !light || (light.perceived === LIGHT.DARK) ) continue;
+    shown = light;
+    if ( !light.perceptionDisadvantage ) break;
+  }
+  if ( shown ) return { sensed, seeable: true, disadvantage: !!shown.perceptionDisadvantage };
+  const blocked = lines ? centre : best;
+  if ( !lineFrom(eye, blocked) ) return { sensed, seeable: false, disadvantage: false };
+  const light = perceivedOnToken(observer, target);
   const seeable = !blocked.fog && (!blocked.darkness || throughDarkness) && !!light && (light.perceived !== LIGHT.DARK);
   return { sensed, seeable, disadvantage: seeable && light.perceptionDisadvantage };
 }

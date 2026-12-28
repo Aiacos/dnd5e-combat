@@ -78,10 +78,15 @@ function blockFor(id, visionSource, object) {
   const p = pair(visionSource, object);
   if ( !p ) return null;
   const { blocked: best, centre, lines } = viewBetween(p.observer, p.target);
-  // A clear line between corners only: the screen still looks from the centre, where the core's own test or a piercing sense judges.
+  // A clear line between corners only: the screen still looks from the centre, where the core's own test or a piercing sense judges —
+  // when the rules do see along such a line (it may meet a wall, or end in the dark): the core knows nothing of a fog. The rules' own
+  // sources are not asked again.
   const blocked = lines ? centre : best;
   if ( !blocked.fog && !blocked.darkness ) return null;
-  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return lines ? null : "blocked";
+  if ( !(sensesThrough(blocked) ?? []).includes(id) ) {
+    const simulated = String(visionSource.sourceId ?? "").startsWith(SIMULATED);
+    return (lines && (simulated || (canSee(p.observer, p.target, { ignoreHidden: true }) === true))) ? null : "blocked";
+  }
   return (CORE_JUDGED.includes(id) || !blocked.darkness) ? null : "pierce";
 }
 

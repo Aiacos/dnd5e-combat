@@ -11,7 +11,9 @@
  *     is refused to FogRim only; Hidden, FogRim can be found by sight (Search, passive Perception), FogDeep cannot. Rim, Hidden on the rim
  *     of the darkness: found by sight too, its corner being in the light;
  *  f. « RimB », on another side of the same darkness: Rim and RimB, both centres covered and no clear line, do not see each other;
- *  g. a wall between Rim's centre and its east corners: those corners do not count, Lit does not see it.
+ *  g. a wall between Rim's centre and its east corners: those corners do not count, Lit does not see it;
+ *  h. two short walls in front of FogRim's east corners, a gap in front of its centre: every line is stopped, by a wall or by the fog. Not
+ *     seen, and the player's screen says so (the core, which knows no fog, would draw it through the gap).
  * Player's client (« claude player », owner of the observers): the same verdicts, Rim and FogRim drawn without « Heard, not seen ».
  * The time of the sight tests is logged, not judged. Everything is put back by deleting the scene and the actors.
  */
@@ -133,5 +135,14 @@ export default {
     const [walled] = await gm(RULES, { pairs: [pair("Lit", "Rim")] });
     ctx.expect(walled.sees === false, "a wall through the target's space: its corners beyond it do not count");
     await gm("await canvas.scene.deleteEmbeddedDocuments('Wall', [args.id]); return true;", { id: wall });
+
+    // h. Walls in front of the corners that show, the fog behind the gap (they let sound through).
+    await gm(`await canvas.scene.createEmbeddedDocuments("Wall", [[3280, 3335], [3365, 3420]].map(([a, b]) => ({ c: [2400, a, 2400, b], sound: 0 })));
+      await new Promise(r => setTimeout(r, 1000)); return true;`);
+    const [gap] = await ctx.asPlayer(RULES, { pairs: [pair("Watch", "FogRim")] });
+    const told = await ctx.asPlayer(SCREEN, { observer: t.Watch.id, target: t.FogRim.id });
+    ctx.log(`  walls in front of FogRim's corners: sees ${gap.sees}, screen ${JSON.stringify(told)}`);
+    ctx.expect(gap.sees === false, "walls before the corners, fog before the centre: not seen");
+    ctx.expect((told.shown === "heard") && (told.marks === 1), `the player's screen agrees: « Heard, not seen » (${told.shown})`);
   }
 };

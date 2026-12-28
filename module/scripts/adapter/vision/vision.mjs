@@ -719,7 +719,8 @@ export function hasLineOfSight(point, target, level=undefined, { throughDarkness
   // du point et celle des yeux de la cible (Scene#testSurfaceCollision, un lancer de rayon 3D).
   const scene = target.parent;
   const surfaces = typeof scene.testSurfaceCollision === "function";
-  return (end ? [end] : target.getVisibilityTestPoints(committedPosition(target))).some(p => {
+  const points = target.getVisibilityTestPoints(committedPosition(target));
+  return (end ? [{ ...end, elevation: points[0]?.elevation }] : points).some(p => {   // a corner at the height of the test points
     const to = { x: p.x, y: p.y, elevation: p.elevation ?? origin.elevation };
     if ( backend.testCollision(origin, to, config) === true ) return false;
     return !(surfaces && (scene.testSurfaceCollision(origin, to, { type: "sight", mode: "any" }) === true));
