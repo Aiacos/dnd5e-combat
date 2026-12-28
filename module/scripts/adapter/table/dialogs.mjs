@@ -334,3 +334,19 @@ export function closeRollDialogAfter(actor, onTimeout, seconds=null, { awaiting=
   }, seconds * 1000, unlimited);
   return () => { release(); disarm(); };
 }
+
+/**
+ * #363: a saving throw this GM's client rolls for a creature, asked first: dnd5e's roll window, in line with the other windows of this
+ * client and closed at the end of the delay, as a player's. Closed, by the delay or by the GM: rolled without a window, never left out.
+ * @param {Actor} actor
+ * @param {(configure: boolean) => Promise<object[]|null>|null} roll  Makes the roll with or without its window; called once more when the
+ *   window gave nothing, so it builds its arguments anew (dnd5e writes into them). null: no roll is due any more.
+ */
+export async function rollInWindow(actor, roll) {
+  const rolls = await inLine(async () => {
+    const cancel = closeRollDialogAfter(actor, () => {}, null, { awaiting: "roll" });
+    try { return await roll(true); }
+    finally { cancel(); }
+  });
+  return rolls?.length ? rolls : roll(false);
+}

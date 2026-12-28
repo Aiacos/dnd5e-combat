@@ -19,6 +19,7 @@ describe("Heroes of Faerun F1: declarations", () => {
   });
 
   it("Shared Resilience: a paid reroll of an ally's save within 60 feet, with the Fighter's level", () => {
+    expect(CONTENT["inspiring-commander"]).toEqual({ grantsConditionImmunities: ["charmed", "frightened"] });
     expect(CONTENT["shared-resilience"].rollBonus).toMatchObject({ activity: "odvr99wLYvE8pPWI", on: ["save", "concentration"],
       reroll: { bonus: "@classes.fighter.levels" }, others: { range: 60, units: "ft", allies: true } });
   });
