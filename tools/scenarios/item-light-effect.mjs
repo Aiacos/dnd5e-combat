@@ -174,7 +174,7 @@ export default {
     await out(lantern, "the Hooded Lantern");
     await setDisabled(ctx, token, lantern, mine, true);
     l = await toggle(lantern, true);
-    ctx.expect((l.dim > OWN.dim) && (l.color !== OWN.color) && (l.type === "torch"), `g. Hooded Lantern with the GM's effect disabled: DAS's light (${show(l)})`);
+    ctx.expect((l.bright === 30) && (l.dim === 60) && (l.color !== OWN.color) && (l.type !== OWN.type), `g. Hooded Lantern with the GM's effect disabled: DAS's light (${show(l)})`);
     await ctx.engine("hood", { actorId, itemId: lantern, down: true });
     await pause(700);
     l = await light();
