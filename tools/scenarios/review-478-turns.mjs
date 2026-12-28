@@ -157,5 +157,6 @@ export default {
     await pause(1500);
     r = await s.read("Human");
     ctx.expect(r.hp === 10, `Syringe: the poisoned creature regains nothing (${said(r)})`);
+    await s.done();
   }
 };

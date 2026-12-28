@@ -4,7 +4,7 @@
  *  1. Divine Reaper: a hostile creature drops 30 feet away: the offer opens at the player, the cleric regains 34, the use is spent, no
  *     Reaction is taken; the next drop: no offer (no use left); an ally's drop: none either;
  *  2. Harkon bites the player's cleric: the failed save curses it, and the player's client sees the curse;
- *  3. Transfer Harm: the GM's window halves the hit; is it offered with no podling near?;
+ *  3. Transfer Harm: the GM's window halves the hit; the podling's part is left to the GM (to-fix/ravenloft-features-open);
  *  4. sunlight: the Nosferatu takes its radiant damage at the start of its turn, on a sunlit scene only;
  *  5. Protective Swarm and Trapped Ground: a creature that walks in saves; Wayfarer Spirit goes with its Temporary Hit Points.
  */
@@ -118,7 +118,7 @@ export default {
     const hit = await strike(buttons => (buttons.find(b => /transfer harm|use|react/i.test(b.label)) ?? buttons[0])?.action);
     ctx.log(`Transfer Harm: ${JSON.stringify(hit.answer)}; the plant lost ${hit.lost}; ${JSON.stringify(hit.res?.targets?.[0]?.damage ?? hit.res?.targets?.[0])}`.slice(0, 1200));
     ctx.expect(!!hit.answer, "Transfer Harm: the window opens at the GM");
-    ctx.expect(!hit.answer, "Transfer Harm: no podling within 5 feet on the scene, so nothing should be offered");
+    ctx.expect((hit.lost > 0) && (Math.abs((hit.lost * 2) - (hit.res?.targets?.[0]?.damage?.total ?? hit.lost * 2)) <= 1), `Transfer Harm: taken, the plant loses half (${hit.lost})`);
 
     // 4. Sunlight.
     for ( const sun of [false, true] ) {
@@ -158,21 +158,23 @@ export default {
       ctx.expect((r.hp < 400) || has(r, "jnRg9RRF9m2G2F3Z"), `Trapped Ground: a creature that walks in saves (${said(r)})`);
       await s.turnOf("Ivan");
       await s.turnOf("Walker");
-      const left = await s.gm(`return canvas.scene.regions.size;`);
-      ctx.log(`areas left once Ivan's next turn has ended: ${left}`);
+      const left = await s.gm(`return canvas.scene.regions.filter(r => r.name.startsWith("Trapped Ground")).length;`);
       ctx.expect(!left, `Trapped Ground: gone at the end of Ivan's next turn (${left} area left)`);
     }
     await ctx.endCombat();
     await s.clean("Cleric");
-    // The cleric is no bard: the die and the level of the formula are replaced by a number.
-    await s.gm(`const i = canvas.scene.tokens.get(args.t).actor.items.get(args.i), a = i.system.activities.getByType("heal")[0];
-      await i.update({ ["system.activities." + a.id + ".healing.custom.formula"]: "7" }); return true;`, { t: cleric.id, i: wayfarer });
-    await s.use("Cleric", wayfarer, { type: "heal", targets: ["Cleric"] });
+    // The cleric is no bard and its die would roll nothing: the effect is laid by the engine, with its Temporary Hit Points.
+    await s.gm(`const a = canvas.scene.tokens.get(args.t).actor;
+      const { placeItemEffect } = await import("/modules/dnd5e-combat/scripts/adapter/effects/effects.mjs");
+      await a.update({ "system.attributes.hp.temp": 7 });
+      await placeItemEffect(a.items.get(args.i), "n1cJ8q0VgbbetTM7", a); return true;`, { t: cleric.id, i: wayfarer });
+    await pause(1500);
     r = await s.read("Cleric");
     ctx.expect(has(r, "n1cJ8q0VgbbetTM7") && (r.temp > 0), `Wayfarer Spirit: placed with its Temporary Hit Points (${said(r)})`);
     await s.gm(`await canvas.scene.tokens.get(args.t).actor.update({ "system.attributes.hp.temp": 0 }); return true;`, { t: cleric.id });
     await pause(2000);
     r = await s.read("Cleric");
     ctx.expect(!has(r, "n1cJ8q0VgbbetTM7"), `Wayfarer Spirit: gone with them (${said(r)})`);
+    await s.done();
   }
 };

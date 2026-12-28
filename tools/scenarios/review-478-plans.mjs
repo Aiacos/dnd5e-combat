@@ -97,5 +97,6 @@ export default {
       }
     }
     await ctx.endCombat();
+    await s.done();
   }
 };

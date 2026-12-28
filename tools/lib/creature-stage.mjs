@@ -38,6 +38,7 @@ const ADD = `
 const CLEAN = `
   if ( args.active ) await game.scenes.get(args.active)?.activate();
   await game.scenes.get(args.viewed)?.view();
+  await new Promise(r => setTimeout(r, 3000));   // the last writes on its tokens end before the scene goes
   await game.scenes.get(args.scene)?.delete();
   const ids = args.actors.filter(id => game.actors.has(id));
   if ( ids.length ) await Actor.implementation.deleteDocuments(ids);
@@ -133,6 +134,11 @@ export async function openStage(ctx, cast) {
     async turnOf(name, { leave=false }={}) {
       for ( let i = 0; (i < 8) && ((leave && !i) || ((await stage.current()) !== built.tokens[name])); i++ ) { await ctx.nextTurn(); await pause(2200); }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
+    },
+    /** Last line of a scenario: the GM's console, without the status image that the premium content names and does not ship. */
+    async done() {
+      const errors = (await ctx.clientErrors()).filter(e => !/Invalid Asset systems\/black-flag\//.test(String(e.message ?? e.text ?? "")));
+      ctx.expect(!errors.length, `no error in the GM's console (${JSON.stringify(errors.map(e => e.message ?? e.text ?? e)).slice(0, 600)})`);
     },
     centre: (x, y) => ({ x: x * G, y: y * G })
   };

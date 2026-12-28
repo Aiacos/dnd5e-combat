@@ -41,7 +41,9 @@ export const RAVENLOFT_FEATURES = Object.freeze({
     endsWhen: { zeroHp: "caster" },
     targets: { unaffectedIf: { any: [{ "target.grappledBySource": false }, { not: { "target.sizeAtMost": "lg" } }] } }
   },
-  // Bodytaker Plant, Transfer Harm: Taking the reaction when struck cuts the plant's damage from that hit in two
+  // Bodytaker Plant, Transfer Harm: Taking the reaction when struck cuts the plant's damage from that hit in two. Partial: the engine cannot tell
+  // whether a podling stands within 5 feet, so the window opens on every hit; the GM declines it without a podling, and deals the other half to the
+  // podling by hand.
   "rhw-bodytaker-plant-transfer-harm": { triggers: [{ on: "isHit", do: [{ type: "use", activity: "MYpxFvLvGJwnLPfa" }, { type: "halve" }] }] },
   // Boneless, Smother: The boneless holds a single victim: wrapping a new creature lets the earlier one go, its blinding, restraint and suffocation
   // ending with the hold.
@@ -74,8 +76,8 @@ export const RAVENLOFT_FEATURES = Object.freeze({
   },
   // Cthulhu, Warp: A failed save knocks a creature Prone only when it is Large or smaller; Huge and Gargantuan ones just take the damage.
   "rhw-cthulhu-warp": { effectsIf: { "target.sizeAtMost": "lg" } },
-  // Overhanging Branches: A creature standing inside the tree's own squares carries the item's Half Cover effect, removed as soon as it steps out.
-  "rhw-deaths-head-tree-overhanging-branches": { aura: { radius: 1, units: "ft", affects: "any", includeSelf: false, effect: "HgyNwLjHtjsyLMl2" } },
+  // Overhanging Branches: An ally of the tree standing inside its own squares carries the item's Half Cover effect, removed as soon as it steps out.
+  "rhw-deaths-head-tree-overhanging-branches": { aura: { radius: 1, units: "ft", affects: "ally", includeSelf: false, effect: "HgyNwLjHtjsyLMl2" } },
   // Dullahan, Headless Wail: Construct and Undead creatures are left out of the wail: no save, no psychic damage, no fright.
   "rhw-dullahan-headless-wail": { targets: { unaffectedIf: { any: [{ "target.creatureType": "construct" }, { "target.creatureType": "undead" }] } } },
   // Ebonbane, Multiattack: Declares the Multiattack plan so one of the three slashes may be traded for the possession feature inside the same action.
@@ -191,7 +193,8 @@ export const RAVENLOFT_FEATURES = Object.freeze({
     ]
   },
   // Ivan Dilisnya, Trapped Ground: The caltrops square stays on the map for one round and replays the item's Dexterity save on a creature walking in
-  // or ending its turn there, once per turn.
+  // or ending its turn there, once per turn. Partial: an area cannot end with its creator's turn yet, so this one goes at the change of round and
+  // not at the end of Ivan's next turn.
   "rhw-ivan-dilisnya-trapped-ground": { triggers: [{ on: ["enter", "turnEnd"], do: [{ type: "replay" }] }], zoneLasts: { seconds: 6 } },
   // Loup Garou, Bite (Dire Wolf or Hybrid Form Only): The Cursed effect of the bite's follow-up save lands only on a humanoid; a humanoid that saves
   // is marked for a day, and while marked a failed save leaves it uncursed.

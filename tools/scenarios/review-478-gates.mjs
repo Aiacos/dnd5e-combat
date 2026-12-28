@@ -139,5 +139,6 @@ export default {
     await s.place("Human", [30, 26]);
     r = await s.read("Human");
     ctx.expect(!marked(r, "rhw-carrion-stalker-attached"), `the mark is gone once they are apart (${said(r)})`);
+    await s.done();
   }
 };
