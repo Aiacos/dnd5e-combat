@@ -83,12 +83,14 @@ export default {
     check(await gm(RULES, { pairs }), "GM");
     check(await ctx.asPlayer(RULES, { pairs }), "player");
 
-    // The player's screen.
+    // The player's screen. « veiled »: drawn as seen, but its centre is under the core's own veil of the darkness, so only the part outside
+    // it shows; a fog has no such veil.
+    const drawn = ["seen", "veiled"];
     for ( const [a, b, sees] of [["Lit", "Rim", true], ["Watch", "FogRim", true], ["Lit", "Deep", false], ["Watch", "FogDeep", false]] ) {
       const told = await ctx.asPlayer(SCREEN, { observer: t[a].id, target: t[b].id });
       ctx.log(`  player's screen, ${a} → ${b}: ${JSON.stringify(told)}`);
-      ctx.expect(sees ? ((told.shown === "seen") && !told.marks) : ((told.shown === "heard") && (told.marks === 1)),
-        `player's screen, ${a} → ${b}: ${sees ? "drawn plainly" : "« Heard, not seen »"} (${told.shown})`);
+      ctx.expect(sees ? (drawn.includes(told.shown) && !told.marks) : ((told.shown === "heard") && (told.marks === 1)),
+        `player's screen, ${a} → ${b}: ${sees ? "drawn as seen, no mark" : "« Heard, not seen »"} (${told.shown})`);
     }
 
     // One attack each way: sight gives neither Advantage nor Disadvantage.
