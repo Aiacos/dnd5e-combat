@@ -3,7 +3,7 @@
  * as `issue-475-riposte-reach.mjs`, the Guerrier given to « claude player » for the scenario; the Bandit misses him with a Glaive from 10 feet:
  *  1. cancelled: no attack, no die, the Reaction kept, nothing on the GM's client;
  *  2. « Attack anyway »: the player's attack, one die and the Reaction, the GM told;
- *  3. « Attack anyway » after the reaction wait has run out: nothing spent, no attack (a late answer spends nothing).
+ *  3. « Attack anyway » after the asking side gave up (65 s; it waits 56 s with 10 s windows): nothing spent, no attack.
  * Restores: what `prepare` changes, the settings, the ownership, the combat, dice.
  */
 import { pause, watchWindows, unrig, combatWith } from "../lib/faerun-f3.mjs";
@@ -42,7 +42,7 @@ export default {
     const set = await prepare(ctx);
     if ( !set ) return;
     const { script, fighter, bandit, held, pool, glaive, place, f, grid } = set;
-    for ( const [key, value] of [["refusalMode", "level"], ["forcedAlerts", true]] ) {
+    for ( const [key, value] of [["refusalMode", "level"], ["forcedAlerts", true], ["combatWindowSeconds", 10], ["combatWindowUnlimited", false]] ) {
       const was = await ctx.engine("setting", { key, value });
       ctx.restore(() => ctx.engine("setting", { key, value: was.before }));
     }
@@ -70,7 +70,7 @@ export default {
       await pause(500);
       const use = await ctx.use({ tokenId: bandit.id, itemId: glaive, activityType: "attack", consume: false, targetTokenIds: [fighter.id],
         usageConfig: { [MODULE_ID]: { autoReact: "ask" } } }).catch(err => ({ error: err.message }));
-      if ( use?.usageMessageId ) await ctx.settle(use.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
+      if ( use?.usageMessageId ) await ctx.settle(use.usageMessageId, { timeoutMs: 90000 }).catch(() => null);
       const side = await player;
       await unrig(ctx);
       const gm = (await watch.stop()).filter(w => /Riposte|Which weapon|quelle arme|attack anyway/i.test(`${w.title} ${w.text} ${w.buttons.join(" ")}`));
@@ -92,7 +92,7 @@ export default {
     ctx.expect((r.authors.length === 1) && (r.authors[0] === owner.name), `2. attack anyway: the player's attack (${r.authors.join(", ") || "none"})`);
     ctx.expect((r.dice === 1) && (r.reaction === 0), `2. one die and the Reaction spent (${r.dice}, reaction left ${r.reaction})`);
     ctx.expect(r.alerts.length === 1, `2. the GM is told (${r.alerts.join(" | ") || "no alert"})`);
-    r = await attacked({ warning: "go", wait: 18000 });
+    r = await attacked({ warning: "go", wait: 65000 });
     ctx.expect(!r.authors.length && (r.dice === 0) && (r.reaction === 1), `3. answered too late: no attack, no die, the Reaction kept (${r.authors.length} attack, ${r.dice} die, reaction ${r.reaction})`);
     await ctx.endCombat();
     const errors = await ctx.clientErrors();
