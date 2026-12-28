@@ -9,11 +9,16 @@ import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
 
-/** Le test d'évasion qu'écrit un item, ou null. */
-export function escapeCheckOf(item) {
+/**
+ * Le test d'évasion qu'écrit un item, ou null.
+ * @param {Item5e} item
+ * @param {string|null} [activityId]  Id of the activity that placed the effect: a declared check may give it its own DC.
+ */
+export function escapeCheckOf(item, activityId=null) {
   if ( !item ) return null;
-  // A check the content declares comes first: the item's text gives it without an enricher (Chain, Rope).
-  const declared = declaredEscapeCheck(contentOf(item).entry);
+  // A check the content declares comes first: the item's text gives it without an enricher (Chain, Rope), or its only roll
+  // link is another check (a trap's detection).
+  const declared = declaredEscapeCheck(contentOf(item).entry, activityId);
   if ( declared ) return declared;
   // Un sort écrit son test « contre votre DD de sauvegarde des sorts » : à défaut de DD dans l'enrichisseur (textes importés), celui-là.
   const known = { abilities: Object.keys(CONFIG.DND5E?.abilities ?? {}), skills: Object.keys(CONFIG.DND5E?.skills ?? {}),
@@ -35,6 +40,12 @@ export function knotBonusOf(item) {
 /** L'item pose-t-il Entravé (un de ses effets) ? Pour la pastille : un test d'évasion écrit ne vaut que là. */
 export const restrainsWith = item => (item?.effects ?? []).some(e => escapableStatuses(Array.from(e.statuses ?? [])));
 
+/** The id of the activity that placed this effect, when the effect says it (dnd5e writes `system.origin.activity`), or null. */
+export function placingActivityOf(effect) {
+  const uuid = String(effect?.system?.origin?.activity ?? "");
+  return uuid ? (uuid.split(".").at(-1) || null) : null;
+}
+
 /** Le DD d'un test d'évasion, évalué sur l'acteur qui porte l'item d'origine. null si illisible. */
 export function dcOf(check, item) {
   const n = Number(check.dc);
@@ -53,7 +64,7 @@ export function escapableRestraintsOf(actor) {
   for ( const effect of actor?.effects ?? [] ) {
     if ( effect.disabled || effect.isSuppressed || !escapableStatuses(Array.from(effect.statuses ?? [])) ) continue;
     const item = originItemOf(effect);
-    const check = escapeCheckOf(item);
+    const check = escapeCheckOf(item, placingActivityOf(effect));
     const dc = check ? dcOf(check, item) : null;
     if ( dc !== null ) out.push({ effect, item, ability: check.ability, skill: check.skill, dc: dc + knotBonusOf(item) });
   }

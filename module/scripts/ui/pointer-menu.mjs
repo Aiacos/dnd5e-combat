@@ -9,12 +9,12 @@ import { arrangeEntries, groupOf, separatorsBefore } from "../core/table/menu-gr
 import { loc } from "../runtime/shared.mjs";
 import { offensiveInRed } from "./actor-menu.mjs";
 import { hideHitChance } from "./hitchance.mjs";
-import { doorEntries, groundEntries } from "./menu-entries-place.mjs";
+import { doorEntries } from "./menu-entries-place.mjs";
 import { buildHudColumn, forgetHudColumn, hasHudColumn } from "./menu-hud-column.mjs";
 import { clearMenuOutline, outlinePointed, outlineTarget } from "./menu-outline.mjs";
 import { buildPortraits, buildTargetName, portraitKey } from "./menu-portraits.mjs";
 import { stackOf, targetOffered } from "./menu-stack.mjs";
-import { entriesOf, menuOf, tokenTarget } from "./menu-target.mjs";
+import { entriesOf, menuOf, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { actingToken, exclusive } from "./pointer.mjs";
 import { clearPreview, previewMenuAttack, refusalFor } from "./pointer-mouse.mjs";
 import { buildQuickConditionsDrawer } from "./quick-conditions.mjs";
@@ -29,7 +29,8 @@ export let menu = null;
  * What the open menu is about, to rebuild it in place: `{ target, stack, spot, point, hidden, shown }` (ui/menu-target.mjs; `stack`:
  * the targets shown as portraits, MNU-101, empty for a single element, and `spot` the point of the scene they lie under; `hidden`: §16.44, the
  * offensive actions of a neutral or friendly creature are left out, Shift held **once the menu is open** shows them; `shown`: they
- * are shown now). Null for a menu of plain entries (a flight of stairs, the unarmed choice).
+ * are shown now; `named`: the menu opened from a chip of the dynamic stack — its first line names what it is about,
+ * with no portrait beside it). Null for a menu of plain entries (a flight of stairs, the unarmed choice).
  */
 let menuState = null;
 /** #33 : une attaque du menu est survolée — sa pastille (chance de toucher, abri) et sa ligne sont affichées. */
@@ -73,8 +74,9 @@ const tokenOf = target => (target.kind === "token") ? target.document : null;
  * @param {object} target
  * @param {object[]} [stack]  every target under the pointer, `target` included, when there are several (ui/menu-stack.mjs `stackOf`)
  * @param {{ x: number, y: number }} [under]  the point of the scene `stack` lies under, when the map may have moved since the click
+ * @param {{ named?: boolean }} [options]  `named`: the menu's first line names the target even with no portrait (ui/stack-unfold.mjs)
  */
-export function openTargetMenu(event, target, stack=[], under=null) {
+export function openTargetMenu(event, target, stack=[], under=null, { named=false }={}) {
   const about = tokenOf(target);
   // #470: Foundry's HUD may still be open on another token — the menu takes its place, as the core's own right-click would.
   if ( about && !target.token && canvas.hud.token?.rendered ) canvas.hud.token.close();
@@ -84,15 +86,15 @@ export function openTargetMenu(event, target, stack=[], under=null) {
   if ( !entries.length && !(about && hasHudColumn(about)) ) return;
   clearPreview();
   const spot = stack.length ? (under ?? canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY })) : null;
-  menuState = { target, stack, spot, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false };
+  menuState = { target, stack, spot, point: { clientX: event.clientX, clientY: event.clientY }, hidden, shown: false, named };
   drawState(entries);
 }
 
 /** Draws `menuState`; `entries`: its calm entries when already read. */
 function drawState(entries=null) {
-  const { target, stack, point, hidden, shown } = menuState;
+  const { target, stack, point, hidden, shown, named } = menuState;
   const list = shown ? entriesOf(target, { aggressive: true }) : (entries ?? entriesOf(target));
-  renderMenu(point, (hidden && !shown) ? [...list, shiftHint()] : list, tokenOf(target), stack.length ? { stack, target } : null);
+  renderMenu(point, (hidden && !shown) ? [...list, shiftHint()] : list, tokenOf(target), (stack.length || named) ? { stack, target } : null);
   if ( stack.length ) outlineTarget(target);   // MNU-120: the frame on the scene goes with the portraits
   else clearMenuOutline();
 }
@@ -156,7 +158,10 @@ function entryRefusal(entry) {
   catch(err) { console.warn(`${MODULE_ID} | menu refusal`, err); return null; }
 }
 
-/** Draws the menu; `about`: the token it is about, or null; `portraits`: `{ stack, target }` when several elements lie under the pointer. */
+/**
+ * Draws the menu; `about`: the token it is about, or null; `portraits`: `{ stack, target }` when several elements lie under the
+ * pointer — an empty `stack`: the target's name alone, no portrait.
+ */
 function renderMenu(point, entries, about, portraits=null) {
   menu = document.createElement("nav");
   menu.classList.add("dnd5e-combat-menu");
@@ -225,7 +230,7 @@ function renderMenu(point, entries, about, portraits=null) {
   if ( column ) menu.prepend(column);
   // The column alone (no entry, no drawer): the menu is just the column, without an empty box beside it.
   if ( column && !entries.length && !drawer && !portraits ) menu.classList.add("hud-only");
-  if ( portraits ) menu.prepend(buildPortraits(portraits.stack, portraits.target, { pick: retarget, select: selectPortrait, point: outlinePointed }));
+  if ( portraits?.stack.length ) menu.prepend(buildPortraits(portraits.stack, portraits.target, { pick: retarget, select: selectPortrait, point: outlinePointed }));
   document.body.append(menu);
   menu.querySelector('.dnd5e-combat-menu-portraits [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
   place();
@@ -248,13 +253,38 @@ export function showTokenMenu(target, point=null) {
   const me = actingToken();
   const doc = target?.document ?? target;
   if ( !doc?.object || !sameSceneForMenu(me, doc) ) return null;
-  let at = point;
-  if ( !Number.isFinite(at?.clientX) || !Number.isFinite(at?.clientY) ) {
-    const { x, y } = canvas.clientCoordinatesFromCanvas(doc.object.center);
-    at = { clientX: x, clientY: y };
-  }
-  openTargetMenu(at, tokenTarget(doc, me));
+  openTargetMenu(screenPoint(point, doc.object.center), tokenTarget(doc, me));
   return menu;
+}
+
+/** Where a menu opens: the point of the screen given, else that point of the scene. */
+function screenPoint(at, scenePoint) {
+  if ( Number.isFinite(at?.clientX) && Number.isFinite(at?.clientY) ) return at;
+  const { x, y } = canvas.clientCoordinatesFromCanvas(scenePoint);
+  return { clientX: x, clientY: y };
+}
+
+/**
+ * MNU-72: opens the menu of a square (`point`: `{ x, y }` of the viewed scene) as a right-click there does, for the token in hand or, for
+ * the GM with none, with `token: null`; at `at` (`{ clientX, clientY }`; absent: on the point). Returns the menu's element, or null when
+ * there is none (a player with no token in hand, another scene, nothing to offer).
+ * @param {{ x: number, y: number }} point
+ * @param {{ clientX: number, clientY: number }} [at]
+ * @returns {HTMLElement|null}
+ */
+export function showGroundMenu(point, at=null) {
+  const target = groundTarget(point);
+  if ( !target ) return null;
+  openTargetMenu(screenPoint(at, target.point), target);
+  return menu;
+}
+
+/** The square at a point of the scene as this user may have its menu, or null. #470: the GM with no token in hand, `token: null`. */
+function groundTarget(point) {
+  const me = actingToken();
+  if ( !me && !game.user.isGM ) return null;
+  if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return null;
+  return squareTarget({ x: point.x, y: point.y }, me);
 }
 
 /**
@@ -312,10 +342,8 @@ export function doorMenuFor(wall) {
  * en main.
  */
 export function groundMenuFor(point) {
-  const me = actingToken();
-  if ( !me && !game.user.isGM ) return [];   // #470: the GM with no token in hand gets the cell's menu with `token: null`
-  if ( (me && (me.parent !== canvas.scene)) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return [];
-  return publicEntries(groundEntries(me, { x: point.x, y: point.y }));
+  const target = groundTarget(point);
+  return target ? publicEntries(entriesOf(target)) : [];
 }
 
 /** MNU-122: a key pressed while the menu shows portraits — Up, Down and Enter are the column's, never the scene's (a token that moves). */

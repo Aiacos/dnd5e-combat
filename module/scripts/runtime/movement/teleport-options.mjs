@@ -12,6 +12,7 @@ import { askChoice } from "../../adapter/engine/choices.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { loc, log, logQuiet } from "../shared.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { levelHidden } from "../../adapter/engine/level-gate.mjs";
 
 /** Les options que les traits de l'acteur ajoutent à cette téléportation. */
@@ -35,7 +36,7 @@ function optionsFor(actor, spell) {
 function around(token, at) {
   const scene = token.parent;
   let reach = lengthIn(5, "ft", scene.grid.units);
-  return scene.tokens.filter(t => t.actor && (t !== token) && (distanceBetween(t, token, { posB: at }).value <= (reach + 1e-6)));
+  return scene.tokens.filter(t => t.actor && !isObjectToken(t) && (t !== token) && (distanceBetween(t, token, { posB: at }).value <= (reach + 1e-6)));
 }
 
 /**

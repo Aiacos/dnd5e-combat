@@ -22,3 +22,15 @@ const isTrapActor = actor => (actor?.system?.details?.type?.value === "custom") 
 export function isObjectToken(token) {
   return !!token?.flags?.[MODULE_ID]?.object || NON_CREATURE_TYPES.includes(token?.actor?.type) || isTrapActor(token?.actor);
 }
+
+/**
+ * Can this object's token be struck? A neighbour module says so with the token flag `flags.dnd5e-combat.attackable: true` (a destructible
+ * trap; AOE-221, STK-103): it is then aimed at, attacked by a click or from the menu, hurt by an area. It stays an object for all the
+ * rest: never a combatant (TRN-162), no reaction of its own nor to it (REA-117), in no list of creatures (AOE-222). Remove the flag and it
+ * is as before. The module answers for the token's Hit Points, its disposition (a click attacks an enemy) and the conditions it refuses.
+ * No effect on a creature, which needs no mark.
+ */
+export const isAttackableObject = token => (token?.flags?.[MODULE_ID]?.attackable === true) && isObjectToken(token);
+
+/** An object nothing strikes: every object, unless marked attackable. What damages all that stands in a place asks this one. */
+export const cannotBeStruck = token => isObjectToken(token) && !isAttackableObject(token);

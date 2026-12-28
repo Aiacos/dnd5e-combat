@@ -716,7 +716,7 @@
   "DND5ECOMBAT.Action.search.Texte": "Azione: effettui una prova di Saggezza (Percezione) per individuare una creatura nascosta. Ogni creatura ostile nascosta che potresti vedere viene trovata se il tuo totale raggiunge la sua CD (il suo totale di Furtività); una volta trovata, non è più nascosta. Svantaggio se si trova in un'area Leggermente Oscurata per te (Luce Fioca; Oscurità con Scurovisione); impossibile dietro un muro, nella nebbia o in un'oscurità che non riesci a penetrare. Una creatura che i tuoi sensi percepiscono nonostante la condizione Invisibile (Vista Cieca, Vista Pura) viene trovata senza tiro. (Cercare un oggetto o un indizio resta compito del GM.)",
   "DND5ECOMBAT.Chercher.Trouve": "Non più nascosto",
   "DND5ECOMBAT.Chercher.Trouves": "{name} trova: {names}.",
-  "DND5ECOMBAT.Chercher.Rien": "{name} non trova nulla ({total}).",
+  "DND5ECOMBAT.Chercher.Rien": "{name} non trova nulla.",
   "DND5ECOMBAT.Lumiere.bright.Nom": "Luce Intensa",
   "DND5ECOMBAT.Lumiere.bright.Bas": "Luce Intensa",
   "DND5ECOMBAT.Lumiere.bright.Texte": "Sei pienamente visibile.",

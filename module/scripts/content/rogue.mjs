@@ -21,9 +21,9 @@ const DEVIOUS_STRIKES = Object.freeze({
 });
 
 export const ROGUE = Object.freeze({
-  // §299 : Voile psychique (Âme acérée 13) — l'invisibilité « prend fin aussitôt après que vous avez infligé des dégâts à une créature ou
-  // forcé une créature à faire un jet de sauvegarde » (un jet d'attaque compte : il inflige les dégâts du coup).
-  "psychic-veil": { breaksOn: ["attack", "damage", "forcesSave"] },
+  // §299, #487: Psychic Veil (Soulknife 13) — ends after damage dealt to another creature or a saving throw forced on one. An attack roll
+  // is not an ending: a miss, or a hit that deals nothing, leaves it. Partial: a save activity used on nobody ends it too.
+  "psychic-veil": { breaksOn: ["dealsDamage", "forcesSave"] },
   // §727 (#372): Psychic Blade (Soulknife 3) — Vex is the wielder's without Weapon Mastery (the item has no base weapon), and the
   // blade vanishes after the attack: a throw spends nothing and leaves nothing on the ground or in the target.
   "psychic-blade": { ownMastery: true, vanishes: true },

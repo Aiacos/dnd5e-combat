@@ -7,7 +7,7 @@
  *    caractéristique et la munition que le jet retiendrait (derniers choix mémorisés sur l'item,
  *    attack.mjs:92-117). Les dés du bonus (Bénédiction) sont lus terme à terme ;
  *  - avantage, désavantage : ceux du système (`D20RollModificationField.combineFields`, les
- *    mêmes champs que attack.mjs:121-124 — Empoisonné, effets actifs, règles appliquées) plus
+ *    mêmes champs que attack.mjs:121-124 — effets actifs, règles appliquées) plus
  *    ceux du moteur (adapter/effects/conditions.mjs, les mêmes qu'au jet) ; les deux à la fois = jet normal ;
  *  - seuil de critique : `criticalThreshold` de l'activité (attack-data.mjs:130) ;
  *  - CA : celle que dnd5e écrit sur le jet (`attributes.ac.value`), plus l'abri du moteur
@@ -109,7 +109,7 @@ export function hitChanceOf(attacker, target, activity, { attackMode=null, posA,
   ], { rules: { category: "attack", actor, item: activity.item, rollData } });
 
   const factors = readUnitFactors();
-  const context = attackContext(attacker, target, activity, choices.attackMode, factors, { posA });
+  const context = attackContext(attacker, target, activity, choices.attackMode, factors, { posA, ability: choices.ability });
   const ours = attackModifiers(context);
   const advantage = !!system.advantage || !!keys.advantage || (ours.advantage.length > 0);
   const disadvantage = !!system.disadvantage || !!keys.disadvantage || (ours.disadvantage.length > 0);

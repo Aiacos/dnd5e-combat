@@ -8,8 +8,7 @@ import { moveTo, jumpTo, takeStairs } from "../runtime/engine/actions.mjs";
 import { doorState, setDoorOpen, setDoorLocked, pickLock, forceDoor, unlockWithKey, lockEntriesFor, hasLockTries, resetLockTries } from "../runtime/movement/doors.mjs";
 import { mayUseDoor } from "../runtime/movement/door-reach.mjs";
 import { loc } from "../runtime/shared.mjs";
-import { MENU_GROUPS, squareEntries, tagEntries } from "../core/table/menu-groups.mjs";
-import { createOnCanvasActive } from "../runtime/table/create-on-canvas.mjs";
+import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 
 /**
  * §18.24 : la porte sous la souris — le cœur note dans `canvas.walls.hover` le mur dont on survole l'icône de porte
@@ -34,8 +33,9 @@ export function doorEntries(token, wall) {
   const state = doorState(wall);
   const entries = [];
   // #470: with no token (the GM's menu), nothing that acts as a creature: no open / close, key, pick or force.
-  if ( token && (state === "open") ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), run: () => setDoorOpen(token, wall, false) });
-  else if ( token ) entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), run: () => setDoorOpen(token, wall, true) });
+  // Dynamic stack (setting `stackUnfold`): `primary` — what a left click on the door's chip of the dynamic stack does at once.
+  if ( token && (state === "open") ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), primary: true, run: () => setDoorOpen(token, wall, false) });
+  else if ( token ) entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), primary: true, run: () => setDoorOpen(token, wall, true) });
   // §244 : la clé si on la porte, crocheter, forcer (sauf porte qui ne le peut pas) ; un essai déjà fait le dit.
   // MOV-173: from out of reach a player is offered what a closed door offers; the lock's entries, key included, would tell it is locked.
   if ( token && (state === "locked") && mayUseDoor(game.user, wall.document) ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
@@ -82,9 +82,8 @@ const highJumpOffered = () => { try { return game.settings.get(MODULE_ID, HIGH_J
  */
 function neighbourGroundEntries(token, point) {
   // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
-  // Reserved `group: "create"`: creates something here, shown only to a GM whose « Create on canvas » is on, never to a player (MNU-91). Placed before the engine's
-  // entries; a listener only pushes (the hook fires several times per right-click).
-  return squareEntries(neighbourEntries("groundMenu", { token, point }), createOnCanvasActive());
+  // Placed before the engine's entries; a listener only pushes (the hook fires several times per right-click).
+  return neighbourEntries("groundMenu", { token, point });
 }
 
 /**

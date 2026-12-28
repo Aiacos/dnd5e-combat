@@ -617,7 +617,10 @@
  *                                               dévastation)
  *     breaksOn?: ("attack"|"damage"|"spell")[] les effets de l'item cessent quand leur porteur fait un jet d'attaque, inflige des
  *                                               dégâts ou lance un sort (Invisibilité, §16.47)
- *     breaksOnActivity?: { [activityId]: ("attack"|"damage"|"spell"|"save"|"forcesSave")[] }
+ *                                               #487: also "dealsDamage" — once the engine has applied damage from the bearer to
+ *                                               another creature, a weapon hit or Graze included; a miss, or a hit that deals
+ *                                               nothing, does not end it (Psychic Veil) — and "save", "forcesSave"
+ *     breaksOnActivity?: { [activityId]: ("attack"|"damage"|"dealsDamage"|"spell"|"save"|"forcesSave")[] }
  *                                               §438 : comme `breaksOn`, mais seulement pour les effets posés par cette activité
  *                                               (Foulée évanescente : l'Invisible tombe, Nargué — posé par le même item — reste)
  *     breaksOnOrigin?: ("attack"|"damage"|"forcesSave")[]
@@ -750,8 +753,9 @@
  *                                               §503 (B23) : après l'utilisation de cet item (ou de l'activité `activity`,
  *                                               un sort lancé par une activité « cast » compris), à son tour : plus de sort ce
  *                                               tour, sauf un sort mineur (de ce temps d'incantation) — refus forçable
- *     grapples?: { one?: true, by?: "summon" }  §502 (B22) : `one` — une seule créature agrippée à la fois par les effets de cet item (une
- *                                               nouvelle empoignade relâche l'ancienne, avec un avis) ; `by: "summon"` — l'empoignade est
+ *     grapples?: { one?: true, max?: number, by?: "summon" }  §502 (B22) : `one` — une seule créature agrippée à la fois par les effets de cet item (une
+ *                                               nouvelle empoignade relâche l'ancienne, avec un avis) ; `max` (#471) — N creatures at most,
+ *                                               one hit more grapples nobody (read from the text of a monster's attack) ; `by: "summon"` — l'empoignade est
  *                                               tenue par l'invocation de l'agrippeur (la liane) : elle tient tant que celle-ci est sur la
  *                                               scène et n'est pas neutralisée, quelle que soit la distance à l'agrippeur
  *     changesForm?: { activity, keepHp? }       à l'utilisation de cette activité « transform » (id), la créature prend la forme de son
@@ -984,9 +988,12 @@
  *                                               meilleure de `against` (chez son joueur s'il est connecté) ; gagné, l'effet `effect`
  *                                               de l'activité est posé sur elle (`exclusive` : ceux posés ailleurs tombent)
  *                                               `dc` instead of `against`: a fixed DC, without a roll from the target (Chain, Rope)
- *     escapeCheck?: { ability?, skill?, dc }    the check that frees a creature from the Restrained effect this item placed, when
+ *     escapeCheck?: { ability?, skill?, dc, dcByActivity? }
+ *                                               the check that frees a creature from the Restrained effect this item placed, when
  *                                               the item's text gives it without an enricher (Chain: Acrobatics DC 18) — read
- *                                               before the text (adapter/effects/escape.mjs); `dc`: a number or a roll-data formula
+ *                                               before the text (adapter/effects/escape.mjs); `dc`: a number or a roll-data formula;
+ *                                               `dcByActivity`: { activity id → DC } when the DC follows the activity that placed
+ *                                               the effect (a trap with one activity per level bracket), `dc` otherwise
  *     zoneCharges?: n                           la zone qui dure tombe après n déclenchements (§75) ; §303 : ou une formule du niveau de lancement (Cordon de flèches : « 2 * @item.level »)
  *     pendingDie?: { activity, against: "melee"|"target" }  §89 : l'activité promet son dé au prochain jet de dégâts d'une
  *                                               attaque de l'auteur ce tour-ci, au corps à corps ou contre la cible désignée (Fente,
@@ -1437,6 +1444,9 @@
  *   { type: "use", target: "self", activity }          §72 : la réaction vise le réacteur lui-même (Protection contre la mort
  *                                                        lancée par le Bracelet de charme) ; plusieurs `use` d'un même item :
  *                                                        un bouton par activité, nommé d'après elle
+ *   { type: "use", acBonus: 5 }                          Core#452 (moment isHit): the AC this reaction gives until its bearer's next
+ *                                                        turn (Shield; the effect itself comes from the activity). Its button says
+ *                                                        whether the hit will miss; when it will not, the default is not to react
  *   { type: "use", target: "source", approach: true }    la réaction rejoint d'abord la source : hors d'allonge, le réacteur
  *                                                        s'en approche jusqu'à sa vitesse, sans attaque d'opportunité (§67,
  *                                                        « se déplacer jusqu'à sa vitesse vers l'attaquant et l'attaquer »)

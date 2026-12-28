@@ -9,7 +9,7 @@
  */
 import { FREE_SQUARE, PICK, PICK_RIGHT, PLACE, PRESS, PROBE, READ, UNPROBE } from "../lib/menu-stack-page.mjs";
 
-const SETTINGS = { menuPortraits: true, actorMenuGesture: "right" };
+const SETTINGS = { menuPortraits: true, stackUnfold: false, actorMenuGesture: "right" };
 
 export default {
   name: "menu — a right-click on a portrait after a pan, on a creature the selected one cannot see, on another level (MNU-112)",

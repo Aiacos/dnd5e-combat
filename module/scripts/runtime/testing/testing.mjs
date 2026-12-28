@@ -305,7 +305,7 @@ function controls({ tokenId=null }={}) {
   const tools = ui.controls?.controls?.tokens?.tools ?? {};
   const tool = name => ({ present: name in tools, active: tools[name]?.active === true });
   const token = tokenId ? viewedToken({ tokenId }) : null;
-  return { theater: tool("das-theater"), climb: tool("das-climb"), create: tool("das-create"), climbSystem: climbSystemOn(),
+  return { theater: tool("das-theater"), climb: tool("das-climb"), climbSystem: climbSystemOn(),
     climbEntries: token ? climbEntries(token).map(e => e.label) : null };
 }
 
@@ -412,10 +412,9 @@ async function quickConditions({ tokenId, targetId=null, open=null, picker=null,
  * §243, §247 : les entrées du menu d'une porte (`wallId`) ou d'une case (`x`, `y`) pour `tokenId`, lues par l'API publique
  * (`api.ui.doorMenu`, `api.ui.groundMenu`), avec celles des voisins. `probe` : une entrée d'essai ajoutée le temps de la lecture par
  * le hook du menu (`doorMenu` / `groundMenu`), pour vérifier qu'un voisin y est entendu ; le contexte reçu est rendu.
- * `probeGroup`: the probe's category (`group`).
  * #470: without `tokenId`, no token is in hand (the GM's menu of a cell or a door, `token: null`).
  */
-function placeMenu({ tokenId=null, wallId=null, x=null, y=null, probe=null, probeGroup=null }) {
+function placeMenu({ tokenId=null, wallId=null, x=null, y=null, probe=null }) {
   gmOnly();
   const token = tokenId ? viewedToken({ tokenId }) : null;
   const before = canvas.tokens.controlled.map(t => t.document.id);
@@ -423,7 +422,7 @@ function placeMenu({ tokenId=null, wallId=null, x=null, y=null, probe=null, prob
   const seen = [];
   const listener = probe ? Hooks.on(hook, (entries, context) => {
     seen.push({ token: context.token?.id ?? null, wall: context.wall?.id ?? null, point: context.point ?? null });
-    entries.push({ icon: "fa-solid fa-flask", label: probe, run: () => {}, ...(probeGroup ? { group: probeGroup } : {}) });
+    entries.push({ icon: "fa-solid fa-flask", label: probe, run: () => {} });
   }) : null;
   if ( token ) token.object.control({ releaseOthers: true });
   else canvas.tokens.releaseAll();
