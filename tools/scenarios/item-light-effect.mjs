@@ -63,23 +63,31 @@ export default {
     l = await use();
     ctx.expect(same(l, base) && ((await lit()) === 0), `b'. used again: out, nothing left (${show(l)}, ${await lit()} effect(s))`);
 
+    // Whatever a failed step left does not falsify the next ones.
+    const stray = await script(ctx, `const a = canvas.tokens.get(args.t).actor;
+      const ids = a.effects.filter(e => (e.system.changes ?? []).some(c => c.key.startsWith("token.light."))).map(e => e.id);
+      if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`, { t: token.id });
+    if ( stray ) ctx.log(`${stray} light effect(s) left on the token, removed`);
+
     // c. The Light cantrip.
     const spell = await ctx.ensureItem(token, LIGHT);
     const known = (await ctx.scene()).tokens.map(t => t.id);
     ctx.restore(() => script(ctx, `const ids = canvas.scene.tokens.filter(t => !args.known.includes(t.id)).map(t => t.id);
       if ( ids.length ) await canvas.scene.deleteEmbeddedDocuments("Token", ids); return ids.length;`, { known }));
     const cast = async (where, color=null) => {
-      const r = await script(ctx, `const item = canvas.tokens.get(args.t).actor.items.get(args.i);
-        const activity = item.system.activities.find(a => a.type === "summon");
-        const ours = { confirmed: true, autoReact: "none", lightChoice: args.where, lightColor: args.color };
-        await activity.use({ consume: false, create: { summons: false }, "${MODULE_ID}": { ...ours, placeSummons: false } }, { configure: false });
-        if ( args.where === "self" ) return null;
-        const at = canvas.tokens.get(args.t).document;
-        activity.getPlacement = async () => [{ x: at.x, y: at.y + (2 * canvas.grid.size), elevation: 0, rotation: 0 }];
+      // On the ground: the place dnd5e asks for with a click is given instead (dnd5e uses a clone of the activity: its class is changed).
+      const r = await script(ctx, `const at = canvas.tokens.get(args.t).document;
+        const activity = at.actor.items.get(args.i).system.activities.find(a => a.type === "summon");
+        const before = new Set(canvas.scene.tokens.map(t => t.id));
+        const proto = activity.constructor.prototype, kept = Object.getOwnPropertyDescriptor(proto, "getPlacement");
+        proto.getPlacement = async () => [{ x: at.x, y: at.y + (2 * canvas.grid.size), elevation: 0, rotation: 0 }];
         try {
-          const made = await activity.placeSummons({ profile: activity.profiles[0]?._id, creatureSize: "tiny", "${MODULE_ID}": { lightColor: args.color } });
-          return made?.[0]?.id ?? null;
-        } finally { delete activity.getPlacement; }`, { t: token.id, i: spell, where, color });
+          await activity.use({ consume: false, create: { summons: args.where === "ground" },
+            summons: { profile: activity.profiles[0]?._id, creatureSize: "tiny", "${MODULE_ID}": { lightColor: args.color } },
+            "${MODULE_ID}": { confirmed: true, autoReact: "none", lightChoice: args.where, lightColor: args.color } }, { configure: false });
+          for ( let i = 0; (i < 20) && (args.where === "ground") && canvas.scene.tokens.every(t => before.has(t.id)); i++ ) await new Promise(r => setTimeout(r, 250));
+        } finally { if ( kept ) Object.defineProperty(proto, "getPlacement", kept); else delete proto.getPlacement; }
+        return canvas.scene.tokens.find(t => !before.has(t.id))?.id ?? null;`, { t: token.id, i: spell, where, color });
       await pause(2000);
       return (where === "self") ? light() : r ? script(ctx, `const l = canvas.scene.tokens.get(args.id)?.light; return l ? { bright: l.bright, dim: l.dim,
         color: l.color ? String(l.color) : null, type: l.animation.type ?? null, speed: l.animation.speed } : null;`, { id: r }) : null;
