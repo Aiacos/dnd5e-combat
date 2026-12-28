@@ -82,7 +82,11 @@ export default {
     if ( await s.fight(["Priest", "Giant"]) ) {
       const count = () => s.gm(`const c = game.combats.get(args.c); return { tokens: canvas.scene.tokens.filter(t => !args.known.includes(t.id)).map(t => t.id),
         order: c.turns.map(x => x.tokenId) };`, { c: ctx.ownCombat, known: Object.values(s.built.tokens) });
-      const call = () => s.use("Priest", "KKQ4hk8IPs4riPb0", { type: "summon", area: { shape: "circle", ...s.centre(22.5, 14.5), radius: 50 }, wait: 5000 });
+      // The placement click is not played: the tokens are created by dnd5e with a position given, and its own hook tells the engine.
+      const call = async () => { ctx.log(JSON.stringify(await s.gm(`
+        const a = canvas.scene.tokens.get(args.t).actor.items.get("KKQ4hk8IPs4riPb0").system.activities.getByType("summon")[0];
+        a.getPlacement = async () => [{ x: 2100, y: 1500, elevation: 0, rotation: 0 }];
+        try { return ((await a.placeSummons({ profile: a.profiles[0]._id })) ?? []).map(t => t.name); } catch(err) { return err.message; } finally { delete a.getPlacement; }`, { t: s.token("Priest").id }))); await pause(4000); };
       await call();
       const one = await count();
       ctx.expect((one?.tokens.length === 1) && (one.order.indexOf(one.tokens[0]) === (one.order.indexOf(s.token("Priest").id) + 1)), `Soul Tattoo: one shadow, right after the priest (${JSON.stringify(one)})`);

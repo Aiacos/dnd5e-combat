@@ -113,7 +113,10 @@ export async function openStage(ctx, cast) {
       await pause(700);
     },
     /** The creature walks to a square. */
-    async walk(name, [x, y]) { await ctx.call("move-token", { tokenId: built.tokens[name], x: x * G, y: y * G }).catch(err => ctx.log(err.message)); await pause(2500); },
+    async walk(name, [x, y]) {
+      await gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "walk" }]); return true;`, { t: built.tokens[name], x: x * G, y: y * G });
+      await pause(2500);
+    },
     async current() {
       const s = await ctx.combat();
       const c = s.combat ?? s.combats?.[0] ?? s;

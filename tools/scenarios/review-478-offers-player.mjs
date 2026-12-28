@@ -164,6 +164,9 @@ export default {
     }
     await ctx.endCombat();
     await s.clean("Cleric");
+    // The cleric is no bard: the die and the level of the formula are replaced by a number.
+    await s.gm(`const i = canvas.scene.tokens.get(args.t).actor.items.get(args.i), a = i.system.activities.getByType("heal")[0];
+      await i.update({ ["system.activities." + a.id + ".healing.custom.formula"]: "7" }); return true;`, { t: cleric.id, i: wayfarer });
     await s.use("Cleric", wayfarer, { type: "heal", targets: ["Cleric"] });
     r = await s.read("Cleric");
     ctx.expect(has(r, "n1cJ8q0VgbbetTM7") && (r.temp > 0), `Wayfarer Spirit: placed with its Temporary Hit Points (${said(r)})`);

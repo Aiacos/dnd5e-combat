@@ -118,6 +118,7 @@ export default {
       const before = await s.read("Human");
       ctx.expect(marked(before, "deadly-contraption"), `Deadly Contraption: the device is on the target (${said(before)})`);
       await s.turnOf("Human");
+      ctx.log(`from ${JSON.stringify(await s.gm("const t = canvas.scene.tokens.get(args.t); return [t.x, t.y];", { t: s.token("Human").id }))} to 10,13`);
       await s.walk("Human", [10, 13]);
       r = await s.read("Human");
       ctx.expect((r.hp < before.hp) && !marked(r, "deadly-contraption"), `it goes off when the target walks 5 feet, once (${before.hp} -> ${said(r)})`);
@@ -137,11 +138,11 @@ export default {
     await pause(1500);
     r = await s.read("Ally");
     const enemy = await s.read("Human2");
-    ctx.expect(has(r, "HgyNwLjHtjsyLMl2"), `Overhanging Branches: an ally of the tree in its space has Half Cover (${said(r)})`);
-    ctx.expect(!has(enemy, "HgyNwLjHtjsyLMl2"), `Overhanging Branches: an enemy in its space has none (${said(enemy)})`);
+    ctx.expect(r.statuses.includes("coverHalf"), `Overhanging Branches: an ally of the tree in its space has Half Cover (${said(r)})`);
+    ctx.expect(!enemy.statuses.includes("coverHalf"), `Overhanging Branches: an enemy in its space has none (${said(enemy)})`);
     await s.place("Ally", [30, 12]); await s.place("Human2", [32, 10]);
     r = await s.read("Ally");
-    ctx.expect(!has(r, "HgyNwLjHtjsyLMl2"), `Half Cover gone once out of the space (${said(r)})`);
+    ctx.expect(!r.statuses.includes("coverHalf"), `Half Cover gone once out of the space (${said(r)})`);
 
     // 6. Fire on wax, the serum.
     const walk = (await s.read("Waxwork")).walk;
