@@ -21,6 +21,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
+import { luckBeforeFor, spendLuck } from "../../adapter/rolls/luck-before.mjs";
 import { holdCheck } from "../../adapter/rolls/settled-check.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../../core/turn/initiative.mjs";
@@ -31,7 +32,7 @@ import { heroicAfter } from "./heroic.mjs";
 import { offerAtInitiative, noteLaterInitiative } from "./at-initiative.mjs";
 import { registerFamilyFirst } from "./family-first.mjs";
 import { route } from "../router.mjs";
-import { log, say, locEsc, logQuiet } from "../shared.mjs";
+import { loc, log, say, locEsc, logQuiet } from "../shared.mjs";
 import { sideOf } from "../../adapter/table/factions.mjs";
 
 /** The check's name: the skill, the tool or the ability. */
@@ -81,6 +82,39 @@ async function offerAfterCheck(rolls, { skill=null, tool=null, ability=null, sub
   const inspired = await offerInspiration(actor, { what, total: rolled + added, needed: dc, test: true });
   standing.total = rolled + added + inspired;
   if ( inspired ) log(`${actor.name}: Bardic Inspiration on their check, ${rolled + added} + ${inspired} = ${rolled + added + inspired}`);
+}
+
+/**
+ * #468: « Advantage (Luck Point) » clicked in the roll window (ui/luck-roll.mjs) — the mark stays on the rolls dnd5e has just built, down
+ * to their message: read below to pay, and after the roll not to offer a second point (`d20Context`). The point is a true source of
+ * Advantage (`advantage`): a Disadvantage it cancels was not set aside by hand (core/effects/conditions.mjs, `manualModeOverride`).
+ * @param {D20Roll[]} rolls
+ * @param {{kind: string, cancels: boolean}} choice
+ */
+export function chooseLuck(rolls, { kind, cancels }) {
+  for ( const roll of rolls ) {
+    Object.assign(roll.options, { advantage: true, [MODULE_ID]: { ...(roll.options[MODULE_ID] ?? {}), luck: { kind, cancels } } });
+  }
+}
+
+/**
+ * #468: the window is validated, its rolls leave (none when it was closed): the point goes now, and the roll waits for nothing. So no
+ * point is spent for a roll that is not made, and there is none to give back.
+ */
+async function onRollLeaving(rolls, { subject, skill=null, tool=null, ability=null }={}) {
+  const luck = rolls?.[0]?.options?.[MODULE_ID]?.luck;
+  if ( !luck ) return;
+  const actor = subject?.actor ?? subject;
+  const found = luckBeforeFor(actor, luck.kind);
+  if ( !found || !await spendLuck(found) ) {
+    ui.notifications.warn(loc("Chance.NonDepense", { name: actor.name }));
+    log(`${actor.name}: Luck Point of the roll window not spent`);
+    return;
+  }
+  const what = (luck.kind === "attack") ? loc("Inspiration.Attaque") : (luck.kind === "save") ? loc("Inspiration.Sauvegarde")
+    : checkName({ skill, tool, ability });
+  await say({ actor }, locEsc(luck.cancels ? "Chance.CarteAnnule" : "Chance.CarteAvant", { item: found.item.name, name: actor.name, what }));
+  log(`${actor.name}: Luck Point spent before the roll (${luck.kind}${luck.cancels ? ", Disadvantage cancelled" : ""})`);
 }
 
 /** On the client that writes the Initiative: is it the first this combatant receives? (read at `updateCombatant`, everywhere) */
@@ -274,6 +308,8 @@ export function registerRollBonus() {
   for ( const hook of ["dnd5e.rollAbilityCheck", "dnd5e.rollSkill", "dnd5e.rollToolCheck"] ) {
     route(hook, onCheckRolled, { label: "check die not offered" });
   }
+  // `always`: a roll marked in the window is paid for, whatever was switched off since.
+  route("dnd5e.postRollConfiguration", onRollLeaving, { always: true, label: "Lucky chosen in the roll window: Luck Point not spent" });
   route("preUpdateCombatant", onPreUpdateCombatant, { label: "first Initiative not recorded" });
   route("updateCombatant", onUpdateCombatant, { executor: true, label: "Initiative die not offered" });
   route("updateCombat", onUpdateCombat, { executor: true, label: "second turn not removed" });
