@@ -5,21 +5,22 @@
  *  a. « Rim » (2300, 2100): centre inside the sphere, east corners outside — sees « Lit », 65 ft away, clear of the sphere;
  *  b. « Clear » (2400, 2100), one square further, same line — sees it, before and after the fix;
  *  c. « Deep » (2100, 2000), fully inside — blind;
- *  d. « Dark », a target inside, and « Rim » as a target, looked at from « Watcher », outside: not seen (the target's side is unchanged);
+ *  d. « Dark », a target inside, and « Rim » as a target, looked at from « Watcher », outside: « Dark » is not seen, « Rim » is,
+ *     by its corner outside (the target's side has its own scenario: sight-to-corners);
  *  e. « Large » (2 × 2 squares, 2000, 2200): centre inside, the corners of the whole space outside — sees « Lit »;
  *  f. a wall between Rim's centre and its east corners: those corners are not usable, blind again;
  *  g. Rim Searches a creature it could see from its corner (`sightingOf`), and may see the ground there (`canSeePoint`).
  * Player's client (« claude player », owner of the observers): the same verdicts, and no « Heard, not seen » mark on a target seen.
  * The time of the sight tests is logged, not judged. Everything is put back by deleting the scene and the actors.
  */
-const HADAR = "Compendium.dnd-players-handbook.spells.Item.phbsplHungerofHa";
+export const HADAR = "Compendium.dnd-players-handbook.spells.Item.phbsplHungerofHa";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const SQUARES = { Caster: [1200, 3200], Rim: [2300, 2100], Clear: [2400, 2100], Deep: [2100, 2000], Large: [2000, 2200], Lit: [3600, 2100],
   Dark: [1900, 1900], Watcher: [3600, 1700] };
 const OWNED = ["Rim", "Clear", "Deep", "Large"];
 
-const SETUP = `
+export const SETUP = `
   const TEST = { "dnd5e-combat": { test: true } };
   const previous = { viewed: canvas.scene?.id ?? null, active: game.scenes.active?.id ?? null };
   const player = game.users.getName("claude player");
@@ -36,7 +37,7 @@ const SETUP = `
     actors[name] = actor.id;
     const size = name === "Large" ? 2 : 1;
     const [token] = await scene.createEmbeddedDocuments("Token", [{ name, actorId: actor.id, actorLink: true, x, y, width: size, height: size,
-      disposition: owned ? 1 : -1, sight: { enabled: true } }]);
+      disposition: (args.hostile?.includes(name) ?? !owned) ? -1 : 1, sight: { enabled: true } }]);
     tokens[name] = { id: token.id, actorId: actor.id, name };
   }
   await scene.activate();
@@ -44,7 +45,7 @@ const SETUP = `
   for ( let i = 0; (i < 60) && !(canvas.ready && (canvas.scene?.id === scene.id)); i++ ) await new Promise(r => setTimeout(r, 150));
   return { previous, scene: scene.id, actors, tokens };`;
 
-const CLEANUP = `
+export const CLEANUP = `
   if ( args.previous.active ) await game.scenes.get(args.previous.active)?.activate();
   if ( args.previous.viewed ) await game.scenes.get(args.previous.viewed)?.view();
   await game.scenes.get(args.scene)?.delete();
@@ -52,7 +53,7 @@ const CLEANUP = `
   return true;`;
 
 /** The rules' verdicts on this client: canSee of each pair, what Search perceives, a point of the ground. */
-const RULES = `
+export const RULES = `
   const V = await import("/modules/dnd5e-combat/scripts/adapter/vision/vision.mjs");
   for ( let i = 0; (i < 60) && !(canvas.ready && canvas.tokens.get(args.pairs[0][0])); i++ ) await new Promise(r => setTimeout(r, 150));
   const doc = id => canvas.scene.tokens.get(id);
@@ -64,14 +65,14 @@ const RULES = `
   });`;
 
 /** What a Search (and passive Perception) would allow against the target while it is Invisible, as a hidden creature is. */
-const SEARCH = `
+export const SEARCH = `
   const S = await import("/modules/dnd5e-combat/scripts/adapter/vision/search.mjs");
   const doc = id => canvas.scene.tokens.get(id);
   for ( let i = 0; (i < 40) && !doc(args.pairs[0][1]).actor.statuses.has("invisible"); i++ ) await new Promise(r => setTimeout(r, 150));
   return args.pairs.map(([a, b]) => ({ name: doc(a).name, ...S.sightingOf(doc(a), doc(b)) }));`;
 
 /** N sight tests of one pair, in microseconds per call (best of five runs). */
-const COST = `
+export const COST = `
   const V = await import("/modules/dnd5e-combat/scripts/adapter/vision/vision.mjs");
   const doc = id => canvas.scene.tokens.get(id);
   const N = 2000, out = {};
@@ -89,7 +90,7 @@ const COST = `
   return out;`;
 
 /** What this client draws of the target for one selected observer, and the « Heard, not seen » marks near the target. */
-const SCREEN = `
+export const SCREEN = `
   const [observer, target] = [canvas.tokens.get(args.observer), canvas.tokens.get(args.target)];
   observer.control({ releaseOthers: true });
   canvas.perception.update({ initializeVision: true, refreshVision: true }, true);
@@ -141,7 +142,7 @@ export default {
       }
       ctx.expect(v["Deep → Lit"].sees === false, `${who}: fully inside the darkness: blind`);
       ctx.expect((v["Clear → Dark"].sees === false) && (v["Watcher → Dark"].sees === false), `${who}: a target inside the darkness: not seen from outside`);
-      ctx.expect(v["Watcher → Rim"].sees === false, `${who}: a target whose centre is in the darkness: not seen, as before (target's side unchanged)`);
+      ctx.expect(v["Watcher → Rim"].sees === true, `${who}: a target whose centre is in the darkness, a corner of its space outside: seen`);
     };
     check(await gm(RULES, { pairs: PAIRS }), "GM");
     ctx.log(`cost with the sphere (µs per call): ${JSON.stringify(await gm(COST, { pairs: [["clear", ...pair("Clear", "Lit")],

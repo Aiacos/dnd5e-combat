@@ -77,11 +77,11 @@ function blockFor(id, visionSource, object) {
   if ( !isVisionAvailable() ) return null;
   const p = pair(visionSource, object);
   if ( !p ) return null;
-  const { blocked: best, centre, eyes } = viewBetween(p.observer, p.target);
-  // A clear line from a corner only: the screen still looks from the centre, where the core's own test or a piercing sense judges.
-  const blocked = eyes.length ? centre : best;
+  const { blocked: best, centre, lines } = viewBetween(p.observer, p.target);
+  // A clear line between corners only: the screen still looks from the centre, where the core's own test or a piercing sense judges.
+  const blocked = lines ? centre : best;
   if ( !blocked.fog && !blocked.darkness ) return null;
-  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return eyes.length ? null : "blocked";
+  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return lines ? null : "blocked";
   return (CORE_JUDGED.includes(id) || !blocked.darkness) ? null : "pierce";
 }
 
@@ -620,11 +620,11 @@ function perceivedAs(token) {
 }
 
 /**
- * Does this viewer see the token by a corner of its space only (`viewBetween`)? The core's screen, which looks from its centre, draws it by
+ * Does this viewer see the token by a line between corners only (`viewBetween`)? The core's screen, which looks from its centre, draws it by
  * hearing at best: the mark « Heard, not seen (Disadvantage) » would be false.
  */
 function seenFromCorner(doc, target) {
-  return (doc !== target) && (viewBetween(doc, target).eyes.length > 0) && (canSee(doc, target) === true);
+  return (doc !== target) && !!viewBetween(doc, target).lines && (canSee(doc, target) === true);
 }
 
 /**

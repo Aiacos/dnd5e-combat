@@ -40,7 +40,7 @@ import { perceivesPlane } from "./plane.mjs";
 import { sensedBy, mutedSensesOf } from "./senses.mjs";
 import { lightOnToken } from "./illumination.mjs";
 import { LIGHT } from "../../core/vision/illumination.mjs";
-import { EYE_INSET, eyePoints, sightBlock } from "../../core/vision/eyes.mjs";
+import { EYE_INSET, eyePoints, sightBlock, clearLines } from "../../core/vision/eyes.mjs";
 
 const SOURCE_PREFIX = "dnd5e-combat";
 
@@ -148,6 +148,12 @@ function modesFromCorner(doc, { tests }) {
   return own;
 }
 
+/** The same test, on one corner of the target's space only: the part of it that a clear line reaches (`viewTo`). */
+function testsAt(config, end) {
+  const elevation = config.tests[0]?.point.elevation ?? end.elevation;
+  return { ...config, tests: [{ point: { x: end.x, y: end.y, elevation }, level: config.level, los: new Map() }] };
+}
+
 /** Les points de test d'une cible à sa position validée, dans la forme attendue par les modes de détection. */
 function testsFor(target, observer=null) {
   const pos = committedPosition(target);
@@ -219,15 +225,17 @@ export function canSee(observer, target, { ignoreHidden=false, locating=false, s
 
   // La vue ne passe pas la zone — seuls jugent les sens qui ne voient pas, et, dans des ténèbres, la vision véritable et la
   // Vision du diable.
-  const { blocked, centre, eyes } = between();
+  const { blocked, centre, lines } = between();
   if ( blocked.fog || blocked.darkness ) return seesThroughBlock(observer, target, source, config, blocked, locating, senseOnly);
   // §447 : seules des Ténèbres lancées par l'observateur, qui voit à travers (`seesThroughOwnDarkness`) : « il voit normalement ».
   if ( !senseOnly && blocked.ownDarkness && devilsSightSeesToken(observer, target, blocked) ) return true;
 
-  // Only a corner of its space has a clear line: it looks from there; failing that, the senses that pierce judge from the centre.
-  if ( eyes.length ) {
-    return eyes.some(eye => detects(observer, target, sourceFor(observer, eye), config, { locating, senseOnly, eye }))
-      || seesThroughBlock(observer, target, source, config, centre, locating, senseOnly);
+  // Only a line between corners is clear: it looks along that one; failing that, the senses that pierce judge from the centre.
+  if ( lines ) {
+    for ( const { eye, end } of lines ) {
+      if ( detects(observer, target, sourceFor(observer, eye), end ? testsAt(config, end) : config, { locating, senseOnly, eye }) ) return true;
+    }
+    return seesThroughBlock(observer, target, source, config, centre, locating, senseOnly);
   }
   return detects(observer, target, source, config, { locating, senseOnly });
 }
@@ -413,56 +421,65 @@ function blockedAlong(scene, from, to, observer, regions) {
 }
 
 /**
- * What stops the observer's sight up to a point, by the best of its lines (DMG 2024, line of sight on a grid: from a corner of its
- * space, one clear line is enough). The centre first: when it is clear nothing more is read. Otherwise the corners of its space
- * (`cornersOf`), except those a wall separates from its centre. The far end stays one point: the centre of a target. Silence is about
- * sound: read from the centre only.
- * @returns {{blocked: object, centre: object, eyes: Array<{x: number, y: number, elevation: number}>}}  `blocked`: the least blocked
- *   line; `centre`: the centre's; `eyes`: the corners with a clear line, when the centre has none.
+ * What stops the observer's sight up to a point, or to a target token, by the best of its lines (DMG 2024, line of sight on a grid: from a
+ * corner of its space to any part of the target's, one clear line is enough). Centre to centre first: when that is clear nothing more is
+ * read. Otherwise the centre and corners of its space (`cornersOf`) to those of the target's, except the corners a wall separates from
+ * their own centre, up to the first clear line. A point of the ground has no space. Silence is about sound: read between the centres only.
+ * @returns {{blocked: object, centre: object, lines: Iterable<{eye: object|null, end: object|null}>|null}}  `blocked`: the least blocked
+ *   line; `centre`: the centres'; `lines`: when only another line is clear, the clear ones, read as they are asked for, once (null for a
+ *   point that is a centre).
  */
-function viewTo(observer, to) {
+function viewTo(observer, to, target=null) {
   const scene = observer.parent;
   const from = tokenCenter(observer);
   const regions = regionsFor(scene, observer);
   const centre = blockedAlong(scene, from, to, observer, regions);
-  const view = { blocked: centre, centre, eyes: [] };
+  const view = { blocked: centre, centre, lines: null };
   if ( !sightBlock(centre) ) return view;
-  for ( const eye of cornersOf(observer, from) ) {
-    const line = blockedAlong(scene, eye, to, observer, regions);
-    const level = sightBlock(line), best = sightBlock(view.blocked);
-    if ( (level && (level >= best)) || wallBetween(observer, from, eye) ) continue;
-    if ( level < best ) view.blocked = { ...line, silence: centre.silence };
-    if ( !level ) view.eyes.push(eye);
-  }
+  const others = clearLines(view, {
+    eyes: [from, ...cornersOf(observer, from)],
+    ends: [to, ...(target ? cornersOf(target, to) : [])],
+    read: (a, b) => ({ ...blockedAlong(scene, a, b, observer, regions), silence: centre.silence }),
+    usable: (middle, corner) => !wallBetween((middle === to) ? target : observer, middle, corner)
+  });
+  const first = others.next();
+  if ( !first.done ) view.lines = linesFrom(first.value, others, from, to);
   return view;
+}
+
+/** The clear lines from the first one found on, a centre told as null. */
+function* linesFrom(first, others, from, to) {
+  const named = ({ eye, end }) => ({ eye: (eye === from) ? null : eye, end: (end === to) ? null : end });
+  yield named(first);
+  for ( const line of others ) yield named(line);
 }
 
 /** `viewTo` a target token, both at their committed positions. */
 export function viewBetween(observer, target) {
-  return viewTo(observer, tokenCenter(target));
+  return viewTo(observer, tokenCenter(target), target);
 }
 
 /**
- * The corners the observer may look from: those of its whole space on a square grid, the outline of its hexes on a hex grid
+ * The corners a token may look from, or be seen by: those of its whole space on a square grid, the outline of its hexes on a hex grid
  * (`TokenDocument#getGridSpacePolygon`), the box of its token without a grid (as the lines of cover do).
  */
-function cornersOf(observer, centre) {
-  const { sizeX, sizeY, size } = observer.parent.grid;
-  const pos = committedPosition(observer);
+function cornersOf(token, centre) {
+  const { sizeX, sizeY, size } = token.parent.grid;
+  const pos = committedPosition(token);
   const w = (pos.width ?? 1) * sizeX, h = (pos.height ?? 1) * sizeY;
-  const outline = observer.getGridSpacePolygon?.(pos) ?? [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  const outline = token.getGridSpacePolygon?.(pos) ?? [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
   return eyePoints(outline.map(p => ({ x: pos.x + p.x, y: pos.y + p.y })), centre, size * EYE_INSET);
 }
 
-/** Does a wall of the observer's level (the edges of darkness set aside) stand between two points of its own space? */
-function wallBetween(observer, from, to) {
-  const level = canvas.scene?.levels?.get?.(observer.level) ?? undefined;
+/** Does a wall of the token's level (the edges of darkness set aside) stand between two points of one space? */
+function wallBetween(token, from, to) {
+  const level = canvas.scene?.levels?.get?.(token.level) ?? undefined;
   return CONFIG.Canvas?.polygonBackends?.sight?.testCollision(from, to, { type: "sight", mode: "any", level, edgeTypes: { source: false } }) === true;
 }
 
 /**
  * Une zone qui bloque la vue coupe-t-elle la vue de `a` vers `b` — l'un d'eux dedans, ou le trait qui les relie la traversant ?
- * Positions validées. `{ fog, darkness, silence, ownDarkness }`, for the best line of `a` (`viewTo`).
+ * Positions validées. `{ fog, darkness, silence, ownDarkness }`, for the best line from `a` to `b` (`viewTo`).
  */
 export function blockedBetween(a, b) {
   return viewBetween(a, b).blocked;
@@ -602,9 +619,9 @@ export function canSeePoint(observer, point) {
   const level = canvas.scene.levels?.get?.(observer.level) ?? canvas.level;
   const config = { object: null, level, tests: [{ point: { x: point.x, y: point.y, elevation: point.elevation ?? 0 }, level, los: new Map() }] };
   // §16.31 : un point dans une brume ou des ténèbres, ou vu à travers, ne se voit pas — sauf par les sens qui les percent.
-  const { blocked: best, centre, eyes } = viewTo(observer, point);
-  if ( eyes.some(eye => detectsPoint(sourceFor(observer, eye), config, modesFromCorner(observer, config))) ) return true;
-  const blocked = eyes.length ? centre : best;
+  const { blocked: best, centre, lines } = viewTo(observer, point);
+  for ( const { eye } of lines ?? [] ) if ( detectsPoint(sourceFor(observer, eye), config, modesFromCorner(observer, config)) ) return true;
+  const blocked = lines ? centre : best;
   // §447 : seules ses propres Ténèbres (`seesThroughOwnDarkness`) : la vue normale, sans leurs bords.
   if ( blocked.ownDarkness && !blocked.fog && !blocked.darkness ) {
     const eye = observer.getVisionOrigin?.(committedPosition(observer)) ?? tokenCenter(observer);
@@ -680,10 +697,11 @@ export function seesBetween(observerActor, targetActor) {
  * @param {{x: number, y: number, elevation?: number}} point
  * @param {TokenDocument} target
  * @param {Level} [level]  Niveau dont on prend les murs (celui de l'observateur) ; à défaut, le niveau affiché.
- * @param {{throughDarkness?: boolean, externalRadius?: number}} [options]  Issue #42 : sans les bords des sources de ténèbres.
+ * @param {{throughDarkness?: boolean, externalRadius?: number, end?: object|null}} [options]  Issue #42 : sans les bords des sources de
+ *        ténèbres. `end`: to that one point of the target's space (`viewBetween`), instead of its test points.
  *        `externalRadius` (§518) : le rayon de l'observateur, pour le seuil des fenêtres (`Token#externalRadius`, token.mjs:3928).
  */
-export function hasLineOfSight(point, target, level=undefined, { throughDarkness=false, externalRadius=0 }={}) {
+export function hasLineOfSight(point, target, level=undefined, { throughDarkness=false, externalRadius=0, end=null }={}) {
   if ( !canvas?.ready || !target?.object ) return true;
   const backend = CONFIG.Canvas.polygonBackends.sight;
   const origin = { x: point.x, y: point.y, elevation: point.elevation ?? committedPosition(target).elevation ?? 0 };
@@ -701,9 +719,9 @@ export function hasLineOfSight(point, target, level=undefined, { throughDarkness
   // du point et celle des yeux de la cible (Scene#testSurfaceCollision, un lancer de rayon 3D).
   const scene = target.parent;
   const surfaces = typeof scene.testSurfaceCollision === "function";
-  return target.getVisibilityTestPoints(committedPosition(target)).some(p => {
-    const end = { x: p.x, y: p.y, elevation: p.elevation ?? origin.elevation };
-    if ( backend.testCollision(origin, end, config) === true ) return false;
-    return !(surfaces && (scene.testSurfaceCollision(origin, end, { type: "sight", mode: "any" }) === true));
+  return (end ? [end] : target.getVisibilityTestPoints(committedPosition(target))).some(p => {
+    const to = { x: p.x, y: p.y, elevation: p.elevation ?? origin.elevation };
+    if ( backend.testCollision(origin, to, config) === true ) return false;
+    return !(surfaces && (scene.testSurfaceCollision(origin, to, { type: "sight", mode: "any" }) === true));
   });
 }

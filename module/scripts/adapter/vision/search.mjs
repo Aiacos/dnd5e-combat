@@ -9,7 +9,7 @@ import { hardToPerceive } from "../damage/defenses.mjs";
 import { LIGHT } from "../../core/vision/illumination.mjs";
 import { hiddenEffectsOf, OUT_OF_ACTION } from "./hide.mjs";
 import { canLocate, viewBetween, hasLineOfSight } from "./vision.mjs";
-import { perceivedOnToken, sensesToward, tokenPoint } from "./illumination.mjs";
+import { perceivedAt, perceivedOnToken, sensesToward, tokenPoint } from "./illumination.mjs";
 import { committedPosition } from "../turn/turn.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
 import { areEnemies } from "../table/factions.mjs";
@@ -53,19 +53,20 @@ export function sightingOf(observer, target) {
   const sensed = canLocate(observer, target) === true;
   if ( sensed || observer.actor?.statuses?.has("blinded") ) return { sensed, seeable: false, disadvantage: false };
   const eye = observer.getVisionOrigin?.(committedPosition(observer)) ?? tokenPoint(observer);
-  const { blocked: best, centre, eyes } = viewBetween(observer, target);
+  const { blocked: best, centre, lines } = viewBetween(observer, target);
   const senses = sensesToward(observer, tokenPoint(target));
   const throughDarkness = senses.devilsSight || senses.truesight;
   // Issue #42 : à travers des ténèbres, la ligne de vue sans leurs bords (adapter/vision/vision.mjs, `throughDarkness`) — sinon la Vision du
   // diable et la vision véritable ne repéraient jamais une créature cachée dans des Ténèbres.
-  const lineFrom = (point, zone) => hasLineOfSight(point, target, observer.parent.levels?.get?.(observer.level), {
+  const lineFrom = (point, zone, end=null) => hasLineOfSight(point, target, observer.parent.levels?.get?.(observer.level), { end,
     throughDarkness: zone.darkness ? throughDarkness : zone.ownDarkness, externalRadius: observer.object?.externalRadius ?? 0 });
-  // From a corner of its space whose line is clear; failing that, from its eyes, as what covers them allows.
-  const fromCorner = eyes.some(point => lineFrom(point, best));
-  const blocked = (fromCorner || !eyes.length) ? best : centre;
-  if ( !fromCorner && !lineFrom(eye, blocked) ) return { sensed, seeable: false, disadvantage: false };
+  // Along a clear line between corners of the two spaces; failing that, from its eyes, as what covers them allows.
+  let corner = null;
+  for ( const line of lines ?? [] ) if ( lineFrom(line.eye ?? eye, best, line.end) ) { corner = line; break; }
+  const blocked = (corner || !lines) ? best : centre;
+  if ( !corner && !lineFrom(eye, blocked) ) return { sensed, seeable: false, disadvantage: false };
   if ( outsideCone(observer, target) ) return { sensed, seeable: false, disadvantage: false };   // §182 : dans son dos
-  const light = perceivedOnToken(observer, target);
+  const light = corner?.end ? perceivedAt(observer, corner.end) : perceivedOnToken(observer, target);   // on the part of it that shows
   const seeable = !blocked.fog && (!blocked.darkness || throughDarkness) && !!light && (light.perceived !== LIGHT.DARK);
   return { sensed, seeable, disadvantage: seeable && light.perceptionDisadvantage };
 }
