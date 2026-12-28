@@ -147,9 +147,9 @@ describe("AOE-67 — chests, trap tokens and Trap NPCs are never taken by an are
     expect(isObjectToken({ actor: npc("", "undead") })).toBe(false);
     expect(isObjectToken({ actor: npc("Trapper") })).toBe(false);
   });
-  it("the creatures an area covers leave those tokens out", () => {
+  it("the creatures an area covers leave those tokens out, unless marked attackable (AOE-221: tests/attackable-object.test.mjs)", () => {
     const saves = readFileSync(join(import.meta.dirname, "..", "module", "scripts", "adapter", "rolls", "saves.mjs"), "utf8");
-    expect(saves).toMatch(/candidates: region\.parent\.tokens\.filter\(t => t\.actor && !isObjectToken\(t\)/);
+    expect(saves).toMatch(/candidates: region\.parent\.tokens\.filter\(t => t\.actor && !cannotBeStruck\(t\)/);
   });
 });
 

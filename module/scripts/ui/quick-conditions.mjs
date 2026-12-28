@@ -8,6 +8,7 @@
  * machine) and `quickConditionFavourites` (user: each GM has their own list, found on any machine).
  */
 import { MODULE_ID } from "../constants.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { COVER_CONDITIONS, cleanFavourites, drawerModel, eligibleStatuses, toggleFavourite } from "../core/effects/quick-conditions.mjs";
 import { toggleQuickCondition } from "../runtime/effects/quick-conditions.mjs";
 import { loc } from "../runtime/shared.mjs";
@@ -29,13 +30,14 @@ export async function setFavouriteCondition(id, on=undefined) {
 
 /**
  * What the drawer offers for this token: `{ cover, favourites, others }`, each `[{ id, name, img, active, favourite? }]` (names
- * translated; `others`: the statuses that are neither, sorted by name), or null when there is no drawer (not a GM, no actor).
+ * translated; `others`: the statuses that are neither, sorted by name), or null when there is no drawer (not a GM, no actor, an object
+ * the engine does not pilot: MNU-03).
  * @param {Token|TokenDocument} target
  */
 export function quickConditionsOf(target) {
   const token = target?.document ?? target;
   const actor = token?.actor;
-  if ( !game.user.isGM || !actor ) return null;
+  if ( !game.user.isGM || !actor || isUnpilotedObject(token) ) return null;
   const statuses = eligibleStatuses(CONFIG.statusEffects, { actorType: actor.type })
     .map(s => ({ ...s, name: game.i18n.localize(s.name) }));
   const model = drawerModel({ statuses, favourites: favouriteConditions(), active: actor.statuses, cover: COVER_CONDITIONS });

@@ -274,6 +274,7 @@ export function requestFor(activity, costOverride=null, { attackMode=null, linke
     usesSpellSlot: spellSlot,
     // §503 (B23) : le sort utilisé (niveau), pour « plus de sort ce tour, sauf un sort mineur ».
     spell: (item?.type === "spell") ? { level: Number(item.system.level) || 0 } : null,
+    weapon: weapon ? (item.id ?? null) : null,
     lightWeapon: weapon && (item.system.properties?.has("lgt") === true),
     // O5a (§339) : propriété Chargement, sauf si un don la lève (Expert des arbalètes).
     loading: weapon && (activity.type === "attack") && (item.system.properties?.has("lod") === true) && !rangedFeatsOf(activity.actor, activity, attackMode).loading,

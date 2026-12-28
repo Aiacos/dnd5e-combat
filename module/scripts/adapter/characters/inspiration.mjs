@@ -98,7 +98,7 @@ export async function offerInspiration(actor, { what, total, needed, test=false,
  * §94 : la formule du jet de l'activité, lue avant qu'elle ne paie — « @consumed.hd » (Symbiose : « dépensez un dé de vie, lancez-le »)
  * devient le dé que la consommation va dépenser (le plus grand ou le plus petit restant). null si rien à lancer.
  */
-function rollFormulaOf(activity) {
+export function rollFormulaOf(activity) {
   let formula = activity?.roll?.formula;
   if ( !formula ) return null;
   if ( formula.includes("@consumed.hd") ) {
@@ -408,7 +408,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
  * Arcana bench C3 (`rollBonus.destroys`, Lucky Foot: "the foot disintegrates"): once the rule's activity has spent the item's last use,
  * the item is removed, with a card for the whole table. dnd5e's own `autoDestroy` exists on consumables only.
  */
-async function destroyWhenSpent(actor, item, rule) {
+export async function destroyWhenSpent(actor, item, rule) {
   if ( (rule?.destroys !== true) || !item?.parent ) return;
   const max = Number(item.system.uses?.max) || 0;
   if ( max && ((Number(item.system.uses?.spent) || 0) < max) ) return;
@@ -444,13 +444,13 @@ function helpReaches(helper, helped, others) {
 }
 
 /** Heroes of Faerun F5 brick 4: is one of these effects of an item (by id, or a copy of it) active on the actor? */
-const wearsEffect = (actor, ids) => (actor?.appliedEffects ?? actor?.effects ?? [])
+export const wearsEffect = (actor, ids) => (actor?.appliedEffects ?? actor?.effects ?? [])
   .some(e => !e.disabled && !e.isSuppressed && ids.some(id => comesFromItemEffect(e, id)));
 
 /** Heroes of Faerun F5 brick 4: out of combat the Reaction is always there; in combat, the budget says. */
-const reactionLeft = actor => { const combatant = combatantFor(actor); return !combatant || ((readBudget(combatant).reaction ?? 1) >= 1); };
+export const reactionLeft = actor => { const combatant = combatantFor(actor); return !combatant || ((readBudget(combatant).reaction ?? 1) >= 1); };
 
-async function spendReaction(actor) {
+export async function spendReaction(actor) {
   const combatant = combatantFor(actor);
   if ( !combatant ) return;
   const budget = readBudget(combatant);

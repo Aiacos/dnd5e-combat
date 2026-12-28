@@ -10,6 +10,8 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 export const TOOLS = String.raw`
 const T0 = Date.now();
 const pause = ms => new Promise(r => setTimeout(r, ms));
+// The dynamic stack is on by default and takes the aim's Tab: off while these pages play (a scenario of the dynamic stack turns it on in its steps).
+if ( game.settings.get("dnd5e-combat", "stackUnfold") !== false ) { window.dasStackPin ??= { was: game.settings.get("dnd5e-combat", "stackUnfold") }; await game.settings.set("dnd5e-combat", "stackUnfold", false); }
 const view = canvas.app.view;
 const api = game.modules.get("dnd5e-combat").api;
 const aimPile = await import("/modules/dnd5e-combat/scripts/ui/aim-stack.mjs");
@@ -235,6 +237,7 @@ for ( const [index, step] of A.steps.entries() ) {
 return out;`;
 
 const TEARDOWN = String.raw`
+if ( window.dasStackPin ) { await game.settings.set("dnd5e-combat", "stackUnfold", window.dasStackPin.was); delete window.dasStackPin; }
 if ( window.dasAimPile?.banner ) await game.settings.set("dnd5e-combat", "targetingBanner", window.dasAimPile.banner.was);
 if ( window.dasAimPile ) { Hooks.off("dnd5e.preUseActivity", window.dasAimPile.hook); clearInterval(window.dasAimPile.sweeper); delete window.dasAimPile; }
 for ( const t of [...game.user.targets] ) t.setTarget(false, { releaseOthers: false });

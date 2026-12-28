@@ -14,8 +14,20 @@ export function declaredAt(point, token) {
   // elevation? }`: `id` unique and stable, `name` and image as THIS user may see them, `entries()` its menu, `{ icon, label, run(event),
   // group? }` each, `bounds` `{ x, y, width, height }` in scene pixels for the frame. Push only what this user sees and may use: a target
   // pushed is a portrait shown. Nothing else: the hook fires several times per right-click. Never push what already is a token or a door.
+  // Dynamic stack (setting `stackUnfold`): one entry may carry `primary: true` — what a left click on the element's chip of
+  // the dynamic stack does at once (ui/stack-unfold-things.mjs `thingPrimary`); with none, that click opens the menu. A target may
+  // carry `area: true`: the point only lies in an area the element spreads over (a trap's zone of effect), not on the element itself —
+  // it keeps its portrait, the dynamic stack gives it no chip. A target may carry `token` (a TokenDocument of the viewed scene): the token
+  // it is (a trap's, which Foundry does not let a player point at). Its chip and its portrait are then that token's own image while this
+  // user's client draws it, `img` or `icon` otherwise (STK-99); its state badge: hook `stackBadge` (ui/stack-badge.mjs).
   Hooks.callAll(`${MODULE_ID}.pointTargets`, found, { token, point: { x: point.x, y: point.y } });
   return declaredTargets(found).map(declared => ({ kind: "declared", id: declared.id, declared, point, token }));
+}
+
+/** STK-99: the Token a declared target says it is, while this client draws it (a hidden one, or one its module does not show: null). */
+export function declaredToken({ declared }) {
+  const token = (declared.token?.document ?? declared.token)?.object;
+  return (token && !token.destroyed && token.visible && token.mesh?.visible) ? token : null;
 }
 
 /** The entries of a declared target; a neighbour that fails has none. */

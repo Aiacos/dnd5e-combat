@@ -6,13 +6,20 @@
  *    any question with more than six options used to get;
  *  - left unanswered until its delay runs out, the window keeps the dice: no reroll card, Heroic Inspiration not spent, the damage applied
  *    is the damage rolled;
- *  - clicking one tile still rerolls that die (the applied damage moves by the difference).
- * Sets the GM's client setting `heroicInspiration` to « every roll » and the combat windows to a 5 s delay for the scenario, then restores
- * them, the Zombie's HP, the Fighter's Inspiration and items.
+ *  - clicking one tile still rerolls that die (the applied damage moves by the difference);
+ *  - a Critical Hit doubles the dice: twenty tiles.
+ * The d20 of every attack is forced (`api.mcp.rigD20`): a 15 (a hit, never critical), then a natural 20 for the last check. Left to chance,
+ * one attack in twenty was a Critical Hit and showed twenty tiles where ten were expected (nights of 2026-12-02 and 2026-12-28).
+ * Sets the GM's client setting `heroicInspiration` to « every roll », the combat windows to a 5 s delay and the critical hit rules to the
+ * standard ones for the scenario, then restores them, the Zombie's HP, the Fighter's Inspiration and items.
  */
+import { unrig } from "../lib/faerun-f3.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const DICE = 10;
+/** The d20 forced on the attacks: a hit on the Zombie that is not critical, even with an extended critical range. */
+const PLAIN_HIT = 15;
 
 export default {
   name: "heroique-beaucoup-de-des — Heroic Inspiration, ten damage dice as tiles, timeout keeps",
@@ -25,6 +32,14 @@ export default {
     const zhp = await ctx.hp(zombi);
     const { before: mode } = await ctx.engine("setting", { key: "heroicInspiration", value: "on" });
     ctx.restore(() => ctx.engine("setting", { key: "heroicInspiration", value: mode }).catch(() => {}));
+    // The house rules that decide what a Critical Hit is and how many dice it rolls.
+    for ( const [key, value] of [["critMargin", 0], ["criticalMode", "standard"]] ) {
+      const { before } = await ctx.engine("setting", { key, value });
+      ctx.restore(() => ctx.engine("setting", { key, value: before }).catch(() => {}));
+    }
+    const maxDice = await ctx.engine("foreignSetting", { namespace: "dnd5e", key: "criticalDamageMaxDice", value: false });
+    ctx.restore(() => ctx.engine("foreignSetting", { namespace: "dnd5e", key: "criticalDamageMaxDice", value: maxDice.before }).catch(() => {}));
+    ctx.restore(() => unrig(ctx));
     const actorId = fighter.actorId;
     const a0 = await ctx.call("get-actor", { actorId });
     const was = !!a0?.system?.attributes?.inspiration;
@@ -74,19 +89,28 @@ export default {
     const attack = () => ctx.use({ tokenId: fighter.id, itemId: blade, activityType: "attack", targetTokenIds: [zombi.id],
       usageConfig: { [MODULE_ID]: { confirmed: true } } });
 
-    /** One attack until a hit: the attack question kept, then `onDamage` on the damage question. */
-    const hitWith = async onDamage => {
+    /**
+     * One attack with its d20 forced to `face`, until a hit that is (or is not) critical: the attack question kept, then `onDamage` on
+     * the damage question. One forced die only: the damage dice stay free.
+     */
+    const hitWith = async (onDamage, { face=PLAIN_HIT, critical=false }={}) => {
       for ( let n = 0; n < 12; n++ ) {
         await setInspiration(true);
         await ctx.setHp(zombi, 300);
         const ids = await known();
         const since = await ctx.lastMessageId();
+        await ctx.engine("rigD20", { face, count: 1, ms: 60000 });
         const u = await attack();
         const kept = await watch(ids, /Garder|Keep/i);
         const dmg = onDamage([...ids, kept?.id].filter(Boolean));
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 60000 }).catch(() => null);
         const seen = await dmg;
-        if ( !r?.targets?.[0]?.hit ) continue;
+        await unrig(ctx);
+        const verdict = r?.targets?.[0];
+        if ( !verdict?.hit || (!!verdict.critical !== critical) ) {
+          ctx.log(`try ${n + 1}, d20 forced to ${face}: hit ${verdict?.hit}, critical ${verdict?.critical}; again`);
+          continue;
+        }
         await pause(1500);
         const msgs = await ctx.messagesSince(since);
         const rolled = msgs.find(m => m.type === "damage")?.rolls?.reduce((s, x) => s + (x.total ?? 0), 0);
@@ -120,6 +144,16 @@ export default {
       const expected = res?.card ? res.rolled - res.card.old + res.card.new : NaN;
       ctx.expect(res && (res.applied === expected), `clicked: ${res?.rolled} − ${res?.card?.old} + ${res?.card?.new} = ${expected}, applied ${res?.applied}`);
       ctx.expect(!(await inspiredNow()), "clicked: Heroic Inspiration spent");
+    }
+
+    // 3. A Critical Hit: twice the dice, twice the tiles.
+    {
+      const res = await hitWith(ids => watch(ids, /Garder|Keep/i, 20000), { face: 20, critical: true });
+      ctx.expect(!!res, "natural 20: a Critical Hit in twelve tries");
+      const numbered = (res?.seen?.buttons ?? []).filter(l => /^\d+$/.test(l.trim()));
+      ctx.expect(numbered.length === 2 * DICE, `natural 20: one tile per die, twice the dice (${numbered.length} numbered buttons of ${2 * DICE})`);
+      ctx.expect(!!res?.seen && !/<select|choice-list/.test(res.seen.html), "natural 20: no dropdown in the window");
+      ctx.expect(res && !res.card && (res.applied === res.rolled), `natural 20, dice kept: damage applied ${res?.applied} = damage rolled ${res?.rolled}`);
     }
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

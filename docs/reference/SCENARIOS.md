@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-927 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+964 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -22,6 +22,7 @@ la sélection sans rien jouer.
 | `abri-niveaux` | keep | §587 | creature cover is judged on the fighters' levels, not on the level shown |
 | `abri-vol` |  | §586 | an interposed creature covers only at its height (flying above the line, or under a flying target) |
 | `abri` |  |  | créature interposée, abri partiel +2 |
+| `ac-reactions-cover-crit` |  |  | reactions that raise the AC: cover counted once, a Critical Hit on a 19 can be stopped (#452) |
 | `action-au-choix` |  | §65 | Nimble Escape asks Disengage or Hide first |
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
 | `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
@@ -139,6 +140,8 @@ la sélection sans rien jouer.
 | `barde` |  | §33 | Inspiration bardique (attaque, sauvegarde), Mots cinglants |
 | `barre-infobulle-alt` |  | §80 | Combat UI Bar: slots hovered with Alt held go back to the short tooltip on Alt release or focus loss (Combat UI §80) |
 | `barre-jeux-armes-partages` |  | §81 §82 §592 | Combat UI weapon sets: the same object in several sets, slot-to-slot moves, shared objects stay equipped, a stack of two in both hands (Combat UI §81, §82) |
+| `beguiling-magic-player` |  |  | the offer and the condition are asked of the bard's player |
+| `beguiling-magic` |  |  | offered after an Enchantment or Illusion spell cast with a slot (choice, repeated save, use restored by an Inspiration) |
 | `bottes-choix` |  | §655 §21 | Topple and Slow ask the attacker (#358) |
 | `bottes-places` |  | §222 §510 | places selon la classe d'origine de l'aptitude (dnd5e 6.1, PHB 3.0) |
 | `bottes` |  | §21 §655 §714 | Écorchure, Sape, Ouverture, Ralentissement, Renversement, Poussée, Enchaînement |
@@ -161,7 +164,9 @@ la sélection sans rien jouer.
 | `charge-size-limit` |  | §18.8 | Boar's Gore: no charge variant against a Large target (PR #260) |
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
 | `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
+| `chercher-ajouter-un-de` |  |  | « add a die? »: one window before the hidden roll, spent, read by the GMs only (spec VIS-177 to VIS-182) |
 | `chercher-fin-de-barre` |  |  | the roll comes when a neighbour's bar is complete, none when it is interrupted (spec VIS-112 to VIS-114) |
+| `chercher-jet-masque` |  |  | the Perception roll is hidden from the player, readable by the GM (spec VIS-175, VIS-176) |
 | `choix-parts-sorts` |  |  | optional bonus damage on save and area spells: one window per cast, Power Surge asked, Empowered Evocation once per cast (Core#358) |
 | `choix-sorts` |  | §401 §715 | choix laissés au lanceur par le texte des sorts (§401) |
 | `choix-type-arme` |  |  | weapon hit: the attacker chooses the type of Divine Fury, Divine Strike, Primal Strike, Lifedrinker, and whether to use the optional ones (Core#358) |
@@ -241,6 +246,7 @@ la sélection sans rien jouer.
 | `dons-lot-7` |  | §289 | fins des dons sombres de Ravenloft, Seconde peau, Faveur de vigueur |
 | `dons-ravenloft` |  | §94 | Cri surnaturel, Symbiose, Survivant, Savoir d'une vie passée, Hurlement, Bond féroce, Chercher |
 | `dons-sombres` |  | §93 | 1 naturel (Anatomie aberrante, Guetteurs, Être symbiotique) |
+| `draconic-flight-speed` |  |  | the Fly Speed and « Take off », GM and player; an SRD copy without the Speed |
 | `drain-mort` |  | §500 | maximum de PV drainé à 0 : la cible meurt et la table le voit (carte de chat, avis, son) ; pas de carte avant (§500, brique B20) |
 | `druide` |  | §30 §438 | Attaques primitives, Foulée sélène, Courroux des mers |
 | `duel-force` |  | §270 | fin quand le lanceur attaque un autre, ou qu'un allié blesse la cible |
@@ -435,8 +441,10 @@ la sélection sans rien jouer.
 | `huile-au-sol` |  | §188 | lancer, flaque, embrasement, toile qui brûle |
 | `huile` |  | §54 | couvert d'huile, puis le feu l'enflamme |
 | `indomptable` |  | §485 | rejouer en réaction la sauvegarde d'un effet porté, au choix du MJ (§485) |
+| `initiative-hidden-frightened` | Arène des refus | §821 | Hidden gives Advantage, Frightened gives Disadvantage, on every way to roll it (audit §821) |
 | `injonction-monstre` | keep | §16.59 §40.3 | Lâche sur un monstre : l'équipement tombe, ses attaques non |
 | `injonction` |  | §16.59 §40.3 | Rampe, Halte, Approche, Fuis, Lâche |
+| `interrupted-approach` |  |  | a click attack cut short by a trap noticed on the way: the player is told, the second click attacks |
 | `invocation-autre-scene` |  |  | a summon that leaves on another scene than the fight's first leaves no row in the initiative (region teleport) |
 | `invocation-droits` |  | §542 | alerte au chargement, alerte MJ, diagnostic (issue #43) |
 | `invocation-silencieuse` |  | §552 | Appel de familier va jusqu'au choix de la créature, une invocation impossible le dit (§552) |
@@ -488,11 +496,23 @@ la sélection sans rien jouer.
 | `issue-463-form-ends` |  |  | Polymorph ended by Dispel Magic or Moonbeam, cast from a wand |
 | `issue-463-form` |  |  | Polymorph: the form chosen after a failed save, the true form at the end of the spell |
 | `issue-463-polymorph` |  |  | Polymorph: the form after a failed save, the willing creature |
+| `issue-464-psychic-blade-second-attack` |  | §727 | Psychic Blade: the turn's second attack is the Bonus Attack (Bonus Action, 1d4), by click and by the menu |
 | `issue-465-lucky-reaction` | Arène des refus |  | Lucky: imposing Disadvantage costs a Luck Point, not the Reaction |
 | `issue-466-riposte-player` |  |  | Riposte, on the player's client: the reaction, then the weapon he picks |
 | `issue-466-riposte-weapon` |  |  | Riposte: the player picks the weapon of the reaction attack |
 | `issue-467-free-cast-forward` | Arène des refus |  | a spell's own free casting does not count as a spell cast with a slot |
 | `issue-47-mode-du-jet` |  |  | mode du jet d'attaque : décidé, lancé, affiché |
+| `issue-471-grapple-cap` |  |  | a monster's grapple "from one of N" limbs holds N creatures at most (#471) |
+| `issue-475-bloodthirst-reach` |  |  | Bloodthirst's attack out of reach: nothing spent on « Cancel » |
+| `issue-475-riposte-reach-player` |  |  | Riposte out of reach, on the player's client: cancel, attack anyway, a late answer |
+| `issue-475-riposte-reach` |  |  | Riposte out of reach: the die and the Reaction are spent only once the attack is confirmed |
+| `issue-487-psychic-veil` |  |  | Psychic Veil: ends on damage really dealt or a forced save, not on a miss, an immune target or damage to oneself |
+| `issue-488-inspiring-smite-player` |  |  | Inspiring Smite from a player: he divides 2d8 + Paladin level, one Channel Divinity spent |
+| `issue-488-inspiring-smite` |  |  | Inspiring Smite: the paladin divides the Temporary Hit Points |
+| `issue-491-poisoned-attack` | Arène des refus | §820 | Poisoned, Heavily Encumbered, 2014 Exhaustion: Disadvantage on attack rolls |
+| `issue-492-text-ending-wins` |  | §840 | the ending read from the text wins over the item's one-turn expiry (Spell Arena) |
+| `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
+| `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |
 | `jet-automatique-degats` | Arène des refus |  | damage on click for the GM's creatures only: GM dialog, player automatic (#455) |
@@ -515,6 +535,8 @@ la sélection sans rien jouer.
 | `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lanceur-parti-enchantement` |  |  | an unlinked caster gone to another scene: the enchantment on its weapon, its effects on an unlinked creature |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
+| `legendary-incapacitated` |  | §821 | an Incapacitated creature can't take a legendary action (§821) |
+| `legendary-rays-cost` |  |  | a legendary action costs its shown amount once, however many rays it makes |
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
 | `lenteur-lanceur` |  | §616 | Slow does not hinder its own caster (d100, Reactions, action or Bonus Action, one attack); a slowed creature still is |
 | `liane-traction` |  | §502 | Liane avide : la cible touchée est tirée vers la liane invoquée et agrippée par elle ; une seule à la fois, l'ancienne relâchée (§502, brique B22) |
@@ -543,7 +565,6 @@ la sélection sans rien jouer.
 | `marque` |  | §16.12 | Rayon traçant consommé par l'attaque suivante, Moquerie cruelle par la sienne |
 | `menu-categories` |  |  | the entries come in categories, with a line between two (spec MNU-80 to MNU-83) |
 | `menu-clic-milieu` |  |  | the middle click opens the menu, every right-click on an actor is Foundry's (issue #460) |
-| `menu-creer-sur-la-scene` |  |  | the GM's « Create on canvas » button (spec MNU-90 to MNU-95) |
 | `menu-hud-colonne` |  |  | combat, target, visibility, lock, front or back, configure on the menu's token only (issue #460) |
 | `menu-hud-etats` |  |  | prone, overlay, exhaustion, concentration, two sources (issue #460) |
 | `menu-hud-joueur` |  | §102 | own token only, their HUD's controls, Shift on their own token (issue #460) |
@@ -604,9 +625,11 @@ la sélection sans rien jouer.
 | `perf-planpath-murs` | keep |  | walls and doors: the core is only skipped where it would find nothing (issue #92) |
 | `perf-planpath` |  |  | what planPath costs on open ground, same answers without asking dnd5e or the core (issue #92) |
 | `perf-vision-glisser` |  |  | dragging tokens with vision: the engine's perception cost, on and bypassed (Tio's report) |
+| `perf-vision-rim` |  |  | a crowd on the rim of a darkness: one vision refresh, and a drag along the rim (player) |
 | `petite-hutte` |  |  | its area ends with the spell (mark removed, recast, caster leaves, area deleted, 8 hours) |
 | `peur-source-transformee` |  |  | Fear, its caster in a Wild Shape in plain sight: Disadvantage kept, no save; a source never placed: Disadvantage kept |
 | `phb3` |  | §438 | Manuel des joueurs 3.0.0 : dés du Coup brutal, Affinité élémentaire comptée une fois |
+| `piege-jamais-combattant` |  | §16.15 | an object (trap) is never a combatant, a piloted weapon is: launch, Token HUD, createCombatants, explicit option (TRN-161) |
 | `pirate-captain-riposte` |  | §19.6 | +3 AC against the triggering attack only (PR #268) |
 | `plafond` | Escalade | §192 | Pattes d'araignée, marche au plafond, hors d'allonge, retournement, descente, chute, DD 20 maison |
 | `pnj-actions-base-combat` |  | §15.2 | in combat: at the start and when joining; never: none |
@@ -651,6 +674,7 @@ la sélection sans rien jouer.
 | `reaction-condition` | Arène des refus | §19.8 | gaining a condition opens a reaction window |
 | `reaction-disengage` | Arène des refus | §133 §179 | a hostile creature disengaging next to you opens a reaction window (Sentinel's line) |
 | `reaction-free` | Arène des refus | §129 §489 | a « free » reaction is offered without the Reaction and does not spend it |
+| `reaction-late-answer-player` |  | §842 | the reaction still counts; a late answer spends nothing |
 | `reaction-legality` | Arène des refus | §408 §418 | legality window: « Use my Reaction » outside its turn, no Reaction left is refused and forceable |
 | `reaction-no-preattack` | Arène des refus | §34 | an Opportunity Attack opens no « before the attack » window |
 | `reaction-perdue` |  | §501 | réactions multiples : Neutralisé ou Étourdi ne lui ôtent qu'une réaction chacun, avec un avis ; sans la règle, il ne réagit plus (§501, brique B21) |
@@ -814,7 +838,11 @@ la sélection sans rien jouer.
 | `scene-supprimee-vue` |  | §603 | deleted scene viewed by an absent player: world time changes throw nothing once the launcher drops it (Simple Timekeeping) |
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
+| `shield-every-hit-player` |  |  | the window, its verdict and its default (#452) |
+| `shield-every-hit` |  | §138 | Shield is offered on every hit, its button says whether the hit will miss (#452) |
 | `shillelagh-weapon-ability` |  |  | Topple's DC and Pole Strike follow the ability of a Shillelagh or pact weapon |
+| `sight-from-corners` |  |  | a clear line from one corner of the observer's space is enough to see, on the rim of a darkness (GM and player) |
+| `sight-to-corners` |  |  | a clear line to one corner of the target's space is enough to see it, on the rim of a darkness or a fog (GM and player) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
 | `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
@@ -842,9 +870,18 @@ la sélection sans rien jouer.
 | `spell-long-casting` | Arène des refus |  | a one-minute spell is cast at once in combat, Action free; refused to an Incapacitated caster |
 | `spell-refusals` | Arène des refus | §22 §17.3 §225 §408 | what stops a spell: charm, plane, sight, range in one forceable window; no spell while raging |
 | `sphere-otiluke` |  | §232 | cible consentante, rien ne traverse |
+| `spirit-guardians-allies-player` |  |  | a player's ally walks in unslowed, an enemy or an area without DAS is dnd5e's (#476) |
+| `spirit-guardians-allies` |  |  | the halved Speed spares the caster and its allies (#476) |
 | `srd61-barbare` |  | §434 §433 | Coup brutal du SRD 6.1 : handicapant, puissant, chancelant, fendant, deux effets |
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
 | `srd61-roublard` |  | §434 §433 | Frappe rusée (Poison) et Frappes sournoises (Assommer) du SRD 6.1 : effet commun, sauvegarde rejouée, fin sur dégâts |
+| `stack-unfold-attackable` |  |  | aimed at, attacked by a click, targeted, in the menu, in an area; the creature on it first; GM and player |
+| `stack-unfold-badge` |  | §813 | a trap token: its chip is its own image with its state, its menu has no creature's entry, GM and player |
+| `stack-unfold-door` |  |  | the dynamic stack: a door whose icon lies on a creature gets its chip, a left click on the chip opens the door, a right click its menu, GM and player |
+| `stack-unfold-objects` |  |  | the GM's faded bottom chip, nothing for the player while hidden, never aimed at, GM and player |
+| `stack-unfold-sizes` |  |  | the dynamic stack: under a larger chip, a smaller one keeps a band of its own, GM and player |
+| `stack-unfold-things` |  |  | the dynamic stack: a chest and a trap a neighbour declares under a creature get their chips, a click opens their menu, GM and player |
+| `stack-unfold` |  |  | the dynamic stack: it opens under a resting pointer, each chip picks its creature, the click and the aim take it, GM and player |
 | `succes-a-un-prix-carte-de-demande` | Arène du succès à un prix | §376 | sauvegarde lancée depuis la carte de demande du moteur |
 | `succes-a-un-prix` | Arène du succès à un prix | §242 | attaque, pastille, pause, sauvegarde, jet demandé |
 | `suivre-hors-d-etat` | keep | §41.3 §656 | a creature that cannot move does not follow (forceable), and stops following when it falls |

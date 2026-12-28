@@ -133,7 +133,7 @@ import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
 import { registerAnimations } from "./runtime/engine/animations.mjs";
 import { basicActionData } from "./adapter/turn/basics.mjs";
-import { stopAllWalks } from "./adapter/movement/movement.mjs";
+import { haltWalks } from "./adapter/movement/movement.mjs";
 import { budgetIssues, spendBudget, takeBasicAction, requestSave, dropHeldBy } from "./runtime/turn/neighbours.mjs";
 import { registerGrapple } from "./runtime/attack/grapple.mjs";
 import { registerProne } from "./runtime/movement/prone.mjs";
@@ -166,6 +166,7 @@ import { playerWaits } from "./adapter/table/player-wait.mjs";
 import { registerHelp } from "./runtime/attack/help.mjs";
 import { registerHide } from "./runtime/vision/hide.mjs";
 import { registerSearch } from "./runtime/vision/search.mjs";
+import { searchDieApi } from "./runtime/vision/search-die.mjs";
 import { registerPassivePerception } from "./runtime/vision/passive.mjs";
 import { registerIllumination } from "./runtime/vision/illumination.mjs";
 import { registerLights } from "./runtime/vision/lights.mjs";
@@ -191,12 +192,13 @@ import { registerFlanking } from "./runtime/attack/flanking.mjs";
 import { registerFalls } from "./runtime/movement/falls.mjs";
 import { registerKnockout } from "./runtime/health/knockout.mjs";
 import { registerTheater, theaterApi } from "./runtime/table/theater.mjs";
-import { registerCreateOnCanvas, createOnCanvasApi } from "./runtime/table/create-on-canvas.mjs";
 import { registerVanilla, vanillaApi } from "./runtime/table/vanilla.mjs";
 import { registerCorrection, correctionApi } from "./runtime/table/correction.mjs";
 import { registerCorrectionUi, openCorrection } from "./ui/correction.mjs";
 import { registerVanillaMark } from "./ui/vanilla-mark.mjs";
 import { registerCombatLaunch, launchApi } from "./runtime/turn/combat-launch.mjs";
+import { registerObjectCombatants } from "./runtime/turn/object-combatants.mjs";
+import { registerObjectHud } from "./ui/object-hud.mjs";
 import { registerCombatLaunchUI, openCombatLaunch } from "./ui/combat-launch.mjs";
 import { registerClimbSystem } from "./runtime/movement/climb-system.mjs";
 import { registerReady } from "./runtime/turn/ready.mjs";
@@ -240,6 +242,8 @@ import { registerQuickConditions } from "./ui/quick-conditions.mjs";
 import { registerActorMenu } from "./ui/actor-menu.mjs";
 import { registerHudColumn } from "./ui/menu-hud-column.mjs";
 import { registerAimStack } from "./ui/aim-stack.mjs";
+import { registerStackUnfold } from "./ui/stack-unfold.mjs";
+import { registerStackObjects } from "./ui/stack-objects.mjs";
 import { registerEffectApplier } from "./runtime/effects/effect-applier.mjs";
 import { registerEffectApplierUI } from "./ui/effect-applier.mjs";
 import { scrollSpellOf } from "./adapter/items/scrolls.mjs";
@@ -333,7 +337,7 @@ const state = {
     summonAlert: async () => ({ ...(await checkSummonPermissions()), windowId: SUMMON_WINDOW_ID }) }), perf: perfApi,
   ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction, give: giveBasics }, path: pathTo,
   flee: fleeFrom, save: requestSave, drop: dropHeldBy,
-  stopWalks: stopAllWalks, budget: { issues: budgetIssues, spend: spendBudget },
+  stopWalks: haltWalks, budget: { issues: budgetIssues, spend: spendBudget },
   level: automationLevel, levelAtLeast, skippedRoutes,
   welcome: { open: openWelcome }, releaseNotes: { open: openReleaseNotes }, diagnostic: Object.freeze({ open: openDiagnostic, registerImporter, unregisterImporter }), debug: Object.freeze({ ...debugApi, open: openDebugReport, testConnection, openConnectionTest }), settings: { open: openSettings, registerWindow },
   vision: { canSee: publicCanSee, locates: publicLocates, sensed: publicSensed, cone: publicCone, canHear: publicCanHear },
@@ -341,6 +345,7 @@ const state = {
     /** Ouvre (ou ramène devant) la fenêtre des factions sur ce client. */
     open: () => openFactions() },
   sneak: stealthApi,
+  searchDie: searchDieApi,   // VIS-177: « Search: add a die? » for a neighbour that rolls for a search — `available`, `ask`, `roll`
   climb: climbApi,
   ethereal: etherealApi,   // §225 : `is(token)`, `perceives(observer, target)`, `toggle(tokens?, active?)`
   correction: { ...correctionApi, open: openCorrection },   // §396 : `apply({ activity, level, targets, damage, attack, save, concentration, effects, consume, zone, public })`, `shape(activity)`, `open(item|activity)`
@@ -350,7 +355,6 @@ const state = {
   antimagic: antimagicApi,
   vanilla: vanillaApi,   // §395 : `use(itemOrActivity, { event })` — lancer par dnd5e seul ; `is(docOrConfig)` — vient-il d'un tel lancement ?
   theater: theaterApi,   // §220 : Théâtre de l'esprit — `active()`, `set(on)` ; hook `dnd5e-combat.theater`
-  createOnCanvas: createOnCanvasApi,   // MNU-95: this GM's « Create on canvas » button — `active()`, `set(on)`; hook `dnd5e-combat.createOnCanvas`
   gm: { alert: alertGM, forced: reportForced },   // §408 : `api.gm.forced({ actor, item, reasons, targets, token })` ; hook `dnd5e-combat.forced`
     // §364 : alerte MJ (`api.gm.alert({ text, item, actor })`) ; hook `dnd5e-combat.gmAlert`
   rolls: { ...rollsApi, open: openGroupRoll, tracker: openTracker },   // §242 : jets demandés par le MJ — hooks `groupRoll`, `groupRollPrompt`
@@ -459,7 +463,6 @@ Hooks.once("init", () => {
   registerLevel();
   registerImposed();   // settings the GM imposes on players (SET-35..41): hidden settings, applied at ready, whatever the level
   gated(registerTheater);   // §220 : Théâtre de l'esprit — hors des niveaux d'automatisation : son bouton existe toujours
-  gated(registerCreateOnCanvas);   // MNU-90: the « Create on canvas » button, beside the theatre's
   gated(registerVanilla);   // §395 : « sans DAS » — marque ce qui découle d'une action lancée sans DAS, avant toute autre inscription
   gated(registerCorrection);   // §396 : correction du MJ — la zone remise ne résout rien à la pose
   gated(registerClimbSystem);   // §224 : l'interrupteur de l'escalade et des chutes — avant l'altitude et l'escalade, qui le lisent
@@ -497,6 +500,8 @@ Hooks.once("init", () => {
   gated(registerPolymorphAgain);   // #463: before the aiming and the legality — choosing the form costs nothing
   gated(registerPointer);
   gated(registerAimStack);   // MNU-147: after the mouse — Tab over a pile during an aim changes the token the click takes
+  gated(registerStackUnfold);   // the dynamic stack: the pile under a resting pointer unfolds, the chip under the pointer is the click's
+  gated(registerStackObjects);   // STK-96, STK-97: the target key leaves out a trap under a creature, the selection rectangle a locked one
   gated(registerClaimWatch);   // §39.3: a neighbour's claim on the click, asked again when the creature under the mouse changes
   gated(registerEffectApplier);   // §628: the GM's effect applier — its index is forgotten when a compendium changes
   gated(registerEffectApplierUI);   // §628: its menu entry's setting
@@ -644,6 +649,7 @@ Hooks.once("init", () => {
   gated(registerHelp);
   gated(registerSkillAid);   // §113 : Assistance et Soutien demandés pour un test de compétence (requête à l'aidant)
   gated(registerGroupRoll);   // §242 : jets demandés par le MJ (requête au joueur, carte de demande de dnd5e)
+  gated(registerObjectCombatants);   // TRN-161: an object never enters a combat — before the launch's own preCreateCombatant
   gated(registerCombatLaunch);   // §397 : lancer un combat (pause, participants, initiative par la demande de jets, musique)
   gated(registerHide);
   gated(registerSearch);
@@ -696,6 +702,7 @@ Hooks.once("init", () => {
   gated(registerAutomation);
   gated(registerSpellWeaponsUI);   // §560: a spell weapon's favorite wears the spell's icon
   gated(registerMasteryUI);   // §222 : pastille de botte sur la fiche, fenêtre des bottes
+  gated(registerObjectHud);   // TRN-161: the Token HUD's combat button on an object — the reason, no empty combat
   gated(registerFactionsUI);   // §181 : fenêtre, outil de la barre, HUD du token
   gated(registerStealthUI);   // §183 : raccourci du mode furtif, cônes dessinés chez le joueur
   gated(registerAreaHeights);   // issue #416: area heights shown while a key is held

@@ -15,6 +15,10 @@
  * Les filtres se combinent (mot ET § ET scène) et choisissent dans la passe complète : un scénario interactif ou de diagnostic
  * reste sauté, comme sans filtre. Liste complète : docs/reference/SCENARIOS.md.
  *
+ * Order of play (since 2026-12-26): the scenarios of tools/scenarios/ are played grouped by scene — the default arena first, then
+ * each other scene by its name, alphabetical inside a scene —, whatever the order of the names given; scenarios kept elsewhere (a
+ * path) come after, in the order given. A change of scene costs about 3 s. `--list` prints the order played.
+ *
  * Un scénario marqué `interactive: true` (il attend un clic du MJ) ou `audit: true` (un diagnostic qui relève, sans vérifier) ne se
  * joue que nommé. `scene` : "keep" (Restored Keep), un nom de scène (« metres », « Redbrand Hideout [30x20] » : la scène de ce
  * nom, le scénario sauté si elle manque), ou rien (l'arène de test).
@@ -37,11 +41,21 @@ import { pathToFileURL } from "node:url";
 import { connect } from "./lib/connector.mjs";
 import { withoutNoise } from "./lib/console-noise.mjs";
 import { matches, scenarioMeta } from "./lib/scenario-meta.mjs";
+import { byScene } from "./lib/scenario-order.mjs";
 import { ARENA, ARENE_ABJURATION, ARENE_FRAPPES, ARENE_INVOCATIONS, ARENE_PRIX, ARENE_REFUS, ARENE_SORTS, ARENE_VISION, RESTORED_KEEP } from "./lib/stages.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const TERMINAL = new Set(["done", "missed", "undone"]);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * One line when a wait of the context runs to its timeout, printed whether or not the scenario catches the error it throws next: a
+ * swallowed timeout costs its whole length without a word (seven waits of 60 s in one scenario, measured on 2026-12-26), and the
+ * output of a pass now lists them all (`⏱`).
+ */
+function gaveUp(wait, timeoutMs, detail) {
+  console.log(`    ⏱ ${wait} gave up after ${Math.round(timeoutMs / 1000)} s (${detail})`);
+}
 
 /** Une fonction de test courte du moteur (réponse dans les 8 s). */
 async function callEngine(mcp, fn, args={}) {
@@ -164,6 +178,7 @@ function makeContext(mcp) {
           for ( const w of stuck ) await callEngine(mcp, "closeWindow", { id: w.id }).catch(() => {});
           // Le dialogue fermé, le déplacement reprend et se termine : on vide l'appel en attente.
           await mcp.call("call-module-api", { callId: r.callId, waitMs: 8000 }).catch(() => {});
+          gaveUp(`engine("${fn}")`, timeoutMs, stuck.length ? `window(s) closed: ${stuck.map(w => w.title ?? w.id).join(", ")}` : "no answer");
           throw new Error(`${fn} : pas de réponse après ${timeoutMs} ms${stuck.length ? ` — fenêtre(s) fermée(s) : ${stuck.map(w => w.title ?? w.id).join(", ")}` : ""}`);
         }
         r = await mcp.call("call-module-api", { callId: r.callId, waitMs: 8000 });
@@ -551,7 +566,11 @@ function makeContext(mcp) {
       return m ? (m.flags?.[MODULE_ID]?.resolution ?? m.flags?.resolution ?? null) : null;
     },
 
-    /** Attend qu'une résolution soit tranchée (done / missed / undone). */
+    /**
+     * Attend qu'une résolution soit tranchée (done / missed / undone).
+     * A give-up is said in the launcher's output even when the scenario swallows the error (`settle(…).catch(() => null)`, written in
+     * 409 scenarios): the wait's length, the last step seen, and whether there was a message to follow at all.
+     */
     async settle(messageId, { timeoutMs=30000 }={}) {
       const until = Date.now() + timeoutMs;
       let last = null;
@@ -560,6 +579,7 @@ function makeContext(mcp) {
         if ( last && TERMINAL.has(last.step) ) return last;
         await sleep(500);
       }
+      gaveUp("settle", timeoutMs, `step: ${last?.step ?? "none"}${messageId ? "" : ", no message id"}`);
       throw new Error(`résolution ${messageId} non tranchée après ${timeoutMs} ms (étape : ${last?.step ?? "aucune"})`);
     },
 
@@ -671,13 +691,32 @@ const filtered = filters.words.length || filters.sections.length || filters.scen
 const external = args.filter(a => existsSync(a) && (statSync(a).isDirectory() || a.endsWith(".mjs"))).map(a => resolve(a));
 const wanted = args.filter(a => !external.includes(resolve(a)));
 const listed = d => readdirSync(d).filter(f => f.endsWith(".mjs")).sort().map(f => join(d, f));
-const files = [
-  ...(external.length && !wanted.length ? [] : listed(dir).filter(f => !wanted.length || wanted.includes(basename(f, ".mjs")))),
-  ...external.flatMap(p => statSync(p).isDirectory() ? listed(p) : [p])
-];
+const own = (external.length && !wanted.length) ? [] : listed(dir).filter(f => !wanted.length || wanted.includes(basename(f, ".mjs")));
+const files = [...own, ...external.flatMap(p => statSync(p).isDirectory() ? listed(p) : [p])];
+/**
+ * The scene a scenario declares, read from the scenario itself: most declare it through a constant (`scene: ARENE_SORTS.name`), which
+ * the reader of its text (lib/scenario-meta.mjs) does not see. A file that does not load is ordered by its text; the play says why.
+ */
+async function declaredScene(file) {
+  try { return (await import(pathToFileURL(file).href)).default?.scene ?? ""; }
+  catch(err) {
+    console.error(`⚠ ${basename(file)} not loaded to order the play (${String(err.message).split("\n")[0]}): ordered by its text`);
+    return scenarioMeta(readFileSync(file, "utf8")).scene;
+  }
+}
+/**
+ * The order of play (lib/scenario-order.mjs): the launcher's own scenarios grouped by scene, the default arena first, alphabetical
+ * inside a scene; scenarios kept elsewhere (paths on the command line) after them, in the order given. `--list` prints this order.
+ */
+async function inOrderOfPlay(list) {
+  const mine = list.filter(f => own.includes(f));
+  const grouped = byScene(await Promise.all(mine.map(async file => ({ file, scene: await declaredScene(file) }))), ARENA.name);
+  return [...grouped.map(entry => entry.file), ...list.filter(f => !own.includes(f))];
+}
 if ( filtered || listOnly ) {
-  const kept = files.map(file => ({ file, id: basename(file, ".mjs"), meta: scenarioMeta(readFileSync(file, "utf8")) }))
-    .filter(entry => !filtered || matches(entry.id, entry.meta, filters));
+  const read = new Map(files.map(file => [file, { file, id: basename(file, ".mjs"), meta: scenarioMeta(readFileSync(file, "utf8")) }]));
+  const chosen = files.filter(file => !filtered || matches(read.get(file).id, read.get(file).meta, filters));
+  const kept = (await inOrderOfPlay(chosen)).map(file => read.get(file));
   files.length = 0;
   files.push(...kept.map(entry => entry.file));
   if ( listOnly ) {
@@ -688,6 +727,7 @@ ${kept.length} scénario(s)${filtered ? " retenu(s) par les filtres" : ""}`);
   }
   if ( filtered ) console.log(`Filtres : ${kept.length} scénario(s) — ${kept.map(entry => entry.id).join(", ")}`);
 }
+else files.splice(0, files.length, ...await inOrderOfPlay(files));
 if ( !files.length ) {
   console.error(`aucun scénario ${argv.join(" ")} dans ${dir}`);
   process.exit(2);
@@ -887,11 +927,14 @@ async function restoreScene(mcp, snap) {
   if ( snap.regions && snap.tiles ) {
     for ( const [kind, known] of [["Region", snap.regions], ["Tile", snap.tiles]] ) {
       const { objects } = await mcp.call("list-scene-objects", { types: [kind] }).catch(() => ({ objects: {} }));
-      for ( const o of (objects?.[kind] ?? []).filter(o => !known.has(o.id)) ) {
+      const born = (objects?.[kind] ?? []).filter(o => !known.has(o.id));
+      for ( const o of born ) {
         await mcp.call("delete-scene-object", { type: kind, objectId: o.id }).catch(() => {});
         fixed.push(`${kind === "Region" ? "région" : "tuile"} « ${o.name ?? o.id} » retirée`);
       }
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // The deletion spreads (a region takes its chest with it) before the next kind is listed: nothing to wait for when nothing
+      // was deleted (two fixed 0.5 s per scenario until 2026-12-26, 15 min of a full pass).
+      if ( born.length ) await sleep(500);
     }
   }
   if ( fixed.length ) console.log(`    ↺ filet de sécurité : ${fixed.join(" ; ")}`);

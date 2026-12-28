@@ -16,7 +16,7 @@ import { useIssues, gripOf } from "../runtime/turn/turn.mjs";
 import { refusal } from "../runtime/engine/forced.mjs";
 import { lightState, globalLightState } from "./illumination.mjs";
 import { openUsages } from "../runtime/engine/lifecycle.mjs";
-import { menuEntriesFor, doorMenuFor, groundMenuFor, showTokenMenu, pendingTargeting } from "./pointer.mjs";
+import { menuEntriesFor, doorMenuFor, groundMenuFor, showGroundMenu, showTokenMenu, pendingTargeting } from "./pointer.mjs";
 import { quickConditionsFor } from "./quick-conditions.mjs";
 import { openEffectApplier } from "./effect-applier.mjs";
 import { poolsOf } from "../adapter/damage/absorb.mjs";
@@ -28,6 +28,7 @@ import { ritualModeOf } from "../adapter/characters/grimoire.mjs";
 import { potionOptions } from "../runtime/items/potion-choice.mjs";
 import { identifierOf } from "../adapter/content/content.mjs";
 import { startTimer } from "./timers.mjs";
+import { TIMER_ICONS } from "../core/table/timers.mjs";
 import { awaitingState } from "./awaiting.mjs";
 import { climbingOf } from "../adapter/movement/climb.mjs";
 import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
@@ -228,8 +229,11 @@ export const uiApi = {
   /**
    * §272 : `timer({ token, seconds, label?, icon?, id? })` — une minuterie au-dessus du token, chez tous les clients qui le voient
    * (engrenage qui tourne, jauge à l'accent du thème) ; rend `{ id, done, stop() }` (`stop` : geste interrompu, partout).
+   * `icon`: "gear" (default) or one of `timerIcons` — a picture that blinks instead of turning.
    */
   timer: startTimer,
+  /** The pictures `timer` knows as `icon` (`["eye"]`): a neighbour asks for one only when it is listed, older engines draw the gear. */
+  timerIcons: Object.freeze(Object.keys(TIMER_ICONS)),
   /**
    * §381 (issue #35) : `awaiting()` — qui la table attend : `[{ id, userId, userName, token, actor, kind, gm, player, since, seconds,
    * refreshed, shown }]` (uuids ; `kind` : « reaction », « choice » ou « roll » ; `seconds` : le délai de la fenêtre, null sans délai ;
@@ -272,6 +276,11 @@ export const uiApi = {
   /** `doorMenu(wall)`, `groundMenu({ x, y })` — le menu d'une porte, d'une case, pour le token en main (ui/pointer-menu.mjs). */
   doorMenu: doorMenuFor,
   groundMenu: groundMenuFor,
+  /**
+   * `showGroundMenu({ x, y }, { clientX, clientY }?)` — opens the engine's menu of a square of the viewed scene, as a right-click there does
+   * (without a screen point: on the square); returns the menu's element, or null when there is none (MNU-72).
+   */
+  showGroundMenu,
   /**
    * §118 : `targeting()` — la visée que ce client attend (`{ token, activity, identifier }`, uuids), ou null. Tant qu'elle est
    * ouverte, le clic gauche est au moteur ; ses changements se publient par le hook `dnd5e-combat.targeting` (ui/pointer.mjs).

@@ -10,9 +10,23 @@ import { monsterChoice, monsterDeaths, monsterEndings, monsterPushes, monsterRea
   monsterSaveDamage, monsterMissingStatus, monsterNoOpportunity, monsterBasicActions, monsterSightGate, monsterImmunity, monsterEffectDurations,
   monsterReactionWindow, monsterActivationAdvantage, monsterDefense, monsterChargeGate, monsterLightSensitivity, monsterSelfTeleport,
   monsterBreaksOn, monsterLightChecks, monsterBloodiedSaves, monsterStatusGate, monsterSecondStageDrops, monsterStages, monsterStageWake,
-  monsterTeleportChoice } from "./monster-text.mjs";
+  monsterTeleportChoice, plainText } from "./monster-text.mjs";
 import { readDrain, drains } from "./drain.mjs";
 import { readSwallow } from "./swallow.mjs";
+
+const LIMBS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/**
+ * #471: how many creatures an attack can hold at once — "has the Grappled condition (escape DC 14) from one of two claws" → 2. The number
+ * is read only right after the Grappled condition (its escape DC may stand between them). Null without such a clause: "from both claws",
+ * "from two of ten tentacles" or a limit written in a sentence of its own are not read.
+ * @param {string} html
+ * @returns {number|null}
+ */
+export function monsterGrappleCap(html) {
+  const word = plainText(html).match(/\bGrappled condition(?: \([^)]*\))? from one of (?:(?:its|his|her|their) )?(\w+) [a-z]/i)?.[1]?.toLowerCase();
+  return word ? ((LIMBS.indexOf(word) + 1) || Number(word) || null) : null;
+}
 
 /**
  * La couche texte d'une capacité de PNJ, ou null si le texte n'en dit rien.
@@ -102,6 +116,9 @@ export function monsterTextLayer({ html, identifier=null, activities=[], effects
   // "while Bloodied, Advantage on attack rolls and saving throws" — the half the triggers do not carry.
   const bloodiedSaves = monsterBloodiedSaves(html);
   if ( bloodiedSaves ) recurringRest.rollAdvantage = bloodiedSaves;
+  // #471: a grapple "from one of N" limbs — a hit while N creatures are held grapples nobody else (runtime/attack/grapple.mjs).
+  const limbs = monsterGrappleCap(html);
+  if ( limbs ) recurringRest.grapples = { max: limbs };
   const basics = monsterBasicActions(html, acts);
   if ( basics ) recurringRest.basicActions = basics;
   if ( drains(readDrain(html)) ) recurringRest.drain = true;

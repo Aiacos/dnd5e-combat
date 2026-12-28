@@ -37,7 +37,8 @@ export const VIA = Object.freeze(["effect"]);
 /** §403 : `summoner` — seulement la créature qui a invoqué le porteur (Invocation d'animaux : « vous avez l'Avantage… à 1,50 m de la meute »). */
 export const AURA_AFFECTS = Object.freeze(["ally", "enemy", "any", "summoner"]);
 /** §16.47 : ce que fait le porteur d'un effet `breaksOn` pour le faire cesser. */
-export const BREAK_MOMENTS = Object.freeze(["attack", "damage", "spell", "save", "forcesSave"]);
+/** "damage" is read at the use of a damaging activity (never an attack's); "dealsDamage" (#487) once damage was really dealt to another creature, attacks included. */
+export const BREAK_MOMENTS = Object.freeze(["attack", "damage", "dealsDamage", "spell", "save", "forcesSave"]);
 /** Quand un effet d'item prend fin (`effectEnds`, §23) : au début ou à la fin du prochain tour du lanceur, au début ou à la fin du prochain tour du porteur. */
 export const EFFECT_ENDS = Object.freeze(["casterTurnStart", "casterTurnEnd", "bearerTurnStart", "bearerTurnEnd",
   "currentTurnEnd"]);

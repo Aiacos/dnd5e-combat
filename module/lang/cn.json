@@ -812,7 +812,7 @@
   "DND5ECOMBAT.Action.search.Texte": "动作：进行感知（察觉）检定以寻找躲藏的生物。对于每个处在你视野范围内的躲藏敌人，检定总值若达到其 DC（隐匿检定总值），你就会发现该敌人，结束其躲藏。若对你来说目标所在区域为轻度遮蔽（微光光照，或能用黑暗视觉看穿的黑暗），检定具有劣势。若目标被墙、浓雾或你无法看穿的黑暗遮住，则无法找到。若能以盲视或真实视觉等感官察觉隐形生物，无需掷骰即可发现。寻找物品或线索由 GM 裁定。",
   "DND5ECOMBAT.Chercher.Trouve": "发现了！",
   "DND5ECOMBAT.Chercher.Trouves": "{name}发现了：{names}。",
-  "DND5ECOMBAT.Chercher.Rien": "{name}什么也没找到（{total}）。",
+  "DND5ECOMBAT.Chercher.Rien": "{name}什么也没找到。",
   "DND5ECOMBAT.Lumiere.bright.Nom": "明亮光照",
   "DND5ECOMBAT.Lumiere.bright.Bas": "明亮光照",
   "DND5ECOMBAT.Lumiere.bright.Texte": "其他生物可以清楚地看见你。",

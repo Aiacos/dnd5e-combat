@@ -23,7 +23,7 @@ import {
   grappleEffectsOf, grappleFacts, escapeDcOf, grapplerOf, grappleSceneOf,
   grapplingMarksOf, grapplingMarkData, grappledTokenOf, victimsOf, actorOfEffect, grapplesRuleOf
 } from "../../adapter/attack/grapple.mjs";
-import { originItemOf } from "../../adapter/engine/facts.mjs";
+import { originItemOf, conditionImmunitiesAgainst } from "../../adapter/engine/facts.mjs";
 import { basicActionOf } from "../../adapter/turn/basics.mjs";
 import { inescapableFor } from "../../adapter/attack/grapple-rules.mjs";
 import { swallowerOf } from "../../adapter/monsters/swallow.mjs";
@@ -34,6 +34,8 @@ import { timedWait } from "../../adapter/table/dialogs.mjs";
 import { dragDestination } from "../../adapter/movement/movement.mjs";
 import { combatantFor, readBudget, writeBudget, isOwnTurn, committedPosition } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
+import { CORE_SOUNDS } from "../../core/table/action-feedback.mjs";
+import { alertGM } from "../table/gm-alert.mjs";
 import { route } from "../router.mjs";
 import { log, loc, notice, rolledAndShown, tokenOfActor } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
@@ -133,6 +135,42 @@ async function onlyOneGrappled(effect) {
         { all: true, action: "grappleReleased", outcome: "success" });
     }
   }
+}
+
+/** #471: the creatures this item holds on a scene, a token by actor. A dead one no longer takes up a limb. */
+function heldBy(item, scene) {
+  const held = new Map();
+  for ( const token of scene?.tokens ?? [] ) {
+    const actor = token.actor;
+    if ( !actor || actor.statuses.has("dead") ) continue;
+    if ( grappleEffectsOf(actor).some(e => (originItemOf(e)?.uuid === item.uuid) && ((grappleSceneOf(e) ?? scene.id) === scene.id)) ) held.set(actor.uuid, token);
+  }
+  return held;
+}
+
+/**
+ * #471: `grapples.max` — the item already holds as many creatures as it has limbs: of the effects about to be placed on `target`, those
+ * that grapple are left out (with what they carry "until the grapple ends"), the rest goes through. The table sees and hears it, the GM is
+ * told why and how to grapple anyway (the GM correction places the effects of an activity without this limit).
+ * @param {Activity|null} activity
+ * @param {TokenDocument|null} target
+ * @param {Array<{id: string}>} refs   the effects to place
+ * @returns {Promise<Array<{id: string}>>}
+ */
+export async function withinGrappleCap(activity, target, refs) {
+  const item = activity?.item;
+  const max = (target?.actor && refs.length) ? grapplesRuleOf(item)?.max : null;
+  if ( !max ) return refs;
+  const others = refs.filter(r => !item.effects.get(r.id)?.statuses?.has("grappled"));
+  if ( (others.length === refs.length) || conditionImmunitiesAgainst(target.actor, activity.actor ?? null).includes("grappled") ) return refs;
+  const held = heldBy(item, target.parent);
+  // Already held by this attack (even a hold too many the GM forced): nothing new is grappled.
+  if ( (held.size < max) || held.has(target.actor.uuid) ) return refs;
+  const names = [...held.values()].map(t => t.name).join(", ");
+  log(`grapple: ${item.name} already holds ${held.size} creature(s) of ${max} (${names}) — ${target.name} is not grappled`);
+  notice(target, { key: "Empoignade.PrisesOccupees" }, "refused", { all: true, sound: CORE_SOUNDS.dull });
+  await alertGM({ text: loc("Empoignade.PrisesOccupeesMJ", { name: target.name, item: item.name, n: max, held: names }), item, actor: activity.actor ?? null });
+  return others;
 }
 
 /** Un effet supprimé : l'Agrippé emporte la marque ; la marque (lâcher prise) emporte l'Agrippé. */
