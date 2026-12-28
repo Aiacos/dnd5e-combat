@@ -40,7 +40,7 @@ import { isSpellCast, spellLevelOf, spellSchoolOf } from "../items/scrolls.mjs";
 import { templateOf } from "../areas/template.mjs";
 import { isPotion, potionOfCast } from "../items/potions.mjs";
 import { speakerTokenOf } from "../turn/turn.mjs";
-import { carriedLightOf, itemLightOf } from "../vision/carried-lights.mjs";
+import { unplacedLightsOf } from "../vision/carried-lights.mjs";
 
 /** Clé stable d'un effet de l'activité (`_id` pour un effet de l'item, `uuid` pour un effet de référence). */
 export const effectKey = e => e._id ?? e.uuid;
@@ -504,9 +504,9 @@ function readPlan(message) {
       return { ...common, targets, plan: { damage: message.getFlag?.(MODULE_ID, "areaTick") ? "author" : "system", heal: true, effects: effectsOf(activity, () => "always") } };
     case "utility": {
       // A carried light whose activity offers the light effect saved on the item: lighting it already gives that light
-      // (adapter/vision/carried-lights.mjs), placed a second time it would outlive the source.
-      const ownLight = carriedLightOf(activity.item) ? itemLightOf(activity.item)?.id : null;
-      const effects = effectsOf(activity, () => "always").filter(e => e.id !== ownLight);
+      // (adapter/vision/carried-lights.mjs), placed a second time it would outlive the source. Disabled by the GM, it is not placed either.
+      const unplaced = unplacedLightsOf(activity.item);
+      const effects = effectsOf(activity, () => "always").filter(e => !unplaced.includes(e.id));
       // §226 : Silence — ses effets n'existent que dans sa zone (`effectsOf` n'en rend aucun) : rien à résoudre.
       if ( !effects.length ) return null;
       // Une activité qui prend une action de base (Ruse : Se cacher, §20) : le moteur la fait (runtime/vision/hide.mjs) ; l'effet

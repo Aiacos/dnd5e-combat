@@ -185,11 +185,7 @@ export default {
     const hold = async () => { await ctx.use({ tokenId: token.id, itemId: flame, activityId: "MModRd17Oi6hhztj", targetTokenIds: [] }); await pause(2500); return light(); };
     l = await hold();
     ctx.expect(isOwn(l), `f. Produce Flame with the GM's effect: the GM's light (${show(l)})`);
-    await script(ctx, `const a = canvas.tokens.get(args.t).actor;
-      const ids = a.effects.filter(e => (e.system.changes ?? []).some(c => c.key.startsWith("token.light."))).map(e => e.id);
-      if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`, { t: token.id });
-    await pause(500);
-    await setDisabled(ctx, token, flame, mine, true);
+    await setDisabled(ctx, token, flame, mine, true);   // cast again: the new flame replaces the one held
     l = await hold();
     ctx.expect((l.dim > OWN.dim) && (l.color !== OWN.color), `g. Produce Flame with the GM's effect disabled: DAS's light (${show(l)})`);
     const errors = await ctx.clientErrors();

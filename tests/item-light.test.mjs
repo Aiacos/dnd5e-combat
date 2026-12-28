@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { tokenLightChanges, ownLightChanges, recolored, lightFromChanges, changesLight } from "../module/scripts/core/vision/light.mjs";
-import { lightChangesFor, itemLightOf, isDisabledLight } from "../module/scripts/adapter/vision/carried-lights.mjs";
+import { lightChangesFor, itemLightOf, isDisabledLight, unplacedLightsOf } from "../module/scripts/adapter/vision/carried-lights.mjs";
 
 const change = (key, value, type="override") => ({ key: `token.light.${key}`, type, value: String(value), phase: "initial", priority: undefined });
 const DAS = tokenLightChanges({ bright: 20, dim: 40, animation: { type: "torch", speed: 2, intensity: 2 } });
@@ -55,6 +55,14 @@ describe("an item's own light effect wins over DAS's light", () => {
     expect(isDisabledLight(linked(true))).toBe(true);
     expect(isDisabledLight(linked(false))).toBe(false);
     expect(isDisabledLight({ ...effect([{ key: "system.x" }]), _source: { disabled: true } })).toBe(false);
+  });
+  it("a carried light's activity places neither the light that counts nor a disabled one; its other effects stay", () => {
+    globalThis.game ??= { user: { isGM: true }, users: {}, modules: { get: () => null }, settings: { register() {}, get: () => undefined } };
+    const named = (id, e) => ({ ...e, id });
+    const other = named("other", effect([{ key: "system.x" }]));
+    const lamp = effects => ({ type: "consumable", system: { identifier: "lamp" }, effects });
+    expect(unplacedLightsOf(lamp([named("on", effect(GM)), named("off", effect(GM, { disabled: true })), other]))).toEqual(["on", "off"]);
+    expect(unplacedLightsOf({ type: "loot", system: { identifier: "nothing" }, effects: [named("on", effect(GM))] })).toEqual([]);
   });
   it("a colour picked at the cast replaces the effect's; none picked, nothing changes", () => {
     expect(light(recolored(GM, "#00ff00")).color).toBe("#00ff00");

@@ -21,13 +21,26 @@ const HOOD_FLAG = "hooded";
 /** La lumière d'une source portée (lampe, lanterne, torche, bougie), ou null. */
 export const carriedLightOf = item => contentOf(item).entry?.carriedLight ?? null;
 
+/** A light effect saved on an item (an enchantment changes the item, not its bearer). */
+const isLightEffect = effect => (effect.type !== "enchantment") && changesLight(effect.system?.changes);
+
 /**
- * The light effect the GM saved on the item itself, or null (no official 2024 light source ships one): it wins over DAS's light. An
- * enabled one first; an enchantment changes the item, not its bearer.
+ * A light effect the GM disabled on the item. Read in the saved data: dnd5e prepares an effect offered by an activity as enabled,
+ * whatever was saved (engine §299).
  */
-export function itemLightOf(item) {
-  const own = (item?.effects ?? []).filter(e => (e.type !== "enchantment") && changesLight(e.system?.changes));
-  return own.find(e => !e.disabled) ?? own[0] ?? null;
+export const isDisabledLight = effect => isLightEffect(effect) && !!(effect._source?.disabled ?? effect.disabled);
+
+/**
+ * The light effect the GM saved on the item itself, or null (no official 2024 light source ships one): it wins over DAS's light. A
+ * disabled one does not count: DAS's light is back until the GM enables it again.
+ */
+export const itemLightOf = item => (item?.effects ?? []).find(e => isLightEffect(e) && !isDisabledLight(e)) ?? null;
+
+/** Ids of the item's light effects its activity must not place: a carried light sheds the one that counts itself, a disabled one gives nothing. */
+export function unplacedLightsOf(item) {
+  if ( !carriedLightOf(item) ) return [];
+  const own = itemLightOf(item);
+  return (item.effects ?? []).filter(e => (e === own) || isDisabledLight(e)).map(e => e.id);
 }
 
 /** The changes of a light effect placed for this item: the item's own light (`itemLightOf`), otherwise DAS's (`changes`). */
@@ -35,7 +48,7 @@ export function lightChangesFor(item, changes, { radii=null }={}) {
   const own = itemLightOf(item);
   if ( !own ) return radii ?? changes;
   const source = own.system.changes.map(({ key, type, value, phase, priority }) => ({ key, type, value: String(value), phase, priority }));
-  return ownLightChanges(source, changes, { radii, applied: own.transfer && !own.disabled });
+  return ownLightChanges(source, changes, { radii, applied: own.transfer });
 }
 
 /** L'effet qui fait briller le porteur de cette source, ou null (éteinte). */
