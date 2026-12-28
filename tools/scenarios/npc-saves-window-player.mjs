@@ -4,8 +4,9 @@
  *  1. The GM gets one window per bear, one after the other, never one for the Magicien; Advantage clicked: each bear's save once, with it.
  *  2. The Magicien's window opens on the player's client; untouched, it rolls after the delay: one save, plain die, made by the player.
  *  3. Switch on: no window for the GM, the player's opens as before (the players' own saves are unchanged).
- * The delay between the first GM window and the player's is logged: the player waits for the GM when the bears come first.
+ * A player listed after the NPCs: `to-fix/npc-saves-window-player-waits`.
  */
+import { script } from "../lib/faerun-f8.mjs";
 import { PHB, WATCH, SEEN, UNWATCH, pause, watch, seen, savesSince, prepare, asPerson, noErrors } from "../lib/gm-save-window.mjs";
 
 export default {
@@ -32,7 +33,14 @@ export default {
       const p = await ctx.position(t), hp = await ctx.hp(t);
       ctx.restore(async () => { await ctx.call("move-token", { tokenId: t.id, x: p.x, y: p.y }); await ctx.setHp(t, hp); });
     }
-    const at = { x: 24 * grid, y: 36 * grid };
+    // A free block of 5 × 4 squares: a creature of the arena inside the area would add its own save.
+    const at = await script(ctx, `const g = canvas.grid.size, r = canvas.dimensions.sceneRect;
+      const busy = canvas.scene.tokens.map(t => ({ x: t.x, y: t.y, r: t.x + t.width * g, b: t.y + t.height * g }));
+      for ( let y = r.y + g; y < r.bottom - 5 * g; y += g ) for ( let x = r.x + g; x < r.right - 10 * g; x += g ) {
+        if ( !busy.some(t => (t.x < x + 10 * g) && (t.r > x - g) && (t.y < y + 5 * g) && (t.b > y - g)) ) return { x, y };
+      }
+      return null;`);
+    if ( !ctx.expect(!!at, "a free spot for the area") ) return;
     for ( const [t, dx, dy] of [[bears[0], 0, 0], [bears[1], 2, 0], [mage, 0, 2], [bandit, 8, 0]] ) {
       await ctx.call("move-token", { tokenId: t.id, x: at.x + (dx * grid), y: at.y + (dy * grid), elevation: 0 });
     }
@@ -69,7 +77,6 @@ export default {
     ctx.expect((g.length === 2) && bears.every(b => g.some(x => x.who === b.name)), `1. the GM gets the two bears' windows, none for the Magicien (${JSON.stringify(g)})`);
     ctx.expect((g.length === 2) && (g[1].opened >= g[0].closed), "1. the second opens once the first is closed");
     check(2, out, 1);
-    ctx.log(`the player's window opened ${out.player?.windows?.[0] && g[0] ? out.player.windows[0].opened - g[0].opened : "?"} ms after the GM's first one (targets in order: ${(out.r.targets ?? []).map(t => t.name).join(", ")})`);
 
     await auto(true);
     out = await blast("none");

@@ -22,7 +22,7 @@ export const WATCH = `
   on("renderRollConfigurationDialog", app => {
     if ( w.windows.some(x => x.id === app.id) ) return;
     const subject = app.config?.subject;
-    w.windows.push({ id: app.id, title: String(app.title ?? ""), who: subject?.token?.name ?? subject?.name ?? null, opened: Date.now(), closed: null, savesBefore: saves() });
+    w.windows.push({ id: app.id, title: String(app.title ?? ""), who: subject?.token?.name ?? subject?.name ?? null, actorId: subject?.id ?? null, opened: Date.now(), closed: null, savesBefore: saves() });
     if ( w.act === "close" ) setTimeout(() => app.close(), 700);
     else if ( w.act !== "none" ) setTimeout(() => app.element?.querySelector('button[data-action="' + w.act + '"]')?.click(), 700);
   });

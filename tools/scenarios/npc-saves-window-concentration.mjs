@@ -68,7 +68,7 @@ export default {
     ctx.expect(r.kept, "4. the concentration is kept");
 
     r = await play(mage, "advantage");
-    ctx.expect((r.windows.length === 1) && (r.windows[0].who === mage.name), `5. the Magicien, his player away: the window opens for the GM (${JSON.stringify(r.windows)})`);
+    ctx.expect((r.windows.length === 1) && (r.windows[0].actorId === mage.actorId), `5. the Magicien, his player away: the window opens for the GM (${JSON.stringify(r.windows)})`);
     once("5. player away", r, 1);
 
     const since = await start(zombi, "none", null);
