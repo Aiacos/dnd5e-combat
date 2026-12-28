@@ -3,7 +3,10 @@
  * The temporary scene of `sight-from-corners` with 20 creatures around a Hunger of Hadar: ten with their centre inside the darkness and a
  * corner of their space outside, ten in the light. The player looks through one token: « Lit », in the light, then « Rim0 », on the rim.
  *  1. The time of one full vision refresh: the core's visibility refresh and every token's (the way of `perf-vision-glisser`), 200 times.
- *  2. The viewer dragged along the rim by pointer events, 240 frames: frame interval, and the canvas ticker's CPU time per frame.
+ *  2. The viewer dragged along the rim by pointer events, 240 frames: frame interval, and the canvas ticker's CPU time per frame. The core
+ *     recomputes vision during a drag only with its world setting « Token Drag Preview » (off by default): measured off, then on.
+ *  3. The viewer walking along the rim, 3 s each way (the core's animation, on this client only: no document is written): there the core
+ *     recomputes vision at every frame by default (« Animated Token Vision »).
  * `loop` times a fixed piece of JavaScript: it tells how busy the machine was, to compare two runs. The bench's Chrome is off-screen: the
  * fps is not a player's.
  */
@@ -77,6 +80,28 @@ const DRAG = `${TOOLS}
   const f = stats(deltas);
   return { previews, frameMs: f, fpsMedian: Math.round(1000 / f.median), tickerCpuMs: stats(cpu), loopMs: stats([loop(), loop(), loop()]) };`;
 
+const WALK = `${TOOLS}
+  const { x, y } = viewer.document;
+  const ticker = canvas.app.ticker, P = PIXI.UPDATE_PRIORITY, cpu = [], deltas = [];
+  let t0 = 0, visions = 0;
+  const first = () => { t0 = performance.now(); }, last = () => { cpu.push(performance.now() - t0); };
+  const hook = Hooks.on("sightRefresh", () => { visions++; });
+  canvas.pan({ x: 2300, y: 2000, scale: 0.4 });
+  await frames(10);
+  ticker.add(first, null, P.INTERACTION + 100);
+  ticker.add(last, null, P.UTILITY - 100);
+  let prev = 0, on = true;
+  const frame = now => { if ( prev ) deltas.push(now - prev); prev = now; if ( on ) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+  await viewer.animate({ x, y: y + 300 }, { duration: 3000 });
+  await viewer.animate({ x, y }, { duration: 3000 });
+  on = false;
+  ticker.remove(first); ticker.remove(last);
+  Hooks.off("sightRefresh", hook);
+  const f = stats(deltas);
+  return { visions, frameMs: f, fpsMedian: Math.round(1000 / f.median), over17: deltas.filter(d => d > 17.5).length, tickerCpuMs: stats(cpu),
+    animated: game.settings.get("core", "visionAnimation"), loopMs: stats([loop(), loop(), loop()]) };`;
+
 export default {
   name: "perf-vision-rim — a crowd on the rim of a darkness: one vision refresh, and a drag along the rim (player)",
   audit: true,
@@ -101,10 +126,24 @@ export default {
     if ( !ctx.expect(cast.used && !!cast.regionId, "Hunger of Hadar placed") ) return;
     await new Promise(r => setTimeout(r, 2000));
     await measure("darkness");
-    for ( const name of ["Rim0", "Lit"] ) for ( let run = 0; run < 2; run++ ) {
-      const r = await ctx.asPlayer(DRAG, { viewer: t[name].id });
-      ctx.log(`PERF-RIM darkness, drag of ${name}: ${JSON.stringify(r)}`);
-      ctx.expect(r.previews > 0, `${name} was really dragged`);
+    for ( const name of ["Lit", "Rim0"] ) {
+      const r = await ctx.asPlayer(WALK, { viewer: t[name].id });
+      ctx.log(`PERF-RIM darkness, walk of ${name}: ${JSON.stringify(r)}`);
+      ctx.expect(r.visions > 20, `${name} walked, vision recomputed on the way (${r.visions} times)`);
     }
+    const drag = async when => {
+      for ( const name of ["Rim0", "Lit"] ) {
+        const r = await ctx.asPlayer(DRAG, { viewer: t[name].id });
+        ctx.log(`PERF-RIM darkness, drag of ${name}, ${when}: ${JSON.stringify(r)}`);
+        ctx.expect(r.previews > 0, `${name} was really dragged`);
+      }
+    };
+    const preview = await gm("return game.settings.get('core', 'tokenDragPreview');");
+    const setPreview = value => gm("await game.settings.set('core', 'tokenDragPreview', args.value); return true;", { value });
+    ctx.restore(() => setPreview(preview));
+    await setPreview(false);
+    await drag("preview off");
+    await setPreview(true);
+    await drag("preview on");
   }
 };
