@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-179 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+180 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -846,7 +846,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.postRollConfiguration`
 
-1. group roll: dice leaving not seen
+1. Lucky chosen in the roll window: Luck Point not spent
+2. group roll: dice leaving not seen
 
 ### `dnd5e.postSummon`
 
@@ -1390,6 +1391,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `renderCombatTracker`
 
 1. budget in the tracker
+
+### `renderD20RollConfigurationDialog`
+
+1. Lucky not offered in the roll window
 
 ### `renderItemSheet5e`
 
