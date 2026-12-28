@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { tokenLightChanges, ownLightChanges, recolored, lightFromChanges, changesLight } from "../module/scripts/core/vision/light.mjs";
-import { lightChangesFor, itemLightOf } from "../module/scripts/adapter/vision/carried-lights.mjs";
+import { lightChangesFor, itemLightOf, isDisabledLight } from "../module/scripts/adapter/vision/carried-lights.mjs";
 
 const change = (key, value, type="override") => ({ key: `token.light.${key}`, type, value: String(value), phase: "initial", priority: undefined });
 const DAS = tokenLightChanges({ bright: 20, dim: 40, animation: { type: "torch", speed: 2, intensity: 2 } });
@@ -33,11 +33,28 @@ describe("an item's own light effect wins over DAS's light", () => {
     expect(light(lightChangesFor({ effects: [effect(GM)] }, DAS, { radii: hood }))).toEqual({ dim: "5", color: "#3366ff", "animation.type": "pulse" });
     expect(lightChangesFor({ effects: [] }, DAS, { radii: hood })).toBe(hood);
   });
-  it("an enabled effect first; an enchantment is not a light of the bearer", () => {
+  it("an enabled effect only; an enchantment is not a light of the bearer", () => {
     const off = effect(GM, { disabled: true }), on = effect(GM);
     expect(itemLightOf({ effects: [off, on] })).toBe(on);
-    expect(itemLightOf({ effects: [off] })).toBe(off);
+    expect(itemLightOf({ effects: [off] })).toBeNull();
     expect(itemLightOf({ effects: [effect(GM, { type: "enchantment" })] })).toBeNull();
+  });
+  it("a disabled effect gives DAS's light back, hood included; enabled again, the GM's light", () => {
+    const hood = tokenLightChanges({ bright: 0, dim: 5 });
+    const mine = effect(GM, { disabled: true });
+    expect(lightChangesFor({ effects: [mine] }, DAS)).toBe(DAS);
+    expect(lightChangesFor({ effects: [mine] }, DAS, { radii: hood })).toBe(hood);
+    expect(lightChangesFor({ effects: [effect(GM, { disabled: true, transfer: true })] }, DAS)).toBe(DAS);
+    mine.disabled = false;
+    expect(light(lightChangesFor({ effects: [mine] }, DAS))).toEqual({ bright: "10", dim: "15", color: "#3366ff", "animation.type": "pulse" });
+  });
+  it("an effect offered by an activity: dnd5e shows it enabled in memory, its saved data tells", () => {
+    const linked = off => ({ ...effect(GM), _source: { disabled: off } });
+    expect(lightChangesFor({ effects: [linked(true)] }, DAS)).toBe(DAS);
+    expect(itemLightOf({ effects: [linked(false)] })).not.toBeNull();
+    expect(isDisabledLight(linked(true))).toBe(true);
+    expect(isDisabledLight(linked(false))).toBe(false);
+    expect(isDisabledLight({ ...effect([{ key: "system.x" }]), _source: { disabled: true } })).toBe(false);
   });
   it("a colour picked at the cast replaces the effect's; none picked, nothing changes", () => {
     expect(light(recolored(GM, "#00ff00")).color).toBe("#00ff00");

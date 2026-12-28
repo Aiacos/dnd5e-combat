@@ -37,6 +37,12 @@ export const customise = (ctx, token, itemId, { changes=ownChanges(), transfer=f
   }
   return e.id;`, { t: token.id, i: itemId, changes, transfer, linked });
 
+/** Disables or enables again an effect of an item of the token, as a GM does on the item sheet. */
+export const setDisabled = (ctx, token, itemId, effectId, disabled) => script(ctx, `
+  const e = canvas.tokens.get(args.t).actor.items.get(args.i).effects.get(args.e);
+  await e.update({ disabled: args.disabled });
+  return e._source.disabled;`, { t: token.id, i: itemId, e: effectId, disabled });
+
 /** The Guerrier with free hands, every light he carries put out at the end; or null when the scene does not have him. */
 export async function lightBearer(ctx) {
   const { tokens } = await ctx.scene();

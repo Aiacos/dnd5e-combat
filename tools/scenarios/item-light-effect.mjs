@@ -7,11 +7,13 @@
  *  c. The Light cantrip held by the caster and placed on the ground: untouched (20/40), then with the GM's effect; a colour picked.
  *  f. A Hooded Lantern with the GM's effect: hood lowered, dim 5 ft in the GM's colour; raised, the GM's light again. Produce Flame with the
  *     GM's effect: the flame held sheds the GM's light.
+ *  g. The GM's effect disabled gives DAS's light back, enabled again the GM's: the Torch (also with an effect applied while carried), the Lamp
+ *     whose activity offers the effect (nothing left once out), the Hooded Lantern hood lowered, Light held and on the ground, Produce Flame.
  *  d. After every step, the light put out, the token sheds exactly what it did before.
  *  e. Two sources on one token: the brightest radii count whatever the order; one put out, the other stays.
  */
 import { script, MODULE_ID } from "../lib/faerun-f8.mjs";
-import { TORCH, LAMP, LIGHT, HOODED, PRODUCE_FLAME, OWN, ownChanges, customise, isOwn, lightBearer, pause, same, show } from "../lib/item-light.mjs";
+import { TORCH, LAMP, LIGHT, HOODED, PRODUCE_FLAME, OWN, ownChanges, customise, setDisabled, isOwn, lightBearer, pause, same, show } from "../lib/item-light.mjs";
 
 export default {
   name: "an item's own light effect wins over DAS's light: torch, lamp, Light cantrip",
@@ -38,17 +40,30 @@ export default {
     await out(lamp, "the untouched Lamp");
 
     // b. The GM's own effect.
-    await customise(ctx, token, torch);
+    let mine = await customise(ctx, token, torch);
     l = await toggle(torch, true);
     ctx.expect(isOwn(l), `b. Torch with the GM's light effect: the GM's light, not DAS's (${show(l)}, expected ${show(OWN)})`);
     const left = (await ctx.engine("lightState", { actorId, itemId: torch }))?.left;
     ctx.expect((left > 3500) && (left <= 3600), `b. it still burns for one hour (${left} s)`);
     await out(torch, "the customised Torch");
+    const isTorch = l => (l.bright === 20) && (l.dim === 40) && (l.type === "torch") && (l.color !== OWN.color);
+    await setDisabled(ctx, token, torch, mine, true);
+    l = await toggle(torch, true);
+    ctx.expect(isTorch(l), `g. the GM's effect disabled: DAS's light is back (${show(l)})`);
+    await out(torch, "the Torch with a disabled effect");
+    await setDisabled(ctx, token, torch, mine, false);
+    l = await toggle(torch, true);
+    ctx.expect(isOwn(l), `g. the GM's effect enabled again: the GM's light (${show(l)})`);
+    await out(torch, "the Torch with its effect enabled again");
     await dropEffects(torch);
-    await customise(ctx, token, torch, { transfer: true });
+    mine = await customise(ctx, token, torch, { transfer: true });
     l = await toggle(torch, true);
     ctx.expect(isOwn(l), `b. the GM's effect applies while carried: the GM's light (${show(l)})`);
     await toggle(torch, false);
+    await setDisabled(ctx, token, torch, mine, true);
+    l = await toggle(torch, true);
+    ctx.expect(isTorch(l), `g. an effect applied while carried, disabled: DAS's light (${show(l)})`);
+    await out(torch, "the Torch with a disabled carried effect");
     await dropEffects(torch);
     await customise(ctx, token, torch, { changes: ownChanges({ color: OWN.color, type: OWN.type }) });
     l = await toggle(torch, true);
@@ -58,12 +73,23 @@ export default {
     await dropEffects(torch);
 
     // b'. Linked to the activity.
-    await customise(ctx, token, lamp, { linked: true });
+    mine = await customise(ctx, token, lamp, { linked: true });
     const use = async () => { await ctx.use({ tokenId: token.id, itemId: lamp, activityType: "utility", targetTokenIds: [] }); await pause(2500); return light(); };
     l = await use();
     ctx.expect(isOwn(l) && ((await lit()) === 1), `b'. Lamp lit by an activity that offers the GM's effect: the GM's light, from one effect (${show(l)}, ${await lit()} effect(s))`);
     l = await use();
     ctx.expect(same(l, base) && ((await lit()) === 0), `b'. used again: out, nothing left (${show(l)}, ${await lit()} effect(s))`);
+    // dnd5e shows an effect offered by an activity as enabled whatever its saved data says: the saved data counts.
+    await setDisabled(ctx, token, lamp, mine, true);
+    l = await use();
+    ctx.expect((l.bright === 15) && (l.dim === 45) && (l.type === "torch") && ((await lit()) === 1),
+      `g. the effect offered by the Lamp's activity disabled: DAS's light, from one effect (${show(l)}, ${await lit()} effect(s))`);
+    l = await use();
+    ctx.expect(same(l, base) && ((await lit()) === 0), `g. used again: out, nothing left (${show(l)}, ${await lit()} effect(s))`);
+    await setDisabled(ctx, token, lamp, mine, false);
+    l = await use();
+    ctx.expect(isOwn(l) && ((await lit()) === 1), `g. enabled again: the GM's light, from one effect (${show(l)}, ${await lit()} effect(s))`);
+    await use();
 
     // Whatever a failed step left does not falsify the next ones.
     const stray = await script(ctx, `const a = canvas.tokens.get(args.t).actor;
@@ -104,7 +130,7 @@ export default {
     await end();
     l = await cast("ground");
     ctx.expect((l?.bright === 20) && (l?.dim === 40), `c. untouched Light, on the ground: 20/40 (${show(l)})`);
-    await customise(ctx, token, spell);
+    mine = await customise(ctx, token, spell);
     l = await cast("self");
     ctx.expect(isOwn(l), `c. Light with the GM's effect, held: the GM's light (${show(l)})`);
     await end();
@@ -113,6 +139,12 @@ export default {
     l = await cast("self", "#00ff00");
     ctx.expect(isOwn(l, { ...OWN, color: "#00ff00" }), `c. a colour picked at the cast: that colour, the rest from the GM's effect (${show(l)})`);
     await end();
+    await setDisabled(ctx, token, spell, mine, true);
+    l = await cast("self");
+    ctx.expect((l.bright === 20) && (l.dim === 40) && (l.color !== OWN.color), `g. Light with the GM's effect disabled, held: DAS's light (${show(l)})`);
+    await end();
+    l = await cast("ground");
+    ctx.expect((l?.bright === 20) && (l?.dim === 40) && (l?.color !== OWN.color), `g. Light with the GM's effect disabled, on the ground: DAS's light (${show(l)})`);
 
     // e. Two sources.
     await dropEffects(lamp);
@@ -128,7 +160,7 @@ export default {
     await out(lamp, "the last source");
     // f. The hood, and a light the engine places as its own mark.
     const lantern = await ctx.ensureItem(token, HOODED, { byUuid: true });
-    await customise(ctx, token, lantern);
+    mine = await customise(ctx, token, lantern);
     l = await toggle(lantern, true);
     ctx.expect(isOwn(l), `f. Hooded Lantern with the GM's effect: the GM's light (${show(l)})`);
     await ctx.engine("hood", { actorId, itemId: lantern, down: true });
@@ -140,12 +172,26 @@ export default {
     l = await light();
     ctx.expect(isOwn(l), `f. hood raised: the GM's light again (${show(l)})`);
     await out(lantern, "the Hooded Lantern");
-    const flame = await ctx.ensureItem(token, PRODUCE_FLAME, { byUuid: true });
-    await customise(ctx, token, flame);
-    await ctx.use({ tokenId: token.id, itemId: flame, activityId: "MModRd17Oi6hhztj", targetTokenIds: [] });
-    await pause(2500);
+    await setDisabled(ctx, token, lantern, mine, true);
+    l = await toggle(lantern, true);
+    ctx.expect((l.dim > OWN.dim) && (l.color !== OWN.color) && (l.type === "torch"), `g. Hooded Lantern with the GM's effect disabled: DAS's light (${show(l)})`);
+    await ctx.engine("hood", { actorId, itemId: lantern, down: true });
+    await pause(700);
     l = await light();
+    ctx.expect((l.bright === 0) && (l.dim === 5) && (l.color !== OWN.color), `g. its hood lowered: dim 5 ft, not the GM's colour (${show(l)})`);
+    await out(lantern, "the Hooded Lantern with a disabled effect");
+    const flame = await ctx.ensureItem(token, PRODUCE_FLAME, { byUuid: true });
+    mine = await customise(ctx, token, flame);
+    const hold = async () => { await ctx.use({ tokenId: token.id, itemId: flame, activityId: "MModRd17Oi6hhztj", targetTokenIds: [] }); await pause(2500); return light(); };
+    l = await hold();
     ctx.expect(isOwn(l), `f. Produce Flame with the GM's effect: the GM's light (${show(l)})`);
+    await script(ctx, `const a = canvas.tokens.get(args.t).actor;
+      const ids = a.effects.filter(e => (e.system.changes ?? []).some(c => c.key.startsWith("token.light."))).map(e => e.id);
+      if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`, { t: token.id });
+    await pause(500);
+    await setDisabled(ctx, token, flame, mine, true);
+    l = await hold();
+    ctx.expect((l.dim > OWN.dim) && (l.color !== OWN.color), `g. Produce Flame with the GM's effect disabled: DAS's light (${show(l)})`);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
