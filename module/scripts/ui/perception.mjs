@@ -1,6 +1,6 @@
 /**
  * Ce que chaque joueur voit à l'écran (§62), aligné sur la vision simulée des règles (adapter/vision/vision.mjs) :
- *  - une zone qui bloque la vue (Nappe de brouillard, Ténèbres : `blockedBetween`) cache, pour les modes de détection fondés sur
+ *  - une zone qui bloque la vue (Nappe de brouillard, Ténèbres : `viewBetween`) cache, pour les modes de détection fondés sur
  *    la vue, ce qui est dedans ou derrière — sauf pour les sens qui la percent (`sensesThrough`) ;
  *  - une créature qu'on ne voit pas mais qu'on ENTEND (invisible, dans la brume ; ni cachée, ni morte, pas derrière un mur qui
  *    arrête le son, observateur non Assourdi : adapter/vision/hearing.mjs) s'affiche avec un contour ondulant, comme la perception des
@@ -25,7 +25,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { blockedBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
+import { canSee, viewBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
   isSenseless, sensedThrough } from "../adapter/vision/vision.mjs";
 import { declaredSensesOf, mutedSensesOf } from "../adapter/vision/senses.mjs";
 import { hiddenFrom } from "../adapter/vision/stealth.mjs";
@@ -77,9 +77,11 @@ function blockFor(id, visionSource, object) {
   if ( !isVisionAvailable() ) return null;
   const p = pair(visionSource, object);
   if ( !p ) return null;
-  const blocked = blockedBetween(p.observer, p.target);
+  const { blocked: best, centre, eyes } = viewBetween(p.observer, p.target);
+  // A clear line from a corner only: the screen still looks from the centre, where the core's own test or a piercing sense judges.
+  const blocked = eyes.length ? centre : best;
   if ( !blocked.fog && !blocked.darkness ) return null;
-  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return "blocked";
+  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return eyes.length ? null : "blocked";
   return (CORE_JUDGED.includes(id) || !blocked.darkness) ? null : "pierce";
 }
 
@@ -606,7 +608,7 @@ function perceivedAs(token) {
   if ( !token || token.destroyed ) return null;
   const watchers = auraWatchers();
   if ( (!hearingFilter && !senseFilter && !watchers.length) || (token.isVisible !== true) ) return null;
-  if ( hearingFilter && (token.detectionFilter === hearingFilter) ) return "heard";
+  if ( hearingFilter && (token.detectionFilter === hearingFilter) ) return viewers().some(doc => seenFromCorner(doc, token.document)) ? null : "heard";
   // Vue à travers un mur par une vue déclarée (`kind: "sight"`) : le contour, pas la marque « pas vue ».
   if ( senseFilter && (token.detectionFilter === senseFilter) ) {
     const verdicts = viewers().map(doc => (doc === token.document) ? null : sensedThrough(doc, token.document));
@@ -615,6 +617,14 @@ function perceivedAs(token) {
   // Une aura ne se pose que sur ce qui est vu : pas sur un token affiché par un mode spécial (son filtre), pas sur l'observateur.
   if ( !watchers.length || token.detectionFilter ) return null;
   return watchers.some(doc => (doc !== token.document) && (sensedThrough(doc, token.document) === "aura")) ? "aura" : null;
+}
+
+/**
+ * Does this viewer see the token by a corner of its space only (`viewBetween`)? The core's screen, which looks from its centre, draws it by
+ * hearing at best: the mark « Heard, not seen (Disadvantage) » would be false.
+ */
+function seenFromCorner(doc, target) {
+  return (doc !== target) && (viewBetween(doc, target).eyes.length > 0) && (canSee(doc, target) === true);
 }
 
 /**

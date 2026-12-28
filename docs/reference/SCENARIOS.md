@@ -828,6 +828,7 @@ la sélection sans rien jouer.
 | `shield-every-hit-player` |  |  | the window, its verdict and its default (#452) |
 | `shield-every-hit` |  | §138 | Shield is offered on every hit, its button says whether the hit will miss (#452) |
 | `shillelagh-weapon-ability` |  |  | Topple's DC and Pole Strike follow the ability of a Shillelagh or pact weapon |
+| `sight-from-corners` |  |  | a clear line from one corner of the observer's space is enough to see, on the rim of a darkness (GM and player) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
 | `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
