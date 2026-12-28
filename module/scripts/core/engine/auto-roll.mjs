@@ -1,24 +1,36 @@
 /**
  * #455 step 1: the "Automatic roll" table of the settings window (spec `SETTINGS.md` §3). Two built rows, "Attack roll" and
  * "Damage and healing", each with a "Players" and an "NPC" switch (on = rolled without a click or a window). The table adds no rule:
- * the damage row reads and writes the world setting `damageFlow`, the attack row is the default of two client settings. Pure.
+ * the damage row reads and writes the world setting `damageFlow`, the attack row is the default of two client settings. #363: the row
+ * "Saving throws, concentration, death" has its NPC switch. Pure.
  */
 import { LEVELS, DEFAULT_LEVEL } from "./levels.mjs";
 
 /** The world settings holding the attack switches (hidden: only the table shows them). */
 export const ATTACK_SWITCHES = Object.freeze({ players: "autoRollAttackPlayers", npc: "autoRollAttackNpc" });
 
+/** #363: the world setting holding the NPC switch of the saves row (hidden as well). Its Players side is not built yet. */
+export const SAVE_SWITCHES = Object.freeze({ npc: "autoRollSavesNpc" });
+
 /** The client settings whose default is the attack switch of the client's side (`fastAttack`, `quickRolls`: ui/pointer.mjs). */
 export const ATTACK_CLIENT_KEYS = Object.freeze(["fastAttack", "quickRolls"]);
 
-/** The table's rows, in order; `built: false` rows are display only (no setting, never « Custom »). */
+/**
+ * The table's rows, in order. A `built: false` row is display only (no setting, never « Custom »), but for the `sides` it names: those
+ * have their switch already.
+ */
 export const AUTO_ROLL_ROWS = Object.freeze([
   Object.freeze({ id: "attack", built: true }),
   Object.freeze({ id: "damage", built: true }),
-  Object.freeze({ id: "saves", built: false }),
+  Object.freeze({ id: "saves", built: false, sides: Object.freeze(["npc"]) }),
   Object.freeze({ id: "initiative", built: false }),
   Object.freeze({ id: "engineChecks", built: false })
 ]);
+
+/** The sides of a row that have a switch: both when it is built, else those it names (#363). */
+export function builtSides(row) {
+  return row.built ? ["players", "npc"] : (row.sides ?? []);
+}
 
 /** The two switches of a built row (true = on). */
 const ON = Object.freeze({ players: true, npc: true });
@@ -59,13 +71,24 @@ export function attackDefault(isGM, switches) {
 }
 
 /**
- * Does any switch of a built row differ from the level's preset? The greyed rows have no switch and never count.
+ * Does any switch of the table differ from the level's preset? A side with no switch never counts. The saves row (#363) is on at every
+ * level.
  * @param {string} level
- * @param {{attack: {players: boolean, npc: boolean}, damage: {players: boolean, npc: boolean}}} state
+ * @param {{attack: {players: boolean, npc: boolean}, damage: {players: boolean, npc: boolean}, saves?: {npc: boolean}}} state
  */
 export function isCustom(level, state) {
   const preset = PRESET_SWITCHES[LEVELS.includes(level) ? level : DEFAULT_LEVEL];
-  return ["attack", "damage"].some(row => ["players", "npc"].some(side => (state?.[row]?.[side] !== false) !== preset[row][side]));
+  return ["attack", "damage"].some(row => ["players", "npc"].some(side => (state?.[row]?.[side] !== false) !== preset[row][side]))
+    || (state?.saves?.npc === false);
+}
+
+/**
+ * #363: does a saving throw the GM's client rolls open its roll window first? When the NPC switch is off (`ask`), but never for a use
+ * made by a scenario tool (`scripted`: it plays with nobody at the screen) nor on a foretold die (Portent: nothing is left to choose).
+ * @param {{ask: boolean, scripted?: boolean, foretold?: number|null}} save
+ */
+export function gmSaveWindow({ ask, scripted=false, foretold=null }) {
+  return (ask === true) && !scripted && (foretold === null);
 }
 
 /**

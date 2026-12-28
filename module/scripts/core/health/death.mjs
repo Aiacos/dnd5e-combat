@@ -106,6 +106,15 @@ export function needsDeathSave({ hp, saves, statuses, failures=0, successes=0 })
 }
 
 /**
+ * Does a Death Saving Throw just rolled still count? Not when the creature regained Hit Points while its roll window was open (#363):
+ * dnd5e reads them before the window only, and would write a failure on a conscious creature, or 1 Hit Point over the healing.
+ * @param {{hp: number}} state  Hit Points when the die is read, before dnd5e writes the result.
+ */
+export function deathSaveCounts({ hp }) {
+  return !(hp > 0);
+}
+
+/**
  * Ce que le moteur pose après un jet contre la mort, d'après l'issue que dnd5e lui donne
  * (`dnd5e.rollDeathSave` : "stable", "death", "revive" ou null).
  * @returns {"stable"|"dead"|null}
