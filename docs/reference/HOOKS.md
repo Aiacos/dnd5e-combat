@@ -1121,7 +1121,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.rollDeathSaveV2`
 
-1. Death Saving Throw: Stable or Dead not applied
+1. Death Saving Throw: Stable or Dead not applied _(stop)_
 
 ### `dnd5e.rollSavingThrow`
 
@@ -1437,7 +1437,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `targetToken`
 
-1. menu HUD column: not repainted
+1. hold on the last action's targets not forgotten
+2. menu HUD column: not repainted
 
 ### `updateActiveEffect`
 

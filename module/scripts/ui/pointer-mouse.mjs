@@ -4,6 +4,7 @@
  */
 
 import { forwardsIssue } from "../core/engine/forced.mjs";
+import { holdsGroundPress } from "../core/movement/ground-click.mjs";
 import { clickThrows } from "../core/attack/attack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -122,6 +123,8 @@ const corePlanning = () => !!canvas?.tokens?._movementPlanningContext;
  * #470 (MNU-68): the GM's right press on a token, none selected, held back from Foundry until it is known to be a click. The core acts
  * at the press (selection, Token HUD, then the drag that pans the map): a pointer that moves away, or a press that lasts, gets its
  * press back as it was and Foundry does the rest, pan included. A click never reaches Foundry: no selection to undo.
+ * MOV-184: the same for a left press on a free square that Foundry would answer by deselecting the token about to walk; the selection
+ * box and the ping are Foundry's, from the press handed back.
  */
 let heldPress = null;
 let handingBack = false;
@@ -199,6 +202,12 @@ export function onPointerDown(event) {
   }
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
+  if ( holdsGroundPress({ releases: game.settings.get("core", "leftClickRelease"), clickMoves: clickMoveAllowed(), hasToken: !!me,
+    selecting: !!selecting(), overToken: !!hover, overNote: !!canvas.notes?.hover, button: event.button, plain: plain(event) }) ) {
+    canvas.tokens.hud?.close();   // what Foundry's click does besides deselecting
+    holdPress(event);
+    return swallow(event);
+  }
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // Le moteur prend ce clic : ni sélection du token visé (MJ), ni HUD de token.
   if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackTarget(me, hover, scenePoint(event))) ) swallow(event);

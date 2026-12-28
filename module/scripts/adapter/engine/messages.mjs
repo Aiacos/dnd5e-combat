@@ -33,6 +33,7 @@ import { contentOf } from "../content/content.mjs";
 import { spellClassOf } from "../spells/spell-class.mjs";
 import { castOfUsage } from "../spells/once-per-cast.mjs";
 import { weaponKind } from "./facts.mjs";
+import { asEngine } from "./show-targets.mjs";
 import { attunementOf } from "../characters/attunement.mjs";
 import { retypeOffers } from "../../core/spells/retype.mjs";
 import { asHealing } from "../../core/health/healing-types.mjs";
@@ -245,8 +246,8 @@ export function targetResolution(uuids) {
   const ids = uuids.map(uuid => fromUuidSync(uuid, { strict: false })?.object).filter(t => t?.scene === canvas.scene).map(t => t.id);
   const before = Array.from(game.user.targets).map(t => t.id);
   if ( !ids.length || ((before.length === ids.length) && ids.every(id => before.includes(id))) ) return () => {};
-  canvas.tokens.setTargets(ids);
-  return () => canvas.tokens.setTargets(before);
+  asEngine(() => canvas.tokens.setTargets(ids));
+  return () => asEngine(() => canvas.tokens.setTargets(before));
 }
 
 /**
