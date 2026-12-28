@@ -316,6 +316,8 @@
   "DND5ECOMBAT.Reglage.factionIcons.nom": "Factions : icônes sur les tokens et la barre d'outils",
   "DND5ECOMBAT.Reglage.factionIcons.aide": "Montre au MJ l'outil « Factions » de la barre des tokens et le bouton de faction du HUD de token (décochée par défaut). La fenêtre des factions reste toujours accessible ici, par le bouton « Factions et relations » plus bas, et les factions s'appliquent dans tous les cas.",
   "DND5ECOMBAT.Deplacement.AucunChemin": "Aucun chemin jusque-là.",
+  "DND5ECOMBAT.Deplacement.ArretAttaque": "Vous vous arrêtez : cliquez à nouveau pour attaquer.",
+  "DND5ECOMBAT.Deplacement.ArretAction": "{name} s'arrête en chemin : choisissez à nouveau l'action.",
   "DND5ECOMBAT.Deplacement.Epuise": "Déplacement du tour épuisé. L'action Pointe en redonne.",
   "DND5ECOMBAT.Deplacement.Laisse": "{name} ne peut pas s'éloigner à plus de 9 m de {source} ({item}).",
   "DND5ECOMBAT.Deplacement.Effraye": "{name} est effrayé par {source} : impossible de s'en rapprocher volontairement.",

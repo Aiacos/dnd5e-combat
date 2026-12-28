@@ -316,6 +316,8 @@
   "DND5ECOMBAT.Reglage.factionIcons.nom": "Factions: icons on tokens and the toolbar",
   "DND5ECOMBAT.Reglage.factionIcons.aide": "Shows the GM the \"Factions\" tool in the token toolbar and the faction button in the token HUD (off by default). The Factions window is always available here, through the \"Factions and relations\" button below, and factions apply either way.",
   "DND5ECOMBAT.Deplacement.AucunChemin": "No path to that spot.",
+  "DND5ECOMBAT.Deplacement.ArretAttaque": "You stop: click again to attack.",
+  "DND5ECOMBAT.Deplacement.ArretAction": "{name} stops on the way: choose the action again.",
   "DND5ECOMBAT.Deplacement.Epuise": "Movement spent for this turn. The Dash action grants more.",
   "DND5ECOMBAT.Deplacement.Laisse": "{name} can't willingly move more than 30 feet away from {source} ({item}).",
   "DND5ECOMBAT.Deplacement.Effraye": "{name} is Frightened of {source}: can't willingly move closer.",

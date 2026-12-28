@@ -133,7 +133,7 @@ import { registerBasics, giveBasics } from "./runtime/turn/basics.mjs";
 import { registerFamiliars } from "./runtime/summons/familiar.mjs";
 import { registerAnimations } from "./runtime/engine/animations.mjs";
 import { basicActionData } from "./adapter/turn/basics.mjs";
-import { stopAllWalks } from "./adapter/movement/movement.mjs";
+import { haltWalks } from "./adapter/movement/movement.mjs";
 import { budgetIssues, spendBudget, takeBasicAction, requestSave, dropHeldBy } from "./runtime/turn/neighbours.mjs";
 import { registerGrapple } from "./runtime/attack/grapple.mjs";
 import { registerProne } from "./runtime/movement/prone.mjs";
@@ -337,7 +337,7 @@ const state = {
     summonAlert: async () => ({ ...(await checkSummonPermissions()), windowId: SUMMON_WINDOW_ID }) }), perf: perfApi,
   ui: uiApi, light: lightState, approach, nonLethal: { get: isNonLethal, set: setNonLethal, knockedOut: isKnockedOut }, scrolls: { spellOf: scrollSpellOf }, basics: { data: basicActionData, take: takeBasicAction, give: giveBasics }, path: pathTo,
   flee: fleeFrom, save: requestSave, drop: dropHeldBy,
-  stopWalks: stopAllWalks, budget: { issues: budgetIssues, spend: spendBudget },
+  stopWalks: haltWalks, budget: { issues: budgetIssues, spend: spendBudget },
   level: automationLevel, levelAtLeast, skippedRoutes,
   welcome: { open: openWelcome }, releaseNotes: { open: openReleaseNotes }, diagnostic: Object.freeze({ open: openDiagnostic, registerImporter, unregisterImporter }), debug: Object.freeze({ ...debugApi, open: openDebugReport, testConnection, openConnectionTest }), settings: { open: openSettings, registerWindow },
   vision: { canSee: publicCanSee, locates: publicLocates, sensed: publicSensed, cone: publicCone, canHear: publicCanHear },

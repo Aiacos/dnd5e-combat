@@ -23,7 +23,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.routes` | `()` | `runtime/router.mjs` | Qui écoute quoi, dans quel ordre : pour l'inspection (`api.routes()`). |
 | `api.save` | `(actor, { ability, dc, advantage=false, disadvantage=false, flavor=null }={})` | `runtime/turn/neighbours.mjs` | §180 : une sauvegarde demandée à une créature hors d'une résolution (un voisin : le test de moral d'un PNJ), lancée sans fenêtre, visible dans le chat comme les sauvegardes des PNJ que le moteur lance. Rend `{ total, d2… |
 | `api.skippedRoutes` | `()` | `runtime/router.mjs` | Les inscriptions écartées par `withoutRoutes` : `[{ hook, label, feature }]`. |
-| `api.stopWalks` | `()` | `adapter/movement/movement.mjs` | §102 : arrête toutes les marches du moteur lancées par ce client (chaque token, au prochain point de contrôle) ; ne rend rien. |
+| `api.stopWalks` | `()` | `adapter/movement/movement.mjs` | §102: `api.stopWalks` — stops every engine walk this client started, asked by a neighbour module: the player did not ask for it, and is told what it cost them (ATK-202). Returns nothing. |
 | `api.unitFactors` | _valeur_ |  |  |
 
 ## `api.ammo`

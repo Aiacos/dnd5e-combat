@@ -259,7 +259,7 @@ export function onPointerUp(event) {
   if ( busy ) {
     const point = scenePoint(event);
     if ( struck ) {
-      if ( interruptWalk(me, () => engageWith(me, struck, basicAttack(me.actor).activity, { event })) ) return;
+      if ( interruptWalk(me, () => engageWith(me, struck, basicAttack(me.actor).activity, { event, clicked: true })) ) return;
     }
     else if ( left && !hover && plain(event) && clickMoveAllowed() ) {
       if ( interruptWalk(me, () => moveTo(me, point)) ) { lastHoverKey = null; return; }
@@ -267,7 +267,7 @@ export function onPointerUp(event) {
     else if ( interruptWalk(me) ) return;
   }
   if ( left ) {
-    if ( struck ) return exclusive(() => engageWith(me, struck, basicAttack(me.actor).activity, { event }));
+    if ( struck ) return exclusive(() => engageWith(me, struck, basicAttack(me.actor).activity, { event, clicked: true }));
     const door = (!hover && plain(event) && clickMoveAllowed()) ? hoveredDoor() : null;
     if ( door ) return exclusive(() => setDoorOpen(me, door, doorState(door) !== "open"));
     // §41.2 : un escalier — on le prend d'un clic (un seul niveau au bout), ou l'on choisit le niveau (ascenseur). Comme tout

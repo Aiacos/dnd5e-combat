@@ -25,7 +25,7 @@ import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content/conten
 import { turnKeyAt } from "../adapter/turn/turn.mjs";
 import { projectilesOf, projectileCount, targetCount } from "../adapter/spells/projectiles.mjs";
 import { concentrationOn, summonChoicesOf } from "../adapter/summons/summons.mjs";
-import { engage, castOnTargets, lineDashOf } from "../runtime/engine/actions.mjs";
+import { castOnTargets, lineDashOf } from "../runtime/engine/actions.mjs";
 import { movableZoneOf, moveZone, tooFarForZone } from "../runtime/areas/zones.mjs";
 import { askAnyway } from "../runtime/turn/turn.mjs";
 import { castWithPicks } from "../runtime/spells/projectiles.mjs";
@@ -56,6 +56,7 @@ import { shownName } from "../runtime/table/shown-name.mjs";
 import { registerHitChance, hideHitChance, placeHitChance } from "./hitchance.mjs";
 import { registerAttackLine } from "./attack-line.mjs";
 import { floatNotice } from "./feedback.mjs";
+import { engageWith } from "./engage-with.mjs";
 import { isSpellCast } from "../adapter/items/scrolls.mjs";
 import { potionCastsOnDrinker } from "../adapter/engine/usage.mjs";
 import { isPotion } from "../adapter/items/potions.mjs";
@@ -70,6 +71,7 @@ import { NONLETHAL_MENU_SETTING } from "./menu-entries-self.mjs";
 import { cancellable, clearPreview, forgetHover, lastPointer, onKeyDown, onModifierKey, onPointerDown, onPointerMove, onPointerUp, refusalFor, refusalIssues, replayHover, setCursor, trackPointer } from "./pointer-mouse.mjs";
 import { clearTargets, leftoverTargets, noteInFlight, offerEnchantedAttack, onFlurryUsed, onPostUseActivity, onPreRollAttack, onPreRollDamage, onResolutionSettled, onTurnChange } from "./pointer-offers.mjs";
 import { applyTheme } from "./theme.mjs";
+export { engageWith };
 export { menuEntriesFor, doorMenuFor, groundMenuFor, showGroundMenu, showTokenMenu } from "./pointer-menu.mjs";
 
 export const setting = key => game.settings.get(MODULE_ID, key);
@@ -127,8 +129,6 @@ export function interruptWalk(token, then=null) {
   current.then(() => (then ? exclusive(then) : null));
   return true;
 }
-
-export const engageWith = (token, target, activity, options={}) => engage(token, target, activity, { fast: setting("fastAttack"), ...options });
 
 export function observe(target) {
   const actor = target.actor;

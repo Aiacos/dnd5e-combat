@@ -21,7 +21,7 @@ import { overlapsVertically, verticalExtent, verticalGap } from "../../core/move
 import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible, casterMoved, travelledInCommand } from "../../adapter/summons/pilot.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
-import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
+import { planPath, previewPath, walk, stopAllWalks, takeHalted, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
 import { lineOfSightThrough } from "../../adapter/vision/vision.mjs";
 import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
@@ -799,6 +799,9 @@ export async function reactionApproach(actor, target, activity) {
   return !!plan.arrives;
 }
 
+/** What `engage` answers when its approach was cut short by something the player did not ask for (ATK-202): the action is dropped. */
+export const INTERRUPTED = "interrupted";
+
 export async function engage(token, target, activity, { mode=null, fast=false, usage=null, event=null, choice=null, issues=[] }={}) {
   if ( event ) activity = attackOfClick(activity, { token, target, at: event.timeStamp });   // #464: a double click is one attack
   // §150 : le mode qu'un voisin a mis dans la configuration d'utilisation (`{ "dnd5e-combat": { attackMode } }` : la main secondaire de la
@@ -847,7 +850,8 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
       // §18.22 : un geste de contact ne s'avance pas pour rien — hors d'atteinte ce tour-ci, on reste sur place.
       else if ( contactAction(activity) && !plan?.arrives && !withinLong ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       else if ( plan?.arrives || !withinLong ) {
-        if ( plan && !(await walkSafely(token, plan)) ) return;
+        takeHalted(token);
+        if ( plan && !(await walkSafely(token, plan)) ) return takeHalted(token) ? INTERRUPTED : undefined;
         if ( !plan?.arrives ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       }
     }

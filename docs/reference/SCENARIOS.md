@@ -444,6 +444,7 @@ la sélection sans rien jouer.
 | `initiative-hidden-frightened` | Arène des refus | §821 | Hidden gives Advantage, Frightened gives Disadvantage, on every way to roll it (audit §821) |
 | `injonction-monstre` | keep | §16.59 §40.3 | Lâche sur un monstre : l'équipement tombe, ses attaques non |
 | `injonction` |  | §16.59 §40.3 | Rampe, Halte, Approche, Fuis, Lâche |
+| `interrupted-approach` |  |  | a click attack cut short by a trap noticed on the way: the player is told, the second click attacks |
 | `invocation-autre-scene` |  |  | a summon that leaves on another scene than the fight's first leaves no row in the initiative (region teleport) |
 | `invocation-droits` |  | §542 | alerte au chargement, alerte MJ, diagnostic (issue #43) |
 | `invocation-silencieuse` |  | §552 | Appel de familier va jusqu'au choix de la créature, une invocation impossible le dit (§552) |
