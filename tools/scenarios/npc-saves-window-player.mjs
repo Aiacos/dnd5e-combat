@@ -4,7 +4,7 @@
  *  1. The GM gets one window per bear, one after the other, never one for the Magicien; Advantage clicked: each bear's save once, with it.
  *  2. The Magicien's window opens on the player's client; untouched, it rolls after the delay: one save, plain die, made by the player.
  *  3. Switch on: no window for the GM, the player's opens as before (the players' own saves are unchanged).
- * A player listed after the NPCs: `to-fix/npc-saves-window-player-waits`.
+ * A player listed after the NPCs: `npc-saves-window-player-waits`.
  */
 import { script } from "../lib/faerun-f8.mjs";
 import { PHB, WATCH, SEEN, UNWATCH, pause, watch, seen, savesSince, prepare, asPerson, noErrors } from "../lib/gm-save-window.mjs";
