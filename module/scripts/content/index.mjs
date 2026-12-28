@@ -123,7 +123,9 @@ export const SRD_ALIASES = Object.freeze({
   "spiders-sting": "lolths-sting",
   // Coffre secret : l'entrée est écrite sous l'identifiant du SRD ; le Manuel des joueurs garde le nom du mage (même id de document,
   // mêmes ids d'activité, vérifié dans `dnd5e.spells24` et le module du Manuel).
-  "secret-chest": "leomunds-secret-chest"
+  "secret-chest": "leomunds-secret-chest",
+  // Tiny Hut: same case (same document id and activity id, checked in `dnd5e.spells24` and the Player's Handbook module).
+  "tiny-hut": "leomunds-tiny-hut"
 });
 
 function build() {
