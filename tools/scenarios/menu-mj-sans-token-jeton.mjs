@@ -106,8 +106,9 @@ export default {
   async run(ctx) {
     await ctx.scene();
     const script = async (code, args={}) => (await ctx.call("run-script", { code: `const A = ${JSON.stringify(args)};\n${code}`, waitMs: 30000 }))?.result;
+    // Neither a token the GM has hidden: the scenario reads what the HUD's Hide button does, and the scene an earlier scenario left may hold some.
     const creatures = await script(`return canvas.tokens.placeables.filter(t => t.actor && t.visible && ["character", "npc"].includes(t.actor.type)
-      && !t.actor.statuses.has("dead")).map(t => ({ id: t.id, type: t.actor.type, disposition: t.document.disposition }));`);
+      && !t.actor.statuses.has("dead") && !t.document.hidden).map(t => ({ id: t.id, type: t.actor.type, disposition: t.document.disposition }));`);
     const me = creatures.find(t => t.type === "character");
     const foe = creatures.find(t => (t.type === "npc") && (t.disposition === -1));
     if ( !me || !foe ) throw new Error(`the scene needs a character and a hostile creature (${JSON.stringify(creatures)})`);

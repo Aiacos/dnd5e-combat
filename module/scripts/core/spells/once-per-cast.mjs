@@ -18,6 +18,16 @@ export function castIdOf(usage) {
 }
 
 /**
+ * Is this use a further roll of a cast already made (a chained projectile, a leap), not a new use of the action? Read from the engine's
+ * part of the usage config. What an action costs is paid by the first use only.
+ * @param {{projectileOf?: string|null, leap?: object|null}|null|undefined} ours
+ * @returns {boolean}
+ */
+export function followsCast(ours) {
+  return !!(ours?.projectileOf || ours?.leap);
+}
+
+/**
  * The dnd5e rule bonuses (`dnd5e.bonus` changes, dnd5e 6.1) one damage roll just took, split by the once-per-cast limit.
  * `keyOf(rule)` names the limit a rule falls under (null: none); `isSpent(key)` says whether the cast already used it. A limited
  * rule is kept for the first roll of the cast, dropped from every later one.

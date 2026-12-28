@@ -21,6 +21,7 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { waivedFor } from "../../adapter/spells/components.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { coverFor } from "../../adapter/attack/cover.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { enqueue } from "../queue.mjs";
 import { STEPS } from "../../core/engine/action.mjs";
 
@@ -111,7 +112,7 @@ async function stealthAttackCheck(combat, prior) {
   const actor = token?.actor;
   const effects = actor ? hiddenEffectsOf(actor).filter(e => e.getFlag(MODULE_ID, "stealthAttack")) : [];
   if ( !effects.length ) return;
-  const exposed = token.parent.tokens.filter(t => (t !== token) && t.actor && areEnemies(t, token) && ((t.actor.system.attributes?.hp?.value ?? 0) > 0))
+  const exposed = token.parent.tokens.filter(t => (t !== token) && t.actor && !isObjectToken(t) && areEnemies(t, token) && ((t.actor.system.attributes?.hp?.value ?? 0) > 0))
     .filter(t => !["threeQuarters", "total"].includes(coverFor(t, token, { quiet: true })?.degree));
   if ( exposed.length ) await endHiding(actor, `Stealth Attack: not behind cover from ${exposed.map(t => t.name).join(", ")}`);
   else {

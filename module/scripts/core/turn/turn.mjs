@@ -51,6 +51,7 @@ export function freshBudget({ reactions=1 }={}) {
     loadedFired: false,   // O5a (§339) : une arme à Chargement a tiré dans l'action Attaquer en cours (« un seul projectile par action »)   // §15.2 : une attaque d'arme Légère faite dans l'action Attaquer ouvre l'attaque de la main secondaire
     nickUsed: false,      // Coup double : l'attaque de la main secondaire, sans action Bonus, une fois par tour
     offhandUsed: false,   // §532: the Light property's extra attack (off-hand) was made this turn, with Nick or with the Bonus Action
+    struckWith: [],       // #464: the weapons (item ids) the turn's Action attacks were made with, one entry per attack
     readied: false,       // Intention (Ready) : une action préparée, jouée plus tard par la réaction
     multi: null,  // M1 (§18.6) : Attaques multiples ouvertes ce tour — { plan, used: [clés de chaque utilisation] }
     climbed: 0,  // P2 : hauteur franchie par un escalier ou une échelle, en unités de la grille (le cœur ne la retient pas : « displace »)
@@ -99,6 +100,7 @@ export function zoneMoveCost(rule, activationType) {
  * @property {string} [spellInAttack] §652: the feature (identifier) through which a spell replaces attacks — one casting per Attack action.
  * @property {boolean} [spellInAttackLevel] §652: the spell is below that feature's level (a cantrip through Improved War Magic).
  * @property {boolean} [lightWeapon]  Arme à la propriété Légère.
+ * @property {string|null} [weapon]   #464: the weapon item's id, for what a second attack with that same weapon may cost.
  * @property {boolean} [offhand]      Attaque de la main secondaire (mode `offhand` de dnd5e) : coûte l'action Bonus.
  * @property {boolean} [nick]         Le combattant maîtrise la botte Coup double de cette arme.
  * @property {object} [multiattack]    M1 : plan d'Attaques multiples du monstre (core/monsters/multiattack.mjs), s'il se lit.
@@ -217,6 +219,7 @@ export function spendUse(budget, request, { isOwnTurn, attacksPerAction, turnKey
   if ( (request.fleetStep === "free") && budget.fleetStep ) return { ...budget, fleetStep: false };
   const next = { ...budget, attacks: { ...budget.attacks } };
   if ( request.lightWeapon && request.weaponAttack && (request.cost === "action") ) next.lightAttack = true;
+  if ( request.weapon && request.weaponAttack && (request.cost === "action") ) next.struckWith = [...(budget.struckWith ?? []), request.weapon];
   // M1 : Attaques multiples. Ouvertes par leur item (l'action payée, rien d'utilisé) ou par la première utilisation qui
   // tient dans le plan ; les suivantes passent sans action tant qu'elles y tiennent.
   const plan = request.multiattack ?? null;
@@ -289,6 +292,12 @@ export function refundUse(current, before, after) {
     const at = kept.lastIndexOf(given);
     if ( at >= 0 ) kept.splice(at, 1);
     next.spellsInAttack = (next.attacks.used === 0) ? (before.spellsInAttack ?? []) : kept;
+  }
+  // #464: the attack given back was not made (one entry per attack: another one with the same weapon still counts).
+  if ( (after.struckWith ?? []).length > (before.struckWith ?? []).length ) {
+    next.struckWith = [...(current.struckWith ?? [])];
+    const at = next.struckWith.lastIndexOf(after.struckWith.at(-1));
+    if ( at >= 0 ) next.struckWith.splice(at, 1);
   }
   // M1 : l'utilisation rendue sort des Attaques multiples ; si c'est elle qui les avait ouvertes et qu'il n'en reste rien, on les referme.
   if ( after.multi && (JSON.stringify(after.multi) !== JSON.stringify(before.multi)) && current.multi ) {
@@ -386,4 +395,33 @@ export function standUpCost({ speed, remaining, fixed=null }) {
 /** Déplacement autorisé ce tour, dans l'unité de la vitesse : doublé par Foncer, plus ce qu'un effet ouvre (Repli, §20). */
 export function movementAllowance(budget, speed) {
   return speed * (1 + dashCount(budget)) + (Number(budget.bonusMove) || 0);
+}
+
+/**
+ * #464 — a weapon with two attacks, one for the Attack action and one for the Bonus Action (the Soulknife's Psychic Blade): which one a
+ * click or a menu entry of that weapon makes.
+ * @param {object} args
+ * @param {object[]} args.others     The weapon's other attacks: `{ cost, melee, spends, issues }` — `spends`: it uses up something else
+ *                                   than its cost (a charge, a limited use), which stays the player's choice; `issues`: its budget refusals.
+ * @param {boolean} args.melee       Is the weapon's main attack a melee one? (The other one must be of the same kind.)
+ * @param {string[]} args.issues     The main attack's budget refusals (core/turn/turn.mjs, `checkUse`).
+ * @param {boolean} args.struck      Has the wielder attacked with this weapon, with the Attack action, this turn?
+ * @returns {number}  The index in `others` of the Bonus Action attack to make, or -1: the main attack, as always — its refusal then shows.
+ */
+export function secondAttack({ others=[], melee=true, issues=[], struck=false }={}) {
+  if ( !struck || !issues.includes("noAction") ) return -1;
+  return others.findIndex(o => (o.cost === "bonus") && (o.melee === melee) && !o.spends && !o.issues.length);
+}
+
+/** Two clicks this close (ms) are one gesture, a double click. */
+export const DOUBLE_CLICK_MS = 600;
+
+/**
+ * #464, #418 — is this click the end of a double click? Counted from click to click, whatever time the first attack takes: a click made
+ * after a slow attack is a new one. `key`: who strikes whom with what — another token, target or weapon is another gesture.
+ * @param {{ key: string, at: number }|null} last
+ * @param {{ key: string, at: number }} click  `at`: from the same clock as `last`.
+ */
+export function isDoubleClick(last, click) {
+  return !!last && (last.key === click.key) && ((click.at - last.at) <= DOUBLE_CLICK_MS);
 }

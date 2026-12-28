@@ -46,6 +46,56 @@ export function tokenLightChanges({ bright=0, dim=0, color=null, animation=null,
   return changes;
 }
 
+/* -------------------------------------------- */
+/*  An item's own light effect                  */
+/* -------------------------------------------- */
+
+const LIGHT_KEY = "token.light.";
+const RADII = [`${LIGHT_KEY}bright`, `${LIGHT_KEY}dim`];
+
+/** Do these effect changes alter the light of the bearer's token? */
+export const changesLight = changes => (changes ?? []).some(c => c.key?.startsWith(LIGHT_KEY));
+
+/**
+ * The changes DAS puts on its light effect when the item carries the GM's own light effect (`own`): the GM's, not DAS's.
+ *  - an overriding radius becomes an "upgrade", as in `tokenLightChanges`: alone it gives the same light, and next to a brighter source
+ *    on the same token the brighter radii count;
+ *  - an effect with no radius (a colour, an animation) takes the radii and the cone of DAS's light (`fallback`): lit, it must shine;
+ *  - `radii`: radii that replace all others for now (a lantern's lowered hood), the look staying the GM's;
+ *  - `applied`: the item's effect already applies to its bearer by itself; only what can be applied twice without harm is repeated.
+ * @param {Array<{key: string, type: string, value: string}>} own       Changes of the item's effect.
+ * @param {Array<object>} fallback                                      DAS's light (`tokenLightChanges`).
+ * @param {{radii?: object[]|null, applied?: boolean}} [options]
+ */
+export function ownLightChanges(own, fallback, { radii=null, applied=false }={}) {
+  const isRadius = c => RADII.includes(c.key);
+  const kept = own.filter(c => !(radii && isRadius(c)) && (!applied || (changesLight([c]) && !["add", "subtract", "multiply"].includes(c.type))))
+    .map(c => (isRadius(c) && (c.type === "override")) ? { ...c, type: "upgrade" } : c);
+  if ( radii ) return [...radii.filter(isRadius), ...kept];
+  if ( own.some(isRadius) ) return kept;
+  return [...fallback.filter(c => isRadius(c) || (c.key === `${LIGHT_KEY}angle`)), ...kept];
+}
+
+/** These light changes in another colour, the one picked at the cast (none picked: unchanged). */
+export function recolored(changes, color) {
+  if ( !color ) return changes;
+  const key = `${LIGHT_KEY}color`;
+  return [...changes.filter(c => c.key !== key), { key, type: "override", value: color, phase: "initial" }];
+}
+
+/**
+ * The light of an object that sheds nothing else, from effect changes: `{ bright: "10", "animation.type": "pulse" }` (paths in the
+ * token's light; the token document casts the values). A radius that is not a plain number is left out.
+ */
+export function lightFromChanges(changes) {
+  const light = {};
+  for ( const { key, value } of changes ) {
+    if ( !key?.startsWith(LIGHT_KEY) || (RADII.includes(key) && !Number.isFinite(Number(value))) ) continue;
+    light[key.slice(LIGHT_KEY.length)] = value;
+  }
+  return light;
+}
+
 /**
  * Les ténèbres que dissipe une lumière (Lumière du jour : « si une partie de la zone recouvre des Ténèbres créées par un sort
  * de niveau 3 ou inférieur, ce sort est dissipé »). Deux sphères se recouvrent quand leurs centres sont plus proches que la

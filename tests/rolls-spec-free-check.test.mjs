@@ -46,8 +46,8 @@ beforeEach(() => {
 });
 
 /** dnd5e's `dnd5e.rollSkill` for an Athletics check of this total, with a DC carried by the roll or not, rolled by its owner or not. */
-const rollSkill = async ({ total=12, dc=null, owner=true, groupRoll=false }={}) => {
-  const roll = { total, options: { ...(Number.isFinite(dc) ? { target: dc } : {}), ...(groupRoll ? { "dnd5e-combat": { groupRoll: true } } : {}) }, data: {} };
+const rollSkill = async ({ total=12, dc=null, owner=true, groupRoll=false, hidden=false }={}) => {
+  const roll = { total, options: { ...(Number.isFinite(dc) ? { target: dc } : {}), ...(groupRoll ? { "dnd5e-combat": { groupRoll: true } } : {}), ...(hidden ? { "dnd5e-combat": { hidden: true } } : {}) }, data: {} };
   const subject = { isOwner: owner, name: "Tester", system: { skills: { ath: { ability: "str" } } } };
   for ( const handler of routes.get("dnd5e.rollSkill") ) await handler([roll], { skill: "ath", subject });
 };
@@ -104,6 +104,15 @@ describe("ROL-95 — the offers follow on the client that rolled; a roll from a 
     expect(order()).toEqual([]);
     await rollSkill({ groupRoll: true });
     expect(order()).toEqual([]);
+  });
+});
+
+describe("VIS-175 / VIS-176 — a roll hidden from the players: no offer quotes its total; any other check keeps its offers", () => {
+  it("the Search roll: nothing is offered; the same check not hidden: the offers follow", async () => {
+    await rollSkill({ hidden: true });
+    expect(order()).toEqual([]);
+    await rollSkill();
+    expect(order()).toEqual(["heroic", "own", "bardic"]);
   });
 });
 

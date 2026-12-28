@@ -41,6 +41,20 @@ describe("escapeCheck: the check that frees the bound creature, declared by the 
     expect(declaredEscapeCheck({})).toBeNull();
     expect(declaredEscapeCheck(null)).toBeNull();
   });
+  it("gives the DC of the activity that placed the effect, the plain one otherwise", () => {
+    const net = CONTENT["dmg-falling-net-trap"];
+    expect(declaredEscapeCheck(net, "6WqmHWV90mAkdAeH")).toEqual({ ability: null, skill: "ath", dc: "10" });
+    expect(declaredEscapeCheck(net, "rmt1MtwWIH7aBw3K")).toEqual({ ability: null, skill: "ath", dc: "12" });
+    expect(declaredEscapeCheck(net, "NTDTHoQD2IlXyilR")).toEqual({ ability: null, skill: "ath", dc: "14" });
+    expect(declaredEscapeCheck(net, "9KsWyFHzUljZAn3j")).toEqual({ ability: null, skill: "ath", dc: "16" });
+    expect(declaredEscapeCheck(net, "unknownActivity0")).toEqual({ ability: null, skill: "ath", dc: "10" });
+    expect(declaredEscapeCheck(net)).toEqual({ ability: null, skill: "ath", dc: "10" });
+    expect(declaredEscapeCheck(CONTENT.chain, "6WqmHWV90mAkdAeH")).toEqual({ ability: null, skill: "acr", dc: "18" });
+    expect(validateEntry({ escapeCheck: { skill: "ath", dc: 10, dcByActivity: { "6WqmHWV90mAkdAeH": 12 } } })).toEqual([]);
+    expect(validateEntry({ escapeCheck: { skill: "ath", dc: 10, dcByActivity: { short: 12 } } })).not.toEqual([]);
+    expect(validateEntry({ escapeCheck: { skill: "ath", dc: 10, dcByActivity: { "6WqmHWV90mAkdAeH": 0 } } })).not.toEqual([]);
+    expect(validateEntry({ escapeCheck: { skill: "ath", dc: 10, dcByActivity: {} } })).not.toEqual([]);
+  });
   it("the key asks for an ability or a skill, and a DC", () => {
     expect(validateEntry({ escapeCheck: { skill: "acr", dc: 18 } })).toEqual([]);
     expect(validateEntry({ escapeCheck: { ability: "dex", dc: "@attributes.spell.dc" } })).toEqual([]);

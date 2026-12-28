@@ -13,6 +13,7 @@ import { isBloodiedActor } from "../../adapter/characters/bloodied.mjs";
 import { isKnockedOut } from "../../adapter/health/knockout.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { isUnpilotedObject } from "../../adapter/table/unpiloted-object.mjs";
 import { samePlane } from "../../adapter/vision/plane.mjs";
 import { canSee } from "../../adapter/vision/vision.mjs";
 import { fireTargetWindow } from "../engine/reactions.mjs";
@@ -26,7 +27,7 @@ function onUpdateActor(actor, changed, options) {
   const before = options?.dnd5e?.hp;
   const hp = actor.system?.attributes?.hp;
   const token = tokenOfActor(actor);
-  if ( !before || !hp || !token?.parent ) return;
+  if ( !before || !hp || !token?.parent || isUnpilotedObject(token) ) return;   // REA-117
   if ( !woundLeavesBloodied(before, hp, { bloodied: isBloodiedActor(actor), survivesZero: (actor.type === "character") || isKnockedOut(actor) }) ) return;
   const reactors = token.parent.tokens.filter(t => (t !== token) && t.actor && listens(t.actor) && !isObjectToken(t) && samePlane(t, token) && (canSee(t, token) !== false)).map(t => t.uuid);
   if ( reactors.length ) fireTargetWindow("seesBloodied", reactors, token.uuid, token.name, { promptKey: "ReactionSangEnnemi", what: "seeing a Bloodied enemy", hostile: true });

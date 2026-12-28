@@ -10,6 +10,7 @@ import { accentColor } from "./timers.mjs";
 let layer = null;
 let chosen = null;    // what the menu is about
 let pointed = null;   // the portrait under the pointer or the keyboard, or null
+let muted = false;    // dynamic stack (ui/stack-unfold.mjs): a pile is unfolded, its picked chip shows what the menu is about
 
 /** How often a declared element is asked for again: its module's hook costs more than a look at a token. */
 const DECLARED_CHECK_MS = 500;
@@ -40,7 +41,7 @@ function frameOf(target) {
 function tick() {
   if ( !layer || layer.destroyed ) return clearMenuOutline();
   const graphics = layer.children[0];
-  const frame = frameOf(pointed ?? chosen);
+  const frame = muted ? null : frameOf(pointed ?? chosen);
   graphics.visible = !!frame;
   if ( !frame ) return;
   graphics.position.set(frame.x, frame.y);
@@ -73,6 +74,15 @@ export function outlinePointed(target) {
   if ( !layer ) return;
   pointed = target;
   tick();
+}
+
+/**
+ * Dynamic stack: no frame is drawn while a pile is unfolded (the owner, 2026-12-25) — the real tokens are not drawn then, and the
+ * ring of the picked chip says what the menu or the aim is about. The frame comes back as it was when the pile folds.
+ */
+export function muteMenuOutline(value) {
+  muted = !!value;
+  if ( layer && !layer.destroyed ) tick();
 }
 
 /** The menu closed. */

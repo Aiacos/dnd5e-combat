@@ -11,7 +11,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { TIMER_LAYOUT, cssColorNumber, timerSecondsText, timerState } from "../core/table/timers.mjs";
+import { TIMER_ICONS, TIMER_LAYOUT, cssColorNumber, timerIconFrame, timerSecondsText, timerState } from "../core/table/timers.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { THEME_HOOK, applyTheme } from "./theme.mjs";
@@ -50,23 +50,50 @@ function recolor() {
   for ( const view of views ) view.fill.tint = tint;
 }
 
-/** The bars drawn on this client, for the bench: `[{ id, tint, pct }]`. */
+/** The bars drawn on this client, for the bench: `[{ id, tint, pct, icon, frame }]` (`frame`: the picture's frame shown, null for the gear). */
 export const timerReadings = () => [...timers.values()].filter(t => t.view)
-  .map(t => ({ id: t.id, tint: Number(t.view.fill.tint), pct: timerState(t, Date.now()).pct }));
+  .map(t => ({ id: t.id, tint: Number(t.view.fill.tint), pct: timerState(t, Date.now()).pct, icon: t.icon, frame: t.view.frame ?? null }));
 
-/** Le dessin d'une minuterie : engrenage, fond, remplissage masqué en coins arrondis, filet blanc, secondes. */
+/** The pictures already asked for on this client: icon name → `{ def, textures }` (`textures` null until the strip is loaded). */
+const pictures = new Map();
+
+/** The frames of a timer's picture (`TIMER_ICONS`), loaded once; null for an icon that is not a picture (the gear, a glyph). */
+function pictureOf(name) {
+  const def = TIMER_ICONS[name];
+  if ( !def ) return null;
+  if ( pictures.has(name) ) return pictures.get(name);
+  const entry = { def, textures: null };
+  pictures.set(name, entry);
+  Promise.resolve(foundry.canvas?.loadTexture?.(`modules/${MODULE_ID}/${def.file}`)).then(texture => {
+    const base = texture?.baseTexture;
+    if ( !base ) throw new Error("no texture");
+    const side = base.width / def.frames;
+    entry.textures = Array.from({ length: def.frames }, (_, i) => new PIXI.Texture(base, new PIXI.Rectangle(i * side, 0, side, base.height)));
+  }).catch(err => console.warn(`${MODULE_ID} | timer picture « ${name} » not loaded`, err));
+  return entry;
+}
+
+/** Le dessin d'une minuterie : engrenage (ou image qui cligne), fond, remplissage masqué en coins arrondis, filet blanc, secondes. */
 function build(timer) {
   const size = canvas.grid.size;
   const w = TIMER_LAYOUT.width * size;
   const h = Math.max(8, TIMER_LAYOUT.height * size);
   const r = h / 2;
   const root = new PIXI.Container();
-  const icon = new PIXI.Text(timer.icon === "gear" ? "" : timer.icon, {
+  const picture = pictureOf(timer.icon);
+  const icon = picture ? new PIXI.Sprite(PIXI.Texture.EMPTY) : new PIXI.Text(timer.icon === "gear" ? "" : timer.icon, {
     fontFamily: ["Font Awesome 6 Pro", "Font Awesome 6 Free", "FontAwesome"], fontWeight: "900", fontSize: Math.round(TIMER_LAYOUT.iconSize * size),
     fill: 0xffffff, stroke: 0x000000, strokeThickness: 3
   });
+  if ( picture ) icon.width = icon.height = picture.def.size * size;
   icon.anchor.set(0.5);
   icon.position.set(-w / 2 - icon.width * 0.7, 0);
+  // A picture is a light drawing: a dark disc behind it keeps it readable on a bright map (as the bar's own dark back).
+  const disc = new PIXI.Graphics();
+  if ( picture ) {
+    const d = icon.width * 0.92;
+    disc.beginFill(0x000000, 0.55).drawRoundedRect(icon.position.x - d / 2, -d / 2, d, d, d / 2).endFill();
+  }
   const back = new PIXI.Graphics().beginFill(0x000000, 0.55).drawRoundedRect(-w / 2, -h / 2, w, h, r).endFill();
   const fill = new PIXI.Sprite(PIXI.Texture.WHITE);
   fill.tint = accentColor();
@@ -84,8 +111,8 @@ function build(timer) {
     fill: 0xffffff, stroke: 0x000000, strokeThickness: 3 });
   label.anchor.set(0.5, 1);
   label.position.set(0, -h / 2 - 2);
-  root.addChild(back, fill, mask, outline, icon, seconds, label);
-  return { root, icon, fill, seconds, width: w, height: h };
+  root.addChild(back, fill, mask, outline, disc, icon, seconds, label);
+  return { root, icon, picture, fill, seconds, width: w, height: h, iconSide: icon.width };
 }
 
 /** À chaque image : position au-dessus du token, visibilité, rotation de l'engrenage, remplissage, secondes ; fin. */
@@ -103,7 +130,12 @@ function tick(ticker) {
     const view = timer.view;
     view.root.visible = token.isVisible === true;
     view.root.position.set(token.center.x, token.y - (TIMER_LAYOUT.gap * canvas.grid.size) - view.height);
-    view.icon.rotation += 0.06 * (ticker?.deltaTime ?? 1);
+    if ( !view.picture ) view.icon.rotation += 0.06 * (ticker?.deltaTime ?? 1);
+    else if ( view.picture.textures ) {
+      view.frame = timerIconFrame(view.picture.def, now - timer.startedAt);
+      view.icon.texture = view.picture.textures[view.frame];
+      view.icon.width = view.icon.height = view.iconSide;   // a sprite takes its texture's size when the texture changes
+    }
     view.fill.width = view.width * state.pct;
     view.seconds.text = timerSecondsText(state.left, { hideSeconds: hideSeconds(), unit: loc("Minuterie.Secondes") });
   }
