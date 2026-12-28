@@ -82,7 +82,9 @@ export default {
     const light = on => s.gm(`await canvas.scene.update({ environment: { globalLight: { enabled: args.on, bright: args.on } } }); return true;`, { on });
     await s.place("Human", [33, 4]);
     for ( const on of [true, false] ) {
-      await light(on); await pause(2500);
+      await light(on); await pause(1500);
+      // The engine reads the light again when the creature moves.
+      await s.place("Shadow", [32, on ? 5 : 4]); await pause(1500);
       const shadow = await s.read("Shadow");
       ctx.expect((shadow.dr.length >= 8) === !on, `Living Shadow, ${on ? "bright light: no resistance" : "darkness: resistances"} (${shadow.dr.length})`);
       const attack = async (n, item) => {
@@ -93,7 +95,8 @@ export default {
       await s.place("Myconid", [34, 5]);
       const shot = await s.use("Myconid", "mmSlam0000000000", { targets: ["Human"], face: 12 });
       ctx.log(`Myconid's slam: ${JSON.stringify(shot?.targets?.[0] ?? null)}`.slice(0, 700));
-      ctx.expect(/disadvantage/i.test(JSON.stringify(shot?.targets?.[0] ?? "")) === on, `Sun Sickness: Disadvantage on the attack ${on ? "in the sun" : "- not in the dark"}`);
+      const mode = await s.mode();
+      ctx.expect((mode === -1) === on, `Sun Sickness: Disadvantage on the attack ${on ? "in the sun" : "- not in the dark"} (${mode})`);
       const check = await s.gm(`const a = canvas.scene.tokens.get(args.t).actor;
         const rolls = await a.rollAbilityCheck({ ability: "dex" }, { configure: false }, { create: false }); return { formula: rolls?.[0]?.formula, mode: rolls?.[0]?.options?.advantageMode };`, { t: id("Demon") });
       ctx.expect(!((check?.mode < 0) || /2d20/.test(check?.formula)), `Light Sensitivity (attack rolls only in the installed feature), a check in ${on ? "bright light" : "the dark"}: no Disadvantage (${JSON.stringify(check)})`);
@@ -140,21 +143,25 @@ export default {
     if ( await s.fight(["Scout", "Human", "Commander"]) ) {
       await s.use("Scout", "mmAim00000000000", { type: "utility" });
       const shots = [];
-      for ( let i = 0; i < 2; i++ ) shots.push(JSON.stringify((await s.use("Scout", "5hkcwWhPWB1jJtji", { activityId: "b04WToYLVtgE03Dm", targets: ["Human"], face: 19 }))?.targets?.[0] ?? ""));
-      ctx.log(`Aim: ${shots.map(x => x.slice(0, 300)).join(" | ")}`);
-      ctx.expect(/"advantage/i.test(shots[0]) && !/"advantage"/i.test(shots[1]), "Aim: Advantage on the next attack, not on the second");
+      for ( let i = 0; i < 2; i++ ) {
+        await s.use("Scout", "5hkcwWhPWB1jJtji", { activityId: "b04WToYLVtgE03Dm", targets: ["Human"], face: 19 });
+        shots.push(await s.mode());
+      }
+      ctx.expect((shots[0] === 1) && (shots[1] !== 1), `Aim: Advantage on the next attack, not on the second (${shots})`);
       await s.place("Commander", [21, 14]);
       await s.use("Commander", "cWEx0aUNtgAiphWk", { targets: ["Human"], face: 19 });
       r = await s.read("Human");
       ctx.expect(has(r, "DPJJ4qoB0tc83kMg"), `Greatsword: the Sap effect is on the target (${said(r)})`);
       await s.turnOf("Human");
       const back = [];
-      for ( let i = 0; i < 2; i++ ) back.push(JSON.stringify((await s.use("Human", slain, { targets: ["Commander"], face: 12 }))?.targets?.[0] ?? ""));
-      ctx.log(`Sap: ${back.map(x => x.slice(0, 300)).join(" | ")}`);
-      ctx.expect(/disadvantage/i.test(back[0]) && !/disadvantage/i.test(back[1]) && !has(await s.read("Human"), "DPJJ4qoB0tc83kMg"), "Greatsword: Disadvantage on the next attack only, then gone");
+      for ( let i = 0; i < 2; i++ ) {
+        await s.use("Human", slain, { targets: ["Commander"], face: 12 });
+        back.push(await s.mode());
+      }
+      ctx.expect((back[0] === -1) && (back[1] !== -1) && !has(await s.read("Human"), "DPJJ4qoB0tc83kMg"), `Greatsword: Disadvantage on the next attack only, then gone (${back})`);
     }
     await ctx.endCombat();
-    await s.use("Wisp", "mmVanish00000000", { type: "utility" });
+    await s.use("Wisp", "mmVanish00000000", { type: "utility", targets: ["Wisp"] });
     r = await s.read("Wisp");
     const gone = r.statuses.includes("invisible");
     await s.gm(`globalThis.dasWisp = canvas.scene.tokens.get(args.t).actor.items.map(i => ({ id: i.id, name: i.name, a: i.system.activities?.contents?.map(x => x.type + ":" + x.id) })); return true;`, { t: id("Wisp") });
@@ -165,7 +172,7 @@ export default {
       await s.gm(`await canvas.scene.tokens.get(args.t).actor.update({ "system.attributes.hp.value": 0 }); return true;`, { t: id("Human") });
       await s.use("Wisp", life.id, { type: life.a[0].split(":")[0], targets: ["Human"] });
       r = await s.read("Wisp");
-      ctx.expect(gone && !r.statuses.includes("invisible"), `Vanish: Invisible, then seen once it consumes a life (${said(r)})`);
+      ctx.expect(gone && !r.statuses.includes("invisible"), `Vanish: Invisible (${gone}), then seen once it consumes a life (${said(r)})`);
     }
     await s.clean("Human", 900); await s.clean("Undead", 900); await s.clean("Human2", 900);
     await s.place("Human", [37, 14]); await s.place("Undead", [36, 15]); await s.place("Human2", [35, 14]);

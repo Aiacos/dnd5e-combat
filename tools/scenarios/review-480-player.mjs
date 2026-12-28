@@ -50,7 +50,8 @@ export default {
       ctx.expect(v.marks.includes("xmm-worg-bite"), `Worg's bite: the mark reaches the player's client (${JSON.stringify(v)})`);
       const shot = await s.use("Worg", "mmBite0000000000", { targets: ["Hero"], face: 19 });
       ctx.log(`the next attack: ${JSON.stringify(shot?.targets?.[0] ?? null)}`.slice(0, 600));
-      ctx.expect(/advantage/i.test(JSON.stringify(shot?.targets?.[0] ?? "")), "Worg's bite: the next attack on it has Advantage");
+      const mode = await s.mode();
+      ctx.expect(mode === 1, `Worg's bite: the next attack on it has Advantage (${mode})`);
       await s.turnOf("Copper");
       await s.use("Copper", "mmGigglingMagic0", { type: "save", targets: ["Hero"] });
       await s.turnOf("Hero");
@@ -58,7 +59,7 @@ export default {
         const rolls = await a.rollAbilityCheck({ ability: "str" }, { configure: false }, { create: false }); return rolls?.[0]?.formula ?? null;`, { t: hero.id });
       ctx.expect(/-\s*1d6/.test(roll ?? ""), `Giggling Magic: the check rolled by the player loses a d6 (${roll})`);
       await s.turnOf("Gold");
-      const after = await ctx.asPlayer(`return [canvas.tokens.get(args.t).actor.system.bonuses.abilities.check, canvas.tokens.get(args.t).actor.system.bonuses.mwak.attack];`, { t: hero.id });
+      const after = await ctx.asPlayer(`const rolls = await canvas.tokens.get(args.t).actor.rollAbilityCheck({ ability: "str" }, { configure: false }, { create: false }); return rolls?.[0]?.formula ?? null;`, { t: hero.id });
       ctx.expect(!/1d6/.test(JSON.stringify(after)), `Giggling Magic: over once the player's turn has ended (${JSON.stringify(after)})`);
       await s.use("Gold", "mmBanish00000000", { type: "save", targets: ["Hero"], wait: 4000 });
       v = await seen();

@@ -134,6 +134,9 @@ export async function openStage(ctx, cast) {
       for ( let i = 0; (i < 8) && ((leave && !i) || ((await stage.current()) !== built.tokens[name])); i++ ) { await ctx.nextTurn(); await pause(2200); }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
     },
+    /** Advantage mode (-1, 0, 1) of the last attack rolled. */
+    mode: () => gm(`const m = game.messages.contents.filter(x => x.rolls?.some(r => (r.constructor.name === "D20Roll") && ("advantageMode" in (r.options ?? {})))
+      && ((x.flags.dnd5e?.roll?.type ?? x.system?.type ?? "attack") === "attack")).at(-1); return m?.rolls.find(r => r.constructor.name === "D20Roll").options.advantageMode ?? null;`),
     centre: (x, y) => ({ x: x * G, y: y * G })
   };
   return stage;

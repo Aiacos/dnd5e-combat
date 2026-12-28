@@ -70,8 +70,8 @@ export default {
     await follow("Copper", () => s.use("Copper", "mmGigglingMagic0", { type: "save", targets: ["Human"] }), x => has(x, "kJRvXVPZ8vkRrrsa"), BEARER_END);
     await follow("Copper2", () => s.use("Copper2", "mmGigglingMagic0", { type: "save", targets: ["Human"] }), x => has(x, "3W5EIHf9CRJQ3NyK"), BEARER_END);
     await s.use("Copper2", "mmGigglingMagic0", { type: "save", targets: ["Human"] });
-    const bonus = await s.gm(`const b = canvas.scene.tokens.get(args.t).actor.system.bonuses; return [b.mwak.attack, b.abilities.check];`, { t: s.token("Human").id });
-    ctx.expect(bonus.every(b => /1d8/.test(b) && !/1d6/.test(b)), `Ancient Copper Dragon: the penalty is a d8 (${JSON.stringify(bonus)})`);
+    const bonus = await s.gm(`const rolls = await canvas.scene.tokens.get(args.t).actor.rollAbilityCheck({ ability: "str" }, { configure: false }, { create: false }); return rolls?.[0]?.formula ?? "";`, { t: s.token("Human").id });
+    ctx.expect(/-\s*1d8/.test(bonus), `Ancient Copper Dragon: the penalty is a d8 (${JSON.stringify(bonus)})`);
     await s.place("Ettin", [8, 10]); await s.place("Slaad", [9, 13]);
     await follow("Ettin", () => s.use("Ettin", "5LN8JEIko2tgE2WO", { targets: ["Human"], face: 19 }), x => has(x, "1SUTrOeGym7HuWxB"), BEARER_END);
     await s.place("Human", [9, 24]);

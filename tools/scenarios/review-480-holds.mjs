@@ -117,7 +117,7 @@ export default {
 
     // 4. Invisible Stalker.
     await fresh("Human");
-    await s.place("Human", [30, 12]);
+    await s.place("Human", [31, 12]);
     if ( await s.fight(["Stalker", "Human", "Human2"]) ) {
       await s.use("Stalker", "mmVortex00000000", { type: "save", activityId: "cZy0VYbCVY8aRB4z", targets: ["Human"] });
       r = await s.read("Human");
@@ -149,7 +149,7 @@ export default {
     ctx.expect(p[0] === 7, `Hook: moved one square (${JSON.stringify(p)})`);
     await back("Human");
     await s.place("Human", [17, 21]);
-    await s.use("Blight", "mmGraspingRoot00", { type: "save", activityId: "t4WdQWTV3tN4xcdO", targets: ["Human"], wait: 4000 });
+    await s.use("Blight", "mmGraspingRoot00", { type: "save", activityId: "t4WdQWTV3tN4xcdO", targets: ["Human"], area: { shape: "circle", ...s.centre(17.5, 21.5), radius: 60 }, wait: 4000 });
     p = await at("Human"); r = await s.read("Human");
     ctx.expect((p[0] === 15) && held(r), `Grasping Root: pulled next to the blight and held (${JSON.stringify(p)}; ${said(r)})`);
     await back("Human");
