@@ -1,7 +1,7 @@
 /**
  * #363, GM and player: with the NPC switch of the saves row off, a connected player listed AFTER the GM's creatures is asked at once, not
  * once the GM has answered. The Bandit casts Bane on two bears then the Magicien; the GM leaves the windows alone (delay 6 s): the
- * player's opens with the first of them (it opened 12.6 s late before the fix), and each target saves once.
+ * player's opens with the first of them (it opened 12.6 s late before the fix) and is answered; each target saves once.
  */
 import { PHB, WATCH, SEEN, UNWATCH, pause, watch, seen, savesSince, prepare, asPerson, noErrors } from "../lib/gm-save-window.mjs";
 
@@ -28,7 +28,7 @@ export default {
     const bane = await ctx.ensureItem(bandit, `${PHB}phbsplBane000000`, { system: { method: "atwill" } });
     await auto(false);
     await watch(ctx, "none");
-    await ctx.asPlayer(WATCH, { act: "close" });
+    await ctx.asPlayer(WATCH, { act: "normal" });
     const since = await ctx.lastMessageId();
     const used = await ctx.use({ tokenId: bandit.id, itemId: bane, activityType: "save", consume: false,
       targetTokenIds: [cast["Ours A"], cast["Ours B"], mage].map(t => t.id), usageConfig: asPerson });
