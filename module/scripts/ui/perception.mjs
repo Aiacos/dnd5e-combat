@@ -1,6 +1,6 @@
 /**
  * Ce que chaque joueur voit à l'écran (§62), aligné sur la vision simulée des règles (adapter/vision/vision.mjs) :
- *  - une zone qui bloque la vue (Nappe de brouillard, Ténèbres : `blockedBetween`) cache, pour les modes de détection fondés sur
+ *  - une zone qui bloque la vue (Nappe de brouillard, Ténèbres : `viewBetween`) cache, pour les modes de détection fondés sur
  *    la vue, ce qui est dedans ou derrière — sauf pour les sens qui la percent (`sensesThrough`) ;
  *  - une créature qu'on ne voit pas mais qu'on ENTEND (invisible, dans la brume ; ni cachée, ni morte, pas derrière un mur qui
  *    arrête le son, observateur non Assourdi : adapter/vision/hearing.mjs) s'affiche avec un contour ondulant, comme la perception des
@@ -25,7 +25,7 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { blockedBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
+import { canSee, viewBetween, isVisionAvailable, devilsSightRange, ownDarknessSight, devilsSightSeesToken, senseReachesToken, asSeenBy,
   isSenseless, sensedThrough } from "../adapter/vision/vision.mjs";
 import { declaredSensesOf, mutedSensesOf } from "../adapter/vision/senses.mjs";
 import { hiddenFrom } from "../adapter/vision/stealth.mjs";
@@ -68,18 +68,44 @@ function pair(visionSource, object) {
 }
 
 /**
+ * Core#493: what lies between an observer and its target, read once for all the detection modes of one test. The core makes a new `config`
+ * for each test (groups/visibility.mjs `_createVisibilityTestConfig`) and hands it to every mode in turn, without waiting: kept on that
+ * object, an answer goes away with its test and can never be out of date.
+ */
+const looks = new WeakMap();
+export function lookOf(visionSource, config, { observer, target }) {
+  let bySource = looks.get(config);
+  if ( !bySource ) looks.set(config, bySource = new Map());
+  let look = bySource.get(visionSource);
+  if ( !look ) {
+    let seen = null;
+    look = { view: viewBetween(observer, target), seen: () => (seen ??= (canSee(observer, target, { ignoreHidden: true }) === true)) };
+    bySource.set(visionSource, look);
+  }
+  return look;
+}
+
+/**
  * Ce qu'une brume ou des ténèbres entre l'observateur et la cible font à ce mode : `"blocked"` (la vue ne passe pas), `"pierce"` (un sens
  * qui perce des ténèbres, jugé par le moteur : portée et ligne de vue sans les bords des ténèbres — issue #42), ou null (rien entre les
  * deux, ou le test du cœur suffit : les modes sans murs, `CORE_JUDGED` — vibrations, Sense All, Sense Invisibility ; un sens qui perce
  * une brume seule).
  */
-function blockFor(id, visionSource, object) {
+function blockFor(id, visionSource, config) {
   if ( !isVisionAvailable() ) return null;
-  const p = pair(visionSource, object);
+  const p = pair(visionSource, config.object);
   if ( !p ) return null;
-  const blocked = blockedBetween(p.observer, p.target);
+  const look = lookOf(visionSource, config, p);
+  const { blocked: best, centre, lines } = look.view;
+  // A clear line between corners only: the screen still looks from the centre, where the core's own test or a piercing sense judges —
+  // when the rules do see along such a line (it may meet a wall, or end in the dark): the core knows nothing of a fog. The rules' own
+  // sources are not asked again.
+  const blocked = lines ? centre : best;
   if ( !blocked.fog && !blocked.darkness ) return null;
-  if ( !(sensesThrough(blocked) ?? []).includes(id) ) return "blocked";
+  if ( !(sensesThrough(blocked) ?? []).includes(id) ) {
+    const simulated = String(visionSource.sourceId ?? "").startsWith(SIMULATED);
+    return (lines && (simulated || look.seen())) ? null : "blocked";
+  }
   return (CORE_JUDGED.includes(id) || !blocked.darkness) ? null : "pierce";
 }
 
@@ -152,7 +178,7 @@ function extend(id, mode) {
       catch(err) { reportOnce(err); }
       // Ce que le moteur ajoute ne doit jamais casser l'affichage du cœur : une erreur → le test du cœur seul, et la pile une fois.
       let block = null;
-      try { block = blockFor(id, visionSource, config.object); }
+      try { block = blockFor(id, visionSource, config); }
       catch(err) { reportOnce(err); }
       // Issue #42 : un sens qui perce des ténèbres (vision aveugle, vision véritable) — le test du cœur compte leurs bords comme des murs.
       if ( (block === "pierce") && (id !== DEVILS_SIGHT.mode) ) {
@@ -606,7 +632,7 @@ function perceivedAs(token) {
   if ( !token || token.destroyed ) return null;
   const watchers = auraWatchers();
   if ( (!hearingFilter && !senseFilter && !watchers.length) || (token.isVisible !== true) ) return null;
-  if ( hearingFilter && (token.detectionFilter === hearingFilter) ) return "heard";
+  if ( hearingFilter && (token.detectionFilter === hearingFilter) ) return viewers().some(doc => seenFromCorner(doc, token.document)) ? null : "heard";
   // Vue à travers un mur par une vue déclarée (`kind: "sight"`) : le contour, pas la marque « pas vue ».
   if ( senseFilter && (token.detectionFilter === senseFilter) ) {
     const verdicts = viewers().map(doc => (doc === token.document) ? null : sensedThrough(doc, token.document));
@@ -615,6 +641,14 @@ function perceivedAs(token) {
   // Une aura ne se pose que sur ce qui est vu : pas sur un token affiché par un mode spécial (son filtre), pas sur l'observateur.
   if ( !watchers.length || token.detectionFilter ) return null;
   return watchers.some(doc => (doc !== token.document) && (sensedThrough(doc, token.document) === "aura")) ? "aura" : null;
+}
+
+/**
+ * Does this viewer see the token by a line between corners only (`viewBetween`)? The core's screen, which looks from its centre, draws it by
+ * hearing at best: the mark « Heard, not seen (Disadvantage) » would be false.
+ */
+function seenFromCorner(doc, target) {
+  return (doc !== target) && !!viewBetween(doc, target).lines && (canSee(doc, target) === true);
 }
 
 /**

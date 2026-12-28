@@ -8,13 +8,17 @@
  *  - §23 : jet de sauvegarde (`save`) : après le jet (`dnd5e.rollSavingThrow`, actor.mjs:1657), qui a subi l'effet (Éclat mental :
  *    « soustrait 1d4 au prochain jet de sauvegarde »). A Concentration save is one (dnd5e's `rollConcentration` calls
  *    `rollSavingThrow`); only the effects present when the roll began end (`dnd5e.preRollSavingThrowV2`).
+ * On the active GM, #487: damage really dealt to another creature (`dealsDamage`: Psychic Veil), once the engine has applied it.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { breakMoments, effectBreakMoments, presentAtSaveStart } from "../../core/effects/conditions.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { originActivityIdOf, originActorOf, originItemOf } from "../../adapter/engine/facts.mjs";
-import { originBreaks } from "../../core/effects/endings.mjs";
+import { hurtByOther, originBreaks } from "../../core/effects/endings.mjs";
+import { STEPS } from "../../core/engine/action.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { speakerTokenOf, usageTokenOf } from "../../adapter/turn/turn.mjs";
 import { tokenOnViewedScene } from "../../adapter/vision/vision.mjs";
 import { route } from "../router.mjs";
 import { log, notice } from "../shared.mjs";
@@ -102,12 +106,38 @@ async function breakOnOrigin(message) {
 }
 
 /**
+ * Core#487: the author's effects that end once it dealt damage to another creature (an object is not one). `entries`: what was applied,
+ * `{ token, before, after }`. Active GM: after a resolution (below), and Graze, which damages outside of one (runtime/attack/mastery.mjs).
+ */
+export async function endOnDamageDealt(author, entries) {
+  if ( !author?.actor ) return;
+  const hurt = hurtByOther(entries, author.uuid).map(uuid => fromUuidSync(uuid, { strict: false }))
+    .filter(t => t?.actor && (t.actor !== author.actor) && !isObjectToken(t));
+  if ( hurt.length ) await breakEffects(author.actor, ["dealsDamage"]);
+}
+
+const dealt = new Set();
+
+/** The author of a settled resolution: who speaks on its attack card, else on its usage card, else the activity's own token. */
+async function onResolution(resolution) {
+  if ( (resolution?.step !== STEPS.DONE) || dealt.has(resolution.id) ) return;
+  // A riposte (Fire Shield) is journaled with the attack, but it hurts the attacker: `hurtByOther` leaves the author out.
+  const entries = (resolution.log ?? []).filter(l => l.at === "applyDamage");
+  if ( !entries.length ) return;
+  dealt.add(resolution.id);
+  const card = game.messages.get(resolution.attack?.messageId ?? "") ?? game.messages.get(resolution.origin ?? "");
+  const activity = fromUuidSync(resolution.activity ?? "", { strict: false });
+  await endOnDamageDealt(speakerTokenOf(card) ?? (activity ? usageTokenOf(activity) : null), entries);
+}
+
+/**
  * The ids of each actor's effects when its saving throw began, read on the rolling client (`dnd5e.preRollSavingThrowV2`, which a
  * Concentration save fires too: `rollConcentration` goes through `rollSavingThrow`) and taken back by `dnd5e.rollSavingThrow`.
  */
 const atSaveStart = new Map();
 
 export function registerBreaks() {
+  route(`${MODULE_ID}.resolution`, onResolution, { executor: true, label: "effect ending on damage dealt not removed" });
   route("createChatMessage", message => {
     breakOnOrigin(message).catch(err => console.error(`${MODULE_ID} | effect end`, err));
   }, { executor: true, label: "effect ending on the caster's action not removed" });

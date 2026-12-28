@@ -163,7 +163,10 @@ export function rollMethodOf(actor, type) {
  * devient l'initiative du combattant chez le MJ actif (runtime/rolls/group-roll.mjs `link`).
  */
 async function rollInitiativeOf(actor, config, dialog, message) {
+  // `false` is only written for a forced mode (`rollArguments`); the marker tells it to `dnd5e.preConfigureInitiative` (hidden creatures).
+  const forcedMode = (config.advantage === false) || (config.disadvantage === false);
   const rollConfig = actor.getInitiativeRollConfig({
+    ...(forcedMode ? { [MODULE_ID]: { forcedMode } } : {}),
     ...(config.advantage ? { advantage: true } : {}), ...(config.disadvantage ? { disadvantage: true } : {}),
     ...(config.advantage === false ? { advantage: false } : {}), ...(config.disadvantage === false ? { disadvantage: false } : {})
   });

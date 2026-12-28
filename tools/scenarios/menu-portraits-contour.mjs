@@ -45,7 +45,7 @@ export default {
     const spot = await script(FREE_SQUARE, { near: mage.id });
     if ( !spot ) throw new Error("no free square near the Wizard");
     const before = {};
-    for ( const [key, value] of [["menuPortraits", true], ["actorMenuGesture", "right"]] ) before[key] = (await ctx.engine("setting", { key, value })).before;
+    for ( const [key, value] of [["menuPortraits", true], ["stackUnfold", false], ["actorMenuGesture", "right"]] ) before[key] = (await ctx.engine("setting", { key, value })).before;
     const placed = [];
     ctx.restore(async () => {
       await script(UNPROBE);
@@ -101,7 +101,7 @@ export default {
     if ( paused ) ctx.restore(() => script("game.togglePause(true, { broadcast: true }); return true;"));
     const set = await player(`if ( canvas.scene?.id !== A.scene ) { await game.scenes.get(A.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
       const before = {};
-      for ( const [key, value] of [["menuPortraits", true], ["actorMenuGesture", "right"]] ) {
+      for ( const [key, value] of [["menuPortraits", true], ["stackUnfold", false], ["actorMenuGesture", "right"]] ) {
         before[key] = game.settings.get("dnd5e-combat", key); await game.settings.set("dnd5e-combat", key, value);
       }
       return before;`, { scene: sceneId });

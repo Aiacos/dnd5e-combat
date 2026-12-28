@@ -85,6 +85,12 @@ export default {
     const effectsBefore = new Set(((await ctx.call("get-actor", { actorId: mage.actorId })).effects ?? []).map(e => e._id ?? e.id));
     const zombiEffectsBefore = new Set(((await ctx.call("get-actor", { actorId: zombi.actorId })).effects ?? []).map(e => e._id ?? e.id));
     const temporary = [];
+    // The temporary tokens of step 2b are copies of the Zombi: on `dnd5e.postSummon` the engine makes the caster's players owners of
+    // their world actor (runtime/summons/summon-handover.mjs, §197), the Zombi's own. Kept, it is a player's creature for every later
+    // scenario: no vision cone any more (`cones` failed after this one, passes of 2026-12-19 to 2026-12-26).
+    const zombiOwnership = await script(`return { ...game.actors.get(args.id).ownership };`, { id: zombi.actorId });
+    ctx.restore(() => script(`await game.actors.get(args.id).update({ ownership: args.ownership }, { diff: false, recursive: false });`,
+      { id: zombi.actorId, ownership: zombiOwnership }).catch(err => ctx.log(`Zombi's owners not put back: ${err.message}`)));
     ctx.restore(async () => {
       for ( const id of temporary ) await ctx.call("delete-scene-object", { sceneId, type: "Token", objectId: id }).catch(() => {});
       for ( const [t, before] of [[mage, effectsBefore], [zombi, zombiEffectsBefore]] ) {

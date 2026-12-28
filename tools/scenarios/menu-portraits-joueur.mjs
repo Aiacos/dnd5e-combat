@@ -53,7 +53,7 @@ export default {
       await script(`await canvas.scene.deleteEmbeddedDocuments("Token", A.ids.filter(id => canvas.scene.tokens.has(id))); return true;`, { ids: placed });
       if ( paused ) await script("game.togglePause(true, { broadcast: true }); return true;");
     });
-    const setup = await player(SETUP, { mage: mage.id, settings: { menuPortraits: true, actorMenuGesture: "right" } });
+    const setup = await player(SETUP, { mage: mage.id, settings: { menuPortraits: true, stackUnfold: false, actorMenuGesture: "right" } });
     ctx.restorePlayer(`const A = args; ${SPY_OFF.replace("return true;", "")} ${UNPROBE.replace("return true;", "")}
       for ( const [key, value] of Object.entries(A.before) ) await game.settings.set("dnd5e-combat", key, value); return true;`, { before: setup.before });
     if ( !ctx.expect(!setup.gm && setup.own, "a player who owns the Wizard") ) return;

@@ -18,7 +18,7 @@ describe("§502 (B22) : traction vers l'invocation, une seule créature agrippé
     expect(validateEntry({ grapples: {} })).toEqual([expect.stringContaining("grapples")]);
     expect(validateEntry({ grapples: { one: false } })).toEqual([expect.stringContaining("grapples.one")]);
     expect(validateEntry({ grapples: { by: "caster" } })).toEqual([expect.stringContaining("grapples.by")]);
-    expect(validateEntry({ grapples: { one: true, max: 2 } })).toEqual([expect.stringContaining("unknown key")]);
+    expect(validateEntry({ grapples: { one: true, limit: 2 } })).toEqual([expect.stringContaining("unknown key")]);
     expect(mergeEntries([{ grapples: { one: true } }, { grapples: { by: "summon" } }]).grapples).toEqual({ one: true, by: "summon" });
   });
   it("la créature relâchée s'entend", () => {

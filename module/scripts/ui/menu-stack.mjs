@@ -4,16 +4,22 @@
  * must reveal nothing. The square itself is never in the list.
  *
  * Setting: `menuPortraits` (user, on by default). Off: one element, one menu, as before.
+ *
+ * Dynamic stack (setting `stackUnfold`): while the dynamic stack is on for this user, no portrait where a creature is
+ * among the elements — the pile unfolds them there (ui/stack-unfold.mjs). A door over a neighbour's element, two traps on one square, no
+ * creature there: nothing unfolds, they keep their portraits.
  */
 
 import { orderStack, STACK_MIN } from "../core/table/menu-stack.mjs";
 import { shapeHolds as inside } from "../adapter/table/pointed.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { identityVeiled, shownName } from "../runtime/table/shown-name.mjs";
 import { menuPortraitsOn } from "./actor-menu.mjs";
-import { declaredAt, stillDeclared } from "./menu-declared.mjs";
+import { declaredAt, declaredToken, stillDeclared } from "./menu-declared.mjs";
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { doorTarget, entriesOf, tokenTarget } from "./menu-target.mjs";
+import { unfoldOn } from "./stack-unfold-on.mjs";
 
 /** A token this user sees and may point at: Foundry's own test (layers/tokens.mjs, `_onDropActiveEffect`), a « secret » one left out. */
 const tokenOffered = token => !!token && !token.destroyed && token.visible && token.renderable && token.interactive && !token.document.isSecret;
@@ -28,6 +34,9 @@ function doorOffered(wall) {
   if ( game.user.isGM ) return true;
   return (wall.document.door !== CONST.WALL_DOOR_TYPES.SECRET) && game.user.can("WALL_DOORS") && !game.paused;
 }
+
+/** The doors whose icon lies under a point of the scene, for this user: the menu's portraits, the dynamic stack's chips. */
+export const doorsAt = point => canvas.walls.doors.filter(wall => doorOffered(wall) && inside(wall.doorControl, point));
 
 /** MNU-107: is this target still there for this user (the menu may stay open while a token leaves or hides)? `kept`: see `stackOf`. */
 export function targetOffered(target) {
@@ -75,11 +84,11 @@ export function tokensAt(point, kept=new Set()) {
 function targetsAt(point, token, first, kept=new Set()) {
   // Several tokens selected: a click on a token is Foundry's (MNU-70), so are those under a door's icon.
   const tokens = (!token && canvas.tokens.controlled.length) ? [] : tokensAt(point, kept);
-  const doors = canvas.walls.doors.filter(wall => doorOffered(wall) && inside(wall.doorControl, point));
+  const doors = doorsAt(point);
   const elements = [
     ...tokens.map(t => ({ id: t.document.uuid, elevation: t.document.elevation, sort: t.document.sort, target: { ...tokenTarget(t.document, token), ...(kept.has(t.document) ? { kept: true } : {}) } })),
     ...doors.map(w => ({ id: w.document.uuid, elevation: -Infinity, target: doorTarget(w, token) })),
-    ...declaredAt(point, token).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
+    ...declaredAt(point, token).filter(t => !tokens.includes(declaredToken(t))).map(t => ({ id: t.id, elevation: t.declared.elevation ?? -Infinity, target: t }))
   ];
   return orderStack(elements, keyOf(first)).map(e => e.target);
 }
@@ -97,7 +106,9 @@ export function stackOf(point, target, shown=[]) {
   // `target` itself, not its double: the column recognises the chosen one by identity.
   const kept = new Set(game.user.isGM ? shown.filter(t => t.kind === "token").map(t => t.document) : []);
   const stack = targetsAt(point, target.token, target, kept).map(t => (sameTarget(t, target) ? target : t)).filter(t => (t === target) || hasMenu(t));
-  return ((stack.length >= STACK_MIN) && stack.includes(target)) ? stack : [];
+  if ( (stack.length < STACK_MIN) || !stack.includes(target) ) return [];
+  // The dynamic stack shows these elements wherever a creature is among them.
+  return (unfoldOn() && stack.some(t => (t.kind === "token") && !isUnpilotedObject(t.document))) ? [] : stack;
 }
 
 /**
@@ -119,6 +130,8 @@ export function portraitOf(target) {
   const still = src => !!src && !foundry.helpers.media.VideoHelper.hasVideoExtension(src);
   if ( target.kind === "declared" ) {
     const { name, img, icon } = target.declared;
+    const own = declaredToken(target)?.document.texture.src;   // STK-99
+    if ( still(own) ) return { name, img: own };
     return still(img) ? { name, img } : { name, icon: icon || "fa-solid fa-circle-dot" };
   }
   const doc = target.document;

@@ -8,10 +8,11 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { slotLevelSpent } from "../../core/spells/effect-hit-dice.mjs";
 import { contentOf } from "../content/content.mjs";
 import { spellSchoolOf } from "../items/scrolls.mjs";
 import { combatantFor, isOwnTurn, speakerTokenOf, distanceBetween } from "../turn/turn.mjs";
-import { creatureTypeOf } from "../engine/facts.mjs";
+import { creatureTypeOf, tokenOf } from "../engine/facts.mjs";
 import { seesBetween } from "../vision/vision.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isObjectToken } from "../movement/bodies.mjs";
@@ -22,10 +23,20 @@ const SLOT_METHODS = Object.freeze(["spell", "prepared", "always", "pact"]);
 /** Core keys that say a spell ends a condition. */
 const CURE_KEYS = Object.freeze(["cures", "curesAll", "endsCurses"]);
 
+/** What the spell does, for a rule's `does`: restores Hit Points, summons, ends a condition. */
+function doesOf(activity, spell) {
+  const does = [];
+  if ( activity?.type === "heal" ) does.push("heal");
+  if ( activity?.type === "summon" ) does.push("summon");
+  const entry = contentOf(spell).entry ?? {};
+  if ( CURE_KEYS.some(k => k in entry) ) does.push("cure");
+  return does;
+}
+
 /**
  * The cast a usage message records, for core/spells/after-cast.mjs `castMatches`; null when it is not the use of a spell.
  * @param {ChatMessage} message
- * @returns {{isSpell: boolean, school: string|null, level: number, slot: boolean, castTime: string|null, does: string[],
+ * @returns {{isSpell: boolean, school: string|null, level: number, slot: boolean, slotSpent: boolean, castTime: string|null, does: string[],
  *   ownTurn: boolean, spell: Item, activity: Activity, actor: Actor, token: TokenDocument|null}|null}
  */
 export function castOf(message) {
@@ -38,19 +49,44 @@ export function castOf(message) {
   const level = base ? base + (Number(message.system?.scaling) || 0) : 0;
   const method = spell.system?.method ?? spell.system?.preparation?.mode ?? null;
   const slot = (level >= 1) && (!method || SLOT_METHODS.includes(method));
-  const does = [];
-  if ( activity?.type === "heal" ) does.push("heal");
-  if ( activity?.type === "summon" ) does.push("summon");
-  const entry = contentOf(spell).entry ?? {};
-  if ( CURE_KEYS.some(k => k in entry) ) does.push("cure");
+  const slotSpent = slotLevelSpent(message.system?.deltas?.actor, Number(actor.system?.spells?.pact?.level) || 0) !== null;
   const combatant = combatantFor(actor);
   // A Quickened spell (Metamagic) is cast with a Bonus Action: its casting time is no longer one action (the card carries the options used).
   const quickened = [message.flags?.[MODULE_ID]?.metamagic].flat().includes("quickened");
   const declared = activity?.activation?.type ?? null;
   return {
-    isSpell: true, school: spellSchoolOf(spell), level, slot, castTime: (quickened && (declared === "action")) ? "bonus" : declared, does,
+    isSpell: true, school: spellSchoolOf(spell), level, slot, slotSpent, castTime: (quickened && (declared === "action")) ? "bonus" : declared,
+    does: doesOf(activity, spell),
     ownTurn: !combatant || isOwnTurn(combatant), spell, activity, actor, token: speakerTokenOf(message)
   };
+}
+
+/**
+ * The same description for a slot the Core spent itself, with no usage card (a smite, a spell readied).
+ * @param {Actor} actor
+ * @param {Item} spell
+ * @param {number} level  The slot's level.
+ * @param {Activity|null} activity  The spell's activity, its first one when absent.
+ */
+export function castWithoutCard(actor, spell, level, activity=null) {
+  const used = activity ?? spell.system?.activities?.contents?.[0] ?? null;
+  const combatant = combatantFor(actor);
+  return {
+    isSpell: true, school: spellSchoolOf(spell), level, slot: true, slotSpent: true, castTime: used?.activation?.type ?? null,
+    does: doesOf(used, spell), ownTurn: !combatant || isOwnTurn(combatant), spell, activity: used, actor, token: tokenOf(actor)
+  };
+}
+
+/**
+ * What an activity that gives a feature's use back costs, apart from that use (a negative consumption on its own item): `payment`, to be read
+ * by `usesLeftFor` (adapter/characters/inspiration.mjs), and the name of what is spent.
+ * @param {Activity} activity
+ * @returns {{payment: object, name: string}}
+ */
+export function restorePrice(activity) {
+  const targets = (activity.consumption?.targets ?? []).filter(t => Number(t.value) > 0);
+  const paid = targets.map(t => (t.type === "itemUses") ? activity.actor?.items.get(t.target) : null).find(Boolean);
+  return { payment: { actor: activity.actor, item: activity.item, uses: activity.uses, consumption: { targets } }, name: paid?.name ?? activity.name };
 }
 
 /** The tokens of the spell's targets (`system.targets` of its usage message). */

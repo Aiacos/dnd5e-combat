@@ -13,7 +13,7 @@ import { burstAround } from "../../adapter/areas/areas.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log } from "../shared.mjs";
-import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { cannotBeStruck } from "../../adapter/movement/bodies.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { burstCaught, burstSaveModes } from "../../core/areas/burst.mjs";
 
@@ -23,7 +23,7 @@ import { burstCaught, burstSaveModes } from "../../core/areas/burst.mjs";
  */
 export function caughtAround(center, { radius, units, affects=null }, caster=null) {
   let limit = lengthIn(radius, units, center.parent.grid.units);
-  const all = center.parent.tokens.filter(t => (t === center) || (t.actor && !t.hidden && !isObjectToken(t)
+  const all = center.parent.tokens.filter(t => (t === center) || (t.actor && !t.hidden && !cannotBeStruck(t)
     && (t._source.level === center._source.level) && (distanceBetween(center, t).value <= limit + 1e-6)));
   return (affects === "enemy") ? all.filter(t => (t !== center) && caster && areEnemies(caster, t)) : all;
 }

@@ -36,6 +36,7 @@ import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { isInside } from "../../adapter/areas/areas.mjs";
 import { leftHeldAreas } from "../../adapter/areas/held-areas.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { route } from "../router.mjs";
 import { enqueue } from "../queue.mjs";
 import { log, locEsc, notice, say, sleep, logQuiet } from "../shared.mjs";
@@ -87,7 +88,7 @@ async function useOnEnd(item, rule, actor, effect) {
   const bearer = actor.isToken ? actor.token : (actor.getActiveTokens?.(false, true)?.[0] ?? null);
   if ( !activity || !bearer?.parent || (bearer.parent !== canvas.scene) ) return;
   const reach = lengthIn(rule.radius, rule.units, bearer.parent.grid.units);
-  const around = bearer.parent.tokens.filter(t => t.actor && (t !== bearer) && !t.hidden && t.object
+  const around = bearer.parent.tokens.filter(t => t.actor && (t !== bearer) && !t.hidden && !isObjectToken(t) && t.object
     && ((t.actor.system.attributes?.hp?.value ?? 0) > 0) && (distanceBetween(bearer, t).value <= reach + 1e-6));
   log(`${item.name}: "${effect.name}" ends on ${actor.name}, "${activity.name}" on ${around.map(t => t.name).join(", ") || "nobody"}`);
   if ( !around.length ) return;
