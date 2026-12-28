@@ -1437,7 +1437,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `targetToken`
 
-1. menu HUD column: not repainted
+1. hold on the last action's targets not forgotten
+2. menu HUD column: not repainted
 
 ### `updateActiveEffect`
 

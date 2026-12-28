@@ -4,7 +4,7 @@
  * s'arrêtait. Il lit maintenant la relance inscrite ici.
  */
 import { describe, it, expect, vi } from "vitest";
-import { suspendUse, suspendedUse } from "../module/scripts/runtime/engine/suspended-uses.mjs";
+import { suspendUse, suspendedUse, useLeft } from "../module/scripts/runtime/engine/suspended-uses.mjs";
 
 describe("les utilisations suspendues par une porte", () => {
   it("rien d'inscrit : aucune relance à attendre", () => {
@@ -43,5 +43,34 @@ describe("les utilisations suspendues par une porte", () => {
     vi.advanceTimersByTime(1000);
     expect(suspendedUse("act.6")).toBe(second);
     vi.useRealTimers();
+  });
+});
+
+describe("does a use leave, in the end (useLeft)", () => {
+  const card = { message: { id: "m" } };
+  it("it gave its card: yes; nothing at all, or cancelled in a window (null): no", async () => {
+    expect(await useLeft("left.1", async () => card)).toBe(true);
+    expect(await useLeft("left.1", async () => undefined)).toBe(false);
+    expect(await useLeft("left.1", async () => null)).toBe(false);
+  });
+  it("suspended by a gate, then relaunched: awaited, yes", async () => {
+    let answer;
+    const left = useLeft("left.2", async () => { suspendUse("left.2", new Promise(r => { answer = r; })); });
+    let settled = false;
+    left.then(() => { settled = true; });
+    await new Promise(r => setTimeout(r, 20));
+    expect(settled).toBe(false);
+    answer(card);
+    expect(await left).toBe(true);
+  });
+  it("opposite: suspended, then countered or lost: no", async () => {
+    expect(await useLeft("left.3", async () => { suspendUse("left.3", Promise.resolve(undefined)); })).toBe(false);
+  });
+  it("an earlier relaunch, still readable, is not taken for this use's answer", async () => {
+    await suspendUse("left.4", Promise.resolve(card));
+    expect(suspendedUse("left.4")).not.toBe(null);
+    expect(await useLeft("left.4", async () => null)).toBe(false);
+    expect(await useLeft("left.4", async () => { suspendUse("left.4", Promise.resolve(undefined)); })).toBe(false);
+    expect(await useLeft("left.4", async () => { suspendUse("left.4", Promise.resolve(card)); })).toBe(true);
   });
 });
