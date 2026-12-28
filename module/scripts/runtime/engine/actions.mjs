@@ -21,7 +21,7 @@ import { overlapsVertically, verticalExtent, verticalGap } from "../../core/move
 import { pilotOf, pilotOfActor, commandPlan, commandDistance, commandActivities, summonerToken, isIntangible, casterMoved, travelledInCommand } from "../../adapter/summons/pilot.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { sharesSpaceWith } from "../../adapter/movement/space-sharing.mjs";
-import { planPath, previewPath, walk, stopAllWalks, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
+import { planPath, previewPath, walk, stopAllWalks, takeHalted, cellUnder, footprintOf, sizeOf, cellOf, stairsEntry, walkOptions } from "../../adapter/movement/movement.mjs";
 import { lineOfSightThrough } from "../../adapter/vision/vision.mjs";
 import { perceives } from "../../adapter/vision/help-perceived.mjs";
 import { victimsOf, sizeRankOf } from "../../adapter/attack/grapple.mjs";
@@ -36,6 +36,7 @@ import { shownName } from "../table/shown-name.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { onTeleport } from "../movement/teleport.mjs";
 import { askAnyway } from "../turn/turn.mjs";
+import { attackForTurn, attackOfClick } from "../turn/second-attack.mjs";
 import { onDashTemplate, onDashUsed } from "../movement/dash.mjs";
 import { onPreMoveToken, noteWindward, acceptedBeforeWalk } from "../movement/move-gate.mjs";
 import { identifierOf, withoutDasOf } from "../../adapter/content/content.mjs";
@@ -180,11 +181,14 @@ export function weaponAttacks(actor) {
 
 /**
  * L'attaque que déclenche un clic sur un ennemi : l'arme de base, ou pour un objet piloté (§16.15) la première attaque
- * de ses commandes (« Move and Attack » de l'Arme spirituelle).
+ * de ses commandes (« Move and Attack » de l'Arme spirituelle). #464: a weapon's Bonus Action attack, once the Attack action is used up with it.
  */
 export function basicAttack(actor) {
   const weapon = chooseBasicAttack(weaponAttacks(actor));
-  if ( weapon ) return weapon;
+  if ( weapon ) {
+    const activity = attackForTurn(weapon.activity);
+    return (activity === weapon.activity) ? weapon : { ...weapon, id: activity.uuid, activity };
+  }
   const pilot = pilotOfActor(actor);
   // §241 : aucune arme équipée — l'attaque à mains nues (la main vide des jeux d'armes d'une interface).
   const activity = pilot ? commandActivities(pilot).find(a => a.type === "attack") : unarmedAttackOf(actor);
@@ -795,7 +799,11 @@ export async function reactionApproach(actor, target, activity) {
   return !!plan.arrives;
 }
 
+/** What `engage` answers when its approach was cut short by something the player did not ask for (ATK-202): the action is dropped. */
+export const INTERRUPTED = "interrupted";
+
 export async function engage(token, target, activity, { mode=null, fast=false, usage=null, event=null, choice=null, issues=[] }={}) {
+  if ( event ) activity = attackOfClick(activity, { token, target, at: event.timeStamp });   // #464: a double click is one attack
   // §150 : le mode qu'un voisin a mis dans la configuration d'utilisation (`{ "dnd5e-combat": { attackMode } }` : la main secondaire de la
   // Barre) — sans lui, il se perdait entre la visée et le jet.
   mode ??= usage?.[0]?.[MODULE_ID]?.attackMode ?? null;
@@ -842,7 +850,8 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
       // §18.22 : un geste de contact ne s'avance pas pour rien — hors d'atteinte ce tour-ci, on reste sur place.
       else if ( contactAction(activity) && !plan?.arrives && !withinLong ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       else if ( plan?.arrives || !withinLong ) {
-        if ( plan && !(await walkSafely(token, plan)) ) return;
+        takeHalted(token);
+        if ( plan && !(await walkSafely(token, plan)) ) return takeHalted(token) ? INTERRUPTED : undefined;
         if ( !plan?.arrives ) refuse(loc("Deplacement.CibleHorsDatteinte", { name: shownName(target) }));
       }
     }
@@ -872,13 +881,15 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
  * @param {Activity} activity
  * @param {[object, object, object]} usage  Configurations d'utilisation, de fenêtre et de message.
  * @param {string[]} picks                  Uuids des tokens.
+ * @returns {Promise<object|null|undefined>} What `activity.use()` gave: nothing when the use was cancelled, refused or suspended by a gate
+ *   (`useLeft`, runtime/engine/suspended-uses.mjs, tells the last case from the others).
  */
 export async function castOnTargets(activity, [config, dialog, message], picks) {
   for ( const t of Array.from(game.user.targets) ) t.setTarget(false, { releaseOthers: false });
   for ( const uuid of picks ) fromUuidSync(uuid, { strict: false })?.object?.setTarget(true, { releaseOthers: false, groupSelection: true });
   const messageConfig = foundry.utils.deepClone(message ?? {});
   if ( messageConfig.data?.system ) delete messageConfig.data.system.targets;
-  await useDespiteAntimagic(activity, extra => activity.use({ ...config, [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), engaged: true, ...extra } },
+  return useDespiteAntimagic(activity, extra => activity.use({ ...config, [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), engaged: true, ...extra } },
     dialog, messageConfig), { forced: !!config?.[MODULE_ID]?.antimagicForced });
 }
 

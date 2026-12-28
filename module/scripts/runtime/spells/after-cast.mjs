@@ -4,6 +4,8 @@
  * offers its activity to the caster's owner ("No" first) — or plays it without asking (`ask: false`) — on the caster, on one of
  * the spell's targets, or on a creature the caster sees within the activity's range. `scaling: "slot"` uses it at the slot's level,
  * `healBonus: "slot"` adds that level to its healing.
+ * `restore`: when the feature has no use left, the same question says so and names the price that gives it back; paid only on a yes.
+ * `slot: "spent"`: the rule also answers the slots the Core spends itself, with no usage card (a smite, a spell readied).
  * The activity's use is dnd5e's: its consumption (uses, Channel Divinity, Hit Dice) is paid there, its card and animation shown to
  * everyone.
  * `strike: "bonus"` (Song of Victory) offers nothing: it leaves a mark in the caster's turn budget that lets the next weapon attack of
@@ -14,7 +16,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { afterCastRules, afterCastAction, startsCast, afterCastActivities, scalingFor, healBonusFor, healBonusRoll, rolledActivity } from "../../core/spells/after-cast.mjs";
 import { grantedStrikeMark } from "../../core/turn/granted-strike.mjs";
 import { combatantFor, currentTurnKey } from "../../adapter/turn/turn.mjs";
-import { castOf, afterCastCandidates } from "../../adapter/spells/after-cast.mjs";
+import { castOf, castWithoutCard, restorePrice, afterCastCandidates } from "../../adapter/spells/after-cast.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
@@ -57,8 +59,31 @@ export async function useOn(activity, token, rule, cast) {
   return !!used;
 }
 
+/** What gives the feature's use back (`restore`), when it can be paid: the activity, the name of what is spent, how many are left. */
+function restoreOf(item, rule) {
+  const activity = rule.restore ? item.system.activities?.get(rule.restore) : null;
+  if ( !activity ) return null;
+  const { payment, name } = restorePrice(activity);
+  const left = usesLeftFor(payment);
+  return (left > 0) ? { activity, name, left } : null;
+}
+
+/** The use paid back, once the player has said yes; false when it can no longer be. What is left is read again: time went by in the window. */
+async function payRestore(item, rule, activityId, cast) {
+  const left = () => usesLeftFor(item.system.activities.get(activityId));
+  if ( left() > 0 ) return true;
+  const restore = restoreOf(item, rule);
+  if ( restore ) await useOn(restore.activity, cast.token, {}, cast);
+  if ( left() > 0 ) return true;
+  log(`${item.name}: its use could not be restored`);
+  return false;
+}
+
 async function offer(item, rule, cast, message, action) {
-  const activities = afterCastActivities(rule).map(id => item.system.activities?.get(id)).filter(a => a && (usesLeftFor(a) > 0));
+  const known = afterCastActivities(rule).map(id => item.system.activities?.get(id)).filter(Boolean);
+  const payable = known.filter(a => usesLeftFor(a) > 0);
+  const restore = payable.length ? null : restoreOf(item, rule);
+  const activities = restore ? known : payable;
   if ( !activities.length ) return;
   const candidates = afterCastCandidates(rule, cast, activities[0], message);
   if ( !candidates.length ) return;
@@ -70,11 +95,13 @@ async function offer(item, rule, cast, message, action) {
     const options = self
       ? activities.map(a => ({ id: a.id, label: (activities.length > 1) ? (a.name || item.name) : loc("AfterCast.Yes") }))
       : candidates.map(t => ({ id: t.uuid, label: t.name }));
+    const words = { item: item.name, activity: (activities.length > 1) ? item.name : (activity.name || item.name), spell: cast.spell.name };
     const answer = await askChoice(cast.actor, {
       actor: cast.actor.uuid, item: item.name,
-      prompt: loc("AfterCast.Question", { item: item.name, activity: (activities.length > 1) ? item.name : (activity.name || item.name), spell: cast.spell.name }),
-      // "No" on a question about the caster itself, "Nobody" when creatures are offered.
-      options: [{ id: "no", label: loc(self ? "AfterCast.No" : "Balayage.Non") }, ...options]
+      prompt: restore ? loc("AfterCast.QuestionRestore", { ...words, cost: restore.name, left: restore.left }) : loc("AfterCast.Question", words),
+      // "No" on a question about the caster itself, "Nobody" when creatures are offered; chosen beforehand in the dropdown a long list becomes,
+      // which sorts its names: confirming without choosing spends nothing.
+      options: [{ id: "no", label: loc(self ? "AfterCast.No" : "Balayage.Non"), preselect: true }, ...options]
     });
     if ( self ) {
       activity = activities.find(a => a.id === answer?.id) ?? null;
@@ -82,6 +109,10 @@ async function offer(item, rule, cast, message, action) {
     } else chosen = candidates.find(t => t.uuid === answer?.id) ?? null;
   }
   if ( !chosen || !activity ) return;
+  if ( restore ) {
+    if ( !(await payRestore(item, rule, activity.id, cast)) ) return;
+    activity = item.system.activities.get(activity.id);   // read again: its item has just been updated
+  }
   log(`${item.name}: ${activity.name || activity.id} after ${cast.spell.name}, on ${chosen.name}`);
   await useOn(activity, chosen, rule, cast).catch(err => console.error(`${MODULE_ID} | ${item.name}`, err));
 }
@@ -97,7 +128,7 @@ async function allowStrike(item, cast, message) {
   // `createChatMessage`, before this queued handler runs; this single-key update therefore lands after it and is not overwritten by it.
   const mark = grantedStrikeMark(currentTurnKey(), item.system.identifier);
   await combatant.update({ [`flags.${MODULE_ID}.turn.grantedStrike`]: mark });
-  await recordOnCard(message, mark);
+  if ( message ) await recordOnCard(message, mark);
   log(`${item.name}: a weapon attack allowed for the Bonus Action after ${cast.spell.name}`);
   const token = cast.token ?? combatant.token;
   if ( token ) notice(token, { key: "AfterCast.StrikeAllowed", data: { item: item.name } }, "gain", { all: true, action: "stage", outcome: "success" });
@@ -137,22 +168,30 @@ async function onRule(item, rule, cast, message) {
   return offer(item, rule, cast, message, action);
 }
 
+/** The caster's features that answer the cast, one after the other. One that fails does not take the others, or the Hit Dice offer, with it. */
+async function answerCast(cast, message, keep) {
+  for ( const item of Array.from(cast.actor.items) ) {
+    for ( const rule of afterCastRules(contentOf(item).entry?.afterCast).filter(keep) ) {
+      await onRule(item, rule, cast, message).catch(err => { logQuiet(err); log(`${item.name}: after ${cast.spell.name}: ${err.message}`); });
+    }
+  }
+}
+
+/** A slot the Core spent itself, with no usage card: only the rules that ask for a slot really spent. */
+function onSlotWithoutCard(actor, spell, level, activity) {
+  return enqueue(`after-cast:${actor.uuid}`, () => answerCast(castWithoutCard(actor, spell, level, activity), null, rule => rule.slot === "spent"));
+}
+
 async function onUsage(message) {
   if ( !startsCast(message.flags?.[MODULE_ID]) ) return;
   const cast = castOf(message);
   if ( !cast ) return noStrikeFor(message);
-  // A feature that fails does not take the Hit Dice offer below with it.
-  for ( const item of Array.from(cast.actor.items) ) {
-    for ( const rule of afterCastRules(contentOf(item).entry?.afterCast) ) {
-      if ( rule.via ) continue;   // carried by an effect the creature bears: read below
-      await onRule(item, rule, cast, message).catch(err => { logQuiet(err); log(`${item.name}: after ${cast.spell.name}: ${err.message}`); });
-    }
-  }
+  await answerCast(cast, message, rule => !rule.via);   // `via`: carried by an effect the creature bears, read below
   await offerEffectHitDice(cast, message).catch(err => { logQuiet(err); log(`Hit Dice after ${cast.spell.name}: ${err.message}`); });
 }
 
 export function registerAfterCast() {
-  registerEffectHitDice();
+  registerEffectHitDice(onSlotWithoutCard);
   route("createChatMessage", message => {
     if ( message.type !== "usage" ) return;
     return enqueue(`after-cast:${message.id}`, () => onUsage(message));

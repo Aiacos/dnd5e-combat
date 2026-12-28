@@ -6,6 +6,7 @@
 
 import { deathWardOf } from "../../adapter/health/ward.mjs";
 import { banishToken } from "../spells/banish.mjs";
+import { withinGrappleCap } from "../attack/grapple.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS, damageFor } from "../../core/engine/action.mjs";
@@ -46,6 +47,7 @@ import { placeItemEffect } from "../../adapter/effects/effects.mjs";
 import { log, loc, waitForDice, notice, logQuiet } from "../shared.mjs";
 import { hitInsteadSiblingOf } from "../../adapter/engine/usage.mjs";
 import { damageFlow } from "./flow.mjs";
+import { savesAutoNpc } from "./auto-roll.mjs";
 import { promptWait } from "../../adapter/table/dialogs.mjs";
 
 /**
@@ -209,7 +211,7 @@ export const COMMANDS = {
     const forced = game.messages.get(resolution.origin ?? carrier.id)?.getFlag(MODULE_ID, "saveChoice") ?? carrier.getFlag(MODULE_ID, "saveChoice");
     const ask = forced !== "best";
     await requestSaves(carrier, save, command.targets,
-      { askPlayers: ask, askGM: ask && (game.settings.get(MODULE_ID, "npcSaveChoice") === "ask"), auto: autoReactOf(carrier, resolution) });
+      { askPlayers: ask, askGM: ask && (game.settings.get(MODULE_ID, "npcSaveChoice") === "ask"), askRolls: !savesAutoNpc(), auto: autoReactOf(carrier, resolution) });
   },
 
   async apply(command, carrier, resolution) {
@@ -355,7 +357,7 @@ export const COMMANDS = {
         return ok;
       });
       // « Repoussé » (Bousculade) n'est pas un effet : c'est un déplacement subi, loin de l'auteur.
-      const { effects: toApply, pushes } = await splitPushes(carrier, allowed);
+      const { effects: toApply, pushes } = await splitPushes(carrier, await withinGrappleCap(activity, target, allowed));   // #471
       for ( const push of pushes ) await forcedMove(source, target, { mode: "push", ...push });
       const effects = [...early, ...await applyEffectsToToken(carrier, entry.token, toApply)];
       if ( toApply.length > effects.length - early.length ) log(`${target?.name ?? entry.token}: ${toApply.length - effects.length} planned effect(s) not applied (${toApply.map(e => e.id).join(", ")})`);

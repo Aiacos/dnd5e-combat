@@ -16,6 +16,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { markAwaiting } from "./awaiting.mjs";
 import { createWindowLine } from "../../core/table/window-line.mjs";
+import { questionWaitMs } from "../../core/table/question-wait.mjs";
 
 /** Délai des fenêtres du combat, en secondes. */
 export function combatWindowSeconds() {
@@ -182,7 +183,11 @@ export function timedWait(config, { fallback=null, seconds=null, front=false, aw
  * n'attend la précédente qu'un temps borné (le délai des fenêtres et 3 s ; 30 s quand elles sont sans délai) : au-delà, elle s'ouvre quand
  * même, pour qu'une question qui dépendrait d'une autre restée ouverte ne bloque jamais la partie.
  */
-export const inLine = createWindowLine({ capMs: () => (windowsUnlimited() ? 30000 : (combatWindowSeconds() + 3) * 1000) });
+const lineCapMs = () => (windowsUnlimited() ? 30000 : (combatWindowSeconds() + 3) * 1000);
+export const inLine = createWindowLine({ capMs: lineCapMs });
+
+/** How long to wait for another client's answer to a combat window, at the window delay in force. */
+export const answerWaitMs = () => questionWaitMs({ seconds: combatWindowSeconds(), capMs: lineCapMs() });
 
 /** The countdown bar of a timed window (styles: `.dnd5e-combat-countdown`). */
 const countdownMarkup = left => `<div class="dnd5e-combat-countdown" data-level="high">
@@ -328,4 +333,20 @@ export function closeRollDialogAfter(actor, onTimeout, seconds=null, { awaiting=
     }
   }, seconds * 1000, unlimited);
   return () => { release(); disarm(); };
+}
+
+/**
+ * #363: a saving throw this GM's client rolls for a creature, asked first: dnd5e's roll window, in line with the other windows of this
+ * client and closed at the end of the delay, as a player's. Closed, by the delay or by the GM: rolled without a window, never left out.
+ * @param {Actor} actor
+ * @param {(configure: boolean) => Promise<object[]|null>|null} roll  Makes the roll with or without its window; called once more when the
+ *   window gave nothing, so it builds its arguments anew (dnd5e writes into them). null: no roll is due any more.
+ */
+export async function rollInWindow(actor, roll) {
+  const rolls = await inLine(async () => {
+    const cancel = closeRollDialogAfter(actor, () => {}, null, { awaiting: "roll" });
+    try { return await roll(true); }
+    finally { cancel(); }
+  });
+  return rolls?.length ? rolls : roll(false);
 }

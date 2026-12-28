@@ -16,6 +16,7 @@ import { combatantFor, distanceBetween, isOwnTurn } from "../../adapter/turn/tur
 import { route } from "../router.mjs";
 import { log, loc } from "../shared.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 
 async function onResolution(resolution) {
   if ( (resolution?.step !== STEPS.DONE) || !resolution.damageRoll?.messageId ) return;
@@ -32,7 +33,7 @@ async function onResolution(resolution) {
     const activity = rule ? item.system.activities?.get(rule.activity) : null;
     if ( !activity || !(usesLeftFor(activity) > 0) ) continue;
     let reach = lengthIn(rule.radius, rule.units, first.parent.grid.units);
-    const candidates = first.parent.tokens.filter(t => t.actor && (t !== first) && (t !== source) && !t.hidden
+    const candidates = first.parent.tokens.filter(t => t.actor && !isObjectToken(t) && (t !== first) && (t !== source) && !t.hidden
       && ((t.actor.system.attributes?.hp?.value ?? 0) > 0) && (distanceBetween(first, t).value <= (reach + 1e-6)));
     if ( !candidates.length ) return;
     const answer = await askChoice(actor, {

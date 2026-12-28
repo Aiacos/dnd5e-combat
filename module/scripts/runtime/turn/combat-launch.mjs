@@ -27,6 +27,7 @@ import { requestGroupRoll } from "../rolls/group-roll.mjs";
 import { route } from "../router.mjs";
 import { log, loc, isExecutor } from "../shared.mjs";
 import { tokenArt } from "../../adapter/support/token-art.mjs";
+import { neverCombatant } from "../../adapter/turn/object-combatants.mjs";
 
 export const LAUNCH_STATE = "combatLaunch";
 export const LAUNCH_BUTTON = "combatLaunchButton";
@@ -101,7 +102,7 @@ export function launchCandidates(scene=canvas.scene) {
     return {
       id: token.id, uuid: token.uuid, name: token.name, img: tokenArt(token),
       actorKey: (token.actorLink ? actor.id : token.actorId) ?? actor.id,
-      player, online, creature: isCreature(actor), alive: alive(actor), sameLevel: sameLevel(token),
+      player, online, creature: isCreature(actor) && !neverCombatant(token), alive: alive(actor), sameLevel: sameLevel(token),
       notCombatant: token.getFlag?.(MODULE_ID, "notCombatant") === true || actor.getFlag?.(MODULE_ID, "notCombatant") === true,
       summon, master: summon === "after" ? masterToken(token)?.id ?? null : null, seen, hiddenToken: token.hidden,
       inCombat: inCombat.has(token.id), combatantHidden: inCombat.get(token.id) === true, stealthHidden: hiddenEffectsOf(actor).length > 0
@@ -172,7 +173,7 @@ export async function launchCombat({ participants=[], npcAuto=true, grouped=fals
   if ( !game.user.isGM ) return null;
   const scene = canvas.scene;
   const tokens = participants.map(p => ({ token: fromUuidSync(p.uuid, { strict: false }), surprised: !!p.surprised, masked: p.masked }))
-    .filter(p => p.token?.actor);
+    .filter(p => p.token?.actor && !neverCombatant(p.token));   // TRN-161
   if ( !scene || !tokens.length ) { ui.notifications.warn(loc("Lancement.Personne")); return null; }
   const observers = playerTokens(scene);
   const unseen = token => !token.actor.hasPlayerOwner && !observers.some(o => canLocate(o, token) === true);

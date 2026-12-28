@@ -17,6 +17,9 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   dmgEarthRingOfEl: "ring-of-elemental-command-earth",
   dmgFireRingOfEle: "ring-of-elemental-command-fire",
   dmgWaterRingOfEl: "ring-of-elemental-command-water",
+  // The eight traps of the Guide all carry the identifier "new-item" on their one item. The falling net's gets its own: its
+  // escape check is declared (content/gear.mjs).
+  "dmgFallingNetTra.tPDfcQTDsVmAeML0": "dmg-falling-net-trap",
   rhwHarkonsBite2Q: "harkons-bite",
   // K6 (§327) : capacités du Monster Manual et de Ravenloft dont l'identifiant est celui d'une règle du PHB — la Riposte du Capitaine
   // pirate n'est pas la manœuvre du Maître de guerre, la Protection du Gardien bouclier pas le style de combat, le Présage du Cyclope
@@ -121,6 +124,7 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // back on the name, which a translation changes. Spells (pack `spells`, 14 of 33):
   aunAuraofEvasiIJ: "aura-of-evasion",
   aunDetonate6PwEy: "detonate",
+  aunIllusoryDralw: "au-illusory-dragon",
   aunDisruptiveTaN: "disruptive-tune",
   aunDistortedDiLa: "distorted-distance",
   aunDuelingGrouLS: "dueling-ground",
@@ -196,7 +200,9 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // #355: two Phandelver and Below attacks shipped with no damage type, under a shared identifier (`bite`, `constrict`): the fix
   // of the weapon's own dice must reach these two items only (content/phandelver.mjs).
   "pbsoTroglodyte00.ZZRSrIYKijnvt7Av": "pbso-troglodyte-bite",
-  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict"
+  "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
+  // Player's Handbook 2024 (dnd-players-handbook), second lot: features whose items share an identifier or carry none.
+  VSfvWi5FOm2U6pfm: "xphb-beast-of-the-land-beasts-strike"
 });
 
 /**

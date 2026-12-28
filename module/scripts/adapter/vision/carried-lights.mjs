@@ -5,7 +5,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
-import { tokenLightChanges, burnSeconds, lightPlan, burnoutPlan, handsOf } from "../../core/vision/light.mjs";
+import { tokenLightChanges, ownLightChanges, changesLight, burnSeconds, lightPlan, burnoutPlan, handsOf } from "../../core/vision/light.mjs";
 import { toGridUnits } from "./lights.mjs";
 
 /* -------------------------------------------- */
@@ -20,6 +20,36 @@ const HOOD_FLAG = "hooded";
 
 /** La lumière d'une source portée (lampe, lanterne, torche, bougie), ou null. */
 export const carriedLightOf = item => contentOf(item).entry?.carriedLight ?? null;
+
+/** A light effect saved on an item (an enchantment changes the item, not its bearer). */
+const isLightEffect = effect => (effect.type !== "enchantment") && changesLight(effect.system?.changes);
+
+/**
+ * A light effect the GM disabled on the item. Read in the saved data: dnd5e prepares an effect offered by an activity as enabled,
+ * whatever was saved (engine §299).
+ */
+export const isDisabledLight = effect => isLightEffect(effect) && !!(effect._source?.disabled ?? effect.disabled);
+
+/**
+ * The light effect the GM saved on the item itself, or null (no official 2024 light source ships one): it wins over DAS's light. A
+ * disabled one does not count: DAS's light is back until the GM enables it again.
+ */
+export const itemLightOf = item => (item?.effects ?? []).find(e => isLightEffect(e) && !isDisabledLight(e)) ?? null;
+
+/** Ids of the item's light effects its activity must not place: a carried light sheds the one that counts itself, a disabled one gives nothing. */
+export function unplacedLightsOf(item) {
+  if ( !carriedLightOf(item) ) return [];
+  const own = itemLightOf(item);
+  return (item.effects ?? []).filter(e => (e === own) || isDisabledLight(e)).map(e => e.id);
+}
+
+/** The changes of a light effect placed for this item: the item's own light (`itemLightOf`), otherwise DAS's (`changes`). */
+export function lightChangesFor(item, changes, { radii=null }={}) {
+  const own = itemLightOf(item);
+  if ( !own ) return radii ?? changes;
+  const source = own.system.changes.map(({ key, type, value, phase, priority }) => ({ key, type, value: String(value), phase, priority }));
+  return ownLightChanges(source, changes, { radii, applied: own.transfer });
+}
 
 /** L'effet qui fait briller le porteur de cette source, ou null (éteinte). */
 export const carriedLightEffect = item => (item?.actor?.effects ?? []).find(e => e.getFlag(MODULE_ID, CARRIED_FLAG) === item.uuid) ?? null;
@@ -139,8 +169,8 @@ export async function setCarriedLight(item, on, { held: heldOf=null, force=false
   await actor.createEmbeddedDocuments("ActiveEffect", [{
     name: item.name, img: item.img, origin: item.uuid, type: "base",
     ...(Number.isFinite(plan.left) ? { duration: { value: plan.left, units: "seconds" } } : {}),
-    system: { changes: tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim), angle: rule.angle ?? null,
-      animation: rule.animation ?? null }) },
+    system: { changes: lightChangesFor(item, tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim), angle: rule.angle ?? null,
+      animation: rule.animation ?? null })) },
     flags: { [MODULE_ID]: { [CARRIED_FLAG]: item.uuid } }
   }]);
   if ( item.getFlag(MODULE_ID, BURN_FLAG) !== undefined ) await item.unsetFlag(MODULE_ID, BURN_FLAG);
@@ -164,9 +194,9 @@ export async function setHood(item, down) {
   if ( !!lit.getFlag(MODULE_ID, HOOD_FLAG) === !!down ) return { changed: false, reason: down ? "alreadyDown" : "alreadyUp" };
   const grid = canvas?.scene?.grid ?? game.scenes.active?.grid;
   const radius = v => (grid ? toGridUnits(v, rule.units, grid) : v);
-  const radii = down ? rule.hooded : rule;
-  await lit.update({ "system.changes": tokenLightChanges({ bright: radius(radii.bright), dim: radius(radii.dim), angle: rule.angle ?? null,
-    animation: rule.animation ?? null }), [`flags.${MODULE_ID}.${HOOD_FLAG}`]: !!down });
+  const changesOf = radii => tokenLightChanges({ bright: radius(radii.bright), dim: radius(radii.dim), angle: rule.angle ?? null,
+    animation: rule.animation ?? null });
+  await lit.update({ "system.changes": lightChangesFor(item, changesOf(rule), { radii: down ? changesOf(rule.hooded) : null }), [`flags.${MODULE_ID}.${HOOD_FLAG}`]: !!down });
   return { changed: true, down: !!down };
 }
 

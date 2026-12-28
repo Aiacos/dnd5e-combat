@@ -4,6 +4,7 @@
  */
 
 import { forwardsIssue } from "../core/engine/forced.mjs";
+import { holdsGroundPress } from "../core/movement/ground-click.mjs";
 import { clickThrows } from "../core/attack/attack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
@@ -15,6 +16,7 @@ import { leapProblem } from "../runtime/spells/projectiles.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
 import { tetherOfActivity, tetheredToken } from "../adapter/spells/tether.mjs";
 import { askAnyway, closeLegalityDialogs, openLegalityDialogs } from "../runtime/turn/turn.mjs";
+import { isUnpilotedObject } from "../adapter/table/unpiloted-object.mjs";
 import { doorState, setDoorOpen } from "../runtime/movement/doors.mjs";
 import { cleaveCandidates } from "../adapter/attack/mastery.mjs";
 import { cancelPendingRoll, pendingRoll } from "../runtime/engine/cancel.mjs";
@@ -29,9 +31,11 @@ import { pendingTargeting, actingToken, busy, dashing, engageWith, exclusive, fi
 import { closeMenu, menu, openMenu, openTargetMenu } from "./pointer-menu.mjs";
 import { doorEntries, hoveredDoor, stairsEntries } from "./menu-entries-place.mjs";
 import { hasSelfMenu } from "./menu-entries-self.mjs";
-import { doorTarget, squareTarget, tokenTarget } from "./menu-target.mjs";
+import { doorTarget, entriesOf, squareTarget, tokenTarget } from "./menu-target.mjs";
 import { stackOf, targetBelow } from "./menu-stack.mjs";
 import { aimedToken } from "./aim-stack.mjs";
+import { aimOver } from "./stack-objects.mjs";
+import { clickThing, unfoldedThing, unfoldedToken, unfoldPress } from "./stack-unfold.mjs";
 import { clearTargets } from "./pointer-offers.mjs";
 import { hasActorMenu, menuGesture, pressOpensHud, pressOpensMenu, rightClickToFoundry } from "./actor-menu.mjs";
 import { mayOpenHud, toggleTokenHud } from "./token-hud.mjs";
@@ -119,6 +123,8 @@ const corePlanning = () => !!canvas?.tokens?._movementPlanningContext;
  * #470 (MNU-68): the GM's right press on a token, none selected, held back from Foundry until it is known to be a click. The core acts
  * at the press (selection, Token HUD, then the drag that pans the map): a pointer that moves away, or a press that lasts, gets its
  * press back as it was and Foundry does the rest, pan included. A click never reaches Foundry: no selection to undo.
+ * MOV-184: the same for a left press on a free square that Foundry would answer by deselecting the token about to walk; the selection
+ * box and the ping are Foundry's, from the press handed back.
  */
 let heldPress = null;
 let handingBack = false;
@@ -174,7 +180,11 @@ export function onPointerDown(event) {
   down = { x: event.clientX, y: event.clientY, button: event.button, at: Date.now(), me: actingToken()?.id ?? null,
     keys: pressKeys(event) };
   if ( aimingByClick() || ((event.button === 2) && cancellable()) ) return swallow(event);
-  if ( (event.button === 0) && claimedByNeighbour(event) ) { down.claimed = true; return; }   // §39.3 (ui/click-claim.mjs): not the engine's
+  // Dynamic stack (ui/stack-unfold.mjs): a press on a chip of the dynamic stack is about that chip's token; Foundry never sees it.
+  const piled = unfoldPress(event, chip => !!actingToken() && selecting() && attackClick(event) && !!clickAttackTarget(actingToken(), chip, scenePoint(event)));
+  if ( piled ) swallow(event);
+  if ( piled && unfoldedThing() ) { down.thing = selecting() ? unfoldedThing() : null; return; }   // the chip of a chest, a trap: its own click at the release
+  if ( !piled && (event.button === 0) && claimedByNeighbour(event) ) { down.claimed = true; return; }   // §39.3 (ui/click-claim.mjs): not the engine's
   const me = actingToken();
   const hover = hoveredToken();
   // Clic droit sur son propre token agrippé ou objet piloté : le menu (S'échapper, Renvoyer) au lieu du HUD du cœur.
@@ -187,11 +197,17 @@ export function onPointerDown(event) {
   // #470 (MNU-66): the same on a token, none selected (several: Foundry's click) — the engine holds the press and opens its menu at the release of a click.
   if ( !me && hover && gmTokenClick(event, hover) ) {
     down.handless = hover.id;
-    holdPress(event);
+    if ( !piled ) holdPress(event);
     return swallow(event);
   }
   // §18.25 : clic gauche sur une porte, quand un clic déplace — s'avancer puis l'ouvrir ou la fermer, pas l'ouvrir de loin.
   if ( me && !hover && (event.button === 0) && plain(event) && selecting() && hoveredDoor() && clickMoveAllowed() ) return swallow(event);
+  if ( holdsGroundPress({ releases: game.settings.get("core", "leftClickRelease"), clickMoves: clickMoveAllowed(), hasToken: !!me,
+    selecting: !!selecting(), overToken: !!hover, overNote: !!canvas.notes?.hover, button: event.button, plain: plain(event) }) ) {
+    canvas.tokens.hud?.close();   // what Foundry's click does besides deselecting
+    holdPress(event);
+    return swallow(event);
+  }
   if ( !me || !hover || (hover === me) || !selecting() ) return;
   // Le moteur prend ce clic : ni sélection du token visé (MJ), ni HUD de token.
   if ( ((event.button === 2) && pressOpensMenu(event, hover)) || ((event.button === 0) && attackClick(event) && clickAttackTarget(me, hover, scenePoint(event))) ) swallow(event);
@@ -206,6 +222,7 @@ export function onPointerUp(event) {
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX ) return;   // c'était un glisser
   // Un appui long est le ping du cœur (500 ms) : ce n'est pas un ordre de déplacement.
   if ( !aimingByClick() && ((Date.now() - start.at) > LONG_PRESS_MS) ) return;
+  if ( start.thing ) return clickThing(event, start.thing);
   if ( start.claimed ) { if ( busy && selecting() && actingToken() ) interruptWalk(actingToken()); return; }   // §99: it still stops a walk
   if ( start.button === 1 ) return middleUp(event, start);
   if ( !targeting && !picking && (event.button === 2) && cancellable() ) return exclusive(cancelInProgress);
@@ -240,7 +257,7 @@ export function onPointerUp(event) {
   const me = actingToken();
   if ( !me && !hover && gmPlaceClick(event) ) return openAt(event, clickTarget(event, null));
   if ( !me && hover && (start.handless === hover.id) ) {
-    if ( !doubleRightOnToken(hover, null) ) return openAt(event, tokenTarget(hover, null));
+    if ( !doubleRightOnToken(hover, null) ) return openAt(event, clickTarget(event, null, start.keys));   // MNU-04
     closeMenu();
     return hover.sheet?.render(true);
   }
@@ -251,7 +268,7 @@ export function onPointerUp(event) {
   if ( busy ) {
     const point = scenePoint(event);
     if ( struck ) {
-      if ( interruptWalk(me, () => engageWith(me, struck, basicAttack(me.actor).activity, { event })) ) return;
+      if ( interruptWalk(me, () => engageWith(me, struck, basicAttack(me.actor).activity, { event, clicked: true })) ) return;
     }
     else if ( left && !hover && plain(event) && clickMoveAllowed() ) {
       if ( interruptWalk(me, () => moveTo(me, point)) ) { lastHoverKey = null; return; }
@@ -259,7 +276,7 @@ export function onPointerUp(event) {
     else if ( interruptWalk(me) ) return;
   }
   if ( left ) {
-    if ( struck ) return exclusive(() => engageWith(me, struck, basicAttack(me.actor).activity, { event }));
+    if ( struck ) return exclusive(() => engageWith(me, struck, basicAttack(me.actor).activity, { event, clicked: true }));
     const door = (!hover && plain(event) && clickMoveAllowed()) ? hoveredDoor() : null;
     if ( door ) return exclusive(() => setDoorOpen(me, door, doorState(door) !== "open"));
     // §41.2 : un escalier — on le prend d'un clic (un seul niveau au bout), ou l'on choisit le niveau (ascenseur). Comme tout
@@ -285,21 +302,25 @@ export function onPointerUp(event) {
 /**
  * What a right-click (or the middle click that opens the menu) is about, or null when it is Foundry's: the element under the pointer;
  * when that one has no menu — one's own token with nothing to offer, an open door for the GM — the next one below that this press opens
- * (MNU-106). `keys`: the button and modifier keys of the press.
+ * (MNU-106). An object the engine does not pilot with nothing to offer gives way too, to the square when nothing else is there; so does its
+ * own chip of an unfolded pile, to the square alone (MNU-04). `keys`: the button and modifier keys of the press.
  */
 function clickTarget(event, me, keys=event) {
   const target = targetUnder(event, me);
-  const empty = (target.kind === "token") ? ((target.document === me) && !ownMenu(me))
+  const object = (target.kind === "token") && (target.document !== me) && isUnpilotedObject(target.document);
+  const empty = (target.kind === "token") ? (object ? !entriesOf(target).length : ((target.document === me) && !ownMenu(me)))
     : (target.kind === "door") && !doorEntries(me, target.wall).length;
   if ( !empty ) return target;
   const opens = other => (other.kind !== "token") ? (plain(keys) && (keys.button === 2))
     : me ? pressOpensMenu(keys, other.document) : gmTokenClick(keys, other.document);
-  return targetBelow(scenePoint(event), target, opens);
+  const below = (object && unfoldedToken()) ? null : targetBelow(scenePoint(event), target, opens);
+  return below ?? (object ? squareTarget(scenePoint(event), me) : null);
 }
 
 /** Opens the menu of a target, with the portraits of what lies under the same point (MNU-101). */
 function openAt(event, target) {
-  if ( target ) openTargetMenu(event, target, stackOf(scenePoint(event), target));
+  // Opened from a chip of the dynamic stack, the menu names what it is about (the portraits are cut there); a square has no name.
+  if ( target ) openTargetMenu(event, target, stackOf(scenePoint(event), target), null, { named: (target.kind !== "square") && !!(unfoldedToken() || unfoldedThing()) });
 }
 
 /** What a right-click is about: the token under the pointer, else the door, else the square; seen by `me` (null: #470, no token in hand). */
@@ -413,9 +434,14 @@ function doubleRightOnToken(hover, me, below=null) {
   return double;
 }
 
+/** The hover's key while the pointer is on the chip of a thing of the dynamic stack. */
+const THING_HOVER = "unfolded-thing";
+
 function hoveredToken() {
-  // MNU-157: over a pile, an open aim reads the token chosen with Tab (ui/aim-stack.mjs).
-  return aimedToken(canvas.tokens.hover?.document ?? null);
+  // MNU-157: over a pile, an open aim reads the token chosen with Tab (ui/aim-stack.mjs). The chip of the dynamic stack first.
+  // The chip of a thing (a chest, a trap) is no token: nothing is under the mouse then, whatever Foundry hovers.
+  // STK-95, STK-104: with a trap there, an open aim reads the creature standing on it, else the trap when it is marked attackable.
+  return unfoldedToken() ?? (unfoldedThing() ? null : aimOver(aimedToken(canvas.tokens.hover?.document ?? null)));
 }
 
 /**
@@ -659,6 +685,12 @@ export const onPointerMove = foundry.utils.throttle(event => {
   if ( placing ) return clearPreview();
   const me = picking?.token ?? targeting?.token ?? actingToken();
   if ( !me?.object || me.object.animationContexts?.has(me.object.movementAnimationName) ) return clearPreview();
+  // Dynamic stack (ui/stack-unfold.mjs): the chip of a thing (a chest, a trap) is under the pointer — its click opens a menu, the engine previews nothing.
+  if ( unfoldedThing() ) {
+    if ( lastHoverKey !== THING_HOVER ) { hideHitChance(); setReticleRefused(false); clearPreview(); }
+    lastHoverKey = THING_HOVER;
+    return;
+  }
   const point = scenePoint(event);
   // §813: what the click attack strikes here (never a dead creature; under a corpse drawn on top, the living enemy) — part of the key:
   // the hovered creature dies or is raised under a still mouse.

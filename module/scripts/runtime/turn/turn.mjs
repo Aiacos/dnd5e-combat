@@ -49,6 +49,7 @@ import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
 import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
+import { followsCast } from "../../core/spells/once-per-cast.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
 /** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
@@ -82,7 +83,7 @@ export function rangeProblems(activity, attackMode=null) {
   // §16.18 : le clerc peut lancer ses sorts depuis la case de son illusion — la portée d'un sort se
   // mesure depuis le lanceur ou depuis l'une de ses invocations `castFrom`, la plus favorable.
   const from = [origin];
-  if ( activity.item?.type === "spell" ) from.push(...summonsOfWith(activity.actor, "castFrom").filter(t => t.parent === origin.parent));
+  if ( activity.item?.type === "spell" ) from.push(...summonsOfWith(activity.actor, "castFrom", { scene: origin.parent }));
   // Gaze of Two Minds: or from the linked creature's space (`castFromBearer`), within the stated distance.
   if ( activity.item?.type === "spell" ) from.push(...linkedBearers(activity.actor, origin, factors));
   const rank = issue => ({ longRange: 1, outOfRange: 2, tooClose: 3 })[issue] ?? 0;
@@ -124,7 +125,7 @@ function acknowledge(key) {
 const forcedRanges = new Map();
 const withoutMode = key => { const [uuid, , ids] = key.split("|"); return `${uuid}|${ids ?? ""}`; };
 const blockingSignature = problems => problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)).map(r => `${r.name}:${r.issue}`).sort().join(",");
-function rememberForced(key, blocking) {
+export function rememberForced(key, blocking) {
   const now = Date.now();
   for ( const [k, v] of forcedRanges ) if ( (now - v.at) >= ACK_LIFETIME ) forcedRanges.delete(k);
   if ( key ) forcedRanges.set(withoutMode(key), { at: now, signature: blockingSignature(blocking) });
@@ -137,7 +138,7 @@ function sameAsForced(key, problems) {
 }
 
 /** Sépare les soucis de portée en bloquants (hors de portée) et simples rappels (portée longue). */
-function assessRange(activity, attackMode=null) {
+export function assessRange(activity, attackMode=null) {
   const { key, problems } = rangeProblems(activity, attackMode);
   if ( acknowledged(key) ) return { key, blocking: [] };
   // §416 : la même portée, déjà passée outre à l'utilisation — le mode d'attaque, connu seulement au jet, change la clé, pas le souci.
@@ -154,7 +155,7 @@ function assessRange(activity, attackMode=null) {
 const LEGALITY_CLASS = "dnd5e-combat-legality";
 
 /** La fenêtre de légalité. §381 : `actor` — la table voit qu'on attend sa décision (sablier au-dessus de son token). */
-function confirmDialog(title, lines, buttons, actor=null) {
+export function confirmDialog(title, lines, buttons, actor=null) {
   // §417 : le réglage « Action impossible ». Simple avertissement ou aucun contrôle : l'action part par son bouton par défaut, sans
   // fenêtre. Refus strict : un joueur lit les raisons et ne peut que renoncer ; le MJ garde la fenêtre entière.
   const outcome = refusal();
@@ -268,14 +269,14 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const silenced = verbalBlockOf(activity);
   // §16.40 : « une fois à chacun de vos tours », « seulement sans utilisation restante » (Regain sauvage).
   const limits = usageLimitProblems(activity, { inCombat: !!combatant, ownTurn: own });
-  // §17.3 : Neutralisé (ni action, ni action Bonus, ni Réaction).
+  // §17.3 : Neutralisé (ni action, ni action Bonus, ni Réaction). §821: nor a legendary action, which has no cost here.
   const cost = (request.cost === "free") ? null : (budget ? effectiveCost(budget, request) : request.cost);
   // §409 : un sort lancé (pas une zone déplacée, ni la commande d'un sort déjà lancé) ou une activité longue — même sans coût d'action.
   const casting = !recast && !ordered && isSpellCast(activity.item);
   const longActivation = ["minute", "hour", "day"].includes(activity.activation?.type);
   const incapacitated = pilot ? [] : conditionUseIssues({ statuses: Array.from(activity.actor?.statuses ?? []), cost,
     noReactions: reactionsBlocked(activity.actor), actionOrBonus: !!budget && actionOrBonusOnly(activity.actor), budget,
-    castsSpell: casting, longActivation });
+    castsSpell: casting, longActivation, legendary: isLegendary(activity) });
   // §410 (issue #44, lot 3) : ce qui manque — emplacement, utilisations, quantité, préparation (forcer = ne pas le dépenser).
   const missing = (pilot || ordered) ? missingResources(null) : missingResources(activity, usageConfig, { recast });
   // Ce que runtime/engine/usage.mjs a trouvé en manque (§77 : l'emplacement corrigé, les utilisations relues sur la copie réparée de l'item).
@@ -428,7 +429,6 @@ const legendaryOwnerOf = activity => castItemOf(activity?.item) ?? activity?.ite
 const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?:action|ability)? ?again until the start of (?:its|their|his|her) next turn/i;
 
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
-
 /**
  * After a legendary action (GM): the cost is spent (`resources.legact.spent`, reset by dnd5e at the creature's turn end) unless the
  * data or dnd5e already spent it (#406: dnd5e 6.x spends it itself when its consumption is on, `_prepareUsageUpdates`); the turn is
@@ -1014,7 +1014,7 @@ export function registerTurn() {
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
   route("dnd5e.postUseActivity", activity => markUsedThisTurn(activity), { label: "\"once per turn\" limit not recorded" });
-  route("dnd5e.postUseActivity", (activity, usageConfig, results) => onLegendaryUsed(activity, results), { label: "legendary action not spent" });
+  route("dnd5e.postUseActivity", (activity, usageConfig, results) => followsCast(usageConfig?.[MODULE_ID]) ? null : onLegendaryUsed(activity, results), { label: "legendary action not spent" });
   route("dnd5e.preRollAttackV2", onPreRollAttack, { cancellable: true, label: "attack mode preselected" });
   route("dnd5e.postAttackRollConfiguration", onPostAttackRollConfiguration, { cancellable: true, label: "attack roll range" });
 

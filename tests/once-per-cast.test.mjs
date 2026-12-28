@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { castIdOf, splitRuleBonus } from "../module/scripts/core/spells/once-per-cast.mjs";
+import { castIdOf, followsCast, splitRuleBonus } from "../module/scripts/core/spells/once-per-cast.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
@@ -30,5 +30,14 @@ describe("#291 (§569) once per cast", () => {
     }
     expect(validateEntry({ oncePerCastRules: true })).toEqual([]);
     expect(validateEntry({ oncePerCastRules: "yes" })).toEqual(["oncePerCastRules: true or absent"]);
+  });
+});
+
+describe("followsCast", () => {
+  it("is true for a chained projectile or a leap, false for the use that starts the cast", () => {
+    expect(followsCast({ projectileOf: "first" })).toBe(true);
+    expect(followsCast({ leap: { of: "first" } })).toBe(true);
+    expect(followsCast({ confirmed: true })).toBe(false);
+    expect(followsCast(undefined)).toBe(false);
   });
 });

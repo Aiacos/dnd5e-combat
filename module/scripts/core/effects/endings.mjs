@@ -155,3 +155,16 @@ export function originBreaks(value, moment, { aimsAtBearer = false } = {}) {
   if ( !rule.on.includes(moment) ) return false;
   return (rule.against !== "bearer") || aimsAtBearer;
 }
+
+/**
+ * Core#487: the tokens other than the author that really lost something to applied damage — Hit Points, temporary Hit Points, or a death
+ * saving throw failure for a creature already at 0. Nothing for a miss, an immune target or healing.
+ * @param {Array<{token: string, before?: object|null, after?: object|null}|null>} entries  What was applied (`{ value, temp, failures? }`).
+ * @param {string|null} author  The token that dealt the damage.
+ * @returns {string[]}
+ */
+export function hurtByOther(entries, author=null) {
+  const total = hp => (Number(hp.value) || 0) + (Number(hp.temp) || 0);
+  return (entries ?? []).filter(e => e?.token && (e.token !== author) && e.before && e.after
+    && ((total(e.before) > total(e.after)) || ((e.after.failures ?? 0) > (e.before.failures ?? 0)))).map(e => e.token);
+}

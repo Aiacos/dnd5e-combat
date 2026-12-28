@@ -18,11 +18,12 @@ import { contentOf } from "../content/content.mjs";
 import { originItemOf, isConcentration } from "../engine/facts.mjs";
 import { summonItemOf } from "../summons/summons.mjs";
 import { shapeCenter } from "../../core/areas/area.mjs";
-import { areaLightRadii, tokenLightChanges, dispelledBy } from "../../core/vision/light.mjs";
+import { areaLightRadii, tokenLightChanges, dispelledBy, recolored, lightFromChanges } from "../../core/vision/light.mjs";
 import { wallLightPoints } from "../../core/areas/wall.mjs";
 import { wallGeometryOf } from "../areas/wall-side.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { itemLightOf, lightChangesFor } from "./carried-lights.mjs";
 export { burnLeftOf, burnOut, carriedLightEffect, carriedLightOf, carriedLightState, carriedLightsOf, carriedSourceOf, dropCarriedLight, fuelOf, heldItems, remainingOf, rememberBurn, setCarriedLight, setHood, hoodedDown } from "./carried-lights.mjs";
 
 /** La règle de lumière d'un item, ou null. */
@@ -277,7 +278,7 @@ export async function lightCasterFor(activity, concentration=null) {
   const radius = v => (Number.isFinite(v) && grid) ? toGridUnits(v, rule.units, grid) : (v ?? 0);
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [{
     name: item.name, img: item.img, origin: item.uuid, type: "base", duration: durationOf(item),
-    system: { changes: tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim), color: rule.color ?? null, animation: rule.animation ?? null }) },
+    system: { changes: lightChangesFor(item, tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim), color: rule.color ?? null, animation: rule.animation ?? null })) },
     flags: { [MODULE_ID]: { lightOf: item.uuid }, dnd5e: { spellLevel: item.system.level } }
   }]);
   if ( effect && concentration ) {
@@ -306,7 +307,9 @@ export function addEffectLight(effect) {
   if ( current.some(c => c.key?.startsWith("token.light.")) ) return false;
   const grid = canvas?.scene?.grid ?? game.scenes.active?.grid;
   const radius = v => (Number.isFinite(v) && grid) ? toGridUnits(v, rule.units, grid) : (v ?? 0);
-  const changes = tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim) });
+  const light = tokenLightChanges({ bright: radius(rule.bright), dim: radius(rule.dim) });
+  // The mark the engine places itself (Flame Blade, Produce Flame) has no light of its own: the item's, if the GM saved one.
+  const changes = effect.getFlag(MODULE_ID, "trace") ? lightChangesFor(item, light) : light;
   effect.updateSource({ "system.changes": [...current, ...changes] });
   return true;
 }
@@ -355,18 +358,27 @@ export async function lightCaster(activity, color=null) {
   const light = await summonedLightOf(activity);
   const [effect] = await activity.actor.createEmbeddedDocuments("ActiveEffect", [{
     name: item.name, img: item.img, origin: item.uuid, type: "base", duration: durationOf(item),
-    system: { changes: tokenLightChanges({ ...light, color: color ?? light.color }) },
+    system: { changes: recolored(lightChangesFor(item, tokenLightChanges(light)), color) },
     flags: { [MODULE_ID]: { lightOf: item.uuid } }
   }]);
   return effect ?? null;
 }
 
-/** « Au sol » : la couleur choisie passe sur le token de l'objet avant sa création (hook `dnd5e.summonToken`). */
+/**
+ * « Au sol » : la couleur choisie passe sur le token de l'objet avant sa création (hook `dnd5e.summonToken`). When the spell carries the
+ * GM's own light effect, the object sheds that light instead of the one of its actor.
+ */
 export function colorSummonedToken(activity, tokenData, options) {
   const color = options?.[MODULE_ID]?.lightColor;
-  if ( !color || !lightChoiceOf(activity) ) return false;
-  foundry.utils.setProperty(tokenData, "light.color", color);
-  return true;
+  if ( !lightChoiceOf(activity) ) return false;
+  const own = itemLightOf(activity.item);
+  if ( own ) {
+    const light = lightFromChanges(own.system.changes);
+    if ( !("bright" in light) && !("dim" in light) ) Object.assign(light, { bright: tokenData.light?.bright, dim: tokenData.light?.dim });
+    tokenData.light = foundry.utils.expandObject(light);
+  }
+  if ( color ) foundry.utils.setProperty(tokenData, "light.color", color);
+  return !!(own || color);
 }
 
 /** Les lumières allumées par cet item : objets posés (toutes scènes) et effets lumineux sur son lanceur. */

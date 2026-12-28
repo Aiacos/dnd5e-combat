@@ -23,6 +23,7 @@ import { combatantFor, readBudget, writeBudget, currentTurnKey, turnKeyAt, dista
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { seesBetween } from "../../adapter/vision/vision.mjs";
 import { cellOf, footprintOf, sizeOf } from "../../adapter/movement/movement.mjs";
+import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { footprintDistance } from "../../core/spells/orders.mjs";
 import { fleeFrom, approach } from "../engine/actions.mjs";
 import { route } from "../router.mjs";
@@ -141,7 +142,7 @@ async function confused(combatant, token, { item }) {
   }
   else if ( behavior.kind === "idle" ) budget = { ...budget, action: 0, stopped: true };
   else if ( behavior.kind === "lash" ) {
-    const near = token.parent.tokens.filter(t => (t !== token) && t.actor && !t.hidden && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0)
+    const near = token.parent.tokens.filter(t => (t !== token) && t.actor && !t.hidden && !isObjectToken(t) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0)
       && (footprintDistance(footprintOf(token), footprintOf(t)) === 0));
     target = near.length ? near[Math.floor(Math.random() * near.length)] : null;
     budget = target ? { ...budget, stopped: true } : { ...budget, action: 0, stopped: true };

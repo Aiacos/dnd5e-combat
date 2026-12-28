@@ -46,13 +46,17 @@ export function parseEscapeCheck(text, { abilities=[], skills=[], defaultDc=null
 /**
  * The escape check a content entry declares (`escapeCheck`), in the shape `parseEscapeCheck` returns, or null. For an item whose
  * text gives the check without an enricher (Chain, Rope: "a successful DC 18 Dexterity (Acrobatics) check").
- * @param {{escapeCheck?: {ability?: string, skill?: string, dc: number|string}}|null} entry
+ * `dcByActivity`: the DC when the effect was placed by one of these activities of the item (a trap whose activities, one per
+ * level bracket, each come with their own escape DC); `dc` for any other activity, or when the activity is not known.
+ * @param {{escapeCheck?: {ability?: string, skill?: string, dc: number|string, dcByActivity?: Record<string, number|string>}}|null} entry
+ * @param {string|null} [activityId]  Id of the activity that placed the effect, when the effect says it.
  * @returns {{ability: string|null, skill: string|null, dc: string}|null}
  */
-export function declaredEscapeCheck(entry) {
+export function declaredEscapeCheck(entry, activityId=null) {
   const c = entry?.escapeCheck;
   if ( !c || ((c.dc ?? "") === "") || (!c.ability && !c.skill) ) return null;
-  return { ability: c.ability ?? null, skill: c.skill ?? null, dc: String(c.dc) };
+  const own = (activityId && c.dcByActivity && Object.hasOwn(c.dcByActivity, activityId)) ? c.dcByActivity[activityId] : null;
+  return { ability: c.ability ?? null, skill: c.skill ?? null, dc: String(own ?? c.dc) };
 }
 
 /** Les effets dont on se libère par ce test : Entravé, sans Agrippé (l'empoignade a son propre S'échapper). */

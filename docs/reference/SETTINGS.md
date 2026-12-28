@@ -152,12 +152,12 @@ avec l'interrupteur « Règles maison ».
 | `actorMenuHudTarget` | Cible | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuHudVisibility` | Cacher ou montrer | user | Boolean | `false` |  | avancé | `ui/actor-menu.mjs` |
 | `actorMenuOffensiveRed` | Actions offensives en rouge | user | Boolean | `false` |  | simple | `ui/actor-menu.mjs` |
-| `createOnCanvasButton` | Bouton « Créer sur la scène » dans la barre du MJ | world | Boolean | `true` |  | avancé | `runtime/table/create-on-canvas.mjs` |
 | `debugMenu` | Rapport de bug : entrée du menu contextuel | world | Boolean | `true` |  | simple | `ui/debug-report.mjs` |
 | `effectApplierMenu` | Appliquer un effet : entrée du menu contextuel | world | Boolean | `true` |  | avancé | `ui/effect-applier.mjs` |
 | `groupRollMenu` | Demander un jet : entrée du menu contextuel | world | Boolean | `true` |  | simple | `ui/group-roll.mjs` |
 | `menuPortraits` | Portraits des éléments superposés | user | Boolean | `true` |  | simple | `ui/actor-menu.mjs` |
 | `nonLethalMenu` | Coups non létaux dans le menu contextuel | world | Boolean | `false` |  | avancé | `ui/pointer.mjs` |
+| `stackUnfold` | Pile dynamique | user | Boolean | `true` |  | avancé | `ui/stack-unfold-on.mjs` |
 | `tokenHudMenu` | HUD du token : entrée du menu contextuel | user | Boolean | `true` |  | simple | `ui/actor-menu.mjs` |
 
 ## Onglet `chat`
@@ -230,11 +230,11 @@ avec l'interrupteur « Règles maison ».
 | `actorMenuShiftOnly` |  | user | Boolean | `false` |  |  | `ui/actor-menu.mjs` |
 | `autoRollAttackNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRollAttackPlayers` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
+| `autoRollSavesNpc` |  | world | Boolean | `true` |  |  | `runtime/engine/auto-roll.mjs` |
 | `autoRotateNotice` |  | world | Boolean | `false` |  |  | `ui/welcome.mjs` |
 | `combatLaunch` |  | world | Object | `{}` |  |  | `runtime/turn/combat-launch.mjs` |
 | `combatLaunchPlaylist` |  | client | String | `""` |  |  | `runtime/turn/combat-launch.mjs` |
 | `contentOverrides` |  | world | Object | `{}` |  |  | `runtime/content/content.mjs` |
-| `createOnCanvas` |  | user | Boolean | `false` |  |  | `runtime/table/create-on-canvas.mjs` |
 | `ddbNotice` |  | world | Number | `0` |  |  | `ui/welcome.mjs` |
 | `effectApplierFavourites` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |
 | `effectApplierRecent` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |
