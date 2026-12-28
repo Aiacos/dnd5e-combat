@@ -20,10 +20,11 @@ import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
 import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach, areaWallCut }
   from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
-import { timedWait, closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
+import { timedWait, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { originItemOf, creatureTypeOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { contentOf, identifierOf, castItemOf } from "../content/content.mjs";
+import { gmSaveWindow } from "../../core/engine/auto-roll.mjs";
 import { disadvantagedByType } from "../../core/engine/eligibility.mjs";
 import { hiddenFrom } from "../vision/stealth.mjs";
 import { inescapableFor } from "../attack/grapple-rules.mjs";
@@ -447,6 +448,7 @@ export async function handleSaveQuery({ usage, token: tokenUuid, ability, abilit
  * @param {object} [options]
  * @param {boolean} [options.askPlayers]  Plusieurs caractéristiques : le joueur choisit (sinon la meilleure).
  * @param {boolean} [options.askGM]       Idem pour une cible jetée par le MJ (PNJ, PJ sans joueur connecté).
+ * @param {boolean} [options.askRolls]    #363: the roll window opens on the GM's client for the targets it rolls for.
  * @param {string|null} [options.auto]    L'outil de scénario `autoReact` (§36 : Présage — "none" : personne ; "first" : sans fenêtre).
  */
 /**
@@ -457,7 +459,7 @@ export async function handleSaveQuery({ usage, token: tokenUuid, ability, abilit
 let saveReactions = null;
 export function setSaveReactions(fn) { saveReactions = fn; }
 
-export async function requestSaves(usageMessage, save, targets, { askPlayers=true, askGM=false, auto=null }={}) {
+export async function requestSaves(usageMessage, save, targets, { askPlayers=true, askGM=false, askRolls=false, auto=null }={}) {
   const activity = activityFor(usageMessage, save.activity);
   if ( !activity ) return;
   const { dc } = save;
@@ -521,8 +523,13 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
       continue;
     }
     if ( askGM && (abilities.length > 1) ) ability = await chooseSaveAbility(actor, abilities, { dc, item: activity.item.name });
-    const [rollConfig, messageConfig] = saveRollArguments(activity, actor, token, usageMessage, { ability, dc, advantage, disadvantage, foretold });
-    await actor.rollSavingThrow(rollConfig, { configure: false }, messageConfig);
+    const roll = configure => {
+      const [rollConfig, messageConfig] = saveRollArguments(activity, actor, token, usageMessage, { ability, dc, advantage, disadvantage, foretold });
+      return actor.rollSavingThrow(rollConfig, { configure }, messageConfig);
+    };
+    // #363: `askPlayers` is off only under a scenario tool (`saveChoice: "best"`).
+    if ( gmSaveWindow({ ask: askRolls, scripted: !askPlayers || !!auto, foretold }) ) await rollInWindow(actor, roll);
+    else await roll(false);
   }
 
   // Sans bloquer la file du moteur : un joueur peut prendre son temps devant sa fenêtre.

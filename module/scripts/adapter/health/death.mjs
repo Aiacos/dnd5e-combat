@@ -20,7 +20,7 @@ import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
 import { makesDeathSaves, damageAtZero, needsDeathSave, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
-import { closeRollDialogAfter, inLine } from "../table/dialogs.mjs";
+import { closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { transformsAtZero, standsAtZero } from "../monsters/coven.mjs";
 import { regenerationOf } from "../monsters/regeneration.mjs";
@@ -347,13 +347,18 @@ export async function handleDeathSaveQuery({ actor: actorUuid }, { user=null }={
 /**
  * Au début du tour : le joueur connecté qui possède la créature lance chez lui ; sinon (PNJ important, PJ sans
  * joueur, joueur qui ne répond pas) le moteur lance. MJ actif uniquement.
+ * #363: `ask`, the roll window opens first when no player rolls for the creature.
  */
-export async function requestDeathSave(actor) {
+export async function requestDeathSave(actor, { ask=false }={}) {
   const userId = rollerFor(actor);
   if ( userId ) {
     const rolled = await queryPlayer(game.users.get(userId), DEATH_QUERY, { actor: actor.uuid }, { timeout: DEATH_TIMEOUT, actor, label: waitLabel("Mort") })
       .catch(quietOr(false));
     if ( rolled || !deathSaveDue(actor) ) return "player";
+  } else if ( ask ) {
+    // Healed or stabilized while the window waits: nothing left to roll.
+    await rollInWindow(actor, configure => (deathSaveDue(actor) ? actor.rollDeathSave({}, { configure }) : null));
+    return "engine";
   }
   await actor.rollDeathSave({}, { configure: false });
   return "engine";

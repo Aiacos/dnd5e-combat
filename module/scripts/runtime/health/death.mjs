@@ -7,7 +7,9 @@ import {
   DEATH_QUERY, handleDeathSaveQuery, planDamageAtZero, settleDamageAtZero, settleDeathSave, deathSaveDue,
   requestDeathSave, clearDeathMarks, ensureDowned
 } from "../../adapter/health/death.mjs";
+import { gmSaveWindow } from "../../core/engine/auto-roll.mjs";
 import { turnWentBack } from "../../core/turn/turn.mjs";
+import { savesAutoNpc } from "../engine/auto-roll.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { MODULE_ID } from "../../constants.mjs";
@@ -27,7 +29,7 @@ function onTurnChange(combat, prior, current) {
   // Même file que les déclencheurs du tour de cette créature (runtime/engine/triggers.mjs).
   return enqueue(`turn:${token.uuid}`, async () => {
     if ( !deathSaveDue(actor) ) return;
-    const who = await requestDeathSave(actor);
+    const who = await requestDeathSave(actor, { ask: gmSaveWindow({ ask: !savesAutoNpc() }) });
     log(`${actor.name}: Death Saving Throw (${who === "player" ? "the player" : "the engine"})`);
   });
 }

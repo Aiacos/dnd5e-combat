@@ -23,7 +23,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { chooseRoller } from "../../core/rolls/roller.mjs";
-import { closeRollDialogAfter, inLine, timedWait } from "../table/dialogs.mjs";
+import { closeRollDialogAfter, inLine, rollInWindow, timedWait } from "../table/dialogs.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { asksEmptyConcentration, concentrationRuleOf, keepsAllConcentration } from "../../core/spells/concentration.mjs";
@@ -94,13 +94,17 @@ export function readConcentrationPrompt(message) {
   return null;
 }
 
-/** Même appel que le bouton de la carte (enrichers.mjs:878-897), sans dialogue. */
-export async function rollConcentration({ actor, dc, ability }, promptId) {
-  const config = { target: dc };
-  if ( ability ) config.ability = ability;
-  return actor.rollConcentration(config, { configure: false }, {
-    data: { flags: { [MODULE_ID]: { concentrationPrompt: promptId } } }
-  });
+/** Même appel que le bouton de la carte (enrichers.mjs:878-897), sans dialogue. #363: `ask`, in its roll window. */
+export async function rollConcentration({ actor, dc, ability }, promptId, { ask=false }={}) {
+  const roll = configure => {
+    const config = { target: dc };
+    if ( ability ) config.ability = ability;
+    return actor.rollConcentration(config, { configure }, {
+      data: { flags: { [MODULE_ID]: { concentrationPrompt: promptId } } }
+    });
+  };
+  // #363: the concentration may end while the window waits (another hit, 0 HP): no saving throw is due any more.
+  return ask ? rollInWindow(actor, configure => (actor.concentration?.effects?.size ? roll(configure) : null)) : roll(false);
 }
 
 /**
