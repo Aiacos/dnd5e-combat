@@ -11,7 +11,7 @@ import { glamourBard } from "../lib/beguiling-magic.mjs";
 
 const PLAYER = "claude player";
 
-/** On the player's page: the next engine window whose text matches `args.re`, answered by the button that matches `args.button`. */
+/** On the player's page: the next engine window whose text matches `args.re`, answered by the button or the option that matches `args.button`. */
 const ANSWER = `const re = new RegExp(args.re, "i"), button = new RegExp(args.button, "i");
   for ( const stop = Date.now() + 15000; Date.now() < stop; await new Promise(r => setTimeout(r, 200)) ) {
     const w = [...foundry.applications.instances.values()].find(a => a.rendered && (a.element?.tagName === "DIALOG") && re.test(a.element.textContent));
@@ -19,8 +19,14 @@ const ANSWER = `const re = new RegExp(args.re, "i"), button = new RegExp(args.bu
     await new Promise(r => setTimeout(r, args.after ?? 0));
     const buttons = [...w.element.querySelectorAll("button[data-action]")].map(b => ({ action: b.dataset.action, text: b.textContent.trim() }));
     const pick = buttons.find(b => button.test(b.text));
-    if ( pick ) w.element.querySelector('button[data-action="' + pick.action + '"]').click();
-    return { text: w.element.textContent.replace(/\\s+/g, " ").trim(), buttons: buttons.map(b => b.text), clicked: pick?.text ?? null };
+    // More than six answers: a dropdown and its "list" button.
+    const select = w.element.querySelector("select");
+    const option = pick ? null : [...(select?.options ?? [])].find(o => button.test(o.textContent.trim()));
+    if ( option ) { select.value = option.value; select.dispatchEvent(new Event("change", { bubbles: true })); }
+    const action = pick?.action ?? (option ? "list" : null);
+    const text = w.element.textContent.replace(/\\s+/g, " ").trim();
+    if ( action ) w.element.querySelector('button[data-action="' + action + '"]').click();
+    return { text, buttons: buttons.map(b => b.text), clicked: pick?.text ?? option?.textContent.trim() ?? null };
   }
   return null;`;
 
