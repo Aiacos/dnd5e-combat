@@ -1,0 +1,122 @@
+/**
+ * An item's own light effect wins over DAS's light (Discord report, 2026-12-26), GM side, « Arène de test », the Guerrier.
+ *  a. The control: a Torch and a Lamp of the Player's Handbook, untouched, shed DAS's light (20/40 and 15/45 ft, torch animation).
+ *  b. The Torch with a light effect saved by the GM (10/15, blue, pulse): lit, the token sheds the GM's light; same with an effect that
+ *     applies by itself while carried; with an effect that sets a colour and an animation only, DAS supplies the radii.
+ *  b'. A Lamp whose utility activity also offers the GM's effect: lit by its activity, one single effect; used again, everything is out.
+ *  c. The Light cantrip held by the caster and placed on the ground: untouched (20/40), then with the GM's effect; a colour picked.
+ *  d. After every step, the light put out, the token sheds exactly what it did before.
+ *  e. Two sources on one token: the brightest radii count whatever the order; one put out, the other stays.
+ */
+import { script, MODULE_ID } from "../lib/faerun-f8.mjs";
+import { TORCH, LAMP, LIGHT, OWN, ownChanges, customise, isOwn, lightBearer, pause, same, show } from "../lib/item-light.mjs";
+
+export default {
+  name: "an item's own light effect wins over DAS's light: torch, lamp, Light cantrip",
+
+  async run(ctx) {
+    const s = await lightBearer(ctx);
+    if ( !s ) return;
+    const { token, actorId, light, base } = s;
+    ctx.log(`before any light: ${show(base)}`);
+    const toggle = async (itemId, on) => { await ctx.engine("toggleLight", { actorId, itemId, on, force: true }); await pause(700); return light(); };
+    const out = async (itemId, what) => { const l = await toggle(itemId, false); ctx.expect(same(l, base), `d. ${what} put out: back to the light of before (${show(l)})`); };
+    const dropEffects = itemId => script(ctx, `const i = canvas.tokens.get(args.t).actor.items.get(args.i);
+      await i.deleteEmbeddedDocuments("ActiveEffect", i.effects.map(e => e.id)); return true;`, { t: token.id, i: itemId });
+    const lit = () => script(ctx, `return canvas.tokens.get(args.t).actor.effects.filter(e => (e.system.changes ?? []).some(c => c.key.startsWith("token.light."))).length;`, { t: token.id });
+
+    // a. Untouched.
+    const torch = await ctx.ensureItem(token, TORCH);
+    const lamp = await ctx.ensureItem(token, LAMP);
+    let l = await toggle(torch, true);
+    ctx.expect((l.bright === 20) && (l.dim === 40) && (l.type === "torch"), `a. untouched Torch: DAS's light (${show(l)})`);
+    await out(torch, "the untouched Torch");
+    l = await toggle(lamp, true);
+    ctx.expect((l.bright === 15) && (l.dim === 45) && (l.type === "torch"), `a. untouched Lamp: DAS's light (${show(l)})`);
+    await out(lamp, "the untouched Lamp");
+
+    // b. The GM's own effect.
+    await customise(ctx, token, torch);
+    l = await toggle(torch, true);
+    ctx.expect(isOwn(l), `b. Torch with the GM's light effect: the GM's light, not DAS's (${show(l)}, expected ${show(OWN)})`);
+    const left = (await ctx.engine("lightState", { actorId, itemId: torch }))?.left;
+    ctx.expect((left > 3500) && (left <= 3600), `b. it still burns for one hour (${left} s)`);
+    await out(torch, "the customised Torch");
+    await dropEffects(torch);
+    await customise(ctx, token, torch, { transfer: true });
+    l = await toggle(torch, true);
+    ctx.expect(isOwn(l), `b. the GM's effect applies while carried: the GM's light (${show(l)})`);
+    await toggle(torch, false);
+    await dropEffects(torch);
+    await customise(ctx, token, torch, { changes: ownChanges({ color: OWN.color, type: OWN.type }) });
+    l = await toggle(torch, true);
+    ctx.expect((l.bright === 20) && (l.dim === 40) && (l.color === OWN.color) && (l.type === OWN.type),
+      `b. an effect with a colour and an animation only: DAS supplies the radii (${show(l)})`);
+    await out(torch, "the coloured Torch");
+    await dropEffects(torch);
+
+    // b'. Linked to the activity.
+    await customise(ctx, token, lamp, { linked: true });
+    const use = async () => { await ctx.use({ tokenId: token.id, itemId: lamp, activityType: "utility", targetTokenIds: [] }); await pause(2500); return light(); };
+    l = await use();
+    ctx.expect(isOwn(l) && ((await lit()) === 1), `b'. Lamp lit by an activity that offers the GM's effect: the GM's light, from one effect (${show(l)}, ${await lit()} effect(s))`);
+    l = await use();
+    ctx.expect(same(l, base) && ((await lit()) === 0), `b'. used again: out, nothing left (${show(l)}, ${await lit()} effect(s))`);
+
+    // c. The Light cantrip.
+    const spell = await ctx.ensureItem(token, LIGHT);
+    const known = (await ctx.scene()).tokens.map(t => t.id);
+    ctx.restore(() => script(ctx, `const ids = canvas.scene.tokens.filter(t => !args.known.includes(t.id)).map(t => t.id);
+      if ( ids.length ) await canvas.scene.deleteEmbeddedDocuments("Token", ids); return ids.length;`, { known }));
+    const cast = async (where, color=null) => {
+      const r = await script(ctx, `const item = canvas.tokens.get(args.t).actor.items.get(args.i);
+        const activity = item.system.activities.find(a => a.type === "summon");
+        const ours = { confirmed: true, autoReact: "none", lightChoice: args.where, lightColor: args.color };
+        await activity.use({ consume: false, create: { summons: false }, "${MODULE_ID}": { ...ours, placeSummons: false } }, { configure: false });
+        if ( args.where === "self" ) return null;
+        const at = canvas.tokens.get(args.t).document;
+        activity.getPlacement = async () => [{ x: at.x, y: at.y + (2 * canvas.grid.size), elevation: 0, rotation: 0 }];
+        try {
+          const made = await activity.placeSummons({ profile: activity.profiles[0]?._id, creatureSize: "tiny", "${MODULE_ID}": { lightColor: args.color } });
+          return made?.[0]?.id ?? null;
+        } finally { delete activity.getPlacement; }`, { t: token.id, i: spell, where, color });
+      await pause(2000);
+      return (where === "self") ? light() : r ? script(ctx, `const l = canvas.scene.tokens.get(args.id)?.light; return l ? { bright: l.bright, dim: l.dim,
+        color: l.color ? String(l.color) : null, type: l.animation.type ?? null, speed: l.animation.speed } : null;`, { id: r }) : null;
+    };
+    const end = async () => { await script(ctx, `const a = canvas.tokens.get(args.t).actor;
+      const ids = a.effects.filter(e => e.getFlag("${MODULE_ID}", "lightOf")).map(e => e.id); if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`, { t: token.id });
+    await pause(500);
+    const now = await light();
+    ctx.expect(same(now, base), `d. Light ended: back to the light of before (${show(now)})`); };
+    l = await cast("self");
+    ctx.expect((l.bright === 20) && (l.dim === 40), `c. untouched Light, held: 20/40 (${show(l)})`);
+    await end();
+    l = await cast("ground");
+    ctx.expect((l?.bright === 20) && (l?.dim === 40), `c. untouched Light, on the ground: 20/40 (${show(l)})`);
+    await customise(ctx, token, spell);
+    l = await cast("self");
+    ctx.expect(isOwn(l), `c. Light with the GM's effect, held: the GM's light (${show(l)})`);
+    await end();
+    l = await cast("ground");
+    ctx.expect(!!l && isOwn(l), `c. Light with the GM's effect, on the ground: the object sheds the GM's light (${show(l)})`);
+    l = await cast("self", "#00ff00");
+    ctx.expect(isOwn(l, { ...OWN, color: "#00ff00" }), `c. a colour picked at the cast: that colour, the rest from the GM's effect (${show(l)})`);
+    await end();
+
+    // e. Two sources.
+    await dropEffects(lamp);
+    await customise(ctx, token, torch);
+    await toggle(torch, true);
+    l = await toggle(lamp, true);
+    ctx.expect((l.bright === 15) && (l.dim === 45), `e. customised Torch (10/15) then untouched Lamp (15/45): the brightest radii count (${show(l)})`);
+    l = await toggle(lamp, false);
+    ctx.expect(isOwn(l), `e. the Lamp put out: the GM's torch stays (${show(l)})`);
+    await toggle(lamp, true);
+    l = await toggle(torch, false);
+    ctx.expect((l.bright === 15) && (l.dim === 45) && (l.type === "torch"), `e. the Torch put out: DAS's lamp stays (${show(l)})`);
+    await out(lamp, "the last source");
+    const errors = await ctx.clientErrors();
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+  }
+};
