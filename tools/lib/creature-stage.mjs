@@ -18,7 +18,11 @@ const BUILD = `
   const viewed = canvas.scene?.id ?? null;
   await scene.view();
   for ( let i = 0; (i < 60) && !(canvas.ready && (canvas.scene === scene)); i++ ) await new Promise(r => setTimeout(r, 200));
-  const actors = {}, tokens = {};
+  return { scene: scene.id, viewed };`;
+
+/** A few creatures at a time: one script may last 30 seconds at most. */
+const ADD = `
+  const scene = game.scenes.get(args.scene), actors = {}, tokens = {};
   for ( const [name, { uuid, at, disposition }] of Object.entries(args.cast) ) {
     const data = game.actors.fromCompendium(await fromUuid(uuid));
     data.name = "DAS stage " + name;
@@ -28,7 +32,7 @@ const BUILD = `
     const [token] = await scene.createEmbeddedDocuments("Token", [doc.toObject()]);
     tokens[name] = token.id;
   }
-  return { scene: scene.id, viewed, actors, tokens };`;
+  return { actors, tokens };`;
 
 const CLEAN = `
   await game.scenes.get(args.viewed)?.view();
@@ -49,10 +53,17 @@ const READ = `
 
 export async function openStage(ctx, cast) {
   const gm = async (code, args={}, waitMs=25000) => (await ctx.call("run-script", { code, args, waitMs }))?.result ?? null;
-  const built = await gm(BUILD, { cast }, 60000);
+  const built = await gm(BUILD, { cast }, 30000);
   if ( built?.missing ) { ctx.log(`missing from the compendiums: ${built.missing.join(", ")}: not applicable`); return null; }
   if ( !built?.scene ) { ctx.expect(false, "the temporary scene is built"); return null; }
+  built.actors = {}; built.tokens = {};
   ctx.restore(() => gm(CLEAN, { scene: built.scene, viewed: built.viewed, actors: Object.values(built.actors) }));
+  const list = Object.entries(cast);
+  for ( let i = 0; i < list.length; i += 4 ) {
+    const added = await gm(ADD, { scene: built.scene, cast: Object.fromEntries(list.slice(i, i + 4)) }, 30000);
+    if ( !ctx.expect(!!added?.tokens, `creatures ${i + 1} to ${Math.min(i + 4, list.length)} are placed`) ) return null;
+    Object.assign(built.actors, added.actors); Object.assign(built.tokens, added.tokens);
+  }
   await pause(2000);
   const known = {};
   for ( const [name, t] of Object.entries(built.tokens) ) known[name] = await gm("return canvas.scene.tokens.get(args.t).actor.effects.map(e => e.id);", { t });
