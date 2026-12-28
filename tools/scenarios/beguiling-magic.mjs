@@ -4,7 +4,7 @@
  *  1. Bane with a slot: the offer names the creatures within 60 ft (not the Zombi at 65 ft), « Nobody » first; the Bandit chosen fails its
  *     save: the condition chosen (Frightened) and not the other, for 1 minute; the use is spent, no Bardic Inspiration is;
  *  2. in combat, the save again at the end of the Bandit's turns: failed, the condition stays; made, it ends;
- *  3. « Nobody »: nothing is spent; the save made: no condition, the use spent;
+ *  3. an Illusion spell, a creature unseen (not listed), « Nobody »: nothing is spent; the save made: no condition, the use spent;
  *  4. no use left, one Bardic Inspiration left: the window says what it costs; refused, nothing is spent; accepted, the Inspiration is spent
  *     and the save asked; no Inspiration left either: nothing is offered;
  *  5. nothing after a cantrip of the right school, a spell of another school, Bane cast without spending a slot;
@@ -36,7 +36,7 @@ export default {
       const beguile = choice ? await s.settled(s.magic, { after: start }) : null;
       if ( beguile ) ctx.log(`the save: ${JSON.stringify(beguile.targets?.map(t => ({ name: t.name, save: t.save })))}, ${beguile.step}`);
       await pause(2500);
-      return { offer, choice };
+      return { offer, choice, save: beguile?.plan?.save ?? null, start };
     };
     const cast = (id, { consume=true, targets=[bandit] }={}) => () => ctx.use({ tokenId: bard.id, itemId: spells[id], consume, targetTokenIds: targets.map(t => t.id),
       usageConfig: (id === "vicious-mockery") ? {} : { spell: { slot: "spell1" } } });
@@ -51,6 +51,9 @@ export default {
     ctx.expect(!!r.offer, "1. after Bane cast with a slot, Beguiling Magic is offered");
     ctx.expect(NOBODY.test(names[0] ?? "") || names.some(n => NOBODY.test(n)), `1. « Nobody » can be answered (${names.join(", ")})`);
     ctx.expect(names.includes("Bandit") && names.includes("Guerrier") && !names.includes("Zombi"), "1. the creatures within 60 ft are listed, the one at 65 ft is not");
+    ctx.expect((await ctx.engine("sees", { observerId: bard.id, targetId: zombi.id })).sees === true, "1. the one at 65 ft is seen: the distance alone leaves it out");
+    const dc = await s.spellDc();
+    ctx.expect((r.save?.ability === "wis") && (r.save?.dc === dc), `1. a Wisdom save against the bard's spell save DC (${JSON.stringify(r.save)}, ${dc})`);
     ctx.expect(!!r.choice, `1. Charmed or Frightened is asked (${r.choice?.buttons?.join(", ")})`);
     const set = await s.conditions(bandit);
     ctx.expect((set.length === 1) && set[0].statuses.includes("frightened"), `1. failed save: the chosen condition alone (${JSON.stringify(set)})`);
@@ -63,9 +66,11 @@ export default {
       const fight = await combatWith(ctx, [[bandit, 20], [bard, 10]]);
       for ( const [face, stays] of [[1, true], [20, false]] ) {
         if ( !ctx.expect(await fight.turnOf(bandit), "2. the Bandit's turn") ) break;
+        const start = Date.now() - 500;
         await ctx.engine("rigD20", { face, count: 1 });
         await ctx.nextTurn();
         await pause(6000);
+        ctx.expect((await s.d20s(bandit, start)) >= 1, "2. the save is rolled");
         ctx.expect((await statuses(bandit)).includes("frightened") === stays, `2. end of the Bandit's turn, a ${face} on the save: the condition ${stays ? "stays" : "ends"}`);
       }
       await ctx.endCombat();
@@ -73,8 +78,15 @@ export default {
     }
 
     // 3. Refused, then a save made.
+    // An Illusion spell this time, the Guerrier Invisible: not listed.
     await s.reset();
-    r = await offered(cast("bane"), { pick: NOBODY });
+    await ctx.call("set-status", { tokenId: fighter.id, statusId: "invisible", active: true });
+    ctx.restore(() => ctx.call("set-status", { tokenId: fighter.id, statusId: "invisible", active: false }).catch(() => {}));
+    await pause(1500);
+    r = await offered(cast("disguise-self", { targets: [] }), { pick: NOBODY });
+    await ctx.call("set-status", { tokenId: fighter.id, statusId: "invisible", active: false });
+    ctx.expect(!!r.offer, "3. offered after an Illusion spell");
+    ctx.expect(r.offer?.options?.includes("Bandit") && !r.offer.options.includes("Guerrier"), "3. a creature the bard does not see is not listed");
     ctx.expect(!!r.offer && ((await s.spent()).magic === 0) && !(await statuses(bandit)).length, "3. « Nobody »: no use spent, no condition");
     await s.reset();
     r = await offered(cast("bane"), { pick: /^Bandit$/, face: 20 });
@@ -100,21 +112,23 @@ export default {
     ctx.expect(!r.offer, "4. no use and no Inspiration left: nothing is offered");
 
     // 5. What does not count.
-    for ( const [label, how] of [["a cantrip of Enchantment", cast("vicious-mockery")], ["a spell of another school with a slot", cast("healing-word", { targets: [fighter] })],
-      ["Bane cast without spending a slot", cast("bane", { consume: false })]] ) {
+    for ( const [label, how, id] of [["a cantrip of Enchantment", cast("vicious-mockery"), "vicious-mockery"], ["a spell of another school with a slot", cast("healing-word", { targets: [fighter] }), "healing-word"],
+      ["Bane cast without spending a slot", cast("bane", { consume: false }), "bane"]] ) {
       await s.reset();
       r = await offered(how, { ms: 7000 });
-      ctx.expect(!r.offer, `5. ${label}: nothing is offered`);
+      ctx.expect(!r.offer && (await s.carded(spells[id], r.start)), `5. ${label}: cast, and nothing is offered`);
     }
 
-    // 6. Readied: the slot is spent when the spell is readied.
-    await s.reset();
+    // 6. Readied: the slot is spent when the spell is readied. The use is restored on the way: that takes no action.
+    await s.reset({ used: 1, left: 1 });
     const fight = await combatWith(ctx, [[bard, 20], [zombi, 10]]);
     if ( ctx.expect(await fight.turnOf(bard), "6. the Barde's turn") ) {
       before = await s.spent();
       r = await offered(() => ctx.engine("ready", { tokenId: bard.id, name: "Bane", trigger: "attacks" }), { pick: /^Bandit$/ });
       after = await s.spent();
       ctx.log(`6: ${JSON.stringify({ r, before, after })}`);
+      const left = await ctx.engine("budget", { tokenId: bard.id });
+      ctx.expect((after.inspiration === before.inspiration + 1) && ((left?.bonus ?? 1) === 1) && ((left?.reaction ?? 1) === 1), `6. the use restored by an Inspiration takes neither Bonus Action nor Reaction (${JSON.stringify({ bonus: left?.bonus, reaction: left?.reaction })})`);
       ctx.expect(after.slots === before.slots - 1, "6. Bane readied: its slot is spent");
       ctx.expect(!!r.offer && (after.magic === 1) && (await statuses(bandit)).includes("frightened"), "6. offered when Bane is readied, and it works");
     }

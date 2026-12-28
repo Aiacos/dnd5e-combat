@@ -99,8 +99,9 @@ async function offer(item, rule, cast, message, action) {
     const answer = await askChoice(cast.actor, {
       actor: cast.actor.uuid, item: item.name,
       prompt: restore ? loc("AfterCast.QuestionRestore", { ...words, cost: restore.name, left: restore.left }) : loc("AfterCast.Question", words),
-      // "No" on a question about the caster itself, "Nobody" when creatures are offered.
-      options: [{ id: "no", label: loc(self ? "AfterCast.No" : "Balayage.Non") }, ...options]
+      // "No" on a question about the caster itself, "Nobody" when creatures are offered; chosen beforehand in the dropdown a long list becomes,
+      // which sorts its names: confirming without choosing spends nothing.
+      options: [{ id: "no", label: loc(self ? "AfterCast.No" : "Balayage.Non"), preselect: true }, ...options]
     });
     if ( self ) {
       activity = activities.find(a => a.id === answer?.id) ?? null;

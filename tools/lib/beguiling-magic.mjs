@@ -43,7 +43,7 @@ export async function glamourBard(ctx) {
   await setSlots(ctx, bard, { spell1: 9 });
 
   const spells = {};
-  for ( const id of ["bane", "vicious-mockery", "healing-word"] ) spells[id] = await ctx.ensureItem(bard, await phbSpell(ctx, id), { system: { method: "spell" } });
+  for ( const id of ["bane", "vicious-mockery", "healing-word", "disguise-self"] ) spells[id] = await ctx.ensureItem(bard, await phbSpell(ctx, id), { system: { method: "spell" } });
 
   // The Bandit at 20 ft and the Guerrier at 10 ft; the Zombi at 65 ft, out of the feature's 60.
   const grid = await ctx.gridSize();
@@ -73,5 +73,10 @@ export async function glamourBard(ctx) {
     const id = await script(ctx, `return game.messages.contents.findLast(m => (m.type === "usage") && (m.timestamp >= args.after) && (m.getAssociatedItem?.()?.id === args.i))?.id ?? null;`, { i: itemId, after });
     return id ? await ctx.settle(id, { timeoutMs: ms }).catch(() => null) : null;
   };
-  return { sceneId, settled, bard, bandit, zombi, fighter, magic, inspiration, spells, inspirations: insp0.max, clean, conditions, spent, reset };
+  /** Since a moment: was a card made for one of the bard's items; how many d20 rolls a token made. */
+  const carded = (itemId, after) => script(ctx, `return game.messages.contents.some(m => (m.type === "usage") && (m.timestamp >= args.after) && (m.getAssociatedItem?.()?.id === args.i));`, { i: itemId, after });
+  const d20s = (t, after) => script(ctx, `return game.messages.contents.filter(m => (m.timestamp >= args.after) && (m.speaker?.token === args.t) && m.rolls?.some(r => r.formula.includes("d20"))).length;`, { t: t.id, after });
+  /** The save the feature must ask for, read on the bard. */
+  const spellDc = () => script(ctx, `return canvas.tokens.get(args.t).actor.system.attributes.spell.dc;`, { t: bard.id });
+  return { sceneId, carded, d20s, spellDc, settled, bard, bandit, zombi, fighter, magic, inspiration, spells, inspirations: insp0.max, clean, conditions, spent, reset };
 }
