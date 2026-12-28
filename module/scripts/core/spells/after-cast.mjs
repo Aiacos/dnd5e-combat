@@ -9,6 +9,8 @@
  *     activity?   the feature's activity (16 characters) offered or played; a list: one of them, chosen in the same question
  *                 (Necromancy Adept: the smallest or the largest Hit Die) — with target "self" only
  *     ask?        false: played without asking (default: offered)
+ *     restore?    another activity of the feature, that gives its expended use back for a price (Beguiling Magic: one Bardic Inspiration):
+ *                 offered in the same question, which says so, when no use is left and the price can be paid; with `activity`, asked
  *     regain?     true: the feature regains one expended use (no activity needed; nothing asked)
  *     target?     who the activity is used on: "self" (default), "spellTarget" (one of the spell's targets, chosen) or "creature"
  *                 (a creature the bearer sees, within the activity's range, chosen)
@@ -17,7 +19,9 @@
  *     healBonus?  "slot": the healing the activity rolls gains the spell slot's level (Necromancy Adept: "the total rolled plus the
  *                 level of spell slot expended", where `@scaling` already counts the Hit Point Dice spent)
  *     school?     a spell school or a list of them ("abj", "con", "div", "enc", "evo", "ill", "nec", "trs")
- *     slot?       true: only a spell cast with a spell slot (no cantrip, ritual, innate or item spell)
+ *     slot?       true: only a spell cast with a spell slot (no cantrip, ritual, innate or item spell), read from how the spell is prepared;
+ *                 "spent": only a cast that really spent a slot (dnd5e's record of it on the card), so not a free cast of a prepared
+ *                 spell — and also the slots the Core spends itself, with no card: a smite, a spell readied
  *     minLevel?   the cast level at least (1–9)
  *     castTime?   "action", "bonus" or "reaction", or a list: the casting activity's activation
  *     does?       "heal", "cure" or "summon", or a list (any of them): the spell restores Hit Points, ends a condition, summons
@@ -39,7 +43,7 @@ export const AFTER_CAST_DOES = Object.freeze(["heal", "cure", "summon"]);
 export const AFTER_CAST_TIMES = Object.freeze(["action", "bonus", "reaction"]);
 export const AFTER_CAST_TARGETS = Object.freeze(["self", "spellTarget", "creature"]);
 
-const RULE_KEYS = Object.freeze(["activity", "ask", "regain", "target", "creatureTypes", "scaling", "healBonus", "school", "slot", "minLevel", "castTime", "does", "ownTurn", "strike", "via", "effect", "hitDice"]);
+const RULE_KEYS = Object.freeze(["activity", "ask", "restore", "regain", "target", "creatureTypes", "scaling", "healBonus", "school", "slot", "minLevel", "castTime", "does", "ownTurn", "strike", "via", "effect", "hitDice"]);
 const listOf = v => (v === undefined) ? [] : [v].flat();
 const oneOrList = (v, allowed) => {
   const list = [v].flat();
@@ -74,7 +78,7 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
       if ( r.via !== "effect" ) errors.push(`${p}.via: "effect" or absent`);
       if ( !isId(r.effect) ) errors.push(`${p}.effect: the id of the effect (16 characters)`);
       if ( r.hitDice !== "slot" ) errors.push(`${p}.hitDice: "slot" (as many Hit Dice as the slot's level)`);
-      if ( ["activity", "regain", "strike", "ask", "target", "creatureTypes", "scaling", "healBonus", "school", "castTime", "does", "ownTurn", "slot"].some(k => k in r) ) {
+      if ( ["activity", "restore", "regain", "strike", "ask", "target", "creatureTypes", "scaling", "healBonus", "school", "castTime", "does", "ownTurn", "slot"].some(k => k in r) ) {
         errors.push(`${p}: via "effect" takes only effect, hitDice and minLevel`);
       }
     }
@@ -85,6 +89,10 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
       errors.push(`${p}: strike takes no activity, regain, ask, target, creatureTypes, scaling or healBonus`);
     }
     if ( ("activity" in r) && (r.regain === true) ) errors.push(`${p}: activity or regain, not both`);
+    if ( "restore" in r ) {
+      if ( !isId(r.restore) || acts.includes(r.restore) ) errors.push(`${p}.restore: the id of another activity (16 characters)`);
+      if ( !("activity" in r) || (r.ask === false) ) errors.push(`${p}: restore goes with an activity that is offered`);
+    }
     if ( ("ask" in r) && (r.ask !== false) ) errors.push(`${p}.ask: false or absent`);
     if ( ("target" in r) && !AFTER_CAST_TARGETS.includes(r.target) ) errors.push(`${p}.target: ${AFTER_CAST_TARGETS.join(", ")}`);
     if ( "creatureTypes" in r ) {
@@ -96,7 +104,7 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
     if ( ("scaling" in r) && (r.scaling !== "slot") ) errors.push(`${p}.scaling: "slot" or absent`);
     if ( ("healBonus" in r) && (r.healBonus !== "slot") ) errors.push(`${p}.healBonus: "slot" or absent`);
     if ( ("school" in r) && !oneOrList(r.school, SPELL_SCHOOLS) ) errors.push(`${p}.school: ${SPELL_SCHOOLS.join(", ")} (one or a list)`);
-    if ( ("slot" in r) && (r.slot !== true) ) errors.push(`${p}.slot: true or absent`);
+    if ( ("slot" in r) && ![true, "spent"].includes(r.slot) ) errors.push(`${p}.slot: true, "spent" or absent`);
     if ( ("minLevel" in r) && !(Number.isInteger(r.minLevel) && (r.minLevel >= 1) && (r.minLevel <= 9)) ) errors.push(`${p}.minLevel: an integer from 1 to 9`);
     if ( ("castTime" in r) && !oneOrList(r.castTime, AFTER_CAST_TIMES) ) errors.push(`${p}.castTime: ${AFTER_CAST_TIMES.join(", ")} (one or a list)`);
     if ( ("does" in r) && !oneOrList(r.does, AFTER_CAST_DOES) ) errors.push(`${p}.does: ${AFTER_CAST_DOES.join(", ")} (one or a list)`);
@@ -109,8 +117,8 @@ export function validateAfterCast(value, at="", creatureTypes=null) {
 /**
  * Does this cast answer the rule's filters?
  * @param {object} rule
- * @param {{isSpell: boolean, school: string|null, level: number, slot: boolean, castTime: string|null, does: string[],
- *   ownTurn: boolean}} cast  `level`: the cast level (0: a cantrip); `slot`: cast with a spell slot; `ownTurn`: on the caster's
+ * @param {{isSpell: boolean, school: string|null, level: number, slot: boolean, slotSpent?: boolean, castTime: string|null, does: string[],
+ *   ownTurn: boolean}} cast  `level`: the cast level (0: a cantrip); `slot`: cast with a spell slot; `slotSpent`: a slot was really spent; `ownTurn`: on the caster's
  *   turn, or out of combat.
  * @returns {boolean}
  */
@@ -118,7 +126,7 @@ export function castMatches(rule, cast) {
   if ( !rule || !cast?.isSpell ) return false;
   const schools = listOf(rule.school);
   if ( schools.length && !schools.includes(cast.school) ) return false;
-  if ( rule.slot && !cast.slot ) return false;
+  if ( rule.slot && !((rule.slot === "spent") ? cast.slotSpent : cast.slot) ) return false;
   if ( rule.minLevel && !((Number(cast.level) || 0) >= rule.minLevel) ) return false;
   const times = listOf(rule.castTime);
   if ( times.length && !times.includes(cast.castTime) ) return false;

@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const routes = [];
+let asked = 0;
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, fn, opts) => routes.push({ hook, fn, opts }) }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({
   loc: key => key, log: () => {}, notice: vi.fn(), tokenOfActor: () => null, waitForDice: async () => {}
@@ -12,7 +13,7 @@ vi.mock("../module/scripts/runtime/shared.mjs", () => ({
 vi.mock("../module/scripts/adapter/rolls/heroic.mjs", async orig => ({
   ...(await orig()),
   hasHeroic: actor => actor?.heroic === true,
-  askHeroic: async () => ({ id: "0" }),
+  askHeroic: async () => { asked++; return { id: "0" }; },
   spendHeroic: async actor => { actor.heroic = false; return true; }
 }));
 vi.mock("../module/scripts/adapter/content/content.mjs", () => ({ contentOf: () => ({ entry: null }) }));
@@ -67,5 +68,21 @@ describe("ROL-111 — Heroic Inspiration on Initiative corrects the combatant's 
     combatant.actor.heroic = true;
     await initiativeListener()({ ...initiativeCard(12, 5), getFlag: () => false });
     expect(combatant.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("VIS-175 / VIS-176 — Heroic Inspiration is not offered on a roll hidden from the players (its window shows the total)", () => {
+  const check = options => {
+    asked = 0;
+    const roll = { total: 12, options, dice: [{ faces: 20, results: [{ result: 5 }], modifiers: [], options: {} }] };
+    return routes.find(r => r.hook === "dnd5e.rollSkill").fn([roll], { skill: "prc", subject: { heroic: true, isOwner: true, name: "Hero", uuid: "Actor.hero" } });
+  };
+
+  it("the Search roll: no window; a Perception check asked any other way: the window", async () => {
+    globalThis.CONFIG.DND5E = { skills: { prc: { label: "Perception" } } };
+    await check({ "dnd5e-combat": { hidden: true } });
+    expect(asked).toBe(0);
+    await check({});
+    expect(asked).toBe(1);
   });
 });

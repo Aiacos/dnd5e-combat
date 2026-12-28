@@ -27,6 +27,7 @@ import { HEROIC_QUERY, HEROIC_SETTING, askHeroic, d20Facts, damageDice, hasHeroi
 import { route } from "../router.mjs";
 import { loc, log, notice, tokenOfActor, waitForDice } from "../shared.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
+import { isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
 import { speakerTokenOf } from "../../adapter/turn/turn.mjs";
 
 /** Le résultat de la question posée sur un jet (un `Roll` ou l'id d'un message), pour les dés qui attendent leur tour. */
@@ -155,6 +156,7 @@ function checkName({ skill, tool, ability }) {
 function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subject }={}) {
   const roll = rolls?.[0];
   if ( !subject?.isOwner || !roll || roll.options?.[MODULE_ID]?.groupRoll || !hasHeroic(subject) ) return;
+  if ( isHiddenRoll(roll) ) return;   // VIS-175: the question shows the dice and the total
   const needed = Number.isFinite(roll.options?.target) ? roll.options.target : null;
   return remember(roll, offerHeroicD20(subject, { roll, what: checkName({ skill, tool, ability }), needed }).catch(err => {
     console.warn(`${MODULE_ID} | Heroic Inspiration on a check`, err);

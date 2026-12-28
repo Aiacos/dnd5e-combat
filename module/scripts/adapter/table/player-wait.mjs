@@ -11,6 +11,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
+import { tooLate } from "../../core/table/question-wait.mjs";
 import { forceOpenWindows, windowsUnlimited } from "./dialogs.mjs";
 
 export const FORCE_WINDOWS_QUERY = `${MODULE_ID}.forceWindows`;
@@ -84,6 +85,21 @@ export function handleForceWindows(data, { user=null }={}) {
   // §472 : seul le MJ envoie cette requête dans le jeu ; d'un joueur, elle tombe (refus de sécurité, non forçable).
   if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | forceWindows query from ${user.name} refused: only a GM sends it`); return 0; }
   return forceOpenWindows();
+}
+
+/**
+ * On the side that answers, as the question comes: `late(name)` says whether the asking side no longer waits — and then tells this client that
+ * its answer (`name`) came too late.
+ * @param {number|null} timeout  The asking side's wait, as the core hands it to the query's handler; null for a question of this very client.
+ * @returns {(name: string) => boolean}
+ */
+export function lateAnswer(timeout) {
+  const asked = Date.now();
+  return name => {
+    if ( !tooLate({ elapsed: Date.now() - asked, timeout }) ) return false;
+    ui.notifications.warn(game.i18n.format("DND5ECOMBAT.ReactionTropTard", { name }));
+    return true;
+  };
 }
 
 /** Ce que le joueur a sous les yeux, pour la fenêtre de suivi (`DND5ECOMBAT.Attente.Quoi.<key>`). */

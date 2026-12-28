@@ -64,6 +64,13 @@ export const GEAR = Object.freeze({
     escapeCheck: { skill: "acr", dc: 15 },
     dataFixes: [{ effect: "dasRopeBound0000", create: BOUND },
       { path: "system.activities.Y0LvyxjfVHNbp4CG.effects", from: [], value: [{ _id: "dasRopeBound0000" }] }] },
+  // The falling net trap of the Dungeon Master's Guide 2024 (official Foundry module, read in 3.0.0; recognised by its source,
+  // content/sources.mjs): a creature caught is Restrained until it escapes, by an Athletics check as an action, whose DC is the
+  // one of the save and grows with the level bracket — one « Trigger » activity per bracket. The item's text writes that check in
+  // plain words; its only roll link is the Perception check that finds the trap, which the text reader took for the escape.
+  // Not carried: freeing another creature within reach, the automatic success of a Huge or larger creature, destroying the net.
+  "dmg-falling-net-trap": { escapeCheck: { skill: "ath", dc: 10,
+    dcByActivity: { "6WqmHWV90mAkdAeH": 10, "rmt1MtwWIH7aBw3K": 12, "NTDTHoQD2IlXyilR": 14, "9KsWyFHzUljZAn3j": 16 } } },
   "caltrops": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
   "ball-bearings": { scatter: true, triggers: [{ on: "enter", do: [{ type: "replay" }] }] },
   // §54 : Huile — une sauvegarde de Dextérité ratée laisse la cible huilée pendant 1 minute ; tant qu'elle l'est, des dégâts de

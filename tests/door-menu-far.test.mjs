@@ -8,7 +8,6 @@ vi.mock("../module/scripts/runtime/movement/doors.mjs", () => ({ doorState: wall
   ...Object.fromEntries(["setDoorOpen", "setDoorLocked", "pickLock", "forceDoor", "unlockWithKey", "resetLockTries"].map(k => [k, () => {}])) }));
 vi.mock("../module/scripts/runtime/engine/actions.mjs", () => ({ moveTo() {}, jumpTo() {}, takeStairs() {} }));
 vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ stairsDestinations: () => [] }));
-vi.mock("../module/scripts/runtime/table/create-on-canvas.mjs", () => ({ createOnCanvasActive: () => false }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({ loc: k => k }));
 
 const { doorEntries } = await import("../module/scripts/ui/menu-entries-place.mjs");

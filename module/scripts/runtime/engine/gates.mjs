@@ -27,7 +27,8 @@ import { stepsOf } from "../../core/engine/triggers.mjs";
 import { rangeIssue } from "../../core/movement/range.mjs";
 import { usageTokenOf as usageToken, distanceBetween, rangeOf, currentTurnKey } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
-import { reactionOptions, askReaction, setReactionSpellGate } from "../../adapter/engine/reactions.mjs";
+import { reactionOptions, askReaction, setReactionSpellGate, setReactionRangeGate } from "../../adapter/engine/reactions.mjs";
+import { confirmReactionRange } from "./reaction-range.mjs";
 import { setSmiteSpellGate } from "../../adapter/characters/smite.mjs";
 import { spellCommandOf } from "../../adapter/summons/pilot.mjs";
 import { matching } from "./triggers.mjs";
@@ -183,7 +184,7 @@ function counterCandidates(activity, origin, castLevel=null) {
   const out = [];
   const factors = readUnitFactors();
   for ( const token of origin.parent?.tokens ?? [] ) {
-    if ( (token === origin) || !token.actor || token.hidden || !areEnemies(token, origin) ) continue;
+    if ( (token === origin) || !token.actor || token.hidden || isObjectToken(token) || !areEnemies(token, origin) ) continue;   // REA-117
     if ( token.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ) continue;
     const actor = token.actor;
     const options = reactionOptions(actor, "castsSpell",
@@ -460,6 +461,7 @@ async function passSpellAside(activity, origin, { usageConfig={}, perceived=true
 
 export function registerGates() {
   setReactionSpellGate(passReactionSpell);
+  setReactionRangeGate(confirmReactionRange);   // Core#475
   setSmiteSpellGate(passSmiteSpell);
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "gates: Sanctuary, Counterspell, pre-attack reactions, Portent" });
 }

@@ -24,6 +24,10 @@ export const BARD = Object.freeze({
   // une créature à 9 m qui rate la sienne n'est pas couverte.
   "countercharm": { rollBonus: { activity: "dnd5eactivity000", on: ["save"], statuses: ["charmed", "frightened"],
     reroll: { advantage: true } } },
+  // Beguiling Magic (Glamour 3): offered after an Enchantment or Illusion spell that spent a slot, on a creature the bard sees within the
+  // activity's range; with no use left, the activity that gives it back for a Bardic Inspiration is offered in the same question. The one
+  // condition of the two (`effects: "one"`) is in choices.mjs, the save repeated at the end of each turn in triggers.mjs.
+  "beguiling-magic": { afterCast: { activity: "dnd5eactivity000", restore: "hsZoqtAmzcrIkR2o", school: ["enc", "ill"], slot: "spent", target: "creature" } },
   // Esquive cavalière (Danse 14) : l'Esquive totale (§20) ; la partager avec une créature à 1,50 m reste au joueur.
   "leading-evasion": { evasion: true },
   // Inspiration de combat (Vaillance 3) : la créature inspirée par ce barde ajoute le dé aux dégâts d'un coup, ou à sa CA par sa Réaction

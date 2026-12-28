@@ -7,14 +7,14 @@ import { payWithoutUse } from "../../adapter/engine/reactions.mjs";
 import { concentrationOn, noteSummonExpiry, expiredSummons, replacedSummons } from "../../adapter/summons/summons.mjs";
 import { placeAreaAt } from "../../adapter/areas/self-area.mjs";
 import { positionOf as position, committedPosition, tokenCenter } from "../../adapter/turn/turn.mjs";
-import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects, CARRIERS } from "../../adapter/areas/zone-effects.mjs";
+import { holdZoneEffects, holdDifficultTerrain, syncZoneEffects, refusesCarried, carrierOf, followsSave, CARRIERS } from "../../adapter/areas/zone-effects.mjs";
 import { invalidateVision } from "../../adapter/vision/vision.mjs";
 import { wallSideRuleOf, isThinWall, crossesWallRegion } from "../../adapter/areas/wall-side.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { announce } from "../engine/triggers.mjs";
 import { log } from "../shared.mjs";
-import { isObjectToken } from "../../adapter/movement/bodies.mjs";
+import { cannotBeStruck } from "../../adapter/movement/bodies.mjs";
 import { sideOf, areEnemies } from "../../adapter/table/factions.mjs";
 import { zoneChoiceMode, askZoneChoice } from "../../adapter/areas/zone-choice.mjs";
 import { registerAreaVisibilitySetting, applyAreaVisibility } from "../../adapter/areas/area-visibility.mjs";
@@ -40,7 +40,7 @@ export const inArea = (token, region, at) => isInside(token, region, at) && area
 /** Le token peut-il subir la zone ? Pas celui qui l'a posée depuis lui-même, pas un mort. */
 export function isAffectable(token, state) {
   if ( !token?.actor || (token.uuid === state.exclude) ) return false;
-  if ( isObjectToken(token) ) return false;   // un objet piloté ou un tas au sol n'est pas une créature (§16.15, §16.60)
+  if ( cannotBeStruck(token) ) return false;   // an object is no creature (§16.15, §16.60), unless marked attackable (AOE-221)
   if ( token.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ) return false;
   // §225 : une zone n'agit que sur son plan, celui de son lanceur.
   const caster = state.source ? fromUuidSync(state.source, { strict: false }) : null;
@@ -413,6 +413,21 @@ async function onWorldTime(worldTime) {
   }
 }
 
+/**
+ * #476: creatures that may have changed side: the effects carried by an area that spares a side are judged again. One at a time (one change
+ * of faction calls both hooks: two at once would lay the effect twice). Active GM.
+ */
+function resyncSides(tokens) {
+  const concerned = Array.from(tokens).filter(t => t.actor && t.parent?.regions.some(r => r.tokens?.has(t) && followsSave(r)));
+  if ( !concerned.length ) return;
+  return enqueue("carried-sides", async () => {
+    for ( const token of concerned ) {
+      const n = await syncZoneEffects(token, { sides: true });
+      if ( n ) log(`${token.name}: area effects realigned with its side (${n})`);
+    }
+  });
+}
+
 export function registerAreas() {
   const trigger = { executor: true, label: "area: trigger interrupted" };
   // §530: who sees an area placed from an activity (world setting), set on the client that creates it.
@@ -427,11 +442,22 @@ export function registerAreas() {
     const held = await holdZoneEffects(region);
     if ( held ) log(`area "${region.name}": ${held.effects.join(", ")} carried inside`);
   }, { executor: true, label: "area: carried effects not applied" });
+  // #476: the effect carried by a « creatures of your choice » area (Spirit Guardians' halved Speed) spares whom its save spares.
+  route("preCreateActiveEffect", effect => {
+    if ( !refusesCarried(effect) ) return true;
+    log(`${effect.parent.name}: spared by the area, "${effect.name}" not applied`);
+    return false;
+  }, { cancellable: true, label: "area: carried effect not checked against whom the area spares" });
+  // #476: a creature that changes side inside the area (its disposition, its faction, a grudge) — its next save follows, so does the effect.
+  route("updateToken", (token, changes) => {
+    const own = changes?.flags?.[MODULE_ID] ?? {};
+    if ( ("disposition" in (changes ?? {})) || ["faction", "-=faction", "stance", "-=stance"].some(k => k in own) ) return resyncSides([token]);
+  }, { executor: true, label: "area: carried effects not realigned with a changed side" });
+  route(`${MODULE_ID}.factionsChanged`, ({ scene }={}) => resyncSides(scene?.tokens ?? []), { executor: true, label: "area: carried effects not realigned with the factions" });
   // #380 step 2 (AOE-V04): a region behavior gives its effect to a creature it counts inside (at the area's birth, on entering): the
   // sync takes it back at once when the area does not reach that creature (a floor in between, outside the true ball).
   route("createActiveEffect", async effect => {
-    const from = String(effect.system?.origin?.behavior ?? effect.origin ?? "");
-    if ( !from.includes(".RegionBehavior.") ) return;
+    if ( !carrierOf(effect) ) return;
     for ( const token of effect.parent?.getActiveTokens?.(false, true) ?? [] ) {
       const n = await syncZoneEffects(token);
       if ( n ) log(`${token.name}: area effects realigned with the area's reach (${n})`);

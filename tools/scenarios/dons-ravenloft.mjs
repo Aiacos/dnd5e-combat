@@ -11,6 +11,8 @@
 const MODULE_ID = "dnd5e-combat";
 const RHW = "dnd-ravenloft-horrors-within.options";
 const FEAR = "Compendium.dnd-players-handbook.spells.Item.phbsplFear000000";
+/** The first choice of « Search: add a die? », English and French client. */
+const WITHOUT_DIE = ["Search without a die", "Fouiller sans dé"];
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 export default {
@@ -211,9 +213,16 @@ export default {
     const search = (await actor()).items.find(i => i.flags?.[MODULE_ID]?.basicAction === "search");
     if ( ctx.expect(!!search, "le Guerrier a l'action Chercher") ) {
       const since = await ctx.lastMessageId();
+      const ids = await known();
       await ctx.use({ tokenId: fighter.id, itemId: search._id, activityType: "utility" }).catch(() => ctx.use({ tokenId: fighter.id, itemId: search._id }));
-      await pause(3500);
-      const check = (await ctx.messagesSince(since)).find(m => m.type === "check");
+      // « Search: add a die? » (VIS-177): the Cleric beside the Fighter knows Guidance. Refused: only the traits' own bonuses are checked here.
+      const asked = await answer(ids, new RegExp(`^(${WITHOUT_DIE.join("|")})$`), 9000);
+      ctx.expect(asked?.labels.some(l => l.includes("Clerc")), `« add a die? » offers the Cleric's Guidance, refused (${asked?.labels.join(", ")})`);
+      let check = null;
+      for ( const stop = Date.now() + 10000; !check && (Date.now() < stop); ) {
+        await pause(500);
+        check = (await ctx.messagesSince(since)).find(m => m.type === "check");
+      }
       const formula = (check?.rolls ?? []).map(x => x.formula).join(" | ");
       ctx.expect(/1d4/.test(formula) && /kh|adv/.test(formula), `Perception de la fouille : +1d4 et Avantage (${formula})`);
     }

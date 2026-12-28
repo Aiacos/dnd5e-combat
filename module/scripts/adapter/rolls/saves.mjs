@@ -29,7 +29,7 @@ import { hiddenFrom } from "../vision/stealth.mjs";
 import { inescapableFor } from "../attack/grapple-rules.mjs";
 import { fightingAdvantage } from "../../core/effects/conditions.mjs";
 import { sizeAtLeast } from "../../core/content/enums.mjs";
-import { isObjectToken } from "../movement/bodies.mjs";
+import { cannotBeStruck } from "../movement/bodies.mjs";
 import { usageMetamagic } from "../characters/metamagic.mjs";
 import { foretellFor } from "../characters/portent.mjs";
 import { foretoldRange } from "../../core/characters/portent.mjs";
@@ -105,7 +105,7 @@ export async function readActivityRegion(region) {
     max: (activity?.item ? contentOf(activity.item).entry?.zoneMax : null) ?? null,
     // Appartenance calculée par le cœur (TokenDocument#testInsideRegion, client/documents/token.mjs:3236).
     // §169, §173 : un mur fin, posé entre les cases — « dans sa zone » à l'apparition : l'espace touche le mur.
-    candidates: region.parent.tokens.filter(t => t.actor && !isObjectToken(t)
+    candidates: region.parent.tokens.filter(t => t.actor && !cannotBeStruck(t)
       // Issue #380 step 9a: an area across levels is unrestricted; the engine cuts it by walls (`areaWallCut`, false otherwise).
       && (thinWall ? touchesWallRegion(region, t) : (t.testInsideRegion(region, committedPosition(t)) && !areaWallCut(region, t))))
     .map(t => ({

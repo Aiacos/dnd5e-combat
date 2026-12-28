@@ -20,8 +20,8 @@ import { reactionAvailable } from "../../core/turn/turn.mjs";
 import { eligibleReactions, attributeTargetsAffordable, costsNoReaction } from "../../core/engine/reaction.mjs";
 import { stepsOf } from "../../core/engine/triggers.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
-import { timedWait } from "../table/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { timedWait, answerWaitMs } from "../table/dialogs.mjs";
+import { queryPlayer, waitLabel, lateAnswer } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { summonItemOfActor } from "../summons/summon-item.mjs";
 import { chosenMeleeAttack } from "./weapon-choice.mjs";
@@ -40,9 +40,6 @@ import { logQuiet } from "../../quiet.mjs";
 import { slotReactionOptions, slotFollowUp, spendReactionSlot } from "./slot-reactions.mjs";
 
 export const REACTION_QUERY = `${MODULE_ID}.reaction`;
-
-/** Délai de sécurité d'une demande de réaction. Le MJ n'attend jamais plus. */
-const REACTION_TIMEOUT = 20000;   // au-delà du délai de la fenêtre (adapter/table/dialogs.mjs) : le joueur n'a plus la main
 
 /** §16.47 : l'acteur porte-t-il un effet d'un sort qui interdit les Réactions (`noReactions` : Tentacules de Hadar) ? */
 export function reactionsBlocked(actor) {
@@ -141,6 +138,7 @@ function reactionOptionsOf(actor, eligible) {
     // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
     silent: d.silent === true,
     free: costsNoReaction(d, step),   // §489, Core#465
+    acBonus: step.acBonus ?? null,   // Core#452: the AC it gives (Shield) — runtime/engine/reaction-verdict.mjs adds `stops`
     penalty: stepsOf(d, "penalty")[0]?.formula ?? null,
     bonus: stepsOf(d, "bonus")[0]?.formula ?? null,
     disadvantage: stepsOf(d, "disadvantage").length > 0,
@@ -356,7 +354,7 @@ export async function askReaction(actor, payload) {
   const userId = rollerFor(actor) ?? game.users.activeGM?.id ?? null;
   try {
     if ( userId && (userId !== game.user.id) ) return await queryPlayer(game.users.get(userId), REACTION_QUERY, payload,
-      { timeout: REACTION_TIMEOUT, actor, label: waitLabel("Reaction") });
+      { timeout: answerWaitMs(), actor, label: waitLabel("Reaction") });
     return await handleReactionQuery(payload);
   } catch(err) {
     console.warn(`${MODULE_ID} | reaction of ${actor.name}: no answer`, err);
@@ -382,6 +380,12 @@ function activityLabel(d, step) {
   return own ? `${d.name} : ${own}` : d.name;
 }
 
+/** Core#452: the button of a reaction that raises the AC — its name, and whether this hit will miss (`stops`), in this client's language. */
+function verdictLabel(option) {
+  if ( typeof option.stops !== "boolean" ) return option.name;
+  return game.i18n.format(`DND5ECOMBAT.${option.stops ? "ReactionCoupArrete" : "ReactionCoupPasse"}`, { item: option.name, n: option.acBonus });
+}
+
 let approachSource = null;
 
 /** Les cibles d'un jet d'attaque, comme dnd5e les écrit (data/chat-message/fields/targets-field.mjs:32) ; null sans token. */
@@ -397,8 +401,11 @@ export function setReactionApproach(fn) { approachSource = fn; }
 /** §403 : le contre-Contresort — la porte (runtime/engine/gates.mjs) qu'un sort lancé en réaction passe avant de partir ; false : contré. */
 let reactionSpellGate = null;
 export function setReactionSpellGate(fn) { reactionSpellGate = fn; }
+/** Core#475: the range question of a reaction attack (runtime/engine/reaction-range.mjs); false: given up, nothing spent. */
+let reactionRangeGate = null; export function setReactionRangeGate(fn) { reactionRangeGate = fn; }
 
-export async function handleReactionQuery(payload, { user=null }={}) {
+export async function handleReactionQuery(payload, { user=null, timeout=null }={}) {
+  const late = lateAnswer(timeout);   // the asking side gave up: nothing is used
   // §471 : d'un autre client qu'un MJ, ce client ne répond que pour
   // une créature qu'il contrôle et que l'expéditeur ne contrôle pas (sinon celui-ci se serait posé la question lui-même, `askReaction`),
   // la fenêtre est toujours posée, et l'utilisation ne garde que les formes légitimes (core/engine/requests.mjs). Refus de sécurité : non forçable.
@@ -409,8 +416,11 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     console.warn(`${MODULE_ID} | reaction query from ${user.name} refused: ${actor?.name ?? actorUuid} is not answered here`);
     return null;
   }
-  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.label ?? o.name, icon: "fa-solid fa-bolt", default: i === 0 }));
-  buttons.push({ action: "none", label: game.i18n.localize("DND5ECOMBAT.NePasReagir") });
+  // Core#452: a reaction the hit lands through (`stops: false`) is never the default, so that Enter does not spend a slot: the first other
+  // one, as when it was not offered, else not to react.
+  const first = options.findIndex(o => o.stops !== false);
+  const buttons = options.map((o, i) => ({ action: `use${i}`, label: o.label ?? verdictLabel(o), icon: "fa-solid fa-bolt", default: i === first }));
+  buttons.push({ action: "none", label: game.i18n.localize("DND5ECOMBAT.NePasReagir"), default: first < 0 });
   // Sans réponse dans le délai : pas de réaction (elle n'est pas dépensée sans consentement).
   // `auto` (outil de scénario, `usageConfig["dnd5e-combat"].autoReact`) : la première option, sans fenêtre.
   const choice = auto ? "use0" : await timedWait({
@@ -421,7 +431,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     buttons
   }, { fallback: "none", awaiting: { actor, kind: "reaction" } });
   const option = options[Number(String(choice ?? "").replace("use", ""))];
-  if ( !choice?.startsWith?.("use") || !option ) return null;
+  if ( !choice?.startsWith?.("use") || !option || late(option.name) ) return null;
 
   // §72 : une réaction qui vise le réacteur lui-même ; sinon la source, si la fenêtre en a une.
   const selfToken = option.targetSelf ? (actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null) : null;
@@ -449,14 +459,12 @@ export async function handleReactionQuery(payload, { user=null }={}) {
     console.warn(`${MODULE_ID} | reaction of ${actor?.name}: activity ${option.activity} is not theirs, refused`);
     return null;
   }
-  // §88 : Riposte — l'activité de l'item paie (ses consommations : un dé de supériorité) et donne le dé ; l'attaque est celle d'une arme
-  // de corps à corps de l'acteur (la première équipée, `meleeAttacksOf`), contre la source, et le dé s'ajoute à ses dégâts si elle touche.
-  // §133 : sans activité de l'item (Sentinelle), l'attaque d'arme seule, payée par la Réaction.
+  // §88, §133: a reaction attack with a melee attack of the actor, picked when `choose` (weapon-choice.mjs). Core#475: range confirmed first.
   if ( option.weapon ) {
-    // Heroes of Faerun F3: `choose` — the player picks the weapon when several melee attacks are at hand (adapter/engine/weapon-choice.mjs).
     const attacks = meleeAttacksOf(actor).options;
     const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name, { auto }) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
+    if ( !option.approach && reactionRangeGate && (!(await reactionRangeGate(weapon, target, () => late(option.name))) || late(option.name)) ) return null;
     if ( activity ) {
       await payWithoutUse(activity);
       const formula = riderFormula(activity);
@@ -495,7 +503,7 @@ export async function handleReactionQuery(payload, { user=null }={}) {
   // il ne part pas (la Réaction est perdue, l'emplacement non) et la fenêtre qui l'a ouvert continue comme sans réaction.
   if ( reactionSpellGate && isSpellCast(activity.item) ) {
     const goes = await reactionSpellGate(activity, actor).catch(err => { console.error(`${MODULE_ID} | counter-counterspell`, err); return true; });
-    if ( goes === false ) return null;
+    if ( (goes === false) || late(option.name) ) return null;
   }
   // REA-77 (#443): an area with no template placed (REA-17) acts on the creature the reaction is aimed at — the message carries it as
   // its only target (`givenTargets`, §104) instead of waiting for a template that never comes. No creature designated: unchanged.

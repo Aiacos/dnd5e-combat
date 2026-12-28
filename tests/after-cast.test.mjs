@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateAfterCast, afterCastRules, afterCastActivities, castMatches, afterCastAction, startsCast, scalingFor, healBonusRoll, rolledActivity, SPELL_SCHOOLS } from "../module/scripts/core/spells/after-cast.mjs";
+import { BARD } from "../module/scripts/content/bard.mjs";
 import { validateEntry, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
 
 const ACT = "fnMTCyaHQHia4qsV";
@@ -37,6 +38,20 @@ describe("afterCast: validation", () => {
     expect(validateAfterCast({ regain: true, ask: false }).join()).toMatch(/regain takes no/);
   });
 
+  it("restore: another activity, with one that is offered", () => {
+    const BACK = "hsZoqtAmzcrIkR2o";
+    expect(validateAfterCast({ activity: ACT, restore: BACK, slot: "spent", target: "creature" })).toEqual([]);
+    expect(validateAfterCast({ activity: ACT, restore: ACT }).join()).toMatch(/restore: the id of another activity/);
+    expect(validateAfterCast({ activity: ACT, restore: "short" }).join()).toMatch(/restore: the id of another activity/);
+    expect(validateAfterCast({ activity: ACT, restore: BACK, ask: false }).join()).toMatch(/restore goes with an activity that is offered/);
+    expect(validateAfterCast({ regain: true, restore: BACK }).join()).toMatch(/restore goes with an activity that is offered/);
+  });
+
+  it("slot: true or \"spent\", nothing else", () => {
+    expect(validateAfterCast({ activity: ACT, slot: "spent" })).toEqual([]);
+    expect(validateAfterCast({ activity: ACT, slot: "free" }).join()).toMatch(/afterCast\.slot/);
+  });
+
   it("knows the eight schools", () => {
     expect(SPELL_SCHOOLS).toEqual(["abj", "con", "div", "enc", "evo", "ill", "nec", "trs"]);
   });
@@ -59,6 +74,13 @@ describe("afterCast: which casts count", () => {
     expect(castMatches({ slot: true }, cast())).toBe(true);
     expect(castMatches({ slot: true }, cast({ level: 0, slot: false }))).toBe(false);
     expect(castMatches({ slot: true }, cast({ slot: false }))).toBe(false);
+  });
+
+  it("slot \"spent\": only a cast that really spent a slot, whatever way the spell is prepared", () => {
+    expect(castMatches({ slot: "spent" }, cast({ slotSpent: true }))).toBe(true);
+    expect(castMatches({ slot: "spent" }, cast({ slotSpent: false }))).toBe(false);
+    expect(castMatches({ slot: "spent" }, cast())).toBe(false);
+    expect(castMatches({ slot: true }, cast({ slotSpent: false }))).toBe(true);   // its meaning is unchanged
   });
 
   it("minLevel reads the cast level, not the base level", () => {
@@ -151,5 +173,24 @@ describe("startsCast — the cast's own card, not one that follows it", () => {
     expect(startsCast({ areaTick: { event: "enter" } })).toBe(false);
     expect(startsCast({ resave: true })).toBe(false);
     expect(startsCast({ projectileOf: "saSniHIFiKkQR1o9" })).toBe(false);
+  });
+});
+
+describe("afterCast: Beguiling Magic (College of Glamour)", () => {
+  const rule = BARD["beguiling-magic"].afterCast;
+  const spent = more => cast({ school: "enc", slotSpent: true, ...more });
+
+  it("is valid, offered (never played), on a chosen creature, with the use restored by its other activity", () => {
+    expect(validateAfterCast(rule)).toEqual([]);
+    expect(rule.target).toBe("creature");
+    expect(rule.restore).not.toBe(rule.activity);
+    expect(afterCastAction(rule, spent())).toBe("offer");
+  });
+
+  it("answers Enchantment and Illusion cast with a slot, and nothing else", () => {
+    expect(afterCastAction(rule, spent({ school: "ill" }))).toBe("offer");
+    expect(afterCastAction(rule, spent({ school: "evo" }))).toBe(null);
+    expect(afterCastAction(rule, spent({ level: 0, slot: false, slotSpent: false }))).toBe(null);
+    expect(afterCastAction(rule, spent({ slotSpent: false }))).toBe(null);
   });
 });
