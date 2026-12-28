@@ -2,6 +2,7 @@
 
 import { MODULE_ID } from "../constants.mjs";
 import { actionSound, noticeText } from "../core/table/action-feedback.mjs";
+import { settledTotal } from "../adapter/rolls/settled-check.mjs";
 import { logQuiet } from "../quiet.mjs";
 
 /** Swallowed errors, recorded silently for the debugger (quiet.mjs): `.catch(logQuiet)`, `.catch(quietOr(false))`. */
@@ -192,13 +193,17 @@ export const waitForDice = createDiceWait({
  * §252 : lancer un jet de dnd5e (`roll`, qui rend ses jets) puis attendre la fin des dés 3D de son message (`waitForDice`, borné) avant de
  * rendre la main — le verdict ne part qu'après. dnd5e ne rend que les jets : le message est le dernier message de jet de ce client créé
  * pendant le jet.
+ * ROL-190: then it waits for what is offered after a check (Heroic Inspiration, a die added), and gives the rolls back with the first one's
+ * `total` as it stands after the answers; the roll of the message itself is not changed.
  */
 export async function rolledAndShown(roll) {
   const known = new Set(game.messages.keys());
   const rolls = await roll();
   const message = game.messages.contents.findLast(m => !known.has(m.id) && m.isAuthor && m.rolls?.length);
   if ( message ) await waitForDice(message);
-  return rolls;
+  const total = await settledTotal(rolls);
+  if ( (total === null) || (total === rolls[0].total) ) return rolls;
+  return [Object.create(rolls[0], { total: { value: total } }), ...rolls.slice(1)];
 }
 
 /** Le token (document) d'un acteur : celui d'un acteur de token, sinon le premier actif. */
