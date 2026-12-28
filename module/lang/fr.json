@@ -1131,6 +1131,8 @@
   "DND5ECOMBAT.ChoixIssue.Agripper": "Agripper à la place (aucun dégât)",
   "DND5ECOMBAT.ChoixIssue.AgripperDD": "Agripper à la place (aucun dégât, DD {dc} pour s'échapper)",
   "DND5ECOMBAT.Empoignade.UneSeule": "{name} : relâché ({item} n'agrippe qu'une créature)",
+  "DND5ECOMBAT.Empoignade.PrisesOccupees": "Pas agrippé : aucune prise libre",
+  "DND5ECOMBAT.Empoignade.PrisesOccupeesMJ": "{name} n'est pas agrippé : cette attaque tient au plus {n} créatures à la fois et tient déjà {held}. Pour agripper {name} quand même : ciblez ce token, clic droit sur {item} dans la fiche, « Correction du MJ », Dégâts « Aucun ».",
   "DND5ECOMBAT.Reaction.PerdUne": "{name} ne perd qu'une réaction (reste {n})",
   "DND5ECOMBAT.Esquive.Perdue.incapacitated": "{name} perd son Esquive : Neutralisé",
   "DND5ECOMBAT.Esquive.Perdue.speedZero": "{name} perd son Esquive : Vitesse 0",

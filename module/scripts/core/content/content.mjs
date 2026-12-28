@@ -753,8 +753,9 @@
  *                                               §503 (B23) : après l'utilisation de cet item (ou de l'activité `activity`,
  *                                               un sort lancé par une activité « cast » compris), à son tour : plus de sort ce
  *                                               tour, sauf un sort mineur (de ce temps d'incantation) — refus forçable
- *     grapples?: { one?: true, by?: "summon" }  §502 (B22) : `one` — une seule créature agrippée à la fois par les effets de cet item (une
- *                                               nouvelle empoignade relâche l'ancienne, avec un avis) ; `by: "summon"` — l'empoignade est
+ *     grapples?: { one?: true, max?: number, by?: "summon" }  §502 (B22) : `one` — une seule créature agrippée à la fois par les effets de cet item (une
+ *                                               nouvelle empoignade relâche l'ancienne, avec un avis) ; `max` (#471) — N creatures at most,
+ *                                               one hit more grapples nobody (read from the text of a monster's attack) ; `by: "summon"` — l'empoignade est
  *                                               tenue par l'invocation de l'agrippeur (la liane) : elle tient tant que celle-ci est sur la
  *                                               scène et n'est pas neutralisée, quelle que soit la distance à l'agrippeur
  *     changesForm?: { activity, keepHp? }       à l'utilisation de cette activité « transform » (id), la créature prend la forme de son

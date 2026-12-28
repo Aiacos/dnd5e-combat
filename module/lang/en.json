@@ -1131,6 +1131,8 @@
   "DND5ECOMBAT.ChoixIssue.Agripper": "Grapple instead (no damage)",
   "DND5ECOMBAT.ChoixIssue.AgripperDD": "Grapple instead (no damage, escape DC {dc})",
   "DND5ECOMBAT.Empoignade.UneSeule": "{name}: released ({item} holds only one creature)",
+  "DND5ECOMBAT.Empoignade.PrisesOccupees": "Not Grappled: no free hold",
+  "DND5ECOMBAT.Empoignade.PrisesOccupeesMJ": "{name} is not Grappled: this attack holds {n} creatures at most and already holds {held}. To grapple {name} anyway: target it, right-click {item} on the sheet, “GM correction”, Damage “None”.",
   "DND5ECOMBAT.Reaction.PerdUne": "{name} loses only one Reaction ({n} left)",
   "DND5ECOMBAT.Esquive.Perdue.incapacitated": "{name} loses the Dodge: Incapacitated",
   "DND5ECOMBAT.Esquive.Perdue.speedZero": "{name} loses the Dodge: Speed 0",

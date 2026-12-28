@@ -309,6 +309,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   // §502 (B22) : `grapples: { one?: true, by?: "summon" }` — une seule créature agrippée à la fois par cet item ; l'empoignade tenue par
   // l'invocation de l'agrippeur (sa distance se juge depuis elle).
+  // #471: `grapples.max` — N creatures at most; the text layer reads it from a monster's attack. Not with `one`, which lets the old one go.
   // §503 (B23) : `afterUse: { onlyCantrips: true | { castTime: "action" | "bonus" }, activity? }` — après cette utilisation, plus de sort
   // ce tour sauf un sort mineur (de ce temps d'incantation).
   if ( "afterUse" in entry ) {
@@ -325,11 +326,13 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   }
   if ( "grapples" in entry ) {
     const g = entry.grapples;
-    if ( !isObject(g) || !Object.keys(g).length ) errors.push(`${at}grapples: { one?: true, by?: "summon" }`);
+    if ( !isObject(g) || !Object.keys(g).length ) errors.push(`${at}grapples: { one?: true, max?: number, by?: "summon" }`);
     else {
       if ( ("one" in g) && (g.one !== true) ) errors.push(`${at}grapples.one: true or absent`);
+      if ( ("max" in g) && !(Number.isInteger(g.max) && (g.max >= 1)) ) errors.push(`${at}grapples.max: whole number, 1 or more`);
+      if ( ("max" in g) && ("one" in g) ) errors.push(`${at}grapples: one or max, not both`);
       if ( ("by" in g) && (g.by !== "summon") ) errors.push(`${at}grapples.by: "summon" or absent`);
-      for ( const key of Object.keys(g) ) if ( !["one", "by"].includes(key) ) errors.push(`${at}grapples.${key}: unknown key`);
+      for ( const key of Object.keys(g) ) if ( !["one", "max", "by"].includes(key) ) errors.push(`${at}grapples.${key}: unknown key`);
     }
   }
   if ( "changesForm" in entry ) {
