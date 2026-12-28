@@ -566,6 +566,7 @@
     "autoFall",
     "autoRollAttackNpc",
     "autoRollAttackPlayers",
+    "autoRollSavesNpc",
     "autoRotateNotice",
     "autoTranslate",
     "autoUsage",

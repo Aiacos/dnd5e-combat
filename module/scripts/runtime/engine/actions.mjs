@@ -881,13 +881,15 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
  * @param {Activity} activity
  * @param {[object, object, object]} usage  Configurations d'utilisation, de fenêtre et de message.
  * @param {string[]} picks                  Uuids des tokens.
+ * @returns {Promise<object|null|undefined>} What `activity.use()` gave: nothing when the use was cancelled, refused or suspended by a gate
+ *   (`useLeft`, runtime/engine/suspended-uses.mjs, tells the last case from the others).
  */
 export async function castOnTargets(activity, [config, dialog, message], picks) {
   for ( const t of Array.from(game.user.targets) ) t.setTarget(false, { releaseOthers: false });
   for ( const uuid of picks ) fromUuidSync(uuid, { strict: false })?.object?.setTarget(true, { releaseOthers: false, groupSelection: true });
   const messageConfig = foundry.utils.deepClone(message ?? {});
   if ( messageConfig.data?.system ) delete messageConfig.data.system.targets;
-  await useDespiteAntimagic(activity, extra => activity.use({ ...config, [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), engaged: true, ...extra } },
+  return useDespiteAntimagic(activity, extra => activity.use({ ...config, [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), engaged: true, ...extra } },
     dialog, messageConfig), { forced: !!config?.[MODULE_ID]?.antimagicForced });
 }
 
