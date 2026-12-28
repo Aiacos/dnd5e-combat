@@ -40,7 +40,7 @@ export default {
     for ( const [who, item, type, effect] of [["Azalin", "0lF8tksd8h6IQUZF", "attack", "iJxItmUMR6CXmeJJ"], ["Eva", "zdZZLWIhuMX5bYvn", "attack", "NqUK4BzZvxMA9sK9"]] ) {
       await s.clean("Human", 400);
       if ( !(await s.fight([who, "Human", "Human2"])) ) continue;
-      await s.use(who, item, { type, targets: ["Human"], face: 19 });
+      await s.use(who, item, { type, targets: ["Human"], face: 19, dice: (who === "Eva") ? 2 : 1 });   // Eva shoots with a foe beside her
       r = await s.read("Human");
       ctx.expect(has(r, effect), `${who}: placed (${said(r)})`);
       await s.turnOf("Human2");

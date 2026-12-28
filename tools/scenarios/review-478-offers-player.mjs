@@ -118,7 +118,8 @@ export default {
     const hit = await strike(buttons => (buttons.find(b => /transfer harm|use|react/i.test(b.label)) ?? buttons[0])?.action);
     ctx.log(`Transfer Harm: ${JSON.stringify(hit.answer)}; the plant lost ${hit.lost}; ${JSON.stringify(hit.res?.targets?.[0]?.damage ?? hit.res?.targets?.[0])}`.slice(0, 1200));
     ctx.expect(!!hit.answer, "Transfer Harm: the window opens at the GM");
-    ctx.expect((hit.lost > 0) && (Math.abs((hit.lost * 2) - (hit.res?.targets?.[0]?.damage?.total ?? hit.lost * 2)) <= 1), `Transfer Harm: taken, the plant loses half (${hit.lost})`);
+    const rolled = await s.gm(`return game.messages.contents.findLast(m => m.rolls.some(r => r.constructor.name === "DamageRoll"))?.rolls.reduce((n, r) => n + r.total, 0) ?? null;`);
+    ctx.expect(rolled && (hit.lost === Math.floor(rolled / 2)), `Transfer Harm: taken, the plant loses half (${hit.lost} of ${rolled})`);
 
     // 4. Sunlight.
     for ( const sun of [false, true] ) {

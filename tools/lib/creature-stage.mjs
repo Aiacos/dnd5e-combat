@@ -97,9 +97,9 @@ export async function openStage(ctx, cast) {
           system: { changes: ["str", "dex", "con", "int", "wis", "cha"].map(k => ({ key: "system.abilities." + k + ".bonuses.save", type: "add", value: String(args.bonus) })) } }]);
         return true;`, { t: built.tokens[name], bonus });
     },
-    /** One use of an activity, settled. `face`: the d20 of an attack. Returns the resolution (null when it does not settle). */
-    async use(from, itemId, { type="attack", activityId=null, targets=[], face=null, area=null, wait=2500, config=null, consume=false }={}) {
-      if ( face ) await ctx.engine("rigD20", { face, count: 1 });
+    /** One use of an activity, settled. `face`: the d20 of an attack (`dice`: 2 for a roll with Disadvantage). Returns the resolution (null when it does not settle). */
+    async use(from, itemId, { type="attack", activityId=null, targets=[], face=null, dice=1, area=null, wait=2500, config=null, consume=false }={}) {
+      if ( face ) await ctx.engine("rigD20", { face, count: dice });
       const used = await ctx.use({ tokenId: built.tokens[from], itemId, activityType: type, ...(activityId ? { activityId } : {}), consume,
         targetTokenIds: targets.map(n => built.tokens[n]), ...(area ? { area } : {}), ...(config ? { usageConfig: { [MODULE_ID]: config } } : {}) })
         .catch(err => { ctx.log(`${from}, ${itemId}: ${err.message}`); return null; });
@@ -135,9 +135,14 @@ export async function openStage(ctx, cast) {
       for ( let i = 0; (i < 8) && ((leave && !i) || ((await stage.current()) !== built.tokens[name])); i++ ) { await ctx.nextTurn(); await pause(2200); }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
     },
-    /** Last line of a scenario: the GM's console, without the status image that the premium content names and does not ship. */
+    /**
+     * Last line of a scenario: the GM's console, without the status image that the premium content names and does not ship, nor a late write on
+     * the scene of an earlier stage, already deleted (logged).
+     */
     async done() {
-      const errors = (await ctx.clientErrors()).filter(e => !/Invalid Asset systems\/black-flag\//.test(String(e.message ?? e.text ?? "")));
+      const text = e => String(e.message ?? e.text ?? ""), other = e => { const id = text(e).match(/The Scene (\w+) does not exist/)?.[1]; return !!id && (id !== built.scene); };
+      const all = (await ctx.clientErrors()).filter(e => !/Invalid Asset systems\/black-flag\//.test(text(e))), errors = all.filter(e => !other(e));
+      if ( all.length > errors.length ) ctx.log(`${all.length - errors.length} late write(s) on the scene of an earlier stage`);
       ctx.expect(!errors.length, `no error in the GM's console (${JSON.stringify(errors.map(e => e.message ?? e.text ?? e)).slice(0, 600)})`);
     },
     centre: (x, y) => ({ x: x * G, y: y * G })
