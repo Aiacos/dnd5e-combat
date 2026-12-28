@@ -401,6 +401,8 @@ export function setReactionApproach(fn) { approachSource = fn; }
 /** §403 : le contre-Contresort — la porte (runtime/engine/gates.mjs) qu'un sort lancé en réaction passe avant de partir ; false : contré. */
 let reactionSpellGate = null;
 export function setReactionSpellGate(fn) { reactionSpellGate = fn; }
+/** Core#475: the range question of a reaction attack (runtime/engine/reaction-range.mjs); false: given up, nothing spent. */
+let reactionRangeGate = null; export function setReactionRangeGate(fn) { reactionRangeGate = fn; }
 
 export async function handleReactionQuery(payload, { user=null, timeout=null }={}) {
   const late = lateAnswer(timeout);   // the asking side gave up: nothing is used
@@ -457,14 +459,12 @@ export async function handleReactionQuery(payload, { user=null, timeout=null }={
     console.warn(`${MODULE_ID} | reaction of ${actor?.name}: activity ${option.activity} is not theirs, refused`);
     return null;
   }
-  // §88 : Riposte — l'activité de l'item paie (ses consommations : un dé de supériorité) et donne le dé ; l'attaque est celle d'une arme
-  // de corps à corps de l'acteur (la première équipée, `meleeAttacksOf`), contre la source, et le dé s'ajoute à ses dégâts si elle touche.
-  // §133 : sans activité de l'item (Sentinelle), l'attaque d'arme seule, payée par la Réaction.
+  // §88, §133: a reaction attack with a melee attack of the actor, picked when `choose` (weapon-choice.mjs). Core#475: range confirmed first.
   if ( option.weapon ) {
-    // Heroes of Faerun F3: `choose` — the player picks the weapon when several melee attacks are at hand (adapter/engine/weapon-choice.mjs).
     const attacks = meleeAttacksOf(actor).options;
     const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name, { auto }) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
+    if ( !option.approach && reactionRangeGate && (!(await reactionRangeGate(weapon)) || late(option.name)) ) return null;
     if ( activity ) {
       await payWithoutUse(activity);
       const formula = riderFormula(activity);

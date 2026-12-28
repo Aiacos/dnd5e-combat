@@ -125,7 +125,7 @@ function acknowledge(key) {
 const forcedRanges = new Map();
 const withoutMode = key => { const [uuid, , ids] = key.split("|"); return `${uuid}|${ids ?? ""}`; };
 const blockingSignature = problems => problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)).map(r => `${r.name}:${r.issue}`).sort().join(",");
-function rememberForced(key, blocking) {
+export function rememberForced(key, blocking) {
   const now = Date.now();
   for ( const [k, v] of forcedRanges ) if ( (now - v.at) >= ACK_LIFETIME ) forcedRanges.delete(k);
   if ( key ) forcedRanges.set(withoutMode(key), { at: now, signature: blockingSignature(blocking) });
@@ -138,7 +138,7 @@ function sameAsForced(key, problems) {
 }
 
 /** Sépare les soucis de portée en bloquants (hors de portée) et simples rappels (portée longue). */
-function assessRange(activity, attackMode=null) {
+export function assessRange(activity, attackMode=null) {
   const { key, problems } = rangeProblems(activity, attackMode);
   if ( acknowledged(key) ) return { key, blocking: [] };
   // §416 : la même portée, déjà passée outre à l'utilisation — le mode d'attaque, connu seulement au jet, change la clé, pas le souci.
@@ -155,7 +155,7 @@ function assessRange(activity, attackMode=null) {
 const LEGALITY_CLASS = "dnd5e-combat-legality";
 
 /** La fenêtre de légalité. §381 : `actor` — la table voit qu'on attend sa décision (sablier au-dessus de son token). */
-function confirmDialog(title, lines, buttons, actor=null) {
+export function confirmDialog(title, lines, buttons, actor=null) {
   // §417 : le réglage « Action impossible ». Simple avertissement ou aucun contrôle : l'action part par son bouton par défaut, sans
   // fenêtre. Refus strict : un joueur lit les raisons et ne peut que renoncer ; le MJ garde la fenêtre entière.
   const outcome = refusal();
