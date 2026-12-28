@@ -25,7 +25,9 @@ export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const isOwn = (l, own=OWN) => (l.bright === own.bright) && (l.dim === own.dim) && (l.color === own.color) && (l.type === own.type) && (l.speed === own.speed);
 export const show = l => l ? `${l.bright}/${l.dim} ${l.color ?? "no colour"} ${l.type ?? "still"} ${l.speed}` : "nothing";
 
-/** Gives an item of the token a light effect, as a GM saves it on the item sheet; `linked`: offered by its utility activity too. */
+/**
+ * Always on an item lent by its uuid (`byUuid`), removed at the end: the Guerrier has a Torch of his own, which must stay untouched.
+ * Gives an item of the token a light effect, as a GM saves it on the item sheet; `linked`: offered by its utility activity too. */
 export const customise = (ctx, token, itemId, { changes=ownChanges(), transfer=false, linked=false }={}) => script(ctx, `
   const item = canvas.tokens.get(args.t).actor.items.get(args.i);
   const [e] = await item.createEmbeddedDocuments("ActiveEffect", [{ name: "GM light", type: "base", transfer: args.transfer, system: { changes: args.changes } }]);

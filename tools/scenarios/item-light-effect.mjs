@@ -28,8 +28,8 @@ export default {
     const lit = () => script(ctx, `return canvas.tokens.get(args.t).actor.effects.filter(e => (e.system.changes ?? []).some(c => c.key.startsWith("token.light."))).length;`, { t: token.id });
 
     // a. Untouched.
-    const torch = await ctx.ensureItem(token, TORCH);
-    const lamp = await ctx.ensureItem(token, LAMP);
+    const torch = await ctx.ensureItem(token, TORCH, { byUuid: true });
+    const lamp = await ctx.ensureItem(token, LAMP, { byUuid: true });
     let l = await toggle(torch, true);
     ctx.expect((l.bright === 20) && (l.dim === 40) && (l.type === "torch"), `a. untouched Torch: DAS's light (${show(l)})`);
     await out(torch, "the untouched Torch");
@@ -72,7 +72,7 @@ export default {
     if ( stray ) ctx.log(`${stray} light effect(s) left on the token, removed`);
 
     // c. The Light cantrip.
-    const spell = await ctx.ensureItem(token, LIGHT);
+    const spell = await ctx.ensureItem(token, LIGHT, { byUuid: true });
     const known = (await ctx.scene()).tokens.map(t => t.id);
     ctx.restore(() => script(ctx, `const ids = canvas.scene.tokens.filter(t => !args.known.includes(t.id)).map(t => t.id);
       if ( ids.length ) await canvas.scene.deleteEmbeddedDocuments("Token", ids); return ids.length;`, { known }));
@@ -127,7 +127,7 @@ export default {
     ctx.expect((l.bright === 15) && (l.dim === 45) && (l.type === "torch"), `e. the Torch put out: DAS's lamp stays (${show(l)})`);
     await out(lamp, "the last source");
     // f. The hood, and a light the engine places as its own mark.
-    const lantern = await ctx.ensureItem(token, HOODED);
+    const lantern = await ctx.ensureItem(token, HOODED, { byUuid: true });
     await customise(ctx, token, lantern);
     l = await toggle(lantern, true);
     ctx.expect(isOwn(l), `f. Hooded Lantern with the GM's effect: the GM's light (${show(l)})`);
@@ -140,7 +140,7 @@ export default {
     l = await light();
     ctx.expect(isOwn(l), `f. hood raised: the GM's light again (${show(l)})`);
     await out(lantern, "the Hooded Lantern");
-    const flame = await ctx.ensureItem(token, PRODUCE_FLAME);
+    const flame = await ctx.ensureItem(token, PRODUCE_FLAME, { byUuid: true });
     await customise(ctx, token, flame);
     await ctx.use({ tokenId: token.id, itemId: flame, activityId: "MModRd17Oi6hhztj", targetTokenIds: [] });
     await pause(2500);

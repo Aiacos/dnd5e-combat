@@ -14,7 +14,7 @@ export default {
     const s = await lightBearer(ctx);
     if ( !s ) return;
     const { token, actorId, light, base } = s;
-    const lamp = await ctx.ensureItem(token, LAMP);
+    const lamp = await ctx.ensureItem(token, LAMP, { byUuid: true });
     await customise(ctx, token, lamp);
     const own = await script(ctx, `const a = game.actors.get(args.id); const u = game.users.getName("claude player");
       if ( !u ) return null;
