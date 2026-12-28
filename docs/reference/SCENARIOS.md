@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-967 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+970 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -847,6 +847,7 @@ la sélection sans rien jouer.
 | `sight-from-corners` |  |  | a clear line from one corner of the observer's space is enough to see, on the rim of a darkness (GM and player) |
 | `sight-to-corners` |  |  | a clear line to one corner of the target's space is enough to see it, on the rim of a darkness or a fog (GM and player) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
+| `smite-counterspell-targets` |  | §125 | a smite countered on the same client: the attack's target put back is not taken by another action |
 | `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
 | `sorts-alara` |  | §16.47 | Invisibilité, Assistance, Stabilisation, Restauration partielle, Passage sans trace |
@@ -885,6 +886,8 @@ la sélection sans rien jouer.
 | `stack-unfold-sizes` |  |  | the dynamic stack: under a larger chip, a smaller one keeps a band of its own, GM and player |
 | `stack-unfold-things` |  |  | the dynamic stack: a chest and a trap a neighbour declares under a creature get their chips, a click opens their menu, GM and player |
 | `stack-unfold` |  |  | the dynamic stack: it opens under a resting pointer, each chip picks its creature, the click and the aim take it, GM and player |
+| `stale-in-flight-targets-player` | Arène des refus | §125 | a player's client |
+| `stale-in-flight-targets` | Arène des refus | §125 §55 | targets set by hand after an action that never settles (Help, a window given up) |
 | `succes-a-un-prix-carte-de-demande` | Arène du succès à un prix | §376 | sauvegarde lancée depuis la carte de demande du moteur |
 | `succes-a-un-prix` | Arène du succès à un prix | §242 | attaque, pastille, pause, sauvegarde, jet demandé |
 | `suivre-hors-d-etat` | keep | §41.3 §656 | a creature that cannot move does not follow (forceable), and stops following when it falls |
