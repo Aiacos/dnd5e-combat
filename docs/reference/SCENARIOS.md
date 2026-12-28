@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-948 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+949 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -502,6 +502,7 @@ la sélection sans rien jouer.
 | `issue-488-inspiring-smite-player` |  |  | Inspiring Smite from a player: he divides 2d8 + Paladin level, one Channel Divinity spent |
 | `issue-488-inspiring-smite` |  |  | Inspiring Smite: the paladin divides the Temporary Hit Points |
 | `issue-491-poisoned-attack` | Arène des refus | §820 | Poisoned, Heavily Encumbered, 2014 Exhaustion: Disadvantage on attack rolls |
+| `issue-492-text-ending-wins` |  | §839 | the ending read from the text wins over the item's one-turn expiry (Spell Arena) |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
 | `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |
 | `jet-automatique-degats` | Arène des refus |  | damage on click for the GM's creatures only: GM dialog, player automatic (#455) |

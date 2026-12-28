@@ -7,7 +7,7 @@
 import { contentOf } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
-import { expiryFromText, namesStatus } from "../../core/effects/durations.mjs";
+import { expiryFromText, namesStatus, nativeLength, startsElsewhere } from "../../core/effects/durations.mjs";
 
 /** À la création d'un effet (`preCreateActiveEffect`, sur le client qui l'écrit). Rend l'expiration posée, ou null. */
 export function setRestExpiry(effect) {
@@ -26,14 +26,18 @@ export function setRestExpiry(effect) {
  * §77 : la durée « 1 tour » générique du cœur (`units: "turns"`, expiration `turnStart` / `turnEnd`) ne dit pas de qui : elle compte
  * les tours de combat de N'IMPORTE QUEL combattant (Nuage fétide du Dretch, Monster Manual 2024 : l'Empoisonné tombait au tour du
  * combattant suivant). Quand le texte dit qui, il prime.
+ * #492 (§839): so does it over a native length of one round ("1 round", "6 seconds"), when the text ties an ending to the effect; and the
+ * start is set again when the effect brings one from elsewhere (a compendium copy: time 0, no combat), or dnd5e ends it at the first turn
+ * change, whoever's turn it is (`isExpiryEvent`: no `start.combat`, any turn edge will do).
  */
 export function setTextExpiry(effect) {
   if ( effect.parent?.documentName !== "Actor" ) return null;
   // La source, pas `effect.duration` : préparée par le cœur V14, une durée vide y vaut `value: Infinity`
   // (client/documents/active-effect.mjs:292, `updateDuration`).
   const d = effect._source?.duration ?? {};
-  const generic = (d.units === "turns") && ["turnStart", "turnEnd"].includes(d.expiry) && ((Number(d.value) || 0) <= 1);
-  if ( !generic && (d.expiry || (Number.isFinite(d.value) && (d.value > 0))) ) return null;
+  const native = nativeLength(d);
+  if ( native === "longer" ) return null;
+  const generic = native === "turn";
   const item = originItemOf(effect);
   if ( !item || effect.transfer ) return null;   // un effet passif d'un item de l'acteur n'est pas « posé »
   // A first stage whose counted repeated save places the second stage (`tally.effect`, "until the end of its next turn, when it repeats
@@ -60,7 +64,9 @@ export function setTextExpiry(effect) {
     expiry = expiryFromText(englishDescription(item), statuses, { fallback: true });
   }
   if ( !expiry ) return null;
-  effect.updateSource({ "duration.expiry": expiry, ...(generic ? { "duration.value": null, "duration.units": "" } : {}) });
+  const start = startsElsewhere(effect._source?.start, game.combat?.started ? game.combat.id : null)
+    ? CONFIG.ActiveEffect.documentClass.getEffectStart?.() : null;
+  effect.updateSource({ "duration.expiry": expiry, ...((native === "none") ? {} : { "duration.value": null, "duration.units": "" }), ...(start ? { start } : {}) });
   return expiry;
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { expiryFromText, namesStatus } from "../module/scripts/core/effects/durations.mjs";
+import { expiryFromText, namesStatus, nativeLength, startsElsewhere } from "../module/scripts/core/effects/durations.mjs";
 
 describe("durée écrite dans le texte (M4)", () => {
   it("anglais : « its » = le porteur, « the <monstre>'s » = la source", () => {
@@ -49,5 +49,33 @@ describe("durée écrite dans le texte (M4)", () => {
     expect(expiryFromText("<p>The target has the Restrained condition and repeats the save at the end of its next turn.</p>", ["restrained"])).toBeNull();
     expect(expiryFromText("<p>The target has the Prone condition.</p>", ["prone"])).toBeNull();
     expect(expiryFromText("")).toBeNull();
+  });
+});
+
+describe("the text against the item's own length (#492, §839)", () => {
+  it("one turn or one round ending at a turn's edge gives way to the text", () => {
+    expect(nativeLength({ value: 1, units: "turns", expiry: "turnStart" })).toBe("turn");
+    expect(nativeLength({ value: 1, units: "turns", expiry: "turnEnd" })).toBe("turn");
+    expect(nativeLength({ value: 1, units: "rounds", expiry: "turnStart" })).toBe("round");
+    expect(nativeLength({ value: 6, units: "seconds", expiry: "turnStart" })).toBe("round");
+  });
+  it("no length at all: the text gives it", () => {
+    expect(nativeLength({ value: null, units: "seconds", expiry: null })).toBe("none");
+    expect(nativeLength()).toBe("none");
+  });
+  it("a longer length, or an expiry of its own, is kept", () => {
+    expect(nativeLength({ value: 60, units: "seconds", expiry: "turnStart" })).toBe("longer");
+    expect(nativeLength({ value: 2, units: "rounds", expiry: "turnStart" })).toBe("longer");
+    expect(nativeLength({ value: 2, units: "turns", expiry: "turnStart" })).toBe("longer");
+    expect(nativeLength({ value: 1, units: "rounds", expiry: null })).toBe("longer");   // written by the engine (`effectDurations`)
+    expect(nativeLength({ value: null, units: "", expiry: "sourceEnd" })).toBe("longer");
+    expect(nativeLength({ value: null, units: "seconds", expiry: "longRest" })).toBe("longer");
+  });
+  it("a start brought from a compendium or another combat is not this combat's", () => {
+    expect(startsElsewhere({ time: 0, combat: null }, "combatAAAAAAAAAA")).toBe(true);
+    expect(startsElsewhere(null, "combatAAAAAAAAAA")).toBe(true);
+    expect(startsElsewhere({ combat: "combatBBBBBBBBBB" }, "combatAAAAAAAAAA")).toBe(true);
+    expect(startsElsewhere({ combat: "combatAAAAAAAAAA" }, "combatAAAAAAAAAA")).toBe(false);
+    expect(startsElsewhere({ time: 0, combat: null }, null)).toBe(false);
   });
 });
