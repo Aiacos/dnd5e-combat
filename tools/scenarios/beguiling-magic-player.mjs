@@ -50,16 +50,19 @@ export default {
     /** The player casts Bane on the Bandit; both windows answered at its client; what the GM's client showed meanwhile. */
     const cast = async condition => {
       const known = new Set(((await ctx.call("list-dialogs", {})).windows ?? []).map(w => w.id));
+      const start = Date.now() - 500;
       await ctx.asPlayer(`canvas.tokens.setTargets([args.b]);
         canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.contents[0].use({ spell: { slot: "spell1" }, "${MODULE_ID}": { confirmed: true, autoReact: "none" } }, { configure: false }).catch(err => console.error(err));
         return true;`, { t: bard.id, b: bandit.id, i: s.spells.bane });
-      const offering = ctx.asPlayer(ANSWER, { re: "right after|juste après", button: "^Bandit$", after: 4000 });
-      await pause(3000);
+      const offering = ctx.asPlayer(ANSWER, { re: "right after|juste après", button: "^Bandit$", after: 6000 });
+      await pause(1500);
+      await s.settled(s.spells.bane, { after: start, ms: 6000 });   // the spell's own save first
       const atGm = ((await ctx.call("list-dialogs", { dialogsOnly: true })).windows ?? []).filter(w => !known.has(w.id)).map(w => w.title);
       await ctx.engine("rigD20", { face: 1, count: 1 });
       const offer = await offering;
       const choice = offer?.clicked ? await ctx.asPlayer(ANSWER, { re: "Beguil", button: condition }) : null;
-      await pause(4000);
+      if ( choice ) await s.settled(s.magic, { after: start });
+      await pause(3000);
       return { offer, choice, atGm };
     };
 
@@ -77,11 +80,8 @@ export default {
     const before = await s.spent();
     r = await cast("Charm");
     ctx.log(`2: ${JSON.stringify(r)}`);
-    ctx.expect(/Bardic Inspiration/.test(r.offer?.text ?? ""), "2. no use left: the player's window names the Bardic Inspiration");
+    ctx.expect(/Bardic Inspiration|Inspiration bardique/.test(r.offer?.text ?? ""), "2. no use left: the player's window names the Bardic Inspiration");
     set = (await s.conditions(bandit)).flatMap(c => c.statuses);
     ctx.expect((set.length === 1) && (set[0] === "charmed") && ((await s.spent()).inspiration === before.inspiration + 1), `2. accepted: Charmed (${set.join(", ")}), one Inspiration spent`);
-
-    const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -68,5 +68,10 @@ export async function glamourBard(ctx) {
     slots: await script(ctx, `return canvas.tokens.get(args.t).actor.system.spells.spell1.value;`, { t: bard.id }) });
   /** Before a case: the feature's use and the Inspirations as asked (`left`: how many Inspirations are left), nothing left of the case before. */
   const reset = async ({ used=0, left=insp0.max }={}) => { await clean(); await setSpent(magic, used); await setSpent(inspiration, insp0.max - left); await pause(500); };
-  return { sceneId, bard, bandit, zombi, fighter, magic, inspiration, spells, inspirations: insp0.max, clean, conditions, spent, reset };
+  /** The last usage card of one of the bard's items, once its resolution is over (null: no card, or not over in time). */
+  const settled = async (itemId, { after=0, ms=15000 }={}) => {
+    const id = await script(ctx, `return game.messages.contents.findLast(m => (m.type === "usage") && (m.timestamp >= args.after) && (m.getAssociatedItem?.()?.id === args.i))?.id ?? null;`, { i: itemId, after });
+    return id ? await ctx.settle(id, { timeoutMs: ms }).catch(() => null) : null;
+  };
+  return { sceneId, settled, bard, bandit, zombi, fighter, magic, inspiration, spells, inspirations: insp0.max, clean, conditions, spent, reset };
 }
