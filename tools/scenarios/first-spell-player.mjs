@@ -13,9 +13,11 @@
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
-const CREATURE = "Compendium.dnd-monster-manual.actors.Actor.mmLich0000000000";
+const CREATURE = "Compendium.dnd-monster-manual.actors.Actor.mmHobgoblinCapta";
 const SCENES = 3;
 const PER_SCENE = 100;
+/** Tokens created per call: the GM's client builds the actors of those it creates. */
+const BATCH = 20;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** Player page: the tokens of the temporary scenes whose actor is not built yet. */
@@ -53,14 +55,17 @@ export default {
     extra = base.id;
     const caster = await gm(`return canvas.scene.tokens.get(args.id).actor.uuid;`, { id: mage.id });
     for ( let i = 0; i < SCENES; i++ ) {
-      made.push(await gm(`
+      const id = await gm(`return (await Scene.implementation.create({ name: "DAS test - crowd " + args.n, width: 2000, height: 2000,
+        grid: { size: 100 } })).id;`, { n: i + 1 });
+      made.push(id);
+      for ( let n = 0; n < PER_SCENE; n += BATCH ) await gm(`
         const actor = game.actors.get(args.actor);
         const one = { ...actor.prototypeToken.toObject(), actorId: actor.id, actorLink: false };
-        const tokens = Array.fromRange(args.count).map(n => ({ ...foundry.utils.deepClone(one), x: 100 * (n % 20), y: 100 * Math.floor(n / 20),
-          delta: (n % 2) ? { system: { attributes: { hp: { value: 1 } } } } : {} }));
-        if ( args.first ) tokens[0].delta = { flags: { dnd5e: { summon: { origin: args.origin } } } };
-        const scene = await Scene.implementation.create({ name: "DAS test - crowd " + args.n, width: 2000, height: 2000, grid: { size: 100 }, tokens });
-        return scene.id;`, { actor: base.id, count: PER_SCENE, n: i + 1, first: i === 0, origin: `${caster}.Item.${steed}` }));
+        const tokens = Array.fromRange(args.count).map(i => i + args.from).map(n => ({ ...foundry.utils.deepClone(one), x: 100 * (n % 20),
+          y: 100 * Math.floor(n / 20), delta: (n % 2) ? { system: { attributes: { hp: { value: 1 } } } } : {} }));
+        if ( args.origin ) tokens[0].delta = { flags: { dnd5e: { summon: { origin: args.origin } } } };
+        await game.scenes.get(args.scene).createEmbeddedDocuments("Token", tokens);
+        return true;`, { actor: base.id, scene: id, count: BATCH, from: n, origin: (!i && !n) ? `${caster}.Item.${steed}` : null });
     }
     ctx.log(`${SCENES * PER_SCENE} unlinked tokens on ${SCENES} other scenes, copies of « ${base.from} » (${base.items} items, ${base.effects} effects)`);
 
