@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { autoDispelLevel, dispelPlan, dispelRule } from "../module/scripts/core/spells/dispel.mjs";
+import { autoDispelLevel, dispelPlan, dispelRule, reachesAreas } from "../module/scripts/core/spells/dispel.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 describe("§37.2 : Dissipation de la magie", () => {
@@ -52,5 +52,12 @@ describe("§496 (B16) : la clé `dispel` se valide", () => {
     for ( const bad of [false, 3, {}, { upTo: 10 }, { upTo: 2.5 }, { upTo: 3, beyond: "test" }, { upTo: 3, keepBySlot: false }, { upTo: 3, extra: 1 }] ) {
       expect(validateEntry({ dispel: bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("SPL-148: dispelling the area of a spell", () => {
+  it("« a creature, object, or magical effect » reaches an area; an activity that names a creature does not", () => {
+    for ( const affects of ["any", "object", "", undefined] ) expect(reachesAreas(affects)).toBe(true);
+    for ( const affects of ["creature", "enemy", "ally", "willing", "self"] ) expect(reachesAreas(affects)).toBe(false);
   });
 });

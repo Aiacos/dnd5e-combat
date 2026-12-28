@@ -28,6 +28,11 @@ export function dispelRule(value) {
   };
 }
 
+/** SPL-148: can an activity with this kind of target (`target.affects.type`) be aimed at the area of a spell? Not when it names a creature. */
+export function reachesAreas(affects) {
+  return !["self", "ally", "enemy", "creature", "willing"].includes(affects);
+}
+
 /**
  * Ce qui arrive à chaque sort en cours : `auto` (il cesse), un test contre `dc`, ou rien (`none` : hors de portée de la règle).
  * @param {Array<{key: string, level: number}>} spells  Un par sort lancé (niveau de lancement).

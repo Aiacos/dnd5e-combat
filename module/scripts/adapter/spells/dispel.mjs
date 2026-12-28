@@ -11,6 +11,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { zoneCenter } from "../areas/areas.mjs";
+import { lengthIn } from "../movement/units.mjs";
 import { isSpellCast, spellLevelOf } from "../items/scrolls.mjs";
 import { identifierOf } from "../content/content.mjs";
 
@@ -70,7 +71,7 @@ export async function castingCheck(actor, ability, dc, { bonus=0 }={}) {
  * @param {TokenDocument} caster
  * @param {number} range  Dans l'unité de la grille.
  * @param {{except?: Item|null}} [options]
- * @returns {Array<{key: string, level: number, name: string, concentration: string|null, effects: ActiveEffect[], region: RegionDocument}>}
+ * @returns {Array<{key: string, level: number, name: string, caster: string, actor: Actor|null, concentration: string|null, effects: ActiveEffect[], region: RegionDocument}>}
  */
 export function spellZonesNear(caster, range, { except=null }={}) {
   const scene = caster?.parent;
@@ -86,7 +87,21 @@ export function spellZonesNear(caster, range, { except=null }={}) {
     const center = zoneCenter(region);
     if ( from && center && (Math.hypot(center.x - from.x, center.y - from.y) / pxPerUnit > range + 1e-6) ) continue;
     const level = Number(region.getFlag("dnd5e", "spellLevel")) || spellLevelOf(item);
-    out.push({ key: region.uuid, level, name: item.name, caster: item.actor?.name ?? "", concentration: region.getFlag(MODULE_ID, "concentration") ?? null, effects: [], region });
+    out.push({ key: region.uuid, level, name: item.name, caster: item.actor?.name ?? "", actor: item.actor ?? null, concentration: region.getFlag(MODULE_ID, "concentration") ?? null, effects: [], region });
   }
   return out;
+}
+
+/**
+ * SPL-148: the spell areas this activity reaches from this token. The range is the activity's: a scroll has none of its own, dnd5e writes
+ * the spell's on its activities (`createScrollFromSpell`, documents/item.mjs:1423-1429).
+ * @param {Activity|null} activity
+ * @param {TokenDocument|null} token
+ * @param {{item?: Item|null}} [options]  The item, when the activity could not be read.
+ * @returns {ReturnType<typeof spellZonesNear>}
+ */
+export function dispellableZones(activity, token, { item=activity?.item ?? null }={}) {
+  const range = [activity?.range, item?.system?.range].find(r => Number(r?.value) > 0);
+  if ( !token || !range ) return [];
+  return spellZonesNear(token, lengthIn(Number(range.value), range.units || "ft", token.parent.grid.units), { except: item });
 }

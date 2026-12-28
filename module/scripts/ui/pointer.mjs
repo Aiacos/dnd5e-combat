@@ -6,11 +6,7 @@
  *  - clic gauche sur un ennemi, en combat : attaque de base
  *  - clic droit : menu contextuel (au sol : se déplacer, sauter ; sur un token : attaques, observer)
  *  - mode visée : une attaque ou un sort choisi sans cible attend un clic sur sa cible
- *
- * Chaque clic devient un appel de `runtime/engine/actions.mjs` (`moveTo`, `jumpTo`, `engage`), qui
- * porte le plafond du tour et les attaques d'opportunité. Rien n'est patché : la souris est
- * écoutée sur le document (phase de capture, donc avant PIXI), et un clic n'est « avalé » que
- * lorsque le moteur le prend à son compte.
+ * Each click becomes a call to `runtime/engine/actions.mjs` (`moveTo`, `jumpTo`, `engage`). Nothing is patched: the mouse is listened to on the document.
  */
 
 import { mergeIssues } from "../core/engine/forced.mjs";
@@ -21,6 +17,7 @@ import { stormOf, cloudOf, cloudCircle, boltRadiusPx } from "../adapter/spells/s
 import { dressStorm, strike, setBoltAim, freshCloudOf, castStorm, strikeActivityOf, launchStrike } from "../runtime/spells/storm.mjs";
 import { clampToCircle } from "../core/spells/storm.mjs";
 import { askStorm } from "./storm.mjs";
+import { offerDispelArea } from "./dispel-choice.mjs";
 import { contentOf, rangeUnitsOf, identifierOf } from "../adapter/content/content.mjs";
 import { turnKeyAt } from "../adapter/turn/turn.mjs";
 import { projectilesOf, projectileCount, targetCount } from "../adapter/spells/projectiles.mjs";
@@ -494,7 +491,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   // §125 : une action que le moteur lance sur les cibles qu'il a choisies (visée, projectiles, groupe) — retenues jusqu'à leur relâchement.
   if ( ours.engaged || ours.picks || ours.projectileOf ) noteInFlight(activity);
   // §189 : une action de feu tirée sur une flaque d'huile, une toile — sans créature ciblée, rien à viser.
-  if ( !setting("targetingMode") || usageConfig[MODULE_ID]?.engaged || usageConfig[MODULE_ID]?.confirmed || ours.igniteZone ) return true;
+  if ( !setting("targetingMode") || usageConfig[MODULE_ID]?.engaged || usageConfig[MODULE_ID]?.confirmed || ours.igniteZone || ours.dispelZone ) return true;
   // §125 : les cibles d'une action précédente pas encore réglée (son animation, ses jets) ne servent pas à une autre — vu : un Mot
   // de guérison lancé juste après une Moquerie cruelle a soigné le Zombi encore ciblé. Relâchées, et la visée s'ouvre.
   if ( leftoverTargets(activity) ) { clearTargets(); log(`${activity.item?.name}: previous action's targets released, targeting opened`); }
@@ -507,7 +504,10 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     startGroup(token, activity, usageConfig, dialogConfig, messageConfig).catch(err => console.error(`${MODULE_ID} | group targeting`, err));
     return false;
   }
-  openTargeting(token, activity, [usageConfig, dialogConfig, messageConfig], { prompt: loc("Visee.Choisir", { name: activity.item.name }), fresh: false });
+  // SPL-148: Dispel Magic with a spell area in range asks first, a creature or the area.
+  const usage = [usageConfig, dialogConfig, messageConfig];
+  const openAim = () => openTargeting(token, activity, usage, { prompt: loc("Visee.Choisir", { name: activity.item.name }), fresh: false });
+  if ( !offerDispelArea(token, activity, usage, { aim: openAim, launch: exclusive }) ) openAim();
   return false;
 }
 
