@@ -12,6 +12,7 @@ import { contentOf, identifierOf } from "../content/content.mjs";
 import { unpreparedSpell } from "../turn/resources.mjs";
 import { combatantFor, readBudget, speakerTokenOf, turnKeyOf } from "../turn/turn.mjs";
 import { creatureTypeOf, originItemOf, carriesEffectFrom, weaponKind } from "../engine/facts.mjs";
+import { keepTargets } from "../engine/show-targets.mjs";
 import { riderAffordable } from "../../core/characters/held-effect.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
@@ -278,14 +279,14 @@ export async function smiteSpellGoes(option, attackMessage) {
   const activity = option.item.system.activities?.get(option.rule.damage ?? option.rule.save);
   if ( option.rider || !smiteSpellGate || !activity ) return true;
   // The reaction, played on this same client (the GM running both sides), replaces the user's targets: they are put back.
-  const targets = Array.from(game.user.targets).map(t => t.id);
+  const putBack = keepTargets();
   try {
     return (await smiteSpellGate(activity, speakerTokenOf(attackMessage), { slot: option.slot })) !== false;
   } catch(err) {
     console.error(`${MODULE_ID} | ${option.item.name}: smite gate`, err);
     return true;
   } finally {
-    canvas.tokens?.setTargets(targets);
+    putBack();
   }
 }
 

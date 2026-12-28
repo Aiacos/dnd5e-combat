@@ -17,7 +17,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { planCommand, commandCost, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
-import { castValuesOf } from "./summon-item.mjs";
+import { castValuesOf, summonOriginOf } from "./summon-item.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { combatantFor, distanceBetween, historyCosts, isOwnTurn, readBudget, turnKeyOf } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
@@ -71,7 +71,7 @@ export function commandKey(pilot) {
 }
 
 /** Is this token an object of this item that DAS plays (not one placed « without DAS »)? */
-const comesFrom = (token, item) => !hasVanillaFlag(token) && (token.actor?.getFlag("dnd5e", "summon.origin") === item.uuid);
+const comesFrom = (token, item) => !hasVanillaFlag(token) && (summonOriginOf(token) === item.uuid);
 
 /** The objects of the same spell on this one's scene (itself included). */
 export function groupTokens(pilot) {
@@ -276,12 +276,18 @@ export function summonTokenFor(actor, item, scene, near=null) {
   return pool.slice().sort((a, b) => d(a) - d(b))[0];
 }
 
-/** Les tokens des invocations de cet acteur dont la règle dit `key` (`castFrom`, `endsIfIncapacitated`…), toutes scènes. */
-export function summonsOfWith(actor, key) {
+/**
+ * The tokens of this actor's summons whose rule says `key` (`castFrom`, `endsIfIncapacitated`…).
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {{scene?: Scene|null}} [options]  Only the tokens of this scene (none for null); every scene when left out.
+ * @returns {TokenDocument[]}
+ */
+export function summonsOfWith(actor, key, { scene: only }={}) {
   const out = [];
   if ( !actor ) return out;
-  for ( const scene of game.scenes ) {
-    for ( const token of scene.tokens ) {
+  for ( const scene of (only === undefined) ? game.scenes : [only] ) {
+    for ( const token of scene?.tokens ?? [] ) {
       const item = summonItemOf(token);
       if ( (item?.actor !== actor) || !summonRuleOf(item)?.[key] ) continue;
       out.push(token);

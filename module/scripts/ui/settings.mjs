@@ -32,7 +32,7 @@ import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-tr
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 import { CORE_ADVANCED, CORE_HOUSE_RULES, CORE_GM_ONLY, visibleTo, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
 import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
-import { ATTACK_SWITCHES } from "../core/engine/auto-roll.mjs";
+import { ATTACK_SWITCHES, SAVE_SWITCHES } from "../core/engine/auto-roll.mjs";
 import { autoRollState, autoRollTable, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
 import { gestureRowWarning } from "./actor-menu.mjs";
@@ -506,9 +506,9 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       this.#remove.add(`${ns}.${key}`);
       this.#keep.delete(`${ns}.${key}`);
     }
-    // #455: the table's attack switches belong to the General tab's "defaults" when the table shows.
+    // #455, #363: the table's attack and saves switches belong to the General tab's "defaults" when the table shows.
     if ( (ns === MODULE_ID) && tab?.keys.includes(LEVEL_SETTING) && readView(MODULE_ID).advanced ) {
-      for ( const key of Object.values(ATTACK_SWITCHES) ) { this.#pending.set(`${ns}.${key}`, true); this.#remove.add(`${ns}.${key}`); }
+      for ( const key of [...Object.values(ATTACK_SWITCHES), ...Object.values(SAVE_SWITCHES)] ) { this.#pending.set(`${ns}.${key}`, true); this.#remove.add(`${ns}.${key}`); }
     }
     this.render();
     ui.notifications.info(loc("Reglages.DefautsRemis"));
