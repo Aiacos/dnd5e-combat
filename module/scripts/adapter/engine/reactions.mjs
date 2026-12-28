@@ -464,7 +464,7 @@ export async function handleReactionQuery(payload, { user=null, timeout=null }={
     const attacks = meleeAttacksOf(actor).options;
     const weapon = await fromUuid((option.chooseWeapon ? await chosenMeleeAttack(actor, attacks, option.name, { auto }) : attacks[0]?.activity) ?? "");
     if ( !weapon ) return null;
-    if ( !option.approach && reactionRangeGate && (!(await reactionRangeGate(weapon)) || late(option.name)) ) return null;
+    if ( !option.approach && reactionRangeGate && (!(await reactionRangeGate(weapon, target)) || late(option.name)) ) return null;
     if ( activity ) {
       await payWithoutUse(activity);
       const formula = riderFormula(activity);

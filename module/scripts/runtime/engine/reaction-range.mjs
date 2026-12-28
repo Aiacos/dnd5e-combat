@@ -1,7 +1,7 @@
 /**
  * Core#475: the range question of a reaction's weapon attack (Riposte, Retaliation, Sentinel…), asked before anything is spent. The
  * attack roll alone would ask it too late: the paying activity's dice and the Reaction would be gone on « Cancel ».
- * Runs on the client of the creature that reacts, its target designated (adapter/engine/reactions.mjs, `handleReactionQuery`).
+ * Runs on the client of the creature that reacts (adapter/engine/reactions.mjs, `handleReactionQuery`).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -17,10 +17,12 @@ const blocks = problem => ["outOfRange", "tooClose"].includes(problem.issue);
 
 /**
  * @param {Activity} weapon  The attack activity about to be made as a reaction.
+ * @param {string} [target]  The uuid of the token it answers: designated again here, as an earlier resolution may have released it.
  * @returns {Promise<boolean>}  false: given up, nothing must be spent. True: in range, or « attack anyway » (the GM and the table are
  *   told, and the attack roll that follows does not ask again).
  */
-export async function confirmReactionRange(weapon) {
+export async function confirmReactionRange(weapon, target) {
+  if ( target ) (await fromUuid(target))?.object?.setTarget(true, { releaseOthers: true });
   const range = assessRange(weapon);
   if ( !range.blocking.length ) return true;
   // The attack roll turns a throwable weapon into a throw by itself and asks nothing while the throw reaches: left as it was.
