@@ -26,7 +26,7 @@ export function setRestExpiry(effect) {
  * §77 : la durée « 1 tour » générique du cœur (`units: "turns"`, expiration `turnStart` / `turnEnd`) ne dit pas de qui : elle compte
  * les tours de combat de N'IMPORTE QUEL combattant (Nuage fétide du Dretch, Monster Manual 2024 : l'Empoisonné tombait au tour du
  * combattant suivant). Quand le texte dit qui, il prime.
- * #492 (§839): so does it over a native length of one round ("1 round", "6 seconds"), when the text ties an ending to the effect; and the
+ * #492 (§840): so does it over a native length of one round ("1 round", "6 seconds"), when the text ties an ending to the effect; and the
  * start is set again when the effect brings one from elsewhere (a compendium copy: time 0, no combat), or dnd5e ends it at the first turn
  * change, whoever's turn it is (`isExpiryEvent`: no `start.combat`, any turn edge will do).
  */

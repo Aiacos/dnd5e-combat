@@ -52,7 +52,7 @@ describe("durée écrite dans le texte (M4)", () => {
   });
 });
 
-describe("the text against the item's own length (#492, §839)", () => {
+describe("the text against the item's own length (#492, §840)", () => {
   it("one turn or one round ending at a turn's edge gives way to the text", () => {
     expect(nativeLength({ value: 1, units: "turns", expiry: "turnStart" })).toBe("turn");
     expect(nativeLength({ value: 1, units: "turns", expiry: "turnEnd" })).toBe("turn");

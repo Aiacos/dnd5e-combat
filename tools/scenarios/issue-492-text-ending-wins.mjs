@@ -1,5 +1,5 @@
 /**
- * Issue #492 (journal §839): the ending a monster's text gives ("until the end of its next turn") wins over the one-turn or one-round
+ * Issue #492 (journal §840): the ending a monster's text gives ("until the end of its next turn") wins over the one-turn or one-round
  * expiry its item carries. Spell Arena, a combat of three: the creature (20), the Cible (10), the Cible voisine (5). Creatures imported
  * from the Monster Manual 2024 for the scenario; every save is forced by a modifier.
  *  1. Beholder Zombie, Eye Rays, on its own turn: Poisoned (data "1 turn") and Frightened (data "1 round"): still active on the Cible's

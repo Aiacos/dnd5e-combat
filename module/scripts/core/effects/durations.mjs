@@ -98,7 +98,7 @@ export function expiryFromText(html, statuses=[], { alone=false, fallback=false 
 }
 
 /**
- * #492 (§839): what an effect's stored length is worth against an ending written in a text.
+ * #492 (§840): what an effect's stored length is worth against an ending written in a text.
  *  - "none": no length, no expiry: the text gives it;
  *  - "turn": the core's "1 turn", which does not say whose turn (§77): the text wins, even by its fallback reading (§79);
  *  - "round": one round ("1 round", or up to 6 seconds) that ends at a turn's edge — the data's stand-in for "until … next turn": the
@@ -117,7 +117,7 @@ export function nativeLength({ value=null, units="", expiry=null }={}) {
 }
 
 /**
- * #492 (§839): does a stored start belong to another moment than now? In a started combat, a start with no combat or another combat's.
+ * #492 (§840): does a stored start belong to another moment than now? In a started combat, a start with no combat or another combat's.
  * Out of combat a turn edge means nothing: never.
  * @param {{combat?: string|null}|null} start
  * @param {string|null} combatId  the started combat, if any
