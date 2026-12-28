@@ -88,6 +88,10 @@ export default {
     if ( !ctx.expect(setup?.tokens?.Lit, `temporary scene and its creatures ready (${setup?.error ?? "ok"})`) ) return;
     ctx.restore(() => gm(CLEANUP, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     const t = setup.tokens;
+    // A player cannot drag a token while the game is paused, as a world is when it opens.
+    if ( await gm("const was = game.paused; if ( was ) await game.togglePause(false, { broadcast: true }); return was;") ) {
+      ctx.restore(() => gm("await game.togglePause(true, { broadcast: true }); return true;"));
+    }
     const measure = async when => {
       for ( const name of ["Lit", "Rim0"] ) ctx.log(`PERF-RIM ${when}, refresh through ${name}: ${JSON.stringify(await ctx.asPlayer(REFRESH, { viewer: t[name].id }))}`);
     };
