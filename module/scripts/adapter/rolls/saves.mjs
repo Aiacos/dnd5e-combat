@@ -172,7 +172,10 @@ function saveRollArguments(activity, actor, token, usageMessage, { ability, dc, 
   // Here for a save that targets its target, without an area: cover is judged from the author, as for an attack.
   const cover = coverBonusForSave(activity, token, ability);
   if ( cover ) console.log(`${MODULE_ID} | ${actor?.name}: cover, +${cover} to the Dexterity saving throw`);
-  let bonus = CONFIG.Dice.BasicRoll.constructParts({ activityBonus: activity.save?.bonus }, activity.getRollData());
+  // The activity's bonus is read with the AUTHOR's roll data, then travels alone, as with dnd5e's own Save button: dnd5e copies the data
+  // of this roll over the saver's, so against an activity with a save bonus the saver was given the author's `mod` and `prof`.
+  const activityBonus = CONFIG.Dice.BasicRoll.replaceFormulaData(activity.save?.bonus ?? "", activity.getRollData(), { missing: 0 });
+  let bonus = CONFIG.Dice.BasicRoll.constructParts({ activityBonus });
   // Cover enters alone, with its own data: the activity's roll data are the AUTHOR's (their `@mod`, their `@prof`) and
   // must not replace those of the creature that saves.
   if ( cover ) bonus = withCoverPart(bonus, cover);
