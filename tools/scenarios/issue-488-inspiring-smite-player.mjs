@@ -54,13 +54,15 @@ export default {
     ctx.restore(() => script(ctx, `for ( const s of args.saved ) await canvas.tokens.get(s.id).actor.update({ "system.attributes.hp.value": s.value, "system.attributes.hp.temp": s.temp }); return true;`, { saved }));
     let lent = null;
     ctx.restore(() => (lent ? script(ctx, `const a = canvas.tokens.get(args.m).actor; const ids = args.ids.filter(id => a.items.has(id));
-      if ( ids.length ) await a.deleteEmbeddedDocuments("Item", ids); return true;`, { m: mage.id, ids: Object.values(lent) }) : null));
+      if ( ids.length ) await a.deleteEmbeddedDocuments("Item", ids); return true;`, { m: mage.id, ids: lent.all }) : null));
     lent = await script(ctx, `const a = canvas.tokens.get(args.m).actor;
       const data = await Promise.all(args.uuids.map(async uuid => game.items.fromCompendium(await fromUuid(uuid))));
       data[0].system.levels = 3;
       const made = await a.createEmbeddedDocuments("Item", data);
+      // The created items come back in any order (5 creations out of 12 were not in the order sent): each is found by its source.
+      const idOf = uuid => made.find(i => i._stats.compendiumSource === uuid)?.id ?? null;
       for ( const id of [args.m, args.f] ) await canvas.tokens.get(id).actor.update({ "system.attributes.hp.temp": 0 });
-      return { cls: made[0].id, cd: made[1].id, smite: made[2].id };`,
+      return { cd: idOf(args.uuids[1]), smite: idOf(args.uuids[2]), all: made.map(i => i.id) };`,
     { m: mage.id, f: fighter.id, uuids: ["phbpdnPaladin000", "phbpdnChannelDiv", "phbpdnInspiringS"].map(id => `${CLASSES}${id}`) });
     await pause(1500);
     const before = await read();
