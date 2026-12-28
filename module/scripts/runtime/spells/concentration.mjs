@@ -15,6 +15,8 @@ import { log, notice, sleep, tokenOfActor, waitForDice } from "../shared.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
+import { gmSaveWindow } from "../../core/engine/auto-roll.mjs";
+import { savesAutoNpc } from "../engine/auto-roll.mjs";
 
 /**
  * §494 (brique B14) : la concentration est perdue (jet raté, Neutralisé). dnd5e met fin à toutes (`endConcentration()`) ; une créature
@@ -89,7 +91,9 @@ async function onPrompt(message) {
     return;
   }
   log(`${prompt.actor.name}: concentration saving throw DC ${prompt.dc}`);
-  await rollConcentration(prompt, message.id);
+  const ask = gmSaveWindow({ ask: !savesAutoNpc() });
+  const rolls = await rollConcentration(prompt, message.id, { ask });
+  if ( ask && !rolls?.length && !prompt.actor.concentration?.effects?.size ) await dropPrompt(message.id);   // #363: ended behind the window
 }
 
 /** Une sauvegarde de concentration ratée rompt la concentration, quel que soit celui qui l'a lancée. */

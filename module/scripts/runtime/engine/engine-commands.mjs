@@ -47,6 +47,7 @@ import { placeItemEffect } from "../../adapter/effects/effects.mjs";
 import { log, loc, waitForDice, notice, logQuiet } from "../shared.mjs";
 import { hitInsteadSiblingOf } from "../../adapter/engine/usage.mjs";
 import { damageFlow } from "./flow.mjs";
+import { savesAutoNpc } from "./auto-roll.mjs";
 import { promptWait } from "../../adapter/table/dialogs.mjs";
 
 /**
@@ -210,7 +211,7 @@ export const COMMANDS = {
     const forced = game.messages.get(resolution.origin ?? carrier.id)?.getFlag(MODULE_ID, "saveChoice") ?? carrier.getFlag(MODULE_ID, "saveChoice");
     const ask = forced !== "best";
     await requestSaves(carrier, save, command.targets,
-      { askPlayers: ask, askGM: ask && (game.settings.get(MODULE_ID, "npcSaveChoice") === "ask"), auto: autoReactOf(carrier, resolution) });
+      { askPlayers: ask, askGM: ask && (game.settings.get(MODULE_ID, "npcSaveChoice") === "ask"), askRolls: !savesAutoNpc(), auto: autoReactOf(carrier, resolution) });
   },
 
   async apply(command, carrier, resolution) {

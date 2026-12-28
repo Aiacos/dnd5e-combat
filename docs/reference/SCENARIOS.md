@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-964 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+983 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -174,6 +174,7 @@ la sélection sans rien jouer.
 | `cible-armure-metal` |  | §491 | fait target.wearsArmor, Avantage déclaré |
 | `cible-enfouie` |  | §589 | a burrowed creature is behind total cover: no attack, no area from above |
 | `clerc` |  | §27 | Impact divin, Incantation puissante, Prêtre de guerre, Disciple de la Vie, Guérisseur béni, Guérison suprême |
+| `click-move-deselect` |  |  | click-to-move with Foundry's « Left Click to Release » on, GM and player (issue #43) |
 | `college-esprits` |  | §96 | Esprits vengeur, brute, couard, diseur de bonne aventure, prêtre, de l'ombre ; Canalisation renforcée |
 | `combat-remove-dead` |  |  | dead combatants leave the initiative, tokens kept (api.combat.removeDead) |
 | `compteur-action-fin` |  | §43 | Pétrification, Danse irrésistible d'Otto, Sommeil |
@@ -207,6 +208,8 @@ la sélection sans rien jouer.
 | `dard-pseudodragon` |  | §526 | plus Inconscient une fois l'effet fini (#255) |
 | `daylight-sunlight` |  |  | Daylight's Bright Light is sunlight for a vampire, its Dim Light is not, walls stop it (Core#289) |
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
+| `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
+| `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
@@ -420,6 +423,7 @@ la sélection sans rien jouer.
 | `fins-de-sorts` |  | §42.2 | Fou rire de Tasha (PHB), Lenteur, Sanctuaire |
 | `fins-et-durees` |  | §79 | Charme-monstre cesse sur les dégâts du lanceur, marque du Rayon traçant jusqu'à la fin de son tour |
 | `fins-generiques` |  | §258 | armure enfilée, personne d'affecté, lien trop loin |
+| `first-spell-player` | Arène des refus |  | the first spell of a player after a page load does not build the actor of every unlinked token of the world |
 | `flying-status-fall` |  |  | token HUD, GM and player, in and out of combat |
 | `formation-armure-effet` |  | §214 | armor training given by an Active Effect lets the wearer cast |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
@@ -435,6 +439,8 @@ la sélection sans rien jouer.
 | `furtivite-repaire` | Redbrand Hideout [30x20] | §184 §186 | BG3 dans le repaire : pièce sombre, doute puis repéré, pièce éclairée |
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
+| `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
+| `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
@@ -603,6 +609,11 @@ la sélection sans rien jouer.
 | `niveau-superieur-zones` |  | §406 | Boule de feu à retardement (§406) |
 | `niveaux-automatisation` |  | §117 §416 | attaque, sauvegarde, attaque d'opportunité, contenu, au niveau du monde |
 | `niveaux` | keep | §14.2 | un plancher arrête la zone et l'attaque |
+| `npc-saves-window-concentration` |  |  | Concentration: Advantage, closed on a 1 and a 20, player away, ended behind the window (#363) |
+| `npc-saves-window-death` |  |  | Death Saving Throw of a character whose player is away: Advantage, unanswered, healed meanwhile (#363) |
+| `npc-saves-window-player-waits` |  |  | a player listed after the GM's creatures does not wait for the GM's answers (#363) |
+| `npc-saves-window-player` |  |  | Fireball on two NPCs and a connected player: the GM's windows in turn, the player's own unchanged (#363) |
+| `npc-saves-window` | Arène des refus |  | a spell's save: switch on, Advantage clicked, closed, unanswered, scenario tools (#363) |
 | `nuee-espace` |  | §505 | nuée : aucun PV temporaire reçu ; une capacité réservée aux créatures dans son espace, refusée (forçable) hors de lui (§505, brique B25) |
 | `objet-pilote-autre-scene` |  |  | Spiritual Weapon taken to another scene (region teleport): the concentration goes on; deleted by hand, it ends |
 | `objet-pilote-dernier-ordre` |  |  | a turn passed over at the end of the round (piloted object, defeated NPC) does not come back: the next round starts and stays |
@@ -682,6 +693,7 @@ la sélection sans rien jouer.
 | `reaction-window-timer` | Arène des refus | §290 §421 §422 | the reaction window has a timer; the GM answers it from the GM queue |
 | `reduction` |  | §16.11 §156 §414 §415 | Égide arcanique, Esquive instinctive |
 | `refus-clics` | Arène des refus | §411 | attaque, menu, zone hors de portée, téléportation |
+| `refused-aid-inspiration-request` |  |  | a help whose cast is cancelled: Bardic Inspiration in the check window, Guidance on a roll requested by the GM (spec ROL-156) |
 | `regard-deux-esprits` |  |  | Gaze of Two Minds: spell range measured from the linked creature |
 | `regeneration-declaree` |  | §18.13 | montant, types de dégâts déclarés, arrêtée au soleil |
 | `regeneration` |  | §18.13 | soin au début du tour, coupée par le feu, troll à 0 PV |
@@ -804,6 +816,10 @@ la sélection sans rien jouer.
 | `resistances` |  | §18.9 | à la magie, légendaire |
 | `ressources-forcees` | Arène des refus | §410 | emplacement, préparation, utilisations |
 | `revele` |  | §16.36 | Poussière d'étoile annule Invisible |
+| `review-478-gates` |  |  | Ravenloft creature features: who they reach, what lands |
+| `review-478-offers-player` |  |  | Ravenloft: offers and saves, GM's side and player's side |
+| `review-478-plans` |  |  | Ravenloft creatures: Multiattack plans and their swaps, the summoned shadow |
+| `review-478-turns` |  |  | Ravenloft creature features: ends, turn moments, zones |
 | `rider-above-mount` |  |  | a rider is drawn above its mount: an aim at the centre of the pair reaches the rider, GM and player |
 | `riposte` |  | §16.9 | Bouclier de feu (chaud), Armure d'Agathys |
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
@@ -844,6 +860,7 @@ la sélection sans rien jouer.
 | `sight-from-corners` |  |  | a clear line from one corner of the observer's space is enough to see, on the rim of a darkness (GM and player) |
 | `sight-to-corners` |  |  | a clear line to one corner of the target's space is enough to see it, on the rim of a darkness or a fog (GM and player) |
 | `silence` |  | §37.4 §226 | effet porté dans la zone, entrée, sortie, fin |
+| `smite-counterspell-targets` |  | §125 | a smite countered on the same client: the attack's target put back is not taken by another action |
 | `sneak-default-world` |  | §713 | Sneak Attack asks by default, a world already in use keeps automatic |
 | `sort-reactif` |  | §16.26 | Mage de guerre (interactif : choisir un sort dans la fenêtre) |
 | `sorts-alara` |  | §16.47 | Invisibilité, Assistance, Stabilisation, Restauration partielle, Passage sans trace |
@@ -882,6 +899,8 @@ la sélection sans rien jouer.
 | `stack-unfold-sizes` |  |  | the dynamic stack: under a larger chip, a smaller one keeps a band of its own, GM and player |
 | `stack-unfold-things` |  |  | the dynamic stack: a chest and a trap a neighbour declares under a creature get their chips, a click opens their menu, GM and player |
 | `stack-unfold` |  |  | the dynamic stack: it opens under a resting pointer, each chip picks its creature, the click and the aim take it, GM and player |
+| `stale-in-flight-targets-player` | Arène des refus | §125 | a player's client |
+| `stale-in-flight-targets` | Arène des refus | §125 §55 | targets set by hand after an action that never settles (Help, a window given up) |
 | `succes-a-un-prix-carte-de-demande` | Arène du succès à un prix | §376 | sauvegarde lancée depuis la carte de demande du moteur |
 | `succes-a-un-prix` | Arène du succès à un prix | §242 | attaque, pastille, pause, sauvegarde, jet demandé |
 | `suivre-hors-d-etat` | keep | §41.3 §656 | a creature that cannot move does not follow (forceable), and stops following when it falls |

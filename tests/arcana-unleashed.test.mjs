@@ -31,11 +31,18 @@ describe("Arcana Unleashed module: groundwork (lot 0)", () => {
     expect(ENTRY_TABLES).toContain(ARCANA_UNLEASHED);
   });
 
-  it("pins 14 spells, 9 origin feats, 32 magic items and 12 creature abilities to a valid identifier", () => {
+  it("three additions: Master Transmuter's Panacea, the piloted Illusory Dragon, Mage's Manacle's reach", () => {
+    expect(CONTENT["master-transmuter"]).toEqual({ cures: ["poisoned", "petrified"], curesOn: "Rjy8ZFJwwAu7F7LO" });
+    expect(ARCANA_SOURCES.aunIllusoryDralw).toBe("au-illusory-dragon");
+    expect(CONTENT["au-illusory-dragon"].summon.pilot).toEqual({ cost: "bonus", distance: 60, units: "ft", onCast: "use" });
+    expect(CONTENT["mages-manacle"].targets.unaffectedIf.any).toHaveLength(2);
+  });
+
+  it("pins 15 spells, 9 origin feats, 32 magic items and 12 creature abilities to a valid identifier", () => {
     expect(validateSources(ARCANA_SOURCES)).toEqual([]);
     const keys = Object.keys(ARCANA_SOURCES);
     expect(keys.filter(k => k.includes(".")).length).toBe(12);
-    expect(keys.filter(k => !k.includes(".")).length).toBe(14 + 9 + 32);
+    expect(keys.filter(k => !k.includes(".")).length).toBe(15 + 9 + 32);
   });
 
   it("the Darkenbeast's Shadow Stalker no longer borrows the shipped Hide-only `shadow-stealth`", () => {

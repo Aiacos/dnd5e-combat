@@ -83,7 +83,7 @@ export function rangeProblems(activity, attackMode=null) {
   // §16.18 : le clerc peut lancer ses sorts depuis la case de son illusion — la portée d'un sort se
   // mesure depuis le lanceur ou depuis l'une de ses invocations `castFrom`, la plus favorable.
   const from = [origin];
-  if ( activity.item?.type === "spell" ) from.push(...summonsOfWith(activity.actor, "castFrom").filter(t => t.parent === origin.parent));
+  if ( activity.item?.type === "spell" ) from.push(...summonsOfWith(activity.actor, "castFrom", { scene: origin.parent }));
   // Gaze of Two Minds: or from the linked creature's space (`castFromBearer`), within the stated distance.
   if ( activity.item?.type === "spell" ) from.push(...linkedBearers(activity.actor, origin, factors));
   const rank = issue => ({ longRange: 1, outOfRange: 2, tooClose: 3 })[issue] ?? 0;
