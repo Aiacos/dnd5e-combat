@@ -1,5 +1,5 @@
 /**
- * Reactions spec REA-18 bis (reported on Discord on 2026-12-26): a reaction asked of another client waits as long as its window lasts,
+ * Reactions spec REA-118, REA-119, §842 (reported on Discord on 2026-12-26): a reaction asked of another client waits as long as its window lasts,
  * whatever the window delay set in the world; an answer that comes after the asking side gave up spends nothing. Counterspell (one
  * level 3 slot, the caster's save always failed), on the Magicien of « claude player » and on the Zombi of the GM, windows of 30 s.
  *  1. Control: the Zombi casts False Life, the player answers after 3 s: countered, slot and Reaction spent.
