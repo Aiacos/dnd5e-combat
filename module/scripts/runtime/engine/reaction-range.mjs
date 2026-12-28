@@ -18,10 +18,11 @@ const blocks = problem => ["outOfRange", "tooClose"].includes(problem.issue);
 /**
  * @param {Activity} weapon  The attack activity about to be made as a reaction.
  * @param {string} [target]  The uuid of the token it answers: designated again here, as an earlier resolution may have released it.
+ * @param {() => boolean} [late]  Whether the asking side has given up: then nothing is made, and nobody is told of an override.
  * @returns {Promise<boolean>}  false: given up, nothing must be spent. True: in range, or « attack anyway » (the GM and the table are
  *   told, and the attack roll that follows does not ask again).
  */
-export async function confirmReactionRange(weapon, target) {
+export async function confirmReactionRange(weapon, target, late) {
   if ( target ) (await fromUuid(target))?.object?.setTarget(true, { releaseOthers: true });
   const range = assessRange(weapon);
   if ( !range.blocking.length ) return true;
@@ -30,7 +31,7 @@ export async function confirmReactionRange(weapon, target) {
   const lines = range.blocking.map(problem => rangeLine(problem));
   const choice = await confirmDialog(`${weapon.item.name} — ${weapon.actor?.name ?? ""}`, lines,
     [{ action: "go", label: loc("AttaquerQuandMeme"), default: true }, { action: "cancel", label: loc("Renoncer") }], weapon.actor ?? null);
-  if ( choice !== "go" ) return false;
+  if ( (choice !== "go") || late?.() ) return false;
   rememberForced(range.key, range.blocking);
   reportForced({ actor: weapon.actor, item: weapon.item, reasons: forcedReasons({ lines, action: choice }),
     targets: range.blocking.map(problem => problem.name), token: usageToken(weapon) })

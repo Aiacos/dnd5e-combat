@@ -93,6 +93,7 @@ export default {
     ctx.expect((r.dice === 1) && (r.reaction === 0), `2. one die and the Reaction spent (${r.dice}, reaction left ${r.reaction})`);
     ctx.expect(r.alerts.length === 1, `2. the GM is told (${r.alerts.join(" | ") || "no alert"})`);
     r = await attacked({ warning: "go", wait: 65000 });
+    ctx.expect(!r.alerts.length, `3. the GM is not told of an override that did not happen (${r.alerts.join(" | ") || "none"})`);
     ctx.expect(!r.authors.length && (r.dice === 0) && (r.reaction === 1), `3. answered too late: no attack, no die, the Reaction kept (${r.authors.length} attack, ${r.dice} die, reaction ${r.reaction})`);
     await ctx.endCombat();
     const errors = await ctx.clientErrors();
