@@ -22,8 +22,14 @@ export async function glamourBard(ctx) {
   const was = await script(ctx, `const a = canvas.tokens.get(args.t).actor;
     const cls = a.items.find(i => (i.type === "class") && (i.system.identifier === "bard"));
     const sub = a.items.find(i => i.type === "subclass");
-    return { level: cls?.system.levels ?? 0, sub: sub ? sub.toObject() : null };`, { t: bard.id });
-  if ( !ctx.expect(was.level >= 3, `the Barde has the level of its subclass (bard ${was.level})`) ) return null;
+    return { cls: cls?.id ?? null, level: cls?.system.levels ?? 0, sub: sub ? sub.toObject() : null };`, { t: bard.id });
+  if ( !ctx.expect(!!was.cls, "the Barde has the bard class") ) return null;
+  // Level 3, the level of the feature.
+  const level = n => script(ctx, `await canvas.tokens.get(args.t).actor.items.get(args.c).update({ "system.levels": args.n }); return true;`, { t: bard.id, c: was.cls, n });
+  if ( was.level < 3 ) {
+    await level(3);
+    ctx.restore(() => level(was.level).catch(() => {}));
+  }
   if ( was.sub && (was.sub.system.identifier !== "college-glamour") ) {
     await script(ctx, `await canvas.tokens.get(args.t).actor.items.get(args.i)?.delete({ dnd5e: { skipAdvancement: true } }); return true;`, { t: bard.id, i: was.sub._id });
     ctx.restore(() => script(ctx, `await canvas.tokens.get(args.t).actor.createEmbeddedDocuments("Item", [args.d], { keepId: true }); return true;`, { t: bard.id, d: was.sub }).catch(() => {}));
