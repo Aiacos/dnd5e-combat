@@ -38,6 +38,7 @@ const ADD = `
 const CLEAN = `
   if ( args.active ) await game.scenes.get(args.active)?.activate();
   await game.scenes.get(args.viewed)?.view();
+  await new Promise(r => setTimeout(r, 3000));   // the last writes on its tokens end before the scene goes
   await game.scenes.get(args.scene)?.delete();
   const ids = args.actors.filter(id => game.actors.has(id));
   if ( ids.length ) await Actor.implementation.deleteDocuments(ids);
@@ -140,6 +141,11 @@ export async function openStage(ctx, cast) {
     /** Advantage mode (-1, 0, 1) of the last attack rolled. */
     mode: () => gm(`const m = game.messages.contents.filter(x => x.rolls?.some(r => (r.constructor.name === "D20Roll") && ("advantageMode" in (r.options ?? {})))
       && ((x.flags.dnd5e?.roll?.type ?? x.system?.type ?? "attack") === "attack")).at(-1); return m?.rolls.find(r => r.constructor.name === "D20Roll").options.advantageMode ?? null;`),
+    /** Last line of a scenario: the GM's console, without the status image that the premium content names and does not ship. */
+    async done() {
+      const errors = (await ctx.clientErrors()).filter(e => !/Invalid Asset systems\/black-flag\//.test(String(e.message ?? e.text ?? "")));
+      ctx.expect(!errors.length, `no error in the GM's console (${JSON.stringify(errors.map(e => e.message ?? e.text ?? e)).slice(0, 600)})`);
+    },
     centre: (x, y) => ({ x: x * G, y: y * G })
   };
   return stage;

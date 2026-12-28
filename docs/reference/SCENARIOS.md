@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-984 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+989 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -816,6 +816,10 @@ la sélection sans rien jouer.
 | `resistances` |  | §18.9 | à la magie, légendaire |
 | `ressources-forcees` | Arène des refus | §410 | emplacement, préparation, utilisations |
 | `revele` |  | §16.36 | Poussière d'étoile annule Invisible |
+| `review-478-gates` |  |  | Ravenloft creature features: who they reach, what lands |
+| `review-478-offers-player` |  |  | Ravenloft: offers and saves, GM's side and player's side |
+| `review-478-plans` |  |  | Ravenloft creatures: Multiattack plans and their swaps, the summoned shadow |
+| `review-478-turns` |  |  | Ravenloft creature features: ends, turn moments, zones |
 | `review-480-ends` |  |  | Monster Manual features: when their effects end |
 | `review-480-holds` |  |  | Monster Manual features: holds, sizes, forced moves |
 | `review-480-moments` |  |  | Monster Manual features: offers, light, conditions of the target |
@@ -1006,3 +1010,4 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
+| `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
