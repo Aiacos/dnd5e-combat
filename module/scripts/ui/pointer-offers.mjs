@@ -15,6 +15,7 @@ import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/project
 import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
 import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
 import { originItemOf } from "../adapter/engine/facts.mjs";
+import { forgetInFlight } from "../adapter/engine/show-targets.mjs";
 import { rollerFor } from "../adapter/spells/concentration.mjs";
 import { loc, log } from "../runtime/shared.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
@@ -27,29 +28,13 @@ import { offerChainedPick } from "./pick-targets.mjs";
 /* -------------------------------------------- */
 
 function releaseTargets() {
-  inFlight = null;
+  forgetInFlight();
   if ( !setting("releaseTargets") ) return;
   clearTargets();
 }
 
 export function clearTargets() {
   for ( const token of Array.from(game.user.targets) ) token.setTarget(false, { releaseOthers: false });
-}
-
-/**
- * §125 : les cibles qu'une action lancée par le moteur emporte (`{ activity, ids }`), jusqu'à leur relâchement à la fin de sa résolution.
- * Une autre activité lancée entre-temps sur exactement ces cibles les a héritées : ce sont des restes.
- */
-let inFlight = null;
-const targetIds = () => Array.from(game.user.targets).map(t => t.document.uuid).sort();
-export function noteInFlight(activity) {
-  const ids = targetIds();
-  inFlight = ids.length ? { activity: activity?.uuid ?? null, ids } : null;
-}
-export function leftoverTargets(activity) {
-  if ( !inFlight || !game.user.targets.size || (inFlight.activity === (activity?.uuid ?? null)) ) return false;
-  const ids = targetIds();
-  return (ids.length === inFlight.ids.length) && ids.every((id, i) => id === inFlight.ids[i]);
 }
 
 /**

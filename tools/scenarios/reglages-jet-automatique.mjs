@@ -1,16 +1,19 @@
 /**
  * #455 step 1: the "Automatic roll" table of the DAS settings window (GM client, Automation tab). Checks:
  *  1. "Advanced" off: no table; on: the table sits right under the automation level, five rows — "Attack roll" and "Damage and
- *     healing" with two switches each, three rows greyed with "coming soon" and no switch;
+ *     healing" with two switches each, "Saving throws, concentration, death" with its NPC switch and "coming soon" for the players
+ *     (#363), two rows greyed with "coming soon" and no switch;
  *  2. "Damage and healing" at « validated » (both on): Players off then Save reads « clickPlayersValidate » (validation kept); then
  *     NPC off too reads « clickValidate »; Players back on reads « clickNpcValidate »; both on again reads « validate »;
  *  3. an attack switch off, not saved: the level control reads « Custom (base: <level>) » and the stored level is unchanged; saved, the
- *     hidden world setting holds it; every switch on again, the control reads the level.
+ *     hidden world setting holds it; every switch on again, the control reads the level;
+ *  4. the NPC switch of the saves row (#363), the same way: « Custom », saved in its hidden setting, back on.
  * Restored: the "Advanced" switch, "Damage and healing", the two hidden attack settings; the window closed.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const ATTACK = ["autoRollAttackPlayers", "autoRollAttackNpc"];
+const SAVES = "autoRollSavesNpc";
 
 // Opens the window on the Automation tab; clicks the switches of `args.click` (« damage.players »…) toggling each; reads the table;
 // with `args.save`, presses Save (a reload question is answered « no »), else closes the window.
@@ -51,13 +54,13 @@ export default {
     const set = (key, value) => gm(`await game.settings.set("${MODULE_ID}", args.key, args.value); return true;`, { key, value });
     const start = await gm(`return { advanced: game.settings.get("${MODULE_ID}", "viewAdvanced"), flow: game.settings.get("${MODULE_ID}", "damageFlow"),
       level: game.settings.get("${MODULE_ID}", "automationLevel"),
-      attack: Object.fromEntries(args.keys.map(k => [k, game.settings.get("${MODULE_ID}", k)])) };`, { keys: ATTACK });
-    if ( !ctx.expect(!!start?.attack && (ATTACK.every(k => start.attack[k] === true)), `the two attack switches are registered, on by default (${JSON.stringify(start)})`) ) return;
+      attack: Object.fromEntries(args.keys.map(k => [k, game.settings.get("${MODULE_ID}", k)])) };`, { keys: [...ATTACK, SAVES] });
+    if ( !ctx.expect(!!start?.attack && ([...ATTACK, SAVES].every(k => start.attack[k] === true)), `the attack and saves switches are registered, on by default (${JSON.stringify(start)})`) ) return;
     ctx.restore(async () => {
       await gm(`for ( const a of [...foundry.applications.instances.values()] ) if ( a.options?.classes?.includes("das-settings") ) await a.close(); return true;`);
       await set("viewAdvanced", start.advanced);
       await set("damageFlow", start.flow);
-      for ( const k of ATTACK ) await set(k, start.attack[k]);
+      for ( const k of [...ATTACK, SAVES] ) await set(k, start.attack[k]);
     });
 
     // 1. The table, hidden then shown.
@@ -69,7 +72,8 @@ export default {
     r = await win();
     ctx.expect(r?.table && (r.under === `${MODULE_ID}.automationLevel`), `1. « Advanced » on: the table right under the automation level (${r?.under})`);
     ctx.expect(JSON.stringify(r?.rows?.map(x => x.id)) === JSON.stringify(["attack", "damage", "saves", "initiative", "engineChecks"]), `1. five rows in order (${r?.rows?.map(x => x.id)})`);
-    ctx.expect(r?.rows?.slice(0, 2).every(x => x.boxes === 2) && r.rows.slice(2).every(x => (x.boxes === 0) && (x.soon.length === 2)), "1. two switchable rows, three greyed rows with a text in both cells and no switch");
+    ctx.expect(r?.rows?.slice(0, 2).every(x => x.boxes === 2) && r.rows.slice(3).every(x => (x.boxes === 0) && (x.soon.length === 2)), "1. two switchable rows, two greyed rows with a text in both cells and no switch");
+    ctx.expect((r?.rows?.[2]?.boxes === 1) && (r.rows[2].soon.length === 1) && ("saves.npc" in r.checked), `1. the saves row: one switch, the NPCs', « coming soon » for the players (${JSON.stringify(r?.rows?.[2])})`);
     ctx.expect(r?.heads?.length === 3, `1. three column titles (${r?.heads})`);
 
     // 2. The damage switches, validation kept.
@@ -92,6 +96,13 @@ export default {
     await win({ click: ["attack.npc"], save: true });
     r = await win();
     ctx.expect((await read(ATTACK[1])) === true && !/Custom|Personnalis/.test(r?.levelText ?? ""), `3. every switch on again: the control reads the level (${r?.levelText})`);
+
+    // 4. The NPC switch of the saves row.
+    r = await win({ click: ["saves.npc"], save: true });
+    ctx.expect(/Custom|Personnalis/.test(r?.levelText ?? "") && ((await read(SAVES)) === false), `4. saves × NPC off, saved: « ${r?.levelText} », the hidden setting holds it`);
+    await win({ click: ["saves.npc"], save: true });
+    r = await win();
+    ctx.expect(((await read(SAVES)) === true) && !/Custom|Personnalis/.test(r?.levelText ?? ""), `4. on again: the control reads the level (${r?.levelText})`);
     await pause(200);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

@@ -2,7 +2,8 @@
  * #455 step 1: the automatic roll table (core/engine/auto-roll.mjs, spec SETTINGS.md §3).
  */
 import { describe, it, expect } from "vitest";
-import { damageSwitches, withDamageSwitches, attackDefault, isCustom, AUTO_ROLL_ROWS, PRESET_SWITCHES } from "../module/scripts/core/engine/auto-roll.mjs";
+import { damageSwitches, withDamageSwitches, attackDefault, isCustom, builtSides, gmSaveWindow, AUTO_ROLL_ROWS, PRESET_SWITCHES, SAVE_SWITCHES }
+  from "../module/scripts/core/engine/auto-roll.mjs";
 import { DAMAGE_MODES } from "../module/scripts/core/engine/flow.mjs";
 import { LEVELS } from "../module/scripts/core/engine/levels.mjs";
 
@@ -65,6 +66,35 @@ describe("automatic roll table (#455)", () => {
     expect(isCustom("full", { ...on, attack: pair(true, false) })).toBe(true);
     expect(isCustom("cinematic", { ...on, damage: pair(false, true) })).toBe(true);
     expect(isCustom("unknown", on)).toBe(false);
+  });
+});
+
+describe("the NPC switch of the saving throws row (#363)", () => {
+  const on = { attack: pair(true, true), damage: pair(true, true), saves: { npc: true } };
+
+  it("the saving throws row has its NPC switch, the Players side and the two rows below are still to come", () => {
+    expect(AUTO_ROLL_ROWS.map(r => [r.id, builtSides(r)])).toEqual([["attack", ["players", "npc"]], ["damage", ["players", "npc"]],
+      ["saves", ["npc"]], ["initiative", []], ["engineChecks", []]]);
+    expect(Object.keys(SAVE_SWITCHES)).toEqual(builtSides(AUTO_ROLL_ROWS.find(r => r.id === "saves")));
+  });
+
+  it("the level reads « Custom » when the switch is off, at every level", () => {
+    for ( const level of LEVELS ) {
+      expect(isCustom(level, on), level).toBe(false);
+      expect(isCustom(level, { ...on, saves: { npc: false } }), level).toBe(true);
+    }
+  });
+
+  it("the GM's roll window opens only when the switch is off", () => {
+    expect(gmSaveWindow({ ask: false })).toBe(false);
+    expect(gmSaveWindow({ ask: true })).toBe(true);
+    expect(gmSaveWindow({ ask: undefined })).toBe(false);
+  });
+
+  it("never for a use made by a scenario tool, nor on a foretold die", () => {
+    expect(gmSaveWindow({ ask: true, scripted: true })).toBe(false);
+    expect(gmSaveWindow({ ask: true, foretold: 3 })).toBe(false);
+    expect(gmSaveWindow({ ask: false, scripted: true, foretold: 3 })).toBe(false);
   });
 });
 

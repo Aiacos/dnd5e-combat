@@ -124,6 +124,7 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // back on the name, which a translation changes. Spells (pack `spells`, 14 of 33):
   aunAuraofEvasiIJ: "aura-of-evasion",
   aunDetonate6PwEy: "detonate",
+  aunIllusoryDralw: "au-illusory-dragon",
   aunDisruptiveTaN: "disruptive-tune",
   aunDistortedDiLa: "distorted-distance",
   aunDuelingGrouLS: "dueling-ground",
@@ -200,6 +201,8 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // of the weapon's own dice must reach these two items only (content/phandelver.mjs).
   "pbsoTroglodyte00.ZZRSrIYKijnvt7Av": "pbso-troglodyte-bite",
   "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
+  // Player's Handbook 2024 (dnd-players-handbook), second lot: features whose items share an identifier or carry none.
+  VSfvWi5FOm2U6pfm: "xphb-beast-of-the-land-beasts-strike",
   // Tasha's Cauldron of Everything (dnd-tashas-cauldron), second lot: features whose items share an identifier or carry none.
   tcoecreAnimating: "animating-performance",
   tcoescrAwakenedS: "awakened-spellbook",

@@ -6,6 +6,7 @@
  *  - Inspiration bardique : le barde utilise pour de bon son Inspiration sur le testeur (une utilisation, l'effet « Inspiré ») ; le
  *    dé se lance après le test, s'il est raté (runtime/rolls/roll-bonus.mjs) ;
  *  - Soutien : rien n'est lancé, le test a l'Avantage (l'interface le pose dans la fenêtre du jet) et une carte le dit.
+ * A cast that does not happen (cancelled, lost to a failure chance, countered) gives nothing: the help reads refused.
  * Celui qui demande et possède déjà l'aidant (le même joueur, ou le MJ sans joueur connecté) n'est pas questionné.
  */
 
@@ -17,6 +18,7 @@ import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { guidanceSpellOf, guidanceEffectFor } from "../../adapter/rolls/skill-aid.mjs";
 import { inspirationSourceOf, usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { castOnTargets } from "../engine/actions.mjs";
+import { useLeft } from "../engine/suspended-uses.mjs";
 import { windowHelpsCheck } from "../engine/reactions.mjs";
 import { log, loc, say, locEsc, tokenOfActor } from "../shared.mjs";
 
@@ -32,6 +34,13 @@ function testLabel({ skill=null, tool=null, search=false }) {
   return globalThis.dnd5e?.documents?.Trait?.keyLabel?.(tool, { trait: "tool" }) ?? tool ?? "";
 }
 
+/** Casts on the tester; false (and nothing given) when the cast does not happen. A cast suspended by a gate is awaited. */
+async function castAid(actor, activity, usage, target) {
+  const left = await useLeft(activity.uuid, () => castOnTargets(activity, usage, [target.uuid]));
+  if ( !left ) log(`check aid: ${actor.name}'s ${activity.item?.name} did not go off, ${target.name} gets nothing`);
+  return left;
+}
+
 /**
  * VIS-181: Guidance for a search. The spell is cast (its concentration replaces the one the caster cannot keep) but leaves neither effect nor
  * concentration: its die counts for this search alone, and its running effect would name a skill.
@@ -40,7 +49,8 @@ async function castForSearch(actor, target) {
   const activity = guidanceSpellOf(actor)?.system.activities?.contents[0];
   if ( !activity ) return false;
   const replaced = replacedConcentration(actor);
-  await castOnTargets(activity, [{ [MODULE_ID]: { confirmed: true }, concentration: { begin: false } }, { configure: false }, { create: false }], [target.uuid]);
+  const usage = [{ [MODULE_ID]: { confirmed: true }, concentration: { begin: false } }, { configure: false }, { create: false }];
+  if ( !(await castAid(actor, activity, usage, target)) ) return false;
   if ( replaced ) await actor.endConcentration(replaced.id);
   log(`guidance: ${actor.name} for the search of ${target.name}`);
   return true;
@@ -73,7 +83,7 @@ async function perform({ kind, helper, tester, skill, tool, search=false }) {
       ui.notifications.warn(loc("AideTest.SansInspiration", { name: actor.name }));
       return false;
     }
-    await castOnTargets(source.activity, [{ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}], [target.uuid]);
+    if ( !(await castAid(actor, source.activity, [{ [MODULE_ID]: { confirmed: true } }, { configure: false }, {}], target)) ) return false;
     log(`Bardic Inspiration: ${actor.name} inspires ${target.name} (${what})`);
     return true;
   }
@@ -83,7 +93,8 @@ async function perform({ kind, helper, tester, skill, tool, search=false }) {
     ui.notifications.warn(loc("AideTest.SansSort", { name: actor.name }));
     return false;
   }
-  await castOnTargets(found.activity, [{ [MODULE_ID]: { choice: found.effectId, confirmed: true } }, { configure: false }, {}], [target.uuid]);
+  const usage = [{ [MODULE_ID]: { choice: found.effectId, confirmed: true } }, { configure: false }, {}];
+  if ( !(await castAid(actor, found.activity, usage, target)) ) return false;
   log(`guidance: ${actor.name} casts ${spell.name} on ${target.name} (${what})`);
   return true;
 }

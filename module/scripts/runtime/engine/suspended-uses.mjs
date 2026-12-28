@@ -22,6 +22,20 @@ export function suspendUse(key, relaunch) {
   return settled;
 }
 
+/**
+ * Does this use leave, in the end? A use suspended by a gate (Counterspell, a failure chance) is awaited until its relaunch is settled. An
+ * earlier use's relaunch, still readable for `KEEP_MS`, is never taken for this one's.
+ * @param {string} key                 the activity's uuid
+ * @param {() => Promise<{message?: object}|null|undefined>} use
+ * @returns {Promise<boolean>}
+ */
+export async function useLeft(key, use) {
+  const earlier = suspendedUse(key);
+  if ( (await use())?.message ) return true;
+  const relaunch = suspendedUse(key);
+  return !!relaunch && (relaunch !== earlier) && !!(await relaunch);
+}
+
 /** La relance en cours (ou tout juste tranchée) de cette activité, ou null si aucune porte ne l'a suspendue. */
 export function suspendedUse(key) {
   return pending.get(key) ?? null;

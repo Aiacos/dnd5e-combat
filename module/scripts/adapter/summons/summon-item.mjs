@@ -77,9 +77,24 @@ function keptItemOf(tokenDoc, uuid) {
   return item;
 }
 
+/** The mark as stored on a document or in its data. */
+const storedMark = x => x?.flags?.dnd5e?.summon?.origin;
+
+/**
+ * The uuid of the item that summoned this token (dnd5e's mark on its actor), or undefined. Core builds the actor of an unlinked token the
+ * first time `token.actor` is read (`isLazyDelta`, client/documents/token.mjs), some ten milliseconds each: over every token of a world, it
+ * froze a player's page for 20 s. So a token not built yet is first read in what is stored: its own differences (dnd5e writes the mark there),
+ * then the world actor it is made from. No mark in either: not a summon, nothing is built. A linked token has the world actor, already there.
+ * @param {TokenDocument} tokenDoc
+ */
+export function summonOriginOf(tokenDoc) {
+  if ( tokenDoc?.isLazyDelta && !storedMark(tokenDoc._source.delta) && !storedMark(game.actors.get(tokenDoc.actorId)) ) return undefined;
+  return tokenDoc?.actor?.getFlag?.("dnd5e", "summon.origin");
+}
+
 /** The item that summoned this token, whoever plays its rules, or null. */
 export function placingItemOf(tokenDoc) {
-  const uuid = tokenDoc?.actor?.getFlag?.("dnd5e", "summon.origin");
+  const uuid = summonOriginOf(tokenDoc);
   return uuid ? (fromUuidSync(uuid, { strict: false }) ?? keptItemOf(tokenDoc, uuid)) : null;
 }
 

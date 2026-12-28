@@ -3,7 +3,7 @@
  * viewer who may change world settings) and the « Custom (base: <level>) » display of the level control. The window owns the pending
  * values: this file draws and reports a click (`edit`). Rules and mapping: core/engine/auto-roll.mjs; the spec: SETTINGS.md §3.
  */
-import { AUTO_ROLL_ROWS, ATTACK_SWITCHES, damageSwitches, withDamageSwitches, isCustom } from "../core/engine/auto-roll.mjs";
+import { AUTO_ROLL_ROWS, ATTACK_SWITCHES, SAVE_SWITCHES, builtSides, damageSwitches, withDamageSwitches, isCustom } from "../core/engine/auto-roll.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 
 const DAMAGE_KEY = "damageFlow";
@@ -13,20 +13,22 @@ const SIDES = ["players", "npc"];
 export function autoRollState(value) {
   return {
     attack: { players: value(ATTACK_SWITCHES.players) !== false, npc: value(ATTACK_SWITCHES.npc) !== false },
-    damage: damageSwitches(value(DAMAGE_KEY))
+    damage: damageSwitches(value(DAMAGE_KEY)),
+    saves: { npc: value(SAVE_SWITCHES.npc) !== false }
   };
 }
 
-/** The table's markup; the three rows not built yet are greyed, with no switch (display only). */
+/** The table's markup; a side not built yet reads "coming soon", a row with no switch at all is greyed (display only). */
 export function autoRollTable(state) {
   const rows = AUTO_ROLL_ROWS.map(row => {
     const name = esc(loc(`Reglages.JetAuto.Ligne.${row.id}`));
-    if ( !row.built ) {
-      const soon = `<td class="soon">${esc(loc("Reglages.JetAuto.ABientot"))}</td>`;
+    const soon = `<td class="soon">${esc(loc("Reglages.JetAuto.ABientot"))}</td>`;
+    const built = builtSides(row);
+    if ( !built.length ) {
       return `<tr class="das-autoroll__row soon" data-roll="${row.id}" aria-disabled="true"><th scope="row">${name}</th>${soon}${soon}</tr>`;
     }
     // dnd5e's `<slide-toggle>` (a switch: role, keyboard, `checked`, `change`), used by name, nothing copied.
-    const cells = SIDES.map(side => `<td><slide-toggle data-autoroll="${row.id}.${side}" ${state[row.id][side] ? "checked" : ""}
+    const cells = SIDES.map(side => !built.includes(side) ? soon : `<td><slide-toggle data-autoroll="${row.id}.${side}" ${state[row.id][side] ? "checked" : ""}
       aria-label="${esc(loc("Reglages.JetAuto.Case", { roll: loc(`Reglages.JetAuto.Ligne.${row.id}`), side: loc(`Reglages.JetAuto.${side}`) }))}"></slide-toggle></td>`).join("");
     return `<tr class="das-autoroll__row" data-roll="${row.id}"><th scope="row">${name}</th>${cells}</tr>`;
   }).join("");
@@ -40,7 +42,7 @@ export function autoRollTable(state) {
 
 /**
  * A switch clicked: the setting and value to put in the window's pending values. The damage row changes only the click part of
- * `damageFlow` (its « validated by the GM » part is kept); the attack row is one hidden world setting per side.
+ * `damageFlow` (its « validated by the GM » part is kept); the attack and saves rows are one hidden world setting per side.
  * @returns {{key: string, value: string|boolean}}
  */
 export function autoRollEdit(roll, side, on, current) {
@@ -48,7 +50,7 @@ export function autoRollEdit(roll, side, on, current) {
     const pair = { ...damageSwitches(current), [side]: on };
     return { key: DAMAGE_KEY, value: withDamageSwitches(current, pair) };
   }
-  return { key: ATTACK_SWITCHES[side], value: on };
+  return { key: ((roll === "saves") ? SAVE_SWITCHES : ATTACK_SWITCHES)[side], value: on };
 }
 
 /** Binds the table's switches of the window's element to `edit(roll, side, checked)` (which redraws). */
