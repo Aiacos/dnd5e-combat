@@ -43,7 +43,7 @@ export async function setUp(ctx, names, { settings={} }={}) {
       return true;`, { before, tokens0 }).catch(err => ctx.log(`restore: ${err.message}`));
   };
   ctx.restore(restore);
-  for ( const [key, value] of Object.entries({ automationLevel: "full", ...settings }) ) {
+  for ( const [key, value] of Object.entries({ automationLevel: "full", successAtCost: false, ...settings }) ) {
     const r = await ctx.engine("setting", { key, value });
     ctx.restore(() => ctx.engine("setting", { key, value: r.before }).catch(() => {}));
   }

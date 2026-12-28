@@ -128,11 +128,13 @@ export default {
       const bolt = await k.lend(zombi, SP("phbsplFireBolt00"));
       const shot = async (...dice) => { await reactions(); await full(fighter); await k.gm(`await canvas.scene.tokens.get(args.t).actor.items.get(args.i).update({ "system.uses.spent": 0 }); return true;`, { t: fighter.id, i: ids[0] });
         await k.rig(...dice); const u = await k.use(zombi, bolt, null, [fighter], FIRST, { wait: 4000 }); await k.unrig(); return u.r?.targets?.[0] ?? { u: u.error }; };
-      const lost = await shot(19, 1), kept = await shot(19, 20);
+      // Point-blank: Disadvantage, two dice for the attack, the third one is the caster's save.
+      const lost = await shot(19, 19, 1), kept = await shot(19, 19, 20);
       const sword = await (async () => { await reactions(); return strike(fighter, [19, 1]); })();
       ctx.log(JSON.stringify({ lost: [lost.hit, lost.reaction], kept: [kept.hit, kept.reaction], sword: [sword.hit, sword.reaction] }));
-      ctx.expect(lost.hit === false, "Fire Bolt hits, the caster's save fails: a miss");
-      ctx.expect(kept.hit === true, "the save made: the hit stands");
+      const asked = r => /Spell Thief/i.test(String(r.reaction ?? ""));
+      ctx.expect((lost.hit === false) && asked(lost), `Fire Bolt hits, the caster's save fails: a miss (${lost.reaction ?? "no reaction"})`);
+      ctx.expect((kept.hit === true) && asked(kept), `the save made: the hit stands (${kept.reaction ?? "no reaction"})`);
       ctx.expect((sword.hit === true) && !/Spell Thief/i.test(String(sword.reaction ?? "")), "a weapon's hit: not offered");
       await drop(fighter, ...ids);
     });

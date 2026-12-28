@@ -74,7 +74,8 @@ export default {
       const h = await ctx.hp(zombi), hb = await ctx.hp(bandit);
       const planning = await ctx.engine("setting", { key: "teleportPlanning", value: false });
       ctx.restore(() => ctx.engine("setting", { key: "teleportPlanning", value: planning.before }).catch(() => {}));
-      await k.rig(1, 1, 1, 1);
+      // The area covers the arena's other creatures too: every save and every die at 1.
+      await k.rig(...Array(60).fill(1));
       const u = await ctx.engine("use", { tokenId: mage.id, itemId: i, activityId: "vzZYiRx2QTrcZ2gY", consume: true }).catch(e => ({ error: e.message }));
       if ( u.messageId ) await ctx.settle(u.messageId, { timeoutMs: 18000 }).catch(e => ctx.log(e.message));
       await pause(2500); await k.unrig();

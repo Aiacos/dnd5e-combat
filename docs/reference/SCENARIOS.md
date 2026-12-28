@@ -1013,6 +1013,6 @@ la sélection sans rien jouer.
 | `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `massive-damage-dead-once` |  |  | massive damage: the Dead condition is created once |
+| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |
