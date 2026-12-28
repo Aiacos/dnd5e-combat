@@ -6,7 +6,7 @@
  *  4. Invisible Stalker: see review-480-vortex;
  *  5. forced moves: Whirlwind, Hook, Grasping Root; Triceratops: 20 feet in a straight line.
  */
-import { openStage, said, pause, MM } from "../lib/creature-stage.mjs";
+import { openStage, said, MM } from "../lib/creature-stage.mjs";
 
 export default {
   name: "review 480 — Monster Manual features: holds, sizes, forced moves",
