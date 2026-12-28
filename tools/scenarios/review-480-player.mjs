@@ -70,5 +70,6 @@ export default {
       ctx.log(said(await s.read("Hero")));
     }
     await ctx.endCombat();
+    await s.done();
   }
 };

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1461 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1458 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -84,22 +84,22 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `curesOn` | 7 | `dispel-evil-and-good`, `divine-power`, `hand-of-healing`, `lay-on-hands`, `master-transmuter`, `physicians-touch`, … |
 | `damageByCount` | 1 | `ring-of-shooting-stars` |
 | `damageShield` | 2 | `resistance`, `ring-of-warmth` |
-| `dataFixes` | 204 | `alchemists-fire`, `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, … |
+| `dataFixes` | 200 | `alchemists-fire`, `animate-dead`, `antilife-shell`, `antimatter-rifle`, `antitoxin`, `armor-of-vulnerability`, … |
 | `deathSaveCritical` | 1 | `survivor` |
 | `devours` | 1 | `blackrazor` |
 | `difficultTerrain` | 18 | `black-tentacles`, `blade-barrier`, `conjure-minor-elementals`, `earthquake`, `entangle`, `evards-black-tentacles`, … |
 | `discharge` | 1 | `path-to-the-grave` |
 | `discipleOfLife` | 1 | `disciple-of-life` |
 | `dispel` | 6 | `dispel-magic`, `dispelling-ammunition-arrow`, `dispelling-ammunition-bolt`, `dispelling-ammunition-bullet-firearm`, `dispelling-ammunition-bullet-sling`, `dispelling-ammunition-needle` |
-| `drain` | 11 | `bite`, `draining-kiss`, `draining-swipe`, `energy-drain`, `fell-word`, `life-drain`, … |
-| `drawsOnEnd` | 3 | `living-shadow`, `xmm-juvenile-shadow-dragon-living-shadow`, `xmm-shadow-dragon-living-shadow` |
+| `drain` | 9 | `bite`, `draining-kiss`, `draining-swipe`, `energy-drain`, `fell-word`, `life-drain`, … |
+| `drawsOnEnd` | 1 | `living-shadow` |
 | `dropsEffects` | 8 | `cacophonic-shield`, `dirge`, `draconic-strike`, `elemental-suffusion`, `holy-star-of-mystra`, `mage-breaker`, … |
 | `duplicates` | 1 | `mirror-image` |
 | `durationByLevel` | 1 | `bestow-curse` |
 | `duringRage` | 5 | `mindless-rage`, `power-of-the-wilds`, `primal-knowledge`, `rage-of-the-wilds`, `vitality-of-the-tree` |
 | `effectChanges` | 34 | `brutal-strike`, `caltrops`, `contagion`, `elemental-epitome`, `fool`, `gaseous-form`, … |
-| `effectDurations` | 13 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `cold-caster`, `cult-of-the-dragon-initiate`, `dragonscarred`, `dust-of-disappearance`, … |
-| `effectEnds` | 98 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
+| `effectDurations` | 12 | `blessing-of-the-trickster`, `clairvoyant-combatant`, `cold-caster`, `cult-of-the-dragon-initiate`, `dragonscarred`, `dust-of-disappearance`, … |
+| `effectEnds` | 95 | `aberrant-anatomy`, `aversion-to-fire`, `booming-blade`, `boon-of-bloodshed`, `brutal-strike`, `celestial-revelation`, … |
 | `effectNoVerbal` | 1 | `boon-of-revelry` |
 | `effectsExpire` | 4 | `blessing-of-the-trickster`, `prayer-of-healing`, `rhw-rudolph-van-richten-silver-sword-cane`, `xmm-sahuagin-baron-fiendish-blood` |
 | `effectsFirst` | 2 | `aid`, `heroes-feast` |
@@ -147,13 +147,13 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `freeSomatic` | 1 | `war-caster` |
 | `givesInspiration` | 3 | `arcane-artist`, `arcane-undertaker`, `cult-of-the-dragon-initiate` |
 | `globe` | 4 | `antimagic-field`, `globe-of-invulnerability`, `leomunds-tiny-hut`, `tiny-hut` |
-| `gmAlert` | 50 | `abjure-foes`, `antilife-shell`, `antimagic-field`, `boon-of-fate`, `compulsion`, `conjure-elemental`, … |
+| `gmAlert` | 48 | `abjure-foes`, `antilife-shell`, `antimagic-field`, `boon-of-fate`, `compulsion`, `conjure-elemental`, … |
 | `grants` | 1 | `dragons-breath` |
 | `grantsAction` | 1 | `action-surge` |
 | `grantsConditionImmunities` | 4 | `ancient-might`, `inspiring-commander`, `natures-ward`, `ring-of-free-action` |
 | `grantsResistances` | 3 | `avatar-of-battle`, `necrotic-husk`, `thought-shield` |
 | `grantsSpeeds` | 5 | `athlete`, `cloak-of-arachnida`, `gloves-of-swimming-and-climbing`, `ring-of-elemental-command-air`, `slippers-of-spider-climbing` |
-| `grappleDamage` | 3 | `barbed-hide`, `unarmed-fighting`, `xmm-invisible-stalker-vortex` |
+| `grappleDamage` | 2 | `barbed-hide`, `unarmed-fighting` |
 | `grapples` | 3 | `rhw-boneless-smother`, `xmm-animated-rug-of-smothering-smother`, `xmm-giant-octopus-tentacles` |
 | `grappleSize` | 3 | `xmm-bugbear-stalker-abduct`, `xmm-bugbear-warrior-abduct`, `xmm-grell-abduct` |
 | `greatWeaponFighting` | 2 | `boon-of-erupting-spellpower`, `great-weapon-fighting` |
@@ -236,7 +236,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `oneThingPerTurn` | 1 | `devious-strikes` |
 | `onFell` | 2 | `dark-ones-blessing`, `spirit-lantern` |
 | `onHit` | 2 | `dagger-of-venom`, `sword-of-wounding-enchanted` |
-| `onNatural1` | 8 | `aberrant-anatomy`, `echoing-soul`, `gathered-whispers`, `living-shadow`, `symbiotic-being`, `watchers`, … |
+| `onNatural1` | 6 | `aberrant-anatomy`, `echoing-soul`, `gathered-whispers`, `living-shadow`, `symbiotic-being`, `watchers` |
 | `onReady` | 1 | `tyro-of-the-gauntlet` |
 | `onSpellSave` | 2 | `absorb-spells`, `blessing-of-moonlight` |
 | `onSummon` | 1 | `durable-summons` |
@@ -289,7 +289,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `ritualAdept` | 1 | `ritual-adept` |
 | `rollAdvantage` | 1 | `familiar-friend` |
 | `rollBonus` | 37 | `ambush`, `arcane-omens`, `boon-of-fate`, `boon-of-fortunes-favor`, `commanding-presence`, `countercharm`, … |
-| `rollDisadvantage` | 6 | `sunlight-weakness`, `vampire-weakness`, `xmm-myconid-adult-sun-sickness`, `xmm-myconid-sovereign-sun-sickness`, `xmm-myconid-sprout-sun-sickness`, `xmm-shadow-demon-light-sensitivity` |
+| `rollDisadvantage` | 5 | `sunlight-weakness`, `vampire-weakness`, `xmm-myconid-adult-sun-sickness`, `xmm-myconid-sovereign-sun-sickness`, `xmm-myconid-sprout-sun-sickness` |
 | `rolledAc` | 2 | `bait-and-switch`, `evasive-footwork` |
 | `savageAttacker` | 2 | `savage-attacker`, `soldier-feature` |
 | `saveAdvantage` | 22 | `aura-of-purity`, `beguiling-twist`, `belt-of-dwarvenkind`, `brave`, `circle-of-power`, `dwarven-resilience`, … |

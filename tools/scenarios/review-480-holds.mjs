@@ -144,10 +144,17 @@ export default {
         const shot = await s.use("Triceratops", "mmGore0000000000", { activityId, targets: [n], face: 19, wait: 4000 });
         r = await s.read(n);
         ctx.log(`Gore ${activityId === "iBenqFiBu40bUxkH" ? "(charge activity)" : "(plain activity)"} after 30 feet on ${n}: lost ${900 - r.hp}, ${said(r)}; ${JSON.stringify(shot?.targets?.[0]?.damage ?? null)}`.slice(0, 700));
-        ctx.expect((r.hp < 900) && ((n === "Human") || r.statuses.includes("prone")), `Gore after a run: ${n} hit (${said(r)})`);
+        // 2d12 + modifier, doubled by nothing (a 19): the extra 2d8 shows in the damage the resolution applied.
+        const parts = (await s.gm(`const m = game.messages.contents.findLast(m => m.rolls.some(r => r.constructor.name === "DamageRoll")); return m?.rolls.map(r => r.formula) ?? [];`)) ?? [];
+        const extra = (parts.join(" + ").match(/2d8/g) ?? []).length, charge = activityId === "iBenqFiBu40bUxkH";
+        ctx.log(`Gore's damage rolls: ${JSON.stringify(parts)}`);
+        if ( n === "Ogre" && !charge ) ctx.expect((r.hp < 900) && !r.statuses.includes("prone") && !extra, `Gore after a run, a Large target: hit, nothing more (${said(r)})`);
+        if ( n === "Human" ) ctx.expect((r.hp < 900) && r.statuses.includes("prone"), `Gore after a run, a Medium target${charge ? " (charge activity)" : ""}: hurt and Prone (${said(r)})`);
+        if ( charge ) ctx.expect(extra <= 1, `Gore, charge activity: its 2d8 once at most (${extra})`);
       }
       await ctx.endCombat();
       await back(n);
     }
+    await s.done();
   }
 };

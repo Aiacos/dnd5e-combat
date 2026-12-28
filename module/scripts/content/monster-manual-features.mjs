@@ -41,6 +41,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   // Adult Gold Dragon, Banish: A creature that fails the save is taken off the battlefield until the dragon's next turn starts, then comes back.
   "xmm-adult-gold-dragon-banish": { banishes: ["u5H85me3idut0t3u"] },
   // Air Elemental, Whirlwind: A failed save also shoves the target 20 feet away from the elemental; a success halves the damage.
+  // Partial: always the full 20 feet, a shorter push is the GM's.
   "xmm-air-elemental-whirlwind": {
     saveDamage: { GQzr4EMMm6kkZVdC: "half" },
     triggers: [{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 20, units: "ft" }] }]
@@ -50,9 +51,6 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   "xmm-ancient-black-dragon-cloud-of-insects": {
     effectChanges: { owuEyJBslYKvxqeX: [{ key: "system.attributes.concentration.roll.mode", type: "add", value: "-1" }] }
   },
-  // Ancient Brass Dragon, Sleep Breath: The sleep lasts ten minutes rather than the item's one, and a neighbour can spend its action to wake the
-  // sleeper.
-  "xmm-ancient-brass-dragon-sleep-breath": { effectDurations: { eiPsvHBjVi4pRHqJ: { seconds: 600 } } },
   // Ancient Copper Dragon, Giggling Magic: A failed Charisma save now places the Giggling effect, with a d8 penalty in place of the data's d6, kept
   // until the bearer's following turn is over.
   "xmm-ancient-copper-dragon-giggling-magic": {
@@ -102,7 +100,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     ]
   },
   // Animated Rug of Smothering, Smother: The rug holds a single victim: smothering a new creature releases the earlier one, its blinding and
-  // restraint ending with the hold.
+  // restraint ending with the hold. Partial: the rug should not smother again while it holds a creature; the engine lets it change victims.
   "xmm-animated-rug-of-smothering-smother": { grapples: { one: true } },
   // Arch-hag, Witch Strike: Witch Strike spares any designated creature that carries none of this hag's three curses (Crackling Wave, Tongue
   // Twister, Spiteful Escape).
@@ -171,7 +169,8 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     }
   },
   // Bearded Devil, Infernal Glaive: A failed Con save after a glaive hit leaves an engine wound mark (one minute) on a creature not already wounded;
-  // at each start of its turn the bearer takes the item's 1d10 wound activity.
+  // at each start of its turn the bearer takes the item's 1d10 wound activity. Partial: a healing spell or a check that closes the wound early is the
+  // GM's.
   "xmm-bearded-devil-infernal-glaive": {
     triggers: [
       {
@@ -214,12 +213,14 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   "xmm-bullywug-warrior-leap": { jump: { fixed: { distance: 30, cost: 10 } } },
   // Chain Devil, Unnerving Gaze: The fear ends at the end of the turn it was imposed in.
   "xmm-chain-devil-unnerving-gaze": { effectEnds: { BheOE4RU2wcG94yl: "currentTurnEnd" } },
-  // Clay Golem, Hasten: After using it, the golem's movement provokes no opportunity attacks.
+  // Clay Golem, Hasten: After using it, the golem's movement provokes no opportunity attacks. Partial: the Dash it also takes is
+  // the GM's to add.
   "xmm-clay-golem-hasten": { noOpportunity: "afterUse" },
   // Cloaker, Attach: The attached creature can spend its action on a DC 14 Strength (Athletics) check to remove the cloaker's Blinded attachment.
+  // Partial: the help of a creature close by, and the damage the target shares with the cloaker, are the GM's.
   "xmm-cloaker-attach": { actionEnds: { m1rBdxxAM8FGk5gI: { by: "bearer", roll: "check" } }, escapeCheck: { ability: "str", skill: "ath", dc: 14 } },
-  // Couatl, Constrict: A creature larger than Medium is left unaffected by the constriction: no save, no damage, no grapple.
-  "xmm-couatl-constrict": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "med" } } } },
+  // Couatl, Constrict: A creature larger than Large is left unaffected by the constriction: no save, no damage, no grapple.
+  "xmm-couatl-constrict": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "lg" } } } },
   // Darkmantle, Crush: The covered creature can spend its action on a DC 13 Strength (Athletics) check to pull the darkmantle off, removing the
   // Blinded and suffocating effect.
   "xmm-darkmantle-crush": { actionEnds: { xoOyjbkZSz44HMbD: { by: "bearer", roll: "check" } }, escapeCheck: { ability: "str", skill: "ath", dc: 13 } },
@@ -234,20 +235,21 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       Cqw097SSxXrnYYKh: "casterTurnStart"
     }
   },
-  // Dire Worg, Dreadful Howl: The fear ends when the worg's following turn begins; a save halves the damage.
+  // Dire Worg, Dreadful Howl: The fear ends when the worg's following turn begins; a save halves the damage. Partial: worgs are not
+  // spared by the engine, the GM leaves them out.
   "xmm-dire-worg-dreadful-howl": { saveDamage: { xToMbcg9i9oSf06f: "half" } },
   // Dracolich, Terrifying Presence: The fear ends when the target's following turn ends; a save avoids the damage.
   "xmm-dracolich-terrifying-presence": { saveDamage: { SVb8yS9ewkeZpP2R: "none" } },
   // Dracolich, Life Suppression: Every other creature within the item's 60-foot template of the dracolich carries a marker copy and cannot regain hit
-  // points while it stays there.
+  // points while it stays there. The dracolich itself does not regain any either: the engine reads the rule on its bearer too.
   "xmm-dracolich-life-suppression": {
-    aura: { affects: "any", includeSelf: false, changes: [{ key: "flags.das-rulepack.lifeSuppression", value: "1", type: "override" }] },
+    aura: { affects: "any", includeSelf: false, changes: [{ key: "flags.dnd5e-combat.lifeSuppression", value: "1", type: "override" }] },
     blocksHealing: true
   },
   // Elemental Cataclysm, Cataclysmic Event: The Freezing Waves speed loss ends when the victim's own next turn ends, instead of lingering after it.
   "xmm-elemental-cataclysm-cataclysmic-event": { effectEnds: { YxxqpVEPwR9cjFhe: "bearerTurnEnd" } },
   // Elemental Cultist, Elemental Claw: When the claw hits a Medium or smaller creature, the cultist may shove it as far as 10 feet directly away, the
-  // distance picked in the engine's window.
+  // distance picked in the engine's window. Partial: only away, a move toward the cultist is the GM's.
   "xmm-elemental-cultist-elemental-claw": {
     triggers: [{ on: "hit", if: { "target.sizeAtMost": "med" }, do: [{ type: "move", mode: "push", distance: 10, units: "ft", upTo: true }] }]
   },
@@ -257,8 +259,6 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   "xmm-ettercap-web-strand": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "lg" } } } },
   // Ettin, Morningstar: The marker placed by a hit expires when the target's following turn ends.
   "xmm-ettin-morningstar": { effectEnds: { "1SUTrOeGym7HuWxB": "bearerTurnEnd" } },
-  // Faerie Dragon Youth, Euphoria Breath: The Incapacitated condition lasts until the end of the target's next turn.
-  "xmm-faerie-dragon-youth-euphoria-breath": { effectEnds: { hv7my3sOURYES70U: "bearerTurnEnd" } },
   // Flumph, Prone Deficiency: While the trait's Incapacitated effect is on the flumph, it repeats the item's Dexterity save at each of its turn ends;
   // a success removes the effect.
   "xmm-flumph-prone-deficiency": { triggers: [{ on: "endOfTurn", via: "effect", fromEffect: "SUf1iDoWmclRnYZf", do: [{ type: "resave" }] }] },
@@ -285,7 +285,8 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   },
   // Giant Octopus, Tentacles: The octopus holds a single creature at a time: a fresh grapple by its tentacles releases whoever they held before.
   "xmm-giant-octopus-tentacles": { grapples: { one: true } },
-  // Giant Octopus, Ink Cloud: The ink zone laid by the reaction blocks sight through it and is removed after one minute of world time.
+  // Giant Octopus, Ink Cloud: The ink zone laid by the reaction blocks sight through it and is removed after one minute of world
+  // time. Partial: the engine does not check that the octopus is underwater, nor moves it.
   "xmm-giant-octopus-ink-cloud": { obscures: true, zoneLasts: { seconds: 60 } },
   // Gibbering Mouther, Aberrant Ground: The zone the feature lays around the creature is Difficult Terrain.
   "xmm-gibbering-mouther-aberrant-ground": { difficultTerrain: {} },
@@ -384,7 +385,8 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       }
     ]
   },
-  // Hook Horror, Hook: A hook hit shoves a Large or smaller creature one square away from the hook horror.
+  // Hook Horror, Hook: A hook hit shoves a Large or smaller creature one square away from the hook horror. Partial: only away, a move
+  // toward it is the GM's.
   "xmm-hook-horror-hook": {
     triggers: [
       {
@@ -395,7 +397,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     ]
   },
   // Horned Devil, Infernal Tail: A failed save gives an unwounded target a one-minute engine mark; while it lasts, each of its turns opens with the
-  // item's own 3d6 hit point loss activity.
+  // item's own 3d6 hit point loss activity. Partial: a healing spell or a check that closes the wound early is the GM's.
   "xmm-horned-devil-infernal-tail": {
     triggers: [
       {
@@ -432,17 +434,13 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       }
     }
   },
-  // Invisible Stalker, Vortex: At the start of each stalker turn every creature it holds takes 2d6 thunder; the held creature also carries Silenced,
-  // so the engine refuses its verbal spells until the grapple ends.
-  "xmm-invisible-stalker-vortex": { effectStatuses: { fWPQye4Mr7VNbX9J: ["silenced"] }, grappleDamage: { formula: "2d6", damageType: "thunder" } },
+  // Invisible Stalker, Vortex: The held creature also carries Silenced, so the engine refuses its verbal spells until the grapple ends. The damage at
+  // the start of the stalker's turn is read from the feature's text.
+  "xmm-invisible-stalker-vortex": { effectStatuses: { fWPQye4Mr7VNbX9J: ["silenced"] } },
   // Juvenile Shadow Dragon, Living Shadow: The trait's resistances turn on only while the juvenile dragon's token stands in dim light or darkness,
   // and off in bright light.
   "xmm-juvenile-shadow-dragon-living-shadow": {
-    effectWhile: { boNhrUtzyo91oCNw: { if: { light: ["dim", "dark"] } } },
-    drawsOnEnd: { MmYLSlBTwu1FC8UR: "Compendium.dnd-ravenloft-horrors-within.tables.RollTable.rhwShadowsWillqh" },
-    effectEnds: { MmYLSlBTwu1FC8UR: "bearerTurnStart" },
-    gmAlert: { key: "OmbreVivante" },
-    onNatural1: { activity: "zitGmITljzBRXTkm" }
+    effectWhile: { boNhrUtzyo91oCNw: { if: { light: ["dim", "dark"] } } }
   },
   // Kraken, Fling: The engine's legality window flags (forceable) a Fling aimed at a creature the kraken is not grappling, or one bigger than Large.
   "xmm-kraken-fling": { targets: { requires: { "target.grappledBySource": true, "target.sizeAtMost": "lg" } } },
@@ -457,8 +455,8 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   // Magmin, Ignited Illumination: Used, the feature sets the creature ablaze: bright light for 10 feet and dim light for 10 more; used again, it puts
   // the light out.
   "xmm-magmin-ignited-illumination": { carriedLight: { bright: 10, dim: 20, units: "ft" } },
-  // Marilith, Constrict: A creature bigger than Medium cannot be taken by the tail at all: no save, no damage and no grapple.
-  "xmm-marilith-constrict": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "med" } } } },
+  // Marilith, Constrict: A creature bigger than Large cannot be taken by the tail at all: no save, no damage and no grapple.
+  "xmm-marilith-constrict": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "lg" } } } },
   // Mimic, Pseudopod: Ability checks made to escape the mimic's grapple are rolled with Disadvantage.
   "xmm-mimic-pseudopod": { inescapable: true },
   // Mimic, Adhesive (Object Form Only): A Gargantuan creature is left out when the mimic's adhesion places its Grappled effect; Huge or smaller ones
@@ -487,22 +485,15 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       { on: "becomesBloodied", do: [{ type: "use", activity: "zoXFSgzmWq8frUjI" }] }
     ]
   },
-  // Octopus, Ink Cloud: The octopus is offered its reaction as soon as an adjacent foe finishes a turn.
+  // Octopus, Ink Cloud: The octopus is offered its reaction as soon as an adjacent foe finishes a turn. Partial: the engine does not check that
+  // it is underwater, and the cloud does not block sight.
   "xmm-octopus-ink-cloud": {
     triggers: [{ on: "enemyTurnEnd", if: { "source.nearSelf": { distance: 5, units: "ft" } }, do: [{ type: "use", activity: "1MiIPcVuCpfgBIkS" }] }]
   },
   // Phase Spider, Bite: The poison is placed only on a target the bite reduces to 0 hit points, and that target is stable.
   "xmm-phase-spider-bite": {
     effectsIf: { "target.atZero": true },
-    stableAtZero: true,
-    dataFixes: [
-      {
-        path: "system.activities.HGj6XiyMgBSN8Qmt.damage.parts",
-        from: [{ number: 1, denomination: 10, bonus: "@mod", types: [] }],
-        value: [{ custom: { enabled: false, formula: "" }, number: 1, denomination: 10, bonus: "@mod", types: ["piercing"], scaling: { number: 1 } }]
-      }
-    ],
-    drain: true
+    stableAtZero: true
   },
   // Piercer, Drop: A creature that passes the Dexterity save against the falling piercer takes no damage at all.
   "xmm-piercer-drop": { saveDamage: { yaKOcl4gDETLWHTE: "none" } },
@@ -511,7 +502,8 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   "xmm-pixie-wonderbringer-faerie-dust": { effectEnds: { CfdgxlE2FD4F1rL6: "casterTurnStart", IYnaRAbPSikYHp99: "casterTurnStart" } },
   // Pixie, Faerie Dust: Whichever of the two conditions lands on a hit now drops off as soon as the pixie begins its following turn.
   "xmm-pixie-faerie-dust": { effectEnds: { CfdgxlE2FD4F1rL6: "casterTurnStart", IYnaRAbPSikYHp99: "casterTurnStart" } },
-  // Poltergeist, Telekinetic Thrust: A failed save also shoves the target 30 feet away from the user.
+  // Poltergeist, Telekinetic Thrust: A failed save also shoves the target 30 feet away from the user. Partial: always the full 30 feet,
+  // a shorter push is the GM's.
   "xmm-poltergeist-telekinetic-thrust": {
     saveDamage: { qHeMp7n2VPHtGbDS: "none" },
     triggers: [{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 30, units: "ft" }] }],
@@ -539,20 +531,14 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       { on: "endOfTurn", via: "effect", do: [{ type: "remove" }] }
     ]
   },
-  // Shadow Demon, Light Sensitivity: In bright light the creature has Disadvantage on its ability checks.
-  "xmm-shadow-demon-light-sensitivity": { rollDisadvantage: { on: ["check"], if: { "self.inBrightLight": true } } },
   // Shadow Dragon, Veil of Shadow: Using the feature also takes the Hide action for the dragon, as its Shadow Stealth would.
   "xmm-shadow-dragon-veil-of-shadow": { basicActions: { ODogaJU4TRqxPSNo: "hide" } },
   // Shadow Dragon, Living Shadow: The trait's Resistance is in force only while the creature stands in dim light or darkness.
   "xmm-shadow-dragon-living-shadow": {
-    effectWhile: { vWSmU9Sd32bvyapm: { if: { light: ["dim", "dark"] } } },
-    drawsOnEnd: { MmYLSlBTwu1FC8UR: "Compendium.dnd-ravenloft-horrors-within.tables.RollTable.rhwShadowsWillqh" },
-    effectEnds: { MmYLSlBTwu1FC8UR: "bearerTurnStart" },
-    gmAlert: { key: "OmbreVivante" },
-    onNatural1: { activity: "zitGmITljzBRXTkm" }
+    effectWhile: { vWSmU9Sd32bvyapm: { if: { light: ["dim", "dark"] } } }
   },
   // Sphinx of Secrets, Curse of the Riddle: A cursed creature rolls ability checks and attack rolls with Disadvantage, and can spend an action on a
-  // check to end the curse.
+  // check to end the curse. Partial: the save that a Magic action asks of it is the GM's.
   "xmm-sphinx-of-secrets-curse-of-the-riddle": {
     actionEnds: { o3kMU2qdbpxqwgk3: { by: "bearer", roll: "check" } },
     effectChanges: {
@@ -575,7 +561,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   // Swarm of Stirges, Swarm of Proboscises: The hit grapples only a Medium or smaller target that stands in the swarm's own space.
   "xmm-swarm-of-stirges-swarm-of-proboscises": { effectsIf: { "target.sizeAtMost": "med", "target.sharesSpaceWithSource": true } },
   // Tarrasque, World-Shaking Movement: The shock wave knocks Prone only creatures of Medium size or below; Large and bigger ones in the emanation
-  // keep standing.
+  // keep standing. Partial: those bigger ones should still lose their Concentration, the GM ends it.
   "xmm-tarrasque-world-shaking-movement": { targets: { unaffectedIf: { not: { "target.sizeAtMost": "med" } } } },
   // Treant, Animate Trees: An animated tree acts right after the treant in combat, and stops being animate when the treant dies or after a day.
   "xmm-treant-animate-trees": { summon: { initiative: "after", vanishesWithCaster: true, lasts: { value: 1, units: "day" } }, magical: true },
@@ -587,12 +573,13 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
       { on: "failedSave", do: [{ type: "move", mode: "pull", distance: 10, units: "ft" }] }
     ]
   },
-  // Triceratops, Gore: After a straight run of 20 ft or more at a Large or Huge target, a gore hit adds 2d8 piercing and knocks it Prone.
+  // Triceratops, Gore: After a straight run of 20 ft or more at a Medium or smaller target, a hit of the plain gore adds 2d8 piercing and knocks it
+  // Prone. The item's second attack carries both by itself: it gets nothing more.
   "xmm-triceratops-gore": {
     triggers: [
       {
         on: "hit",
-        if: { "source.chargedFeet": 20, "target.sizeAtMost": "huge", not: { "target.sizeAtMost": "med" } },
+        if: { "activity.id": "OeVR19Hp2kvxSNZv", "source.chargedFeet": 20, "target.sizeAtMost": "med" },
         do: [{ type: "damage", formula: "2d8", damageType: "piercing" }, { type: "status", status: "prone" }]
       }
     ]
@@ -600,6 +587,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   // Ultroloth, Hypnotic Gaze: The stun lasts until the ultroloth begins its next turn; a successful save takes no damage.
   "xmm-ultroloth-hypnotic-gaze": { saveDamage: { Sc5RbdImboeEd4zt: "none" } },
   // Umber Hulk, Confusing Gaze: A creature carrying the gaze's effect has no Bonus Action in its turn budget while the effect lasts.
+  // Partial: what the d8 decides for its turn is the GM's.
   "xmm-umber-hulk-confusing-gaze": { noBonus: "gzHNXahLJHrxZ6Wd" },
   // Vampire Nightbringer, Sunlight Hypersensitivity: When its turn begins while standing in sunlight, the vampire is hit by the trait's own radiant
   // damage activity.
@@ -610,36 +598,23 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
     ]
   },
   // Vampire Spawn, Bite: A creature that is not Grappled, Incapacitated or Restrained is left unaffected by the bite: no save, no damage, no drain.
+  // Partial: a willing creature is refused too, the GM forces the use.
   "xmm-vampire-spawn-bite": {
     targets: {
       unaffectedIf: {
         not: { any: [{ "target.hasStatus": "grappled" }, { "target.hasStatus": "incapacitated" }, { "target.hasStatus": "restrained" }] }
       }
-    },
-    dataFixes: [
-      {
-        path: "system.activities.HGj6XiyMgBSN8Qmt.damage.parts",
-        from: [{ number: 1, denomination: 10, bonus: "@mod", types: [] }],
-        value: [{ custom: { enabled: false, formula: "" }, number: 1, denomination: 10, bonus: "@mod", types: ["piercing"], scaling: { number: 1 } }]
-      }
-    ]
+    }
   },
   // Vampire, Bite (Bat or Vampire Form Only): The bite's save activity leaves a creature that is not Grappled, Incapacitated or Restrained
   // unaffected: no save, no damage, no drain.
   "xmm-vampire-bite-bat-or-vampire-form-only": {
-    targets: { unaffectedIf: { "activity.id": "ngPzlEI5pVSdBv86", not: { "target.hasStatus": ["grappled", "incapacitated", "restrained"] } } },
-    dataFixes: [
-      {
-        path: "system.activities.HGj6XiyMgBSN8Qmt.damage.parts",
-        from: [{ number: 1, denomination: 10, bonus: "@mod", types: [] }],
-        value: [{ custom: { enabled: false, formula: "" }, number: 1, denomination: 10, bonus: "@mod", types: ["piercing"], scaling: { number: 1 } }]
-      }
-    ]
+    targets: { unaffectedIf: { "activity.id": "ngPzlEI5pVSdBv86", not: { "target.hasStatus": ["grappled", "incapacitated", "restrained"] } } }
   },
   // Violet Fungus Necrohulk, Spore Bomb: Half damage on a save; the poison lasts until the necrohulk begins its next turn.
   "xmm-violet-fungus-necrohulk-spore-bomb": { saveDamage: { cmFbJQhqZiLBF9Ij: "half" } },
   // Violet Fungus Necrohulk, Absorb Body: The grafting save spares a creature bigger than Medium or smaller than Small, and the graft effect gives
-  // Disadvantage on Constitution saves.
+  // Disadvantage on Constitution saves. Partial: the grafted creature moving along, its way out and the body's healing are the GM's.
   "xmm-violet-fungus-necrohulk-absorb-body": {
     effectChanges: { Z9dVR5kgA8vzELCo: [{ key: "system.abilities.con.save.roll.mode", type: "add", value: "-1" }] },
     targets: { unaffectedIf: { "activity.id": "YqWqaRXxaKFCH6P8", any: [{ not: { "target.sizeAtMost": "med" } }, { "target.sizeAtMost": "tiny" }] } }
@@ -669,15 +644,7 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
         if: { "target.hasMark": "xmm-worg-bite" },
         do: [{ type: "advantage" }, { type: "consume", side: "target" }]
       }
-    ],
-    dataFixes: [
-      {
-        path: "system.activities.HGj6XiyMgBSN8Qmt.damage.parts",
-        from: [{ number: 1, denomination: 10, bonus: "@mod", types: [] }],
-        value: [{ custom: { enabled: false, formula: "" }, number: 1, denomination: 10, bonus: "@mod", types: ["piercing"], scaling: { number: 1 } }]
-      }
-    ],
-    drain: true
+    ]
   },
   // Yeti, Fear of Fire: Taking fire damage puts the trait's effect on the yeti, filled with Disadvantage on its attacks and ability checks, and it
   // lasts until its next turn is over.

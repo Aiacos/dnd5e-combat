@@ -101,6 +101,15 @@ export default {
         const rolls = await a.rollAbilityCheck({ ability: "dex" }, { configure: false }, { create: false }); return { formula: rolls?.[0]?.formula, mode: rolls?.[0]?.options?.advantageMode };`, { t: id("Demon") });
       ctx.expect(!((check?.mode < 0) || /2d20/.test(check?.formula)), `Light Sensitivity (attack rolls only in the installed feature), a check in ${on ? "bright light" : "the dark"}: no Disadvantage (${JSON.stringify(check)})`);
     }
+    // Shadow Demon: its attacks, by the engine's own reading of the text.
+    await s.place("Demon", [34, 4]);
+    for ( const on of [true, false] ) {
+      await light(on); await pause(1500);
+      const claw = await s.gm(`return canvas.scene.tokens.get(args.t).actor.items.find(i => (i.type === "weapon") && i.system.activities.getByType("attack").length)?.id ?? null;`, { t: id("Demon") });
+      await s.use("Demon", claw, { targets: ["Human"], face: 12 });
+      const mode = await s.mode();
+      ctx.expect((mode === -1) === on, `Light Sensitivity: Disadvantage on the attack ${on ? "in bright light" : "- not in the dark"} (${mode})`);
+    }
     // A natural 1 of the dragon: nothing else must happen.
     const errors = async () => (await ctx.call("get-client-errors", {}).catch(() => null))?.errors?.length ?? null;
     const [was, chat] = [await errors(), await s.gm("return game.messages.size;")];
@@ -207,5 +216,6 @@ export default {
       r = await s.read("Human");
       ctx.expect((r.hp < 900) && (r.statuses.includes("grappled") === wanted), `Swarm of Stirges, ${wanted ? "in its space: held" : "beside it: not held"} (${said(r)})`);
     }
+    await s.done();
   }
 };

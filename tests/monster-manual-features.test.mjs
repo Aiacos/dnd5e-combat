@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { unknownFacts } from "../module/scripts/core/engine/triggers.mjs";
-import { validateDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
 import { MONSTER_MANUAL_FEATURES } from "../module/scripts/content/monster-manual-features.mjs";
 
 // Monster Manual 2024 module (dnd-monster-manual), second lot: the table as a whole. Every feature sits under an identifier of the
-// lot's own, bound to one item of the module; an entry bound away from a shared identifier keeps that identifier's keys.
+// lot's own, bound to one item of the module; an entry bound away from a shared identifier keeps those of that identifier's keys that are
+// its own feature's, and only those.
 
 const IDS = Object.keys(MONSTER_MANUAL_FEATURES);
 const conditions = value => {
@@ -20,7 +20,7 @@ const FACTS = Object.fromEntries(Object.values(MONSTER_MANUAL_FEATURES).flatMap(
 
 describe("Monster Manual, second lot: the table as a whole", () => {
   it("every entry is valid and reaches the shipped content unchanged", () => {
-    expect(IDS).toHaveLength(114);
+    expect(IDS).toHaveLength(111);
     for ( const [id, entry] of Object.entries(MONSTER_MANUAL_FEATURES) ) {
       expect(validateEntry(entry, { facts: FACTS }), id).toEqual([]);
       expect(CONTENT[id], id).toEqual(entry);
@@ -41,32 +41,24 @@ describe("Monster Manual, second lot: the table as a whole", () => {
     }
   });
 
-  it("a feature bound away from a shared identifier keeps that identifier's keys", () => {
+  it("a feature bound away from a shared identifier keeps that identifier's keys that are its own", () => {
     const kept = {
       "xmm-darkmantle-darkness-aura": ["darkness-aura", ["magical"]],
       "xmm-poltergeist-telekinetic-thrust": ["telekinetic-thrust", ["magical"]],
-      "xmm-treant-animate-trees": ["animate-trees", ["magical"]],
-      "xmm-juvenile-shadow-dragon-living-shadow": ["living-shadow", ["drawsOnEnd", "effectEnds", "gmAlert", "onNatural1"]],
-      "xmm-shadow-dragon-living-shadow": ["living-shadow", ["drawsOnEnd", "effectEnds", "gmAlert", "onNatural1"]],
-      "xmm-phase-spider-bite": ["bite", ["dataFixes", "drain"]],
-      "xmm-worg-bite": ["bite", ["dataFixes", "drain"]],
-      "xmm-vampire-spawn-bite": ["bite", ["dataFixes"]],
-      "xmm-vampire-bite-bat-or-vampire-form-only": ["bite", ["dataFixes"]]
+      "xmm-treant-animate-trees": ["animate-trees", ["magical"]]
     };
     for ( const [id, [from, keys] ] of Object.entries(kept) ) {
       for ( const key of keys ) expect(CONTENT[id][key], `${id}.${key}`).toEqual(CONTENT[from][key]);
     }
-    // The two vampires' bites heal by their own text: the shared bite's drain is not theirs.
-    expect(CONTENT["xmm-vampire-spawn-bite"].drain).toBeUndefined();
-    expect(CONTENT["xmm-vampire-bite-bat-or-vampire-form-only"].drain).toBeUndefined();
   });
 
-  it("the data fixes kept from the shared bite are valid and name the value they expect", () => {
-    const fixed = IDS.filter(id => CONTENT[id].dataFixes);
-    expect(fixed).toHaveLength(4);
-    for ( const id of fixed ) {
-      expect(validateDataFixes(CONTENT[id].dataFixes), id).toEqual([]);
-      for ( const fix of CONTENT[id].dataFixes ) expect("from" in fix, id).toBe(true);
+  it("a feature bound away from a homonym drops what its item does not have", () => {
+    // Living Shadow is also a Dark Gift, whose table, effect and activity the dragons' trait does not carry; the shared bite's data fix names an
+    // activity these four bites do not have, and none of them lowers the Hit Point maximum by that identifier's rule.
+    for ( const id of ["xmm-juvenile-shadow-dragon-living-shadow", "xmm-shadow-dragon-living-shadow"] ) expect(Object.keys(CONTENT[id]), id).toEqual(["effectWhile"]);
+    for ( const id of ["xmm-phase-spider-bite", "xmm-worg-bite", "xmm-vampire-spawn-bite", "xmm-vampire-bite-bat-or-vampire-form-only"] ) {
+      expect(CONTENT[id].dataFixes, id).toBeUndefined();
+      expect(CONTENT[id].drain, id).toBeUndefined();
     }
   });
 });

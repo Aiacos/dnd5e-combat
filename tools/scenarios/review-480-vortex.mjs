@@ -34,5 +34,6 @@ export default {
       ctx.expect(hits?.length === 1, `Vortex: its 2d6 once at the start of the stalker's turn (${before.hp} -> ${after.hp}, damage applied ${JSON.stringify(hits)})`);
     }
     await ctx.endCombat();
+    await s.done();
   }
 };

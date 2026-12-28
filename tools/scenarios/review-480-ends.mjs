@@ -164,5 +164,6 @@ export default {
       ctx.expect(sleep?.duration?.value === 60, `Sleep Breath: the installed feature gives one minute (${JSON.stringify(sleep?.duration)})`);
     }
     await ctx.endCombat();
+    await s.done();
   }
 };
