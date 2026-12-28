@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-979 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+994 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -27,6 +27,13 @@ la sélection sans rien jouer.
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
 | `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
 | `agrandissement` |  | §16.58 | Agrandissement (token 2×2), Rapetissement, retour à la taille d'origine |
+| `aiacos-484-inspiring-commander` | Arène des refus |  | Inspiring Commander: immune to Charmed and Frightened, on the GM's side and the player's |
+| `aiacos-485-gm` |  |  | eleven magic items of the Dungeon Master's Guide, on the GM's side |
+| `aiacos-485-player` | Arène des refus |  | magic items of the Dungeon Master's Guide used by a player |
+| `aiacos-486-caster` |  |  | Player's Handbook, second lot: Tandem Footwork, Tides of Chaos, Expert Divination |
+| `aiacos-486-combat` |  |  | Player's Handbook, second lot: the combat features, on the GM's side |
+| `aiacos-486-places` |  |  | Player's Handbook, second lot: teleports, light, huts, summons, 0 Hit Points |
+| `aiacos-486-player` | Arène des refus |  | Player's Handbook, second lot: used by a player |
 | `aim-stack-flier` |  |  | a creature under a flier: Tab chooses it, the frame, the banner and the Armor Class follow, the click takes it, GM and player |
 | `aim-stack-group` |  |  | a spell for several creatures over a pile: a click adds the chosen token, a second click removes it, Enter launches, GM and player |
 | `aim-stack-keys` |  |  | Tab over a pile and its limits: one token, no aim, Ctrl, a text field, a window's button, a door's icon, the dead last, a refused creature, the choice forgotten, GM and player |
@@ -49,6 +56,8 @@ la sélection sans rien jouer.
 | `applicateur-favoris` |  | §629 | favourites (effects per user, statuses shared with the drawer), recents, a favourite whose source is gone |
 | `aptitudes-generiques` |  | §278 §281 §279 | regain à l'initiative, fin d'état au début du tour, dégâts maximaux, empoignade (§278–§281) |
 | `arc-energie` |  |  | Energy Bow: Arrow of Restraint instead of the damage, chosen before the attack roll |
+| `arcana-aiacos-483-dragon` |  |  | Illusory Dragon: appearance free, breath with the Bonus Action, 60 ft move |
+| `arcana-aiacos-483-items` | Arène des refus |  | Master Transmuter's Panacea and Mage's Manacle, used by a player |
 | `arcana-benign-transposition` |  |  | Benign Transposition échange les places par téléportation (V2) |
 | `arcana-c1-aiguille` |  |  | Namer's Needle : Named Target rend le coup critique, une fois, avec l'aiguille, pas contre l'adamantium |
 | `arcana-c1-apres-sort` |  |  | après son sort : Modify Magic (Conduit divin) et Dispelling Recovery (soin, état retiré, cible) |
@@ -1000,4 +1009,10 @@ la sélection sans rien jouer.
 
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
+| `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
+| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
+| `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
+| `massive-damage-dead-once` |  |  | massive damage: the Dead condition is created once |
+| `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
+| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |
