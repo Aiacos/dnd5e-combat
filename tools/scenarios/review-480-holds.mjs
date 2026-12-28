@@ -3,7 +3,7 @@
  *  1. the layer read: what the creature's text gives (grapple cap, drain, recurring damage) is still there under the declaration;
  *  2. one hold at a time: Rug of Smothering, Giant Octopus; the Roper keeps two victims, Poisoned;
  *  3. sizes: Couatl and Marilith (the installed feature says Large or smaller), Ettercap, Elephant, Gulthias Blight;
- *  4. Invisible Stalker: no Verbal spell, and its damage once at the start of its turn;
+ *  4. Invisible Stalker: see review-480-vortex;
  *  5. forced moves: Whirlwind, Hook, Grasping Root; Triceratops: 20 feet in a straight line.
  */
 import { openStage, said, pause, MM } from "../lib/creature-stage.mjs";
@@ -21,7 +21,6 @@ export default {
       Ettercap: { uuid: MM("mmEttercap000000"), at: [4, 12] },
       Elephant: { uuid: MM("mmElephant000000"), at: [12, 12] },
       Gulthias: { uuid: MM("mmGulthiasBlight"), at: [20, 12] },
-      Stalker: { uuid: MM("mmInvisibleStalk"), at: [30, 12] },
       Air: { uuid: MM("mmAirElemental00"), at: [38, 14] },
       Hook: { uuid: MM("mmHookHorror0000"), at: [4, 20] },
       Blight: { uuid: MM("mmTreeBlight0000"), at: [12, 20] },
@@ -115,26 +114,7 @@ export default {
     ctx.expect(held(r), `Life-Draining Root: a Large one is held (${said(r)})`);
     await back("Ogre");
 
-    // 4. Invisible Stalker.
-    await fresh("Human");
-    await s.place("Human", [31, 12]);
-    if ( await s.fight(["Stalker", "Human", "Human2"]) ) {
-      await s.use("Stalker", "mmVortex00000000", { type: "save", activityId: "cZy0VYbCVY8aRB4z", targets: ["Human"] });
-      ctx.log(`Vortex: stalker ${JSON.stringify(await at("Stalker"))}, target ${JSON.stringify(await at("Human"))}`);
-      r = await s.read("Human");
-      ctx.expect(held(r) && r.statuses.includes("silenced"), `Vortex: held, no Verbal spell (${said(r)})`);
-      await s.turnOf("Human2");
-      await s.gm(`const uuid = canvas.scene.tokens.get(args.t).actor.uuid; globalThis.dasReviewHits = [];
-        globalThis.dasReviewHook = Hooks.on("dnd5e.applyDamage", (a, n) => { if ( a.uuid === uuid ) globalThis.dasReviewHits.push(n); }); return true;`, { t: s.token("Human").id });
-      const before = await s.read("Human");
-      await s.turnOf("Stalker");
-      await pause(4000);
-      r = await s.read("Human");
-      const hits = await s.gm(`Hooks.off("dnd5e.applyDamage", globalThis.dasReviewHook); return globalThis.dasReviewHits;`);
-      ctx.expect(hits?.length === 1, `Vortex: its 2d6 once at the start of the stalker's turn (${before.hp} -> ${r.hp}, damage applied ${JSON.stringify(hits)})`);
-    }
-    await ctx.endCombat();
-    await back("Human");
+    // 4. Invisible Stalker: review-480-vortex.
 
     // 5. Forced moves.
     await s.place("Human", [38, 14]);
