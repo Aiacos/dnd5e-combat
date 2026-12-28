@@ -14,7 +14,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `actionEnds` | 25 | `black-tentacles`, `blossom-rod`, `catnap`, `earthquake`, `ensnaring-strike`, `essence-of-ether`, … |
 | `actionOrBonus` | 6 | `abjure-foes`, `coward-spirit`, `fetid-cloud`, `mm-beholder-eye-rays`, `slow`, `wardaway` |
 | `advantageIfFighting` | 6 | `charm-monster`, `charm-person`, `dominate-beast`, `dominate-monster`, `dominate-person`, `modify-memory` |
-| `afterCast` | 12 | `abjuration-adept`, `arcane-artist`, `dispelling-recovery`, `divination-adept`, `instinctive-charm`, `modify-magic`, … |
+| `afterCast` | 13 | `abjuration-adept`, `arcane-artist`, `beguiling-magic`, `dispelling-recovery`, `divination-adept`, `instinctive-charm`, … |
 | `afterItem` | 8 | `crown-of-spellfire`, `elemental-smite`, `frozen-haunt`, `group-recovery`, `hunters-rime`, `moons-inspiration`, … |
 | `afterRollBonus` | 1 | `indomitable-teleport` |
 | `afterSmite` | 1 | `smite-of-protection` |

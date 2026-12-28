@@ -1191,6 +1191,7 @@
   "DND5ECOMBAT.Relever.Carte": "{item}: salvaguarda de {name} (CD {dc})",
   "DND5ECOMBAT.Lamentations.Question": "{item}: uma segunda criatura a até 9 m de {name}?",
   "DND5ECOMBAT.AfterCast.Question": "{item}: {activity}, logo após {spell}?",
+  "DND5ECOMBAT.AfterCast.QuestionRestore": "{item}: {activity}, logo após {spell}? Nenhum uso restante: recuperá-lo gasta 1 {cost} (restam {left}).",
   "DND5ECOMBAT.AfterCast.Yes": "Sim",
   "DND5ECOMBAT.AfterCast.No": "Não",
   "DND5ECOMBAT.AfterCast.HitDice.None": "Nenhum {die}",

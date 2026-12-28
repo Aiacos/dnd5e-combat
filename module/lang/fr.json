@@ -1653,6 +1653,7 @@
   "DND5ECOMBAT.Relever.Carte": "{item} : sauvegarde de {name} (DD {dc})",
   "DND5ECOMBAT.Lamentations.Question": "{item} : une seconde créature à 9 m de {name} ?",
   "DND5ECOMBAT.AfterCast.Question": "{item} : {activity}, juste après {spell} ?",
+  "DND5ECOMBAT.AfterCast.QuestionRestore": "{item} : {activity}, juste après {spell} ? Plus aucune utilisation : en récupérer une coûte 1 {cost} (reste : {left}).",
   "DND5ECOMBAT.AfterCast.Yes": "Oui",
   "DND5ECOMBAT.AfterCast.No": "Non",
   "DND5ECOMBAT.AfterCast.HitDice.None": "Aucun dé {die}",
