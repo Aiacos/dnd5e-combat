@@ -1,13 +1,16 @@
 /**
  * Click-to-move against Foundry's « Left Click to Release » (`core.leftClickRelease`, a client setting, off by default): with both on, a
  * left click on a free square used to deselect the token at the press, so that the release found no token to move, without a word
- * (reported on Discord; issue #43). Real pointer events on the board, the « Magicien » of the « Arène de test », out of combat, on
- * the GM's client then on a real player's client. On each:
+ * (reported on Discord; issue #43, MOV-184). Real pointer events on the board, the « Magicien » of the « Arène de test », on the GM's
+ * client then on a real player's client. On each, out of combat:
  *  1. contrast, Foundry's setting off: the click walks the token to the square, and it stays selected;
  *  2. both on: the click walks it there too, and it stays selected;
  *  3. both on, Ctrl + click (never an order of the engine): Foundry's own click, the token is deselected and does not move;
  *  4. Foundry's setting on, click-to-move off: Foundry's own click, the token is deselected and does not move.
- * Put back: the settings of both clients, the token's place, the pause.
+ *  5. both on, a press that moves away (a drag): Foundry's selection box, which ends round the token: selected, no move;
+ *  6. both on, a press that lasts: Foundry's ping, no move.
+ * Then in combat, on each: 7. both on, click-to-move « in combat only »: the click walks it, still selected, 10 ft spent.
+ * Put back: the fight, the settings of both clients, the token's place, the pause.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -18,6 +21,44 @@ for ( const [id, value] of Object.entries(args.values) ) {
   if ( before[id] !== value ) await game.settings.set(ns, key, value);
 }
 return before;`;
+
+/** Both on, a token in hand: a drag from `args.point` to `args.to` (a box round the token), or a press held `args.hold` ms; what came of it. */
+const PRESS = `
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const view = canvas.app.view, token = canvas.tokens.get(args.tokenId), controls = canvas.controls;
+canvas.tokens.activate();
+ui.controls.activate({ control: "tokens", tool: "select" });
+token.control({ releaseOthers: true });
+await canvas.animatePan({ ...args.point, duration: 0 });
+await wait(400);
+const base = { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", isPrimary: true };
+const send = (type, at, button, buttons) => view.dispatchEvent(new PointerEvent(type, { ...base, clientX: at.x, clientY: at.y, button, buttons }));
+const at = canvas.clientCoordinatesFromCanvas(args.point), from = { x: token.document._source.x, y: token.document._source.y };
+let pings = 0, box = 0;
+const longPress = controls._onLongPress, drawSelect = controls.drawSelect;
+controls._onLongPress = function(...rest) { pings++; return longPress.apply(this, rest); };
+controls.drawSelect = function(...rest) { box++; return drawSelect.apply(this, rest); };
+try {
+  send("pointermove", { x: 5, y: 5 }, -1, 0);
+  await wait(120);
+  send("pointermove", at, -1, 0);
+  await wait(300);
+  send("pointerdown", at, 0, 1);
+  let end = at;
+  if ( args.to ) {
+    end = canvas.clientCoordinatesFromCanvas(args.to);
+    for ( let i = 1; i <= 8; i++ ) {
+      await wait(40);
+      send("pointermove", { x: at.x + ((end.x - at.x) * i / 8), y: at.y + ((end.y - at.y) * i / 8) }, -1, 1);
+    }
+    await wait(60);
+  }
+  else await wait(args.hold);
+  send("pointerup", end, 0, 0);
+  await wait(900);
+}
+finally { delete controls._onLongPress; delete controls.drawSelect; }
+return { pings, box, after: token.controlled, dx: token.document._source.x - from.x, dy: token.document._source.y - from.y };`;
 
 /** Points at `args.point`, clicks it, and tells what was selected before the press, after it and after the release, and the token's place. */
 const CLICK = `
@@ -87,7 +128,8 @@ export default {
     ctx.restorePlayer(SETTINGS, { values: playerBefore });   // while the page is open: its profile keeps a client setting
 
     const point = { x: home.x + (2.5 * grid), y: home.y + (grid / 2) };
-    for ( const [side, page] of [["GM", gm], ["player", (code, args) => ctx.asPlayer(code, args)]] ) {
+    const pages = [["GM", gm], ["player", (code, args) => ctx.asPlayer(code, args)]];
+    for ( const [side, page] of pages ) {
       const click = async (release, move, ctrl=false) => {
         await place();
         await page(SETTINGS, { values: values(release, move) });
@@ -105,6 +147,27 @@ export default {
       ctx.expect(released(ctrl), `${side} 3. both on, Ctrl + click: Foundry deselects it, no move (${JSON.stringify(ctrl)})`);
       const none = await click(true, "off");
       ctx.expect(released(none), `${side} 4. click-to-move off: Foundry deselects it, no move (${JSON.stringify(none)})`);
+
+      await place();
+      await page(SETTINGS, { values: values(true, "always") });
+      await pause(500);
+      const drag = await page(PRESS, { tokenId: mage.id, point, to: { x: home.x - (0.4 * grid), y: home.y + (1.4 * grid) } });
+      ctx.expect(drag?.box && drag.after && !drag.dx && !drag.dy, `${side} 5. a drag: Foundry's selection box, round the token, no move (${JSON.stringify(drag)})`);
+      const ping = await page(PRESS, { tokenId: mage.id, point, hold: 1100 });
+      ctx.expect((ping?.pings === 1) && !ping.dx && !ping.dy, `${side} 6. a press that lasts: Foundry's ping, no move (${JSON.stringify(ping)})`);
+    }
+
+    for ( const [side, page] of pages ) {
+      await place();
+      await ctx.startCombat([mage]);
+      await pause(1500);
+      await page(SETTINGS, { values: values(true, "combat") });
+      await pause(300);
+      const fight = await page(CLICK, { tokenId: mage.id, point });
+      const spent = (await ctx.engine("movement", { tokenId: mage.id }))?.combat?.spent;
+      ctx.expect((fight?.dx === 2 * grid) && !fight.dy && fight.after && (spent === 10), `${side} 7. in combat: it walks, still selected, 10 ft spent (${spent}, ${JSON.stringify(fight)})`);
+      await gm("await game.combat?.delete(); return true;");
+      await pause(800);
     }
   }
 };
