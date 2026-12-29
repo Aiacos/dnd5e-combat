@@ -58,7 +58,7 @@ export default {
       const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
       const rolledAc = attack?.targets?.[0]?.ac ?? null;
       const t = r.targets[0];
-      ctx.log(`${label}: roll AC ${rolledAc}, verdict AC ${t.ac}, cover ${t.cover?.degree ?? "aucun"}`);
+      ctx.log(`${label}: roll AC ${rolledAc}, verdict AC ${t.ac}, cover ${t.cover?.degree ?? "none"}`);
       return { rolledAc, verdictAc: t.ac, cover: t.cover, hit: t.hit, total: r.attack.roll.total, reason: t.reason };
     }
 
@@ -72,7 +72,7 @@ export default {
     const size = await ctx.gridSize();
     const { tokens } = await ctx.scene();
     const cell = coveringCell({ sorc, zombi, guerrier, tokens, size });
-    if ( !cell ) { ctx.log("aucune case libre entre l'Ensorceleur et le Zombi d'où le Guerrier couvrirait : non applicable"); return; }
+    if ( !cell ) { ctx.log("no free square between the Ensorceleur and the Zombi from which the Guerrier would give cover: not applicable"); return; }
     ctx.log(`Guerrier placed at ${cell.x},${cell.y} (Ensorceleur ${sorc.x},${sorc.y} → Zombi ${zombi.x},${zombi.y})`);
     await place(cell.x, cell.y);
     const covered = await shoot("Guerrier in between");
@@ -91,6 +91,6 @@ export default {
     await pause(400);
     const back = await shoot("cover from creatures back on");
     ctx.expect(back.cover?.degree === "half" && back.cover?.byCreature === true, "coverCreatures back on: half cover from the creature again");
-    ctx.expect(covered.hit === shouldHit, `verdict judged against the corrected AC (${covered.total} vs ${covered.verdictAc} → ${covered.hit ? "touché" : "raté"})`);
+    ctx.expect(covered.hit === shouldHit, `verdict judged against the corrected AC (${covered.total} vs ${covered.verdictAc} → ${covered.hit ? "hit" : "miss"})`);
   }
 };

@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -78,13 +78,13 @@ export default {
     let failedCast = null;
     for ( let n = 1; (n <= 20) && !failedCast; n++ ) {
       const cast = await blow();
-      if ( !cast.t?.save ) { ctx.expect(false, `sauvegarde de Force du Zombi à la pose (${JSON.stringify(cast.r?.step)})`); break; }
+      if ( !cast.t?.save ) { ctx.expect(false, `Zombi's Strength save when placed (${JSON.stringify(cast.r?.step)})`); break; }
       if ( cast.t.save.success === false ) failedCast = cast;
-      else ctx.expect(cast.moved.dx === 0 && cast.moved.dy === 0, `réussie (${cast.t.save.total}) : le Zombi ne bouge pas (${cast.moved.dx}, ${cast.moved.dy})`);
+      else ctx.expect(cast.moved.dx === 0 && cast.moved.dy === 0, `succeeded (${cast.t.save.total}): the Zombi does not move (${cast.moved.dx}, ${cast.moved.dy})`);
     }
-    if ( ctx.expect(!!failedCast, "une sauvegarde ratée à la pose (20 essais au plus)") ) {
+    if ( ctx.expect(!!failedCast, "one failed save when placed (20 tries at most)") ) {
       ctx.expect(failedCast.moved.dx === 0 && failedCast.moved.dy === 3 * grid,
-        `ratée (${failedCast.t.save.total}) : repoussé de 3 cases loin du Clerc (${failedCast.moved.dx}, ${failedCast.moved.dy} px)`);
+        `failed (${failedCast.t.save.total}): pushed 3 squares away from the Clerc (${failedCast.moved.dx}, ${failedCast.moved.dy} px)`);
     }
 
     // 2. Lasting area: the Zombie put back in the Line ends its turn in it.
@@ -104,18 +104,18 @@ export default {
         replayed = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.areaTick);
         if ( !replayed ) await put(zombi, ZOMBI_Y);   // pushed back by a missed replay or moved: put back in the Line
       }
-      if ( ctx.expect(!!replayed, "fin du tour du Zombi dans la Ligne : le sort rejoue (areaTick)") ) {
+      if ( ctx.expect(!!replayed, "end of the Zombi's turn in the Line: the spell replays (areaTick)") ) {
         const r = await ctx.settle(replayed.id, { timeoutMs: 45000 }).catch(() => null);
         await pause(1500);
         const t = r?.targets?.find(x => x.name === "Zombi");
         const pos = await ctx.position(zombi);
         const pushed = (pos.y - ZOMBI_Y) === 3 * grid;
         ctx.expect(!!t?.save && (pushed === (t.save.success === false)),
-          `rejeu : sauvegarde ${t?.save?.total} ${t?.save?.success ? "réussie" : "ratée"}, repoussé ${pushed} (${pos.y - ZOMBI_Y} px)`);
+          `replay: save ${t?.save?.total} ${t?.save?.success ? "succeeded" : "failed"}, pushed ${pushed} (${pos.y - ZOMBI_Y} px)`);
       }
     }
     await pause(600);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

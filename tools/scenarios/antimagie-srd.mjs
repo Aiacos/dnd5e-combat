@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Clerc", "Guerrier"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, cleric, fighter] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, cleric, fighter];
     let srd = null;
@@ -28,8 +28,8 @@ export default {
       }
       if ( srd ) break;
     }
-    if ( !srd ) { ctx.log("Champ antimagie absent des compendiums du système : non applicable"); return; }
-    ctx.log(`Champ du SRD : ${srd}`);
+    if ( !srd ) { ctx.log("Champ antimagie missing from the system compendiums: not applicable"); return; }
+    ctx.log(`SRD Champ: ${srd}`);
     const homes = new Map();
     for ( const t of all ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t),
       effects: new Set((await ctx.effects(t)).map(e => e._id ?? e.id)) });
@@ -63,7 +63,7 @@ export default {
     const b = await ctx.use({ tokenId: cleric.id, itemId: blessId, targetTokenIds: [fighter.id], consume: false });
     if ( b.usageMessageId ) await ctx.settle(b.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(1500);
-    if ( !ctx.expect(!!(await bless()), "Bénédiction posée sur le Guerrier") ) return;
+    if ( !ctx.expect(!!(await bless()), "Bénédiction placed on the Guerrier") ) return;
 
     // 2. The SRD Field.
     const field = await ctx.ensureItem(mage, srd, { system: { method: "atwill" } });
@@ -77,25 +77,25 @@ export default {
       if ( data ) regions.push(data);
     }
     const count = regions.reduce((n, r) => n + (r.behaviors ?? []).filter(x => x.type === "dnd5e.antimagic").length, 0);
-    ctx.expect(count === 1, `un seul comportement « dnd5e.antimagic », celui du système (${count}, ${regions.length} zone(s))`);
-    ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »");
+    ctx.expect(count === 1, `a single « dnd5e.antimagic » behavior, the system's (${count}, ${regions.length} area(s))`);
+    ctx.expect((await statuses(mage)).has("antimagic"), "the Magicien carries the « antimagic » status");
 
     // 3. The Guerrier enters, then leaves.
     await place(fighter, m.x - grid, m.y);
     await pause(1000);
     ctx.expect((await statuses(fighter)).has("antimagic") && (await bless())?.suppressed === true,
-      `dans le champ : statut et Bénédiction suspendue (suppressed=${(await bless())?.suppressed})`);
+      `in the field: status and Bénédiction suppressed (suppressed=${(await bless())?.suppressed})`);
     await place(fighter, m.x - 6 * grid, m.y);
     await pause(1000);
     ctx.expect(!(await statuses(fighter)).has("antimagic") && (await bless())?.suppressed === false,
-      `hors du champ : plus de statut, Bénédiction rétablie (suppressed=${(await bless())?.suppressed})`);
+      `outside the field: no status any more, Bénédiction restored (suppressed=${(await bless())?.suppressed})`);
 
     // 4. Fire Bolt in the field: the field's issue.
     const bolt = await ctx.ensureItem(mage, PHB + "phbsplFireBolt00", { system: { method: "atwill" } });
     const issues = await ctx.engine("issues", { tokenId: mage.id, itemId: bolt });
-    ctx.expect(issues.some(l => /no spell can be cast|aucun sort/i.test(l)), `Trait de feu : le souci du champ (${issues.join(" ; ") || "aucun souci"})`);
+    ctx.expect(issues.some(l => /no spell can be cast|aucun sort/i.test(l)), `Trait de feu: the field's problem (${issues.join(" ; ") || "no problem"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Zombi requis : non applicable"); return; }
+    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Zombi required: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const hp0 = await ctx.hp(zombi);
@@ -31,22 +31,22 @@ export default {
     const cast = await ctx.use({ tokenId: mage.id, itemId: tk, targetTokenIds: [zombi.id], consume: false });
     await pause(2500);
     const cards = await alertsSince(cast.usageMessageId);
-    ctx.expect(cards.length === 1, `Télékinésie : une carte d'alerte (${cards.map(c => c.flags[MODULE_ID].gmAlert.text).join(" / ") || "aucune"})`);
+    ctx.expect(cards.length === 1, `Télékinésie: one alert card (${cards.map(c => c.flags[MODULE_ID].gmAlert.text).join(" / ") || "none"})`);
     ctx.expect(cards[0]?.whisper === true || (Array.isArray(cards[0]?.whisper) && cards[0].whisper.length > 0) || !!cards[0]?.whisperTo,
-      `chuchotée aux MJ (${JSON.stringify(cards[0]?.whisper ?? cards[0]?.whisperTo ?? null)})`);
+      `whispered to the GMs (${JSON.stringify(cards[0]?.whisper ?? cards[0]?.whisperTo ?? null)})`);
     const shown = await ctx.engine("gmAlerts", {});
-    ctx.expect((shown ?? []).some(t => /9 m|30 ft/.test(t)), `dans le bandeau du MJ (${(shown ?? []).join(" / ") || "rien"})`);
+    ctx.expect((shown ?? []).some(t => /9 m|30 ft/.test(t)), `in the GM's banner (${(shown ?? []).join(" / ") || "nothing"})`);
 
     // 2. Staff of the Magi: the activity filter
     if ( JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
       const staff = await ctx.ensureItem(mage, `${DMG}dmgStaffOfTheMag`, { ready: true });   // DMG 3.0.0: activities visible, attuned
       const absorb = await ctx.use({ tokenId: mage.id, itemId: staff, activityId: "QcfPhLX9LBvOnShu", consume: false, targetTokenIds: [] });
       await pause(2500);
-      ctx.expect((await alertsSince(absorb.usageMessageId)).length === 1, "Bâton : « Spell Absorption » alerte");
+      ctx.expect((await alertsSince(absorb.usageMessageId)).length === 1, "Bâton: « Spell Absorption » raises an alert");
       const strike = await ctx.use({ tokenId: mage.id, itemId: staff, activityId: "RddG208UbA6B1flD", consume: false, targetTokenIds: [zombi.id] });
       await ctx.settle(strike.usageMessageId).catch(() => {});
       await pause(1500);
-      ctx.expect(!(await alertsSince(strike.usageMessageId)).length, "Bâton : son attaque n'alerte pas");
+      ctx.expect(!(await alertsSince(strike.usageMessageId)).length, "Bâton: its attack raises no alert");
     }
 
     // 3. Setting off (Staff: "Spell Absorption")
@@ -56,7 +56,7 @@ export default {
     const off = await ctx.use({ tokenId: mage.id, itemId: staff, activityId: "QcfPhLX9LBvOnShu", consume: false, targetTokenIds: [] });
     await pause(2500);
     const silent = await alertsSince(off.usageMessageId);
-    ctx.expect(!silent.length, `alertes éteintes : aucune carte (${silent.length})`);
+    ctx.expect(!silent.length, `alerts off: no card (${silent.length})`);
     await ctx.engine("setting", { key: "gmAlerts", value: on.before });
   }
 };

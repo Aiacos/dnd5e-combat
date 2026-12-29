@@ -85,27 +85,27 @@ export default {
         return { fields: Object.fromEntries(fields.map(f => [f.name, true])), button: "ok" };
       });
       const zoneAsked = a.seen.some(d => pickFields(d).length);
-      ctx.expect(zoneAsked, `Parole radieuse : la question « créatures de votre choix » s'ouvre (fenêtres : ${a.seen.map(d => d.title).join(" | ") || "aucune"})`);
+      ctx.expect(zoneAsked, `Parole radieuse: the « créatures de votre choix » question opens (windows: ${a.seen.map(d => d.title).join(" | ") || "none"})`);
       if ( a.used?.usageMessageId ) {
         const r = await ctx.settle(a.used.usageMessageId);
         const got = await names(r);
-        ctx.expect(got.includes("Allié") && got.includes("Ennemi au contact"), `Allié coché : il sauvegarde avec l'Ennemi (${got.join(", ")})`);
-      } else ctx.expect(false, `Parole radieuse non lancée : ${a.used?.reason}`);
+        ctx.expect(got.includes("Allié") && got.includes("Ennemi au contact"), `Allié ticked: it saves with the Ennemi (${got.join(", ")})`);
+      } else ctx.expect(false, `Parole radieuse not cast: ${a.used?.reason}`);
 
       // 2. Default answer: the Enemy alone.
       const b = await usingWith(ctx, cast, d => (pickFields(d).length ? { button: "ok" } : null));
       if ( b.used?.usageMessageId ) {
         const got = await names(await ctx.settle(b.used.usageMessageId));
-        ctx.expect((got.length === 1) && (got[0] === "Ennemi au contact"), `réponse par défaut : l'Ennemi seul (${got.join(", ")})`);
+        ctx.expect((got.length === 1) && (got[0] === "Ennemi au contact"), `default answer: the Ennemi alone (${got.join(", ")})`);
       }
 
       // 3. Setting "never": no question, the Enemy alone.
       await ctx.engine("setting", { key: "zoneChoice", value: "never" });
       const c = await usingWith(ctx, cast, () => null);
-      ctx.expect(!c.seen.some(d => pickFields(d).length), "réglage « jamais » : aucune question");
+      ctx.expect(!c.seen.some(d => pickFields(d).length), "setting « jamais »: no question");
       if ( c.used?.usageMessageId ) {
         const got = await names(await ctx.settle(c.used.usageMessageId));
-        ctx.expect((got.length === 1) && (got[0] === "Ennemi au contact"), `réglage « jamais » : l'Ennemi seul (${got.join(", ")})`);
+        ctx.expect((got.length === 1) && (got[0] === "Ennemi au contact"), `setting « jamais »: the Ennemi alone (${got.join(", ")})`);
       }
       await ctx.engine("setting", { key: "zoneChoice", value: "mixed" });
       await pause(1500);
@@ -127,11 +127,11 @@ export default {
         if ( !t?.hit ) continue;
         const pos = await ctx.position(target);
         const moved = Math.round(Math.hypot(pos.x - home.x, pos.y - home.y) / grid);
-        ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => /^5\s/.test(x.label ?? ""))), `Fouet épineux : la distance est demandée (${run.seen.map(d => d.title).join(" | ")})`);
-        ctx.expect(moved === 1, `1,50 m choisi : la Cible est tirée d'une case (${moved})`);
+        ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => /^5\s/.test(x.label ?? ""))), `Fouet épineux: the distance is asked (${run.seen.map(d => d.title).join(" | ")})`);
+        ctx.expect(moved === 1, `1.5 m chosen: the Cible is pulled one square (${moved})`);
         checked = true;
       }
-      if ( !checked ) ctx.expect(false, "Fouet épineux : aucun toucher en 20 essais");
+      if ( !checked ) ctx.expect(false, "Fouet épineux: no hit in 20 tries");
     }
 
     // ---- Enhance Ability, two targets ----
@@ -145,7 +145,7 @@ export default {
         return { button: /Héros/.test(d.content ?? d.text ?? "") ? buttons[1].action : buttons[0].action };
       });
       const asked = run.seen.filter(d => (d.buttons ?? []).some(b => /^pick\d+$/.test(b.action ?? "")));
-      ctx.expect(asked.length === 2, `Amélioration de caractéristique : une question par cible (${asked.length} : ${asked.map(d => d.title).join(" | ")})`);
+      ctx.expect(asked.length === 2, `Amélioration de caractéristique: one question per target (${asked.length}: ${asked.map(d => d.title).join(" | ")})`);
       if ( run.used?.usageMessageId ) {
         await ctx.settle(run.used.usageMessageId).catch(() => null);
         await pause(1000);
@@ -153,7 +153,7 @@ export default {
         const onAlly = await enhanced(ally);
         const onHero = await enhanced(hero);
         ctx.expect((onAlly.length === 1) && (onHero.length === 1) && (onAlly[0] !== onHero[0]),
-          `chaque cible a sa caractéristique (Allié : ${onAlly.join(", ")} ; Héros : ${onHero.join(", ")})`);
+          `each target has its ability (Allié: ${onAlly.join(", ")}; Héros: ${onHero.join(", ")})`);
       }
     }
 
@@ -169,10 +169,10 @@ export default {
         if ( fields.length !== 2 ) return null;
         return { fields: { t0: 100, t1: 20 }, button: "ok" };
       });
-      ctx.expect(run.seen.some(d => (d.fields ?? []).some(f => f.name === "t0")), `Mot de pouvoir fortifiant : la répartition est demandée (${run.seen.map(d => d.title).join(" | ")})`);
+      ctx.expect(run.seen.some(d => (d.fields ?? []).some(f => f.name === "t0")), `Mot de pouvoir fortifiant: the split is asked (${run.seen.map(d => d.title).join(" | ")})`);
       await pause(2000);
       const got = [await tempHp(ctx, ally), await tempHp(ctx, hero)].sort((a, b) => b - a);
-      ctx.expect((got[0] === 100) && (got[1] === 20), `PV temporaires 100 / 20 (${got.join(" / ")})`);
+      ctx.expect((got[0] === 100) && (got[1] === 20), `temporary HP 100 / 20 (${got.join(" / ")})`);
     }
 
     // ---- Power Word Heal ----
@@ -183,17 +183,17 @@ export default {
       ctx.restore(() => ctx.call("set-status", { tokenId: ally.id, statusId: "prone", active: false }).catch(() => {}));
       await ctx.setHp(ally, Math.max(1, Math.floor(hp0 / 2)));
       await ctx.call("set-status", { tokenId: ally.id, statusId: "prone", active: true });
-      ctx.expect((await ctx.effects(ally)).some(e => (e.statuses ?? []).includes("prone")), "l'Allié est À terre avant le sort");
+      ctx.expect((await ctx.effects(ally)).some(e => (e.statuses ?? []).includes("prone")), "the Allié is À terre before the spell");
       const run = await usingWith(ctx, () => ctx.use({ tokenId: caster.id, identifier: "power-word-heal", targetTokenIds: [ally.id] }), d => {
         const b = (d.buttons ?? []).find(x => /Réaction|Reaction/.test(x.label ?? ""));
         return b ? { button: b.action ?? b.label } : null;
       });
-      ctx.expect(run.used?.used !== false, `Mot de pouvoir guérisseur lancé (${run.used?.reason ?? "ok"})`);
-      ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => /Réaction|Reaction/.test(x.label ?? ""))), `Mot de pouvoir guérisseur : « se relever » est demandé (${run.seen.map(d => d.title).join(" | ")})`);
+      ctx.expect(run.used?.used !== false, `Mot de pouvoir guérisseur cast (${run.used?.reason ?? "ok"})`);
+      ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => /Réaction|Reaction/.test(x.label ?? ""))), `Mot de pouvoir guérisseur: « se relever » is asked (${run.seen.map(d => d.title).join(" | ")})`);
       await pause(2000);
       const effects = await ctx.effects(ally);
       const prone = effects.some(e => (e.statuses ?? []).includes("prone"));
-      ctx.expect(!prone, "la cible s'est relevée");
+      ctx.expect(!prone, "the target has stood up");
     }
 
     // ---- Blink: the return to a chosen cell ----
@@ -214,13 +214,13 @@ export default {
           const b = (d.buttons ?? []).find(x => x.action === "move");
           return b ? { button: "move" } : null;
         });
-      ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => x.action === "move")), `Clignotement : rester ou choisir est demandé (${run.seen.map(d => d.title).join(" | ")})`);
+      ctx.expect(run.seen.some(d => (d.buttons ?? []).some(x => x.action === "move")), `Clignotement: stay or choose is asked (${run.seen.map(d => d.title).join(" | ")})`);
       await pause(1500);
       const picked = await ctx.engine("teleportPick", { x: goal.x + grid / 2, y: goal.y + grid / 2 }).catch(err => ({ error: err.message }));
-      ctx.expect(picked?.picked === true, `la case est choisie d'un clic (${JSON.stringify(picked)})`);
+      ctx.expect(picked?.picked === true, `the square is chosen with one click (${JSON.stringify(picked)})`);
       await pause(2500);
       const pos = await ctx.position(caster);
-      ctx.expect((pos.x === goal.x) && (pos.y === goal.y), `le Lanceur revient sur la case choisie (${pos.x},${pos.y} ; attendu ${goal.x},${goal.y})`);
+      ctx.expect((pos.x === goal.x) && (pos.y === goal.y), `the Lanceur comes back to the chosen square (${pos.x},${pos.y}; expected ${goal.x},${goal.y})`);
     }
   }
 };

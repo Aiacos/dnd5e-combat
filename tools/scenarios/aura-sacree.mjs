@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Zombi missing: not applicable"); return; }
     const clerc = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -65,7 +65,7 @@ export default {
       await sleep(1200);
       const blinded = (await ctx.effects(zombi)).some(e => !e.disabled && (e.statuses ?? []).includes("blinded"));
       if ( !checked ) ctx.expect(s?.plan?.save?.ability === "con" && !!t?.save, `Constitution save of the Zombi: ${t?.save?.total} against DC ${s?.plan?.save?.dc}`);
-      ctx.expect(blinded === (t?.save?.success === false), `Aveuglé ${blinded ? "posé" : "absent"}, consistent with the save (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(blinded === (t?.save?.success === false), `Aveuglé ${blinded ? "placed" : "missing"}, consistent with the save (${t?.save?.success ? "succeeded" : "failed"})`);
       checked = true;
       if ( t?.save?.success === false ) failedSeen = true;
     }

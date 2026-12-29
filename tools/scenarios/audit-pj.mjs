@@ -20,10 +20,10 @@ export default {
 
   async run(ctx) {
     const pj = process.env.PJ;
-    if ( !pj ) { ctx.log("PJ=<nom de l'acteur> manquant : non applicable"); return; }
+    if ( !pj ) { ctx.log("PJ=<actor name> missing: not applicable"); return; }
     const only = (process.env.ITEMS ?? "").split(",").filter(Boolean);
     const found = ((await ctx.call("list-actors", {})) ?? []).find(a => a.name === pj);
-    if ( !found ) { ctx.log(`acteur « ${pj} » absent du monde : non applicable`); return; }
+    if ( !found ) { ctx.log(`actor « ${pj} » missing from the world: not applicable`); return; }
     const source = await ctx.call("get-actor", { actorId: found.id });
     const NAME = `${pj} (audit)`;
 
@@ -36,7 +36,7 @@ export default {
       system: { ...(data.system ?? {}), attributes: { ...(data.system?.attributes ?? {}), hp: { ...(data.system?.attributes?.hp ?? {}), max: 999, value: 999 } } } } });
     const actorId = created?.id ?? created?.actor?.id;
     ctx.restore(async () => {
-      await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "removeTestActors", args: {} }).catch(err => ctx.log(`copie non retirée : ${err.message}`));
+      await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "removeTestActors", args: {} }).catch(err => ctx.log(`copy not removed: ${err.message}`));
     });
 
     // The arena's Caster steps aside (northwest corner), the copy takes its place.
@@ -56,7 +56,7 @@ export default {
 
     const copy = await ctx.call("get-actor", { actorId });
     const levels = (copy.items ?? []).filter(i => i.type === "class").map(i => `${i.name} ${i.system?.levels}`).join(", ");
-    ctx.log(`copie de ${pj} (${levels || "sans classe"}) : ${(copy.items ?? []).length} items`);
+    ctx.log(`copy of ${pj} (${levels || "no class"}): ${(copy.items ?? []).length} items`);
 
     await sweep(ctx, {
       kind: `audit-${pj.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,

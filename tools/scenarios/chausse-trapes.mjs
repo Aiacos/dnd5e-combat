@@ -20,7 +20,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Zombi requis : non applicable"); return; }
+    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Zombi required: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const g = await ctx.gridSize();
@@ -44,18 +44,18 @@ export default {
       });
       const used = await ctx.use({ tokenId: mage.id, itemId, activityType: "save", consume: true,
         area: { shape: "rectangle", x: spot.x, y: spot.y, width: size * g, height: size * g } });
-      if ( !ctx.expect(!!used.regionId, `${label} : zone posée`) ) return;
+      if ( !ctx.expect(!!used.regionId, `${label}: area placed`) ) return;
       ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
       await pause(2000);
 
       // 1. The area stays, with its image; the resource is spent.
       const state = await ctx.engine("scatter", { tokenId: mage.id });
       const zone = state.zones.find(z => z.id === used.regionId);
-      ctx.expect(!!zone, `${label} : la zone reste au sol (${state.zones.length} zone(s) d'objets répandus)`);
-      ctx.expect(!!zone?.tile, `${label} : son image au sol (tuile ${zone?.tile ?? "—"})`);
-      ctx.expect(state.near.some(z => z.id === used.regionId), `${label} : le Magicien, au contact, peut la ramasser`);
+      ctx.expect(!!zone, `${label}: the area stays on the ground (${state.zones.length} area(s) of scattered objects)`);
+      ctx.expect(!!zone?.tile, `${label}: its image on the ground (tile ${zone?.tile ?? "—"})`);
+      ctx.expect(state.near.some(z => z.id === used.regionId), `${label}: the Magicien, adjacent, can pick it up`);
       const spent = (await itemsOf()).find(i => i.system?.identifier === identifier);
-      ctx.expect(!spent || (Number(spent.system?.uses?.spent) > 0), `${label} : l'objet est dépensé (${spent ? `utilisation ${spent.system.uses.spent}/${spent.system.uses.max}` : "plus dans l'inventaire"})`);
+      ctx.expect(!spent || (Number(spent.system?.uses?.spent) > 0), `${label}: the object is spent (${spent ? `use ${spent.system.uses.spent}/${spent.system.uses.max}` : "no longer in the inventory"})`);
 
       // 2. The Zombie crosses it: stop on the first cell, saving throw; a failure and a success.
       const seen = { fail: false, success: false };
@@ -70,25 +70,25 @@ export default {
         await pause(2500);
         const at = await ctx.position(zombi);
         const first = { x: spot.x + ((size - 1) * g), y: spot.y };   // the area cell closest to the Zombie
-        if ( !ctx.expect((at.x === first.x) && (at.y === first.y), `${label} : le Zombi s'arrête sur la première case (${at.x}, ${at.y} ; attendu ${first.x}, ${first.y})`) ) return;
+        if ( !ctx.expect((at.x === first.x) && (at.y === first.y), `${label}: the Zombi stops on the first square (${at.x}, ${at.y}; expected ${first.x}, ${first.y})`) ) return;
         const m = (await ctx.messagesSince(since)).find(x => (x.type === "usage") && (x.flags?.[MODULE_ID]?.areaTick ?? x.flags?.areaTick));
-        if ( !ctx.expect(!!m, `${label} : la zone rejoue sa sauvegarde à l'entrée`) ) return;
+        if ( !ctx.expect(!!m, `${label}: the area replays its save on entry`) ) return;
         const r = await ctx.settle(m.id, { timeoutMs: 45000 }).catch(() => null);
         await pause(1500);
         const t = r?.targets?.find(x => x.name === zombi.name);
         const failed = t?.save?.success === false;
-        if ( !ctx.expect(!!t?.save && (failed === (face === 1)), `${label} : ${face} naturel → sauvegarde ${face === 1 ? "ratée" : "réussie"} (total ${t?.save?.total ?? "—"})`) ) return;
+        if ( !ctx.expect(!!t?.save && (failed === (face === 1)), `${label}: natural ${face} → save ${face === 1 ? "failed" : "succeeded"} (total ${t?.save?.total ?? "—"})`) ) return;
         seen[failed ? "fail" : "success"] = true;
         const marks = await ctx.effectsFrom(zombi, effectFrom);
         const statuses = (await ctx.effects(zombi)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []);
         const has = status ? statuses.includes(status) : (marks.length > 0);
-        ctx.expect(has === failed, `${label} : sauvegarde ${t?.save?.total} ${failed ? "ratée" : "réussie"} → ${has ? "effet posé" : "pas d'effet"}`);
+        ctx.expect(has === failed, `${label}: save ${t?.save?.total} ${failed ? "failed" : "succeeded"} → ${has ? "effect placed" : "no effect"}`);
         if ( identifier === "caltrops" ) {
           const lost = hp - (await ctx.hp(zombi));
-          ctx.expect(lost === (failed ? 1 : 0), `${label} : ${lost} dégât(s) (attendu ${failed ? 1 : 0})`);
+          ctx.expect(lost === (failed ? 1 : 0), `${label}: ${lost} damage (expected ${failed ? 1 : 0})`);
         }
       }
-      ctx.expect(seen.fail && seen.success, `${label} : un échec et une réussite vus (${JSON.stringify(seen)})`);
+      ctx.expect(seen.fail && seen.success, `${label}: one failure and one success seen (${JSON.stringify(seen)})`);
       await ctx.removeEffectsFrom(zombi, identifier).catch(() => {});
       if ( status ) await ctx.removeStatusEffects(zombi, status).catch(() => {});
       await placeZombi();
@@ -104,7 +104,7 @@ export default {
         const first = { x: spot.x + ((size - 1) * g), y: spot.y };
         const stopped = (r.after.x === first.x) && (r.after.y === first.y);
         ctx.expect(ticks.length <= 1 && (!ticks.length || stopped),
-          `${label} : en combat, chemin du moteur → ${ticks.length ? (stopped ? "arrêt sur la première case, une sauvegarde" : `traversée sans arrêt (${r.after.x}, ${r.after.y})`) : "la zone est contournée"}`);
+          `${label}: in combat, engine path → ${ticks.length ? (stopped ? "stop on the first square, one save" : `crossed without stopping (${r.after.x}, ${r.after.y})`) : "the area is bypassed"}`);
         for ( const m of ticks ) await ctx.settle(m.id, { timeoutMs: 45000 }).catch(() => null);
         await pause(1000);
         if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
@@ -117,17 +117,17 @@ export default {
       // 3. The Magicien picks them up: the area goes away, the item comes back.
       const t0 = (await ctx.engine("advanceTime", { seconds: 0 })).worldTime;
       const picked = await ctx.engine("scatter", { tokenId: mage.id, pickUp: true });
-      ctx.expect(picked.picked === true, `${label} : ramassé par le Magicien`);
+      ctx.expect(picked.picked === true, `${label}: picked up by the Magicien`);
       await pause(1500);
       const t1 = (await ctx.engine("advanceTime", { seconds: 0 })).worldTime;
-      ctx.expect((t1 - t0) === 600, `${label} : 10 minutes passent (${t1 - t0} s)`);
+      ctx.expect((t1 - t0) === 600, `${label}: 10 minutes pass (${t1 - t0} s)`);
       if ( t1 > t0 ) await ctx.engine("advanceTime", { seconds: t0 - t1 });   // the test world's clock resumes where it was
       const after = await ctx.engine("scatter", { tokenId: mage.id });
-      ctx.expect(!after.zones.some(z => z.id === used.regionId), `${label} : la zone a disparu`);
+      ctx.expect(!after.zones.some(z => z.id === used.regionId), `${label}: the area has disappeared`);
       const { data: tiles } = await ctx.call("list-scene-objects", { type: "Tile" }).catch(() => ({ data: null }));
-      if ( Array.isArray(tiles) ) ctx.expect(!tiles.some(t => t.id === zone?.tile || t._id === zone?.tile), `${label} : son image aussi`);
+      if ( Array.isArray(tiles) ) ctx.expect(!tiles.some(t => t.id === zone?.tile || t._id === zone?.tile), `${label}: its image too`);
       const back = (await itemsOf()).find(i => i.system?.identifier === identifier);
-      ctx.expect(!!back && !(Number(back.system?.uses?.spent) > 0), `${label} : l'objet est revenu, prêt (${back ? `quantité ${back.system.quantity}, utilisation ${back.system.uses?.spent ?? 0}` : "absent"})`);
+      ctx.expect(!!back && !(Number(back.system?.uses?.spent) > 0), `${label}: the object is back, ready (${back ? `quantity ${back.system.quantity}, use ${back.system.uses?.spent ?? 0}` : "missing"})`);
     };
 
     await scatterCase({ label: "Chausse-trapes", id: "phbagCaltrops000", identifier: "caltrops", size: 1, effectFrom: "caltrops" });

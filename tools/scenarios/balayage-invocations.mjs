@@ -46,7 +46,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur absent : lancer tools/arene-sorts.mjs"); return; }
+    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur missing: run tools/arene-sorts.mjs"); return; }
     const caster = await ctx.token("Lanceur");
     const at = await ctx.position(caster);
     const grid = ARENE_SORTS.grid;
@@ -85,7 +85,7 @@ export default {
       if ( summon ) spells.push({ uuid: e.uuid, data, summon });
     }
     spells.sort((a, b) => (a.data.system.level - b.data.system.level) || a.data.name.localeCompare(b.data.name));
-    ctx.log(`${spells.length} sort(s) qui invoquent, chemins : ${PATHS.join(", ")}`);
+    ctx.log(`${spells.length} summoning spell(s), paths: ${PATHS.join(", ")}`);
     const report = [];
 
     for ( const { uuid, data, summon } of spells ) {
@@ -98,7 +98,7 @@ export default {
       const affects = (summon.target?.override ? summon.target?.affects?.type : data.system.target?.affects?.type) ?? "";
       if ( CONTENT[id]?.targetedSummon ) {
         report.push(`${id} : sauté (vise ${affects} : attend un clic)`);
-        ctx.log(`${id} : sauté (vise ${affects} : attend un clic)`);
+        ctx.log(`${id}: skipped (targets ${affects}: waits for a click)`);
         continue;
       }
       // §393: an item is lent by its uuid (DMG and SRD 2024 share identifiers), equipped and attuned.
@@ -160,8 +160,8 @@ export default {
         if ( chose && captured?.summoned?.profile && (captured.summoned.profile !== chose) ) problems.push(`forme invoquée ${captured.summoned.name || captured.summoned.profile}, pas celle choisie`);
         if ( !tokensOut.length ) problems.push("aucune créature posée");
         // §392: the creature actually summoned exists (DMG link repaired) — dnd5e placed it under this name.
-        if ( ritualAsked ) ctx.log(`${label} : rituel préparé — « avec un emplacement » choisi`);
-        if ( tokensOut.length ) ctx.log(`${label} : ${tokensOut.map(t => t.name).join(", ")} (${String(captured?.summoned?.uuid ?? "").split(".").slice(1, 3).join(".")})`);
+        if ( ritualAsked ) ctx.log(`${label}: ritual prepared — « avec un emplacement » chosen`);
+        if ( tokensOut.length ) ctx.log(`${label}: ${tokensOut.map(t => t.name).join(", ")} (${String(captured?.summoned?.uuid ?? "").split(".").slice(1, 3).join(".")})`);
         const expected = Number(captured?.summoned?.count) || null;
         if ( wanted && expected && (expected !== wanted) ) problems.push(`${wanted} créature(s) choisie(s), dnd5e en compte ${expected}`);
         if ( tokensOut.length && expected && (tokensOut.length !== expected) ) problems.push(`${tokensOut.length} posée(s) pour ${expected} attendue(s)`);
@@ -173,8 +173,8 @@ export default {
         const blfx = e => /boss-loot-assets-premium/.test(String(e.text ?? e.message ?? ""));
         const ours = errors.filter(e => !blfx(e));
         if ( ours.length ) problems.push(`erreur console : ${String(ours[0].text).slice(0, 120)}`);
-        if ( errors.length > ours.length ) ctx.log(`${label} : erreur d'animation de BLFX (tiers), non comptée`);
-        ctx.expect(!problems.length, `${label} : ${problems.length ? problems.join(" ; ") : `${tokensOut.length} posée(s), niveau ${captured?.summoned?.level ?? "?"}`}`);
+        if ( errors.length > ours.length ) ctx.log(`${label}: BLFX animation error (third party), not counted`);
+        ctx.expect(!problems.length, `${label}: ${problems.length ? problems.join(" ; ") : `${tokensOut.length} placed, level ${captured?.summoned?.level ?? "?"}`}`);
         report.push(`${label} : ${problems.length ? problems.join(" ; ") : "ok"}`);
         // The appearance animation (BLFX, darsh-animations) still runs for a few seconds: removing the creature before it finishes
         // crashes BLFX ("reading 'rotation'"), counted at the next cast.
@@ -182,6 +182,6 @@ export default {
         await tidy();
       }
     }
-    ctx.log(`rapport : ${report.filter(r => !r.endsWith(": ok")).length} ligne(s) en défaut sur ${report.length}`);
+    ctx.log(`report: ${report.filter(r => !r.endsWith(": ok")).length} faulty line(s) out of ${report.length}`);
   }
 };

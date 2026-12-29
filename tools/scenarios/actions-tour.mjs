@@ -41,7 +41,7 @@ export default {
       placed = basics(await itemsOf());
       if ( placed.length >= 3 ) break;
     }
-    ctx.expect(placed.length >= 3, `basic actions on the Magicien: ${placed.map(i => i.name).join(", ") || "aucune"}`);
+    ctx.expect(placed.length >= 3, `basic actions on the Magicien: ${placed.map(i => i.name).join(", ") || "none"}`);
     const dashItem = placed.find(i => i.flags[MODULE_ID].basicAction === "dash");
     if ( !dashItem ) return;
 
