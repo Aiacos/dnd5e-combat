@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const need = ["Clerc", "Zombi", "Bandit", "Guerrier", "Magicien"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const [cleric, zombi, bandit, fighter, wizard] = await Promise.all(need.map(n => ctx.token(n)));
     const grid = await ctx.gridSize();
     for ( const t of [zombi, bandit] ) { const hp = await ctx.hp(t); ctx.restore(() => ctx.setHp(t, hp)); }
@@ -57,7 +57,7 @@ export default {
       ctx.restore(() => setLevel(levels0).catch(() => {}));
       if ( levels0 < 5 ) {
         const low = await ctx.engine("pickTargets", { tokenId: cleric.id, itemId: channel, activityId: TURN });
-        ctx.expect(!low.upgrade, `niveau ${levels0} : la Calcination du Manuel 3.0.0 (niveau 5) n'est pas proposée (${low.upgrade ?? "rien"})`);
+        ctx.expect(!low.upgrade, `level ${levels0}: the Calcination of the 3.0.0 Handbook (level 5) is not offered (${low.upgrade ?? "nothing"})`);
         await setLevel(5);
         await pause(800);
       }
@@ -72,10 +72,10 @@ export default {
     const list = await ctx.engine("pickTargets", { tokenId: cleric.id, itemId: channel, activityId: TURN });
     const names = (list.creatures ?? []).map(x => x.name);
     ctx.expect(names.includes("Zombi") && !["Bandit", "Guerrier", "Magicien", "Clerc"].some(n => names.includes(n)),
-      `liste à ${list.radius} ${list.units} : ${(list.creatures ?? []).map(x => `${x.name}${x.enemy ? " ✓" : ""} (${x.distance})`).join(", ")}`);
+      `list at ${list.radius} ${list.units}: ${(list.creatures ?? []).map(x => `${x.name}${x.enemy ? " ✓" : ""} (${x.distance})`).join(", ")}`);
     const enemy = n => list.creatures?.find(x => x.name === n)?.enemy;
-    ctx.expect(enemy("Zombi") === true, "le Zombi, hostile, coché d'avance");
-    ctx.expect(!!list.upgrade, `Calcination proposée à la place (« ${list.upgrade ?? "rien"} »)`);
+    ctx.expect(enemy("Zombi") === true, "the Zombi, hostile, checked beforehand");
+    ctx.expect(!!list.upgrade, `Calcination offered instead (« ${list.upgrade ?? "nothing"} »)`);
 
     const zombiUuid = `Scene.${sceneId}.Token.${zombi.id}.Actor.${zombi.actorId}`;
     const clearEffects = async () => {
@@ -89,15 +89,15 @@ export default {
       await clearEffects();
       await ctx.setHp(zombi, 100);
       const r = await ctx.engine("castPicked", { tokenId: cleric.id, itemId: channel, activityId: TURN, targetIds: [zombi.id] });
-      if ( !ctx.expect(!!r.usageMessageId, `Renvoi utilisé (essai ${n})`) ) return;
+      if ( !ctx.expect(!!r.usageMessageId, `Renvoi used (try ${n})`) ) return;
       const res = await ctx.settle(r.usageMessageId);
       z = res.targets.find(t => t.token.endsWith(zombi.id));
-      if ( n === 1 ) ctx.expect(res.targets.length === 1, `une seule cible, le Zombi (${res.targets.length})`);
+      if ( n === 1 ) ctx.expect(res.targets.length === 1, `a single target, the Zombi (${res.targets.length})`);
     }
-    ctx.expect(z?.save?.success === false, `Renvoi : le Zombi rate sa sauvegarde de Sagesse (${z?.save?.total ?? "—"})`);
-    ctx.expect(!(z?.damage?.applied), `Renvoi seul : aucun dégât (${z?.damage?.applied ?? 0})`);
+    ctx.expect(z?.save?.success === false, `Renvoi: the Zombi fails its Wisdom save (${z?.save?.total ?? "—"})`);
+    ctx.expect(!(z?.damage?.applied), `Renvoi alone: no damage (${z?.damage?.applied ?? 0})`);
     await pause(1500);
-    ctx.expect(await turned(), "le Zombi est Renvoyé");
+    ctx.expect(await turned(), "the Zombi is Renvoyé");
 
     // 2. The box checked: Sear Undead on the Zombie and the Bandit, with no area.
     const spent0 = (await ctx.call("get-actor", { actorId: cleric.actorId })).items?.find(i => i._id === channel)?.system?.uses?.spent ?? 0;
@@ -107,33 +107,33 @@ export default {
       await ctx.setHp(zombi, 100);
       const before = (await ctx.call("list-scene-objects", { type: "Region" })).objects?.Region?.length ?? 0;
       const r = await ctx.engine("castPicked", { tokenId: cleric.id, itemId: channel, activityId: TURN, targetIds: [zombi.id, bandit.id], upgrade: true });
-      if ( !ctx.expect(!!r.usageMessageId, `Calcination utilisée (essai ${n})`) ) return;
+      if ( !ctx.expect(!!r.usageMessageId, `Calcination used (try ${n})`) ) return;
       const res = await ctx.settle(r.usageMessageId);
       regions = ((await ctx.call("list-scene-objects", { type: "Region" })).objects?.Region?.length ?? 0) - before;
       zs = res.targets.find(t => t.token.endsWith(zombi.id));
       bs = res.targets.find(t => t.token.endsWith(bandit.id));
     }
-    ctx.expect(regions === 0, `aucune zone posée (${regions})`);
-    ctx.expect(zs?.save?.success === false, `Calcination : le Zombi rate (${zs?.save?.total ?? "—"})`);
-    ctx.expect((zs?.damage?.applied ?? 0) > 0, `dégâts radiants (${zs?.damage?.applied ?? 0})`);
-    ctx.expect(!bs || !!bs.unaffected, `le Bandit, humanoïde, n'est pas affecté${bs ? ` (${bs.unaffected?.reason ?? "affecté"})` : ""}`);
+    ctx.expect(regions === 0, `no area placed (${regions})`);
+    ctx.expect(zs?.save?.success === false, `Calcination: the Zombi fails (${zs?.save?.total ?? "—"})`);
+    ctx.expect((zs?.damage?.applied ?? 0) > 0, `radiant damage (${zs?.damage?.applied ?? 0})`);
+    ctx.expect(!bs || !!bs.unaffected, `the Bandit, a humanoid, is not affected${bs ? ` (${bs.unaffected?.reason ?? "affected"})` : ""}`);
     await pause(1500);
-    ctx.expect(await turned(), "le Zombi est Renvoyé malgré les dégâts");
+    ctx.expect(await turned(), "the Zombi is Renvoyé despite the damage");
     const spent1 = (await ctx.call("get-actor", { actorId: cleric.actorId })).items?.find(i => i._id === channel)?.system?.uses?.spent ?? 0;
-    ctx.expect(spent1 > spent0, `une utilisation de Conduit divin dépensée (${spent0} → ${spent1})`);
+    ctx.expect(spent1 > spent0, `one Conduit divin use spent (${spent0} → ${spent1})`);
 
     // 3. §294 (seen in play on 2026-10-31): a second Sear Undead on the already Turned Zombie — its damage does not end the
     // effect, and the resolution is not interrupted by an effect removed in the meantime.
     let again = null;
     for ( let n = 1; (n <= 8) && (again?.save?.success !== false); n++ ) {
       const r = await ctx.engine("castPicked", { tokenId: cleric.id, itemId: channel, activityId: TURN, targetIds: [zombi.id], upgrade: true });
-      if ( !ctx.expect(!!r.usageMessageId, `deuxième Calcination utilisée (essai ${n})`) ) return;
+      if ( !ctx.expect(!!r.usageMessageId, `second Calcination used (try ${n})`) ) return;
       const res = await ctx.settle(r.usageMessageId);
       again = res.targets.find(t => t.token.endsWith(zombi.id));
     }
-    ctx.expect((again?.damage?.applied ?? 0) > 0, `deuxième Calcination : dégâts radiants (${again?.damage?.applied ?? 0})`);
+    ctx.expect((again?.damage?.applied ?? 0) > 0, `second Calcination: radiant damage (${again?.damage?.applied ?? 0})`);
     await pause(3000);
-    ctx.expect(await turned(), "le Zombi reste Renvoyé après la deuxième Calcination");
+    ctx.expect(await turned(), "the Zombi stays Renvoyé after the second Calcination");
     await clearEffects();
   }
 };

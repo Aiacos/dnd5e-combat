@@ -24,7 +24,7 @@ export default {
     await new Promise(r => setTimeout(r, 1500));
     // The effect by the id of the spell that placed it, not by its name ("Protégé" / "Warded" depending on the GM's language).
     const shielded = (await ctx.effectsFrom(mage, "sanctuary")).length > 0;
-    ctx.expect(shielded, `effet de Sanctuaire posé sur le Magicien (${(await ctx.effects(mage)).map(e => e.name).join(", ")})`);
+    ctx.expect(shielded, `Sanctuaire effect placed on the Magicien (${(await ctx.effects(mage)).map(e => e.name).join(", ")})`);
     ctx.restore(async () => {
       for ( const e of await ctx.effectsFrom(mage, "sanctuary") ) {
         await ctx.call("remove-embedded-effect", { uuid: `Actor.${mage.actorId}`, effectId: e.id }).catch(() => {});
@@ -33,7 +33,7 @@ export default {
     if ( !shielded ) return;
     const items = (await ctx.call("get-actor", { actorId: zombi.actorId })).items ?? [];
     const weapon = items.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    ctx.expect(!!weapon, `le Zombi a une attaque (${weapon?.system?.identifier})`);
+    ctx.expect(!!weapon, `the Zombi has an attack (${weapon?.system?.identifier})`);
     if ( !weapon ) return;
 
     const seen = { lost: false, passed: false };
@@ -47,13 +47,13 @@ export default {
         const messages = await ctx.messagesSince(before);
         gate = messages.map(m => m.flags?.["dnd5e-combat"]?.gate ?? m.flags?.gate).find(g => g?.kind === "ward") ?? null;
       }
-      if ( !gate ) { ctx.expect(false, "aucune carte de porte : la sauvegarde de l'attaquant n'a pas été demandée"); return; }
-      ctx.expect(gate.passed === (gate.total >= gate.dc), `sauvegarde de Sagesse du Zombi ${gate.total} contre DD ${gate.dc} : ${gate.passed ? "réussie" : "ratée"}`);
+      if ( !gate ) { ctx.expect(false, "no gate card: the attacker's save was not asked for"); return; }
+      ctx.expect(gate.passed === (gate.total >= gate.dc), `Zombi's Wisdom save ${gate.total} against DC ${gate.dc}: ${gate.passed ? "succeeded" : "failed"}`);
       await new Promise(r => setTimeout(r, 2500));
       const attack = (await ctx.messagesSince(before)).find(m => m.type === "attack");
-      if ( gate.passed ) { ctx.expect(!!attack, "réussie : l'attaque a eu lieu"); seen.passed = true; }
-      else { ctx.expect(!attack, "ratée : aucun jet d'attaque, l'attaque est perdue"); seen.lost = true; }
+      if ( gate.passed ) { ctx.expect(!!attack, "succeeded: the attack took place"); seen.passed = true; }
+      else { ctx.expect(!attack, "failed: no attack roll, the attack is lost"); seen.lost = true; }
     }
-    ctx.expect(seen.lost && seen.passed, `les deux issues vues (perdue : ${seen.lost}, tenue : ${seen.passed})`);
+    ctx.expect(seen.lost && seen.passed, `both outcomes seen (lost: ${seen.lost}, held: ${seen.passed})`);
   }
 };

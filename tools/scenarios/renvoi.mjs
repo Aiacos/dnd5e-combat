@@ -15,17 +15,17 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Alara") ) { ctx.log("pas d'Alara sur la scène : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Alara") ) { ctx.log("no Alara on the scene: not applicable"); return; }
     const alara = await ctx.token("Alara");
     const cast = await ctx.cast({ [UNDEAD]: "mmZombie00000000", [HUMANOID]: "mmBanditCaptain0" }, { near: "Alara", disposition: -1 });
     const undeadToken = cast[UNDEAD];
-    if ( !undeadToken ) { ctx.log("pas de fiche de Zombi (SRD 2024) : non applicable"); return; }
+    if ( !undeadToken ) { ctx.log("no Zombi sheet (SRD 2024): not applicable"); return; }
 
     const grid = await ctx.gridSize();
     const at = await ctx.position(alara);
     const zombieId = undeadToken.id;
     await ctx.call("move-token", { tokenId: zombieId, x: at.x + (2 * grid), y: at.y, elevation: at.elevation });
-    ctx.expect((await ctx.position(undeadToken)).x === at.x + (2 * grid), `${UNDEAD} posé à 10 ft d'Alara`);
+    ctx.expect((await ctx.position(undeadToken)).x === at.x + (2 * grid), `${UNDEAD} placed 10 ft from Alara`);
     const zombie = { id: zombieId, name: UNDEAD, actorId: undeadToken.actorId };
     const undeadActor = { id: undeadToken.actorId };
     const humanoid = cast[HUMANOID] ? await ctx.token(HUMANOID) : null;
@@ -40,7 +40,7 @@ export default {
     const channel = items.find(i => i.system?.identifier === "channel-divinity-cleric");
     // New form: with no area ("the Undead of your choice within 9 m") — Channel Divinity's Turn Undead, Sear Undead checked in
     // its place (like renvoi-choix), the Zombie and the Humanoid designated.
-    ctx.log(`Calcination : ${oldForm ? "activité de l'item Calcination (ancienne forme)" : "« Sear Undead » du Conduit divin, à la place du Renvoi"}`);
+    ctx.log(`Calcination: ${oldForm ? "activity of the Calcination item (old form)" : "Conduit divin's « Sear Undead », instead of the Renvoi"}`);
     const searUse = async () => {
       if ( oldForm ) return ctx.use({ tokenId: alara.id, identifier: "sear-undead", activityType: "save", consume: false,
         area: { shape: "circle", ...center, radius: 6.5 * grid } });
@@ -63,12 +63,12 @@ export default {
     }
     const z = r.targets.find(t => t.token.endsWith(zombieId));
     const h = humanoid ? r.targets.find(t => t.token.endsWith(humanoid.id)) : null;
-    ctx.expect(!!z && (z.save?.success === false), `le mort-vivant rate sa sauvegarde (${z?.save?.total ?? "—"})`);
-    if ( humanoid ) ctx.expect(!h || !!h.unaffected, `${HUMANOID}, humanoïde, n'est pas affecté${h ? ` (${h.unaffected?.reason})` : " (hors des cibles)"}`);
-    ctx.expect((z?.damage?.applied ?? 0) > 0, `dégâts radiants appliqués (${z?.damage?.applied ?? 0})`);
+    ctx.expect(!!z && (z.save?.success === false), `the undead fails its save (${z?.save?.total ?? "—"})`);
+    if ( humanoid ) ctx.expect(!h || !!h.unaffected, `${HUMANOID}, a humanoid, is not affected${h ? ` (${h.unaffected?.reason})` : " (not among the targets)"}`);
+    ctx.expect((z?.damage?.applied ?? 0) > 0, `radiant damage applied (${z?.damage?.applied ?? 0})`);
     await pause(1500);
     const turned = async () => (await ctx.effects(zombie)).some(e => (e.statuses ?? []).includes("frightened"));
-    ctx.expect(await turned(), "Renvoyé : l'effet tient malgré les dégâts de la Calcination");
+    ctx.expect(await turned(), "Renvoyé: the effect holds despite the Calcination's damage");
 
     // Damage afterwards: the turning ends (the Fighter and his two-handed sword, in melee).
     const fighter = tokens.some(t => t.name === "Guerrier") ? await ctx.token("Guerrier") : null;
@@ -80,6 +80,6 @@ export default {
       if ( hit.targets[0]?.hit ) break;
     }
     await pause(2000);
-    ctx.expect(!(await turned()), "touché par le Guerrier : le renvoi cesse");
+    ctx.expect(!(await turned()), "hit by the Guerrier: the turning ends");
   }
 };

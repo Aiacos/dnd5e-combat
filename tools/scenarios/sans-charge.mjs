@@ -21,14 +21,14 @@ export default {
     await ctx.ensureActor(DRETCH);
     await ctx.closeWindowsAfter();
     const dretch = await ctx.call("get-actor", { actorId: DRETCH }).catch(() => null);
-    if ( !dretch?.items?.some(i => i._id === ITEM) ) { ctx.log("pas de Dretch du Monster Manual dans le monde : non applicable"); return; }
+    if ( !dretch?.items?.some(i => i._id === ITEM) ) { ctx.log("no Monster Manual Dretch in the world: not applicable"); return; }
     const { tokens } = await ctx.scene();
     let ref = null;
     for ( const t of tokens.filter(t => t.actorId !== DRETCH) ) {
       const a = await ctx.call("get-actor", { actorId: t.actorId }).catch(() => null);
       if ( (a?.type === "npc") && a.items.some(i => Object.values(i.system?.activities ?? {}).some(x => x.type === "attack")) ) { ref = t; break; }
     }
-    if ( !ref ) { ctx.log("aucun PNJ avec une attaque sur la scène : non applicable"); return; }
+    if ( !ref ) { ctx.log("no NPC with an attack on the scene: not applicable"); return; }
     const target = await ctx.token(ref.name);
     await ctx.setHp(target, 300);
     const grid = await ctx.gridSize();
@@ -72,11 +72,11 @@ export default {
     await sleep(3500);
     let w = await warning(known);
     if ( w ) {
-      ctx.log("le Dretch du monde avait déjà dépensé sa charge : lancé quand même pour la suite");
+      ctx.log("the world's Dretch had already spent its charge: used anyway for the rest");
       await ctx.call("answer-dialog", { id: w.id, button: pick(w, /quand même|anyway/i, "go") });
       await sleep(3500);
     }
-    else ctx.expect((await saves(since)).length > 0, `1re utilisation : la charge de l'item est dépensée, sauvegardes de Constitution (${(await saves(since)).length})`);
+    else ctx.expect((await saves(since)).length > 0, `1st use: the item's charge is spent, Constitution saves (${(await saves(since)).length})`);
     ctx.log((await ctx.engineLog()).filter(l => /utilisations de l'activité|activity's uses|charge/.test(l)).slice(-2).join(" / "));
 
     // 2. No more charge: "Give up".
@@ -84,10 +84,10 @@ export default {
     since = await ctx.lastMessageId();
     await cloud(true);
     w = await warning(known);
-    if ( !ctx.expect(!!w, "plus de charge : la fenêtre de légalité s'ouvre (« Utiliser quand même »)") ) return;
+    if ( !ctx.expect(!!w, "no charge left: the legality window opens (« Utiliser quand même »)") ) return;
     await ctx.call("answer-dialog", { id: w.id, button: pick(w, /Renoncer|Cancel/i, "cancel") });
     await sleep(2500);
-    ctx.expect(!(await saves(since)).length, "« Renoncer » : rien n'est lancé");
+    ctx.expect(!(await saves(since)).length, "« Renoncer »: nothing is cast");
 
     // 3. "Cast anyway", until the target fails (20 tries at most).
     let poisoned = null;
@@ -96,27 +96,27 @@ export default {
       since = await ctx.lastMessageId();
       await cloud(true);
       w = await warning(known);
-      if ( !ctx.expect(!!w, `essai ${n + 1} : la fenêtre revient (rien n'a été consommé)`) ) return;
+      if ( !ctx.expect(!!w, `try ${n + 1}: the window comes back (nothing was consumed)`) ) return;
       await ctx.call("answer-dialog", { id: w.id, button: pick(w, /quand même|anyway/i, "go") });
       await sleep(4000);
-      if ( n === 0 ) ctx.expect((await saves(since)).length > 0, "« Lancer quand même » : les sauvegardes sont jetées");
+      if ( n === 0 ) ctx.expect((await saves(since)).length > 0, "« Lancer quand même »: the saves are rolled");
       poisoned = (await ctx.effects(target)).find(e => /Empoisonn|Poison/i.test(e.name));
     }
-    if ( !ctx.expect(!!poisoned, `la cible rate et est Empoisonnée (${poisoned?.name})`) ) return;
+    if ( !ctx.expect(!!poisoned, `the target fails and is Empoisonnée (${poisoned?.name})`) ) return;
     // In combat, the engine itself holds the end of turn (runtime/spells/cantrips.mjs: `placedOn`, core duration replaced, §42.2).
     const engineEnd = !!poisoned.flags?.["dnd5e-combat"]?.placedOn;
     ctx.expect((poisoned.duration?.expiry === "targetEnd") || engineEnd,
-      `jusqu'à la fin de son tour suivant (${JSON.stringify(poisoned.duration ?? {})}${engineEnd ? ", fin de tour tenue par le moteur" : ""})`);
+      `until the end of its next turn (${JSON.stringify(poisoned.duration ?? {})}${engineEnd ? ", end of turn held by the engine" : ""})`);
 
     // 4. Poisoned by the cloud: no Reaction, no Bonus Action after its action.
     const ta = await ctx.call("get-actor", { actorId: target.actorId });
     const weapon = ta.items.find(i => Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
     const api = async (fn, args) => (await ctx.call("call-module-api", { moduleId: MODULE_ID, fn, args, waitMs: 5000 })).result;
     const react = await api("issues", { tokenId: target.id, itemId: weapon._id, activityType: "attack", cost: "reaction" });
-    ctx.expect(react.some(l => /Réaction|Reaction/.test(l)), `plus de Réaction (${react.join(" | ")})`);
+    ctx.expect(react.some(l => /Réaction|Reaction/.test(l)), `no Reaction left (${react.join(" | ")})`);
     await ctx.use({ tokenId: target.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [placed.id], usageConfig: { [MODULE_ID]: { autoReact: "none", confirmed: true } } }).catch(() => null);
     await sleep(3000);
     const bonus = await api("issues", { tokenId: target.id, itemId: weapon._id, activityType: "attack", cost: "bonus" });
-    ctx.expect(bonus.some(l => /pas les deux|not both/.test(l)), `son action prise : plus d'action Bonus (${bonus.join(" | ")})`);
+    ctx.expect(bonus.some(l => /pas les deux|not both/.test(l)), `its action taken: no Bonus Action left (${bonus.join(" | ")})`);
   }
 };

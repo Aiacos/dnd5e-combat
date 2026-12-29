@@ -19,7 +19,7 @@ export default {
     // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Loup": "mmWolf0000000000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup ou Bramo absent : non applicable"); return; }
+    if ( !["Loup", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup or Bramo missing: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const bramo = await ctx.token("Bramo");
     const grid = await ctx.gridSize();
@@ -47,7 +47,7 @@ export default {
     }
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 3) && ((await current()) !== wolf.id); i++ ) { await ctx.nextTurn(); await sleep(1000); }
-    if ( !ctx.expect((await current()) === wolf.id, "tour du Loup") ) return;
+    if ( !ctx.expect((await current()) === wolf.id, "the Loup's turn") ) return;
 
     /** The Wolf is placed next to Bramo (without provoking), then moves away on foot by three cells. Returns true if an OA was offered. */
     const walkAway = async wait => {
@@ -64,20 +64,20 @@ export default {
     // 1. Agile.
     const agile = await lend(RAT, "agile");
     await sleep(500);
-    ctx.expect(!(await walkAway(3000)), "Agile : rien n'est proposé");
+    ctx.expect(!(await walkAway(3000)), "Agile: nothing is offered");
     await agile.remove();
     await sleep(500);
 
     // 2. Witness.
-    ctx.expect(await walkAway(14000), "témoin (Agile retiré) : l'attaque d'opportunité est proposée — Bramo pouvait réagir");
+    ctx.expect(await walkAway(14000), "control (Agile removed): the opportunity attack is offered — Bramo could react");
 
     // 3. Prowl, on the Wolf's next turn.
     for ( let i = 0; (i < 3) && ((await current()) === wolf.id); i++ ) { await ctx.nextTurn(); await sleep(1000); }
     for ( let i = 0; (i < 3) && ((await current()) !== wolf.id); i++ ) { await ctx.nextTurn(); await sleep(1000); }
-    if ( !ctx.expect((await current()) === wolf.id, "tour suivant du Loup") ) return;
+    if ( !ctx.expect((await current()) === wolf.id, "the Loup's next turn") ) return;
     const prowl = await lend(WERETIGER, "prowl");
     await ctx.use({ tokenId: wolf.id, itemId: prowl.itemId });
     await sleep(1500);
-    ctx.expect(!(await walkAway(3000)), "Rôder utilisé : rien n'est proposé le reste du tour");
+    ctx.expect(!(await walkAway(3000)), "Rôder used: nothing is offered for the rest of the turn");
   }
 };
