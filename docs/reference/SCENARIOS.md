@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-986 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+991 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -822,6 +822,11 @@ la sélection sans rien jouer.
 | `review-478-offers-player` |  |  | Ravenloft: offers and saves, GM's side and player's side |
 | `review-478-plans` |  |  | Ravenloft creatures: Multiattack plans and their swaps, the summoned shadow |
 | `review-478-turns` |  |  | Ravenloft creature features: ends, turn moments, zones |
+| `review-480-ends` |  |  | Monster Manual features: when their effects end |
+| `review-480-holds` |  |  | Monster Manual features: holds, sizes, forced moves |
+| `review-480-moments` |  |  | Monster Manual features: offers, light, conditions of the target |
+| `review-480-player` |  |  | Monster Manual features on a player's character, seen from the player's client |
+| `review-480-vortex` |  |  | Monster Manual features: the Invisible Stalker's Vortex |
 | `rider-above-mount` |  |  | a rider is drawn above its mount: an aim at the centre of the pair reaches the rider, GM and player |
 | `riposte` |  | §16.9 | Bouclier de feu (chaud), Armure d'Agathys |
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |

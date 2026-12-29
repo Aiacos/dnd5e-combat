@@ -110,7 +110,10 @@ export async function openStage(ctx, cast) {
     },
     /** The creature put on a square, without a walk. */
     async place(name, [x, y]) {
-      await gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "blink" }], { "${MODULE_ID}": { cleared: true } }); return true;`, { t: built.tokens[name], x: x * G, y: y * G });
+      await gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "blink" }], { "${MODULE_ID}": { cleared: true } });
+        const t = canvas.scene.tokens.get(args.t);
+        if ( (t._source.x !== args.x) || (t._source.y !== args.y) ) await t.update({ x: args.x, y: args.y }, { animate: false, teleport: true, "${MODULE_ID}": { cleared: true } });
+        return true;`, { t: built.tokens[name], x: x * G, y: y * G });
       await pause(700);
     },
     /** The creature walks to a square. */
@@ -135,6 +138,9 @@ export async function openStage(ctx, cast) {
       for ( let i = 0; (i < 8) && ((leave && !i) || ((await stage.current()) !== built.tokens[name])); i++ ) { await ctx.nextTurn(); await pause(2200); }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
     },
+    /** Advantage mode (-1, 0, 1) of the last attack rolled. */
+    mode: () => gm(`const m = game.messages.contents.filter(x => x.rolls?.some(r => (r.constructor.name === "D20Roll") && ("advantageMode" in (r.options ?? {})))
+      && ((x.flags.dnd5e?.roll?.type ?? x.system?.type ?? "attack") === "attack")).at(-1); return m?.rolls.find(r => r.constructor.name === "D20Roll").options.advantageMode ?? null;`),
     /**
      * Last line of a scenario: the GM's console, without the status image that the premium content names and does not ship, nor a late write on
      * the scene of an earlier stage, already deleted (logged).
