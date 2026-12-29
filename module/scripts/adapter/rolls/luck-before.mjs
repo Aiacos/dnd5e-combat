@@ -11,6 +11,9 @@ import { contentOf } from "../content/content.mjs";
 import { wornOrNotEquipment } from "../engine/triggers.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
+/** World setting: the button in the roll window. Off by default — a table chooses to see it. */
+export const LUCK_SETTING = "luckBeforeRoll";
+
 /**
  * The item whose Luck Point this creature may spend on its own roll, or null.
  * @param {Actor} actor

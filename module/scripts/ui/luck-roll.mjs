@@ -1,11 +1,13 @@
 /**
  * #468: « Advantage (Luck Point) », a fourth button in dnd5e's d20 roll window (attack, saving throw, ability check, skill, tool) for a
- * creature with the Lucky feat and a point left. It is a submit button like dnd5e's own, with the action of the one it stands for:
- * dnd5e's path is untouched, and the rolls it builds are marked. The point is spent once those rolls leave (runtime/rolls/roll-bonus.mjs).
+ * creature with the Lucky feat and a point left, when the table switched it on (setting `luckBeforeRoll`). It is a submit button like
+ * dnd5e's own, with the action of the one it stands for: dnd5e's path is untouched, and the rolls it builds are marked. The point is
+ * spent once those rolls leave (runtime/rolls/roll-bonus.mjs).
  */
 
+import { MODULE_ID } from "../constants.mjs";
 import { luckChoice, luckKindOf } from "../core/rolls/luck-before.mjs";
-import { luckBeforeFor } from "../adapter/rolls/luck-before.mjs";
+import { luckBeforeFor, LUCK_SETTING } from "../adapter/rolls/luck-before.mjs";
 import { isHiddenRoll } from "../adapter/rolls/hidden-roll.mjs";
 import { chooseLuck } from "../runtime/rolls/roll-bonus.mjs";
 import { route } from "../runtime/router.mjs";
@@ -18,6 +20,7 @@ const listened = new WeakSet();
 
 /** What this window can offer now, or null. */
 function offerOf(app) {
+  if ( !game.settings.get(MODULE_ID, LUCK_SETTING) ) return null;
   const subject = app.config?.subject;   // the actor of a save or a check, the activity of an attack
   const actor = (subject instanceof Actor) ? subject : subject?.actor;
   const kind = luckKindOf(app.config?.hookNames);
@@ -59,6 +62,11 @@ function onRender(app, element) {
 }
 
 export function registerLuckRollUi() {
+  game.settings.register(MODULE_ID, LUCK_SETTING, {
+    name: "DND5ECOMBAT.Reglage.luckBeforeRoll.Nom",
+    hint: "DND5ECOMBAT.Reglage.luckBeforeRoll.Aide",
+    scope: "world", config: true, type: Boolean, default: false
+  });
   // ApplicationV2 calls one hook per class of the lineage: this one covers the attack, save, check, skill and tool windows.
   route("renderD20RollConfigurationDialog", onRender, { label: "Lucky not offered in the roll window", level: "warn" });
 }

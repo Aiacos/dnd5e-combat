@@ -1726,6 +1726,8 @@
   "DND5ECOMBAT.Menu.Echanger": "Échanger de place avec {name}",
   "DND5ECOMBAT.Troc.Fait": "Troc du filou",
   "DND5ECOMBAT.Troc.Impossible": "Troc du filou : il faut avoir créé ou déplacé l'illusion par l'action Bonus ce tour-ci (une fois par tour).",
+  "DND5ECOMBAT.Reglage.luckBeforeRoll.Nom": "Chanceux : point de chance avant le jet",
+  "DND5ECOMBAT.Reglage.luckBeforeRoll.Aide": "Un personnage qui a le don Chanceux et un point de chance a un quatrième bouton, « Avantage (point de chance) », dans la fenêtre de jet du d20 d'une attaque, d'une sauvegarde ou d'un test de caractéristique. Désactivé : Chanceux n'est proposé qu'après le jet.",
   "DND5ECOMBAT.Reglage.portent.Nom": "Présage du Devin",
   "DND5ECOMBAT.Reglage.portent.Aide": "Le moteur propose au devin de remplacer par un jet prémonitoire le d20 d'une attaque ou d'une sauvegarde qu'il voit (une fois par tour). Désactivé : plus aucune question ; les d20 sont toujours lancés et notés au Repos long, pour jouer le Présage à la main.",
   "DND5ECOMBAT.Menu.Monter": "Monter : {level}",
