@@ -22,10 +22,10 @@ export default {
 
   async run(ctx) {
     const { levels } = await ctx.call("list-levels", {});
-    if ( !(levels?.length > 1) ) { ctx.log("scène à un seul niveau : non applicable"); return; }
+    if ( !(levels?.length > 1) ) { ctx.log("scene with a single level: not applicable"); return; }
     const { tokens } = await ctx.scene();
     const name = NAMES.find(n => tokens.some(t => t.name === n));
-    if ( !name ) { ctx.log(`aucun de ${NAMES.join(", ")} sur la scène : non applicable`); return; }
+    if ( !name ) { ctx.log(`none of ${NAMES.join(", ")} on the scene: not applicable`); return; }
     const walker = await ctx.token(name);
     const levelName = id => levels.find(l => l.id === id)?.name ?? id;
 
@@ -38,7 +38,7 @@ export default {
 
     // The staircases that start from the token's level.
     const stairs = (await ctx.engine("stairs", { tokenId: walker.id })).filter(s => s.levels.includes(home.level) && (s.levels.length > 1));
-    if ( !stairs.length ) { ctx.log(`aucun escalier au niveau « ${levelName(home.level)} » : non applicable`); return; }
+    if ( !stairs.length ) { ctx.log(`no staircase on level « ${levelName(home.level)} »: not applicable`); return; }
 
     // A destination: a cell next to a staircase, on the other level, off the staircase, that the A* reaches by going through it.
     let found = null;

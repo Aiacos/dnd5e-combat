@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(ORIGINS) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(ORIGINS) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -73,12 +73,12 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -156,9 +156,9 @@ export default {
         first = true;
         const hp = await ctx.hp(hero);
         const statuses = (await ctx.engine("stats", { tokenId: hero.id }))?.statuses ?? [];
-        ctx.expect(hp === 1 && !statuses.includes("unconscious") && (await spentOf(item)) === 1, `à 1 PV, touché : ${hp} PV, états ${statuses.join(", ") || "aucun"}, utilisation ${await spentOf(item)}`);
+        ctx.expect(hp === 1 && !statuses.includes("unconscious") && (await spentOf(item)) === 1, `at 1 HP, hit: ${hp} HP, states ${statuses.join(", ") || "none"}, use ${await spentOf(item)}`);
       }
-      if ( !ctx.expect(!!first, "le Bandit touche le Guerrier (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!first, "the Bandit hits the Guerrier (20 tries at most)") ) return;
       let second = null;
       for ( let n = 0; (n < 20) && !second; n++ ) {
         await ctx.setHp(hero, 1);
@@ -167,7 +167,7 @@ export default {
         if ( r?.targets?.find(x => x.name === "Guerrier")?.hit !== true ) continue;
         await pause(2000);
         second = true;
-        ctx.expect((await ctx.hp(hero)) === 0, `plus d'utilisation : le Guerrier tombe (${await ctx.hp(hero)} PV)`);
+        ctx.expect((await ctx.hp(hero)) === 0, `no use left: the Guerrier falls (${await ctx.hp(hero)} HP)`);
       }
       await unlend(item);
     });
@@ -176,18 +176,18 @@ export default {
       const burn = await lend("phbsptFiresBurn0");
       await tough(); await place(bandit, g.x + grid, g.y);
       const res = await heroHits(/Brûlure|Fire's Burn/i);
-      if ( !ctx.expect(!!res, "l'épée touche le Bandit (10 essais au plus)") ) return;
-      ctx.expect(res.asked.some(d => d.answered), `la question des faveurs (${res.asked.filter(d => !d.before).map(d => d.buttons.join(" / ")).join(" ; ")})`);
+      if ( !ctx.expect(!!res, "the sword hits the Bandit (10 tries at most)") ) return;
+      ctx.expect(res.asked.some(d => d.answered), `the boons question (${res.asked.filter(d => !d.before).map(d => d.buttons.join(" / ")).join(" ; ")})`);
       const smite = res.damage?.flags?.[MODULE_ID]?.smite;
-      ctx.expect(smite?.kind === "rider" && smite?.formula === "1d10" && smite?.type === "fire", `Brûlure ignée : ${JSON.stringify(smite)}`);
-      ctx.expect((await spentOf(burn)) === 1, `une utilisation dépensée (${await spentOf(burn)})`);
+      ctx.expect(smite?.kind === "rider" && smite?.formula === "1d10" && smite?.type === "fire", `Brûlure ignée: ${JSON.stringify(smite)}`);
+      ctx.expect((await spentOf(burn)) === 1, `one use spent (${await spentOf(burn)})`);
       await unlend(burn);
       const tumble = await lend("phbsptHillsTumbl");
       const res2 = await heroHits(/Renversement|Hill's Tumble/i);
-      if ( !ctx.expect(!!res2, "l'épée touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res2, "the sword hits the Bandit (10 tries at most)") ) return;
       await pause(1500);
       const prone = (await ctx.engine("stats", { tokenId: bandit.id }))?.statuses?.includes("prone");
-      ctx.expect(prone === true, `Renversement des coteaux : le Bandit À terre (${prone})`);
+      ctx.expect(prone === true, `Renversement des coteaux: the Bandit À terre (${prone})`);
       await unlend(tumble);
     });
 
@@ -196,12 +196,12 @@ export default {
       await tough(); await place(bandit, g.x + grid, g.y);
       const con = (await ctx.engine("stats", { tokenId: hero.id }))?.mods?.con ?? 0;
       const res = await banditHits({ autoReact: "first" });
-      if ( !ctx.expect(!!res, "le Bandit touche le Guerrier (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the Bandit hits the Guerrier (20 tries at most)") ) return;
       const dealt = (res.msgs.find(m => (m.type === "damage") && (m.alias === "Bandit"))?.rolls ?? []).reduce((s, x) => s + (x.total ?? 0), 0);
       const rolled = (res.msgs.find(m => (m.type === "healing") || ((m.type === "damage") && (m.alias !== "Bandit")))?.rolls ?? []).reduce((s, x) => s + (x.total ?? 0), 0);
       const lost = homes.get(hero.id).hp - (await ctx.hp(hero));
       // §295: the activity's roll already carries Constitution ("1d12 + @abilities.con.mod") — it is not added a second time.
-      ctx.expect(!!res.t.reaction && (lost === Math.max(0, dealt - rolled)), `« ${res.t.reaction} » : ${dealt} dégâts, réduits de ${rolled} (Constitution ${con} comprise) → ${lost} PV perdus`);
+      ctx.expect(!!res.t.reaction && (lost === Math.max(0, dealt - rolled)), `« ${res.t.reaction} »: ${dealt} damage, reduced by ${rolled} (Constitution ${con} included) → ${lost} HP lost`);
       await unlend(item);
     });
 
@@ -210,12 +210,12 @@ export default {
       await tough(); await place(bandit, g.x + grid, g.y);
       const b0 = await ctx.hp(bandit);
       const res = await banditHits({ autoReact: "first" });
-      if ( !ctx.expect(!!res, "le Bandit touche le Guerrier (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the Bandit hits the Guerrier (20 tries at most)") ) return;
       await pause(2500);
       const msgs = await ctx.messagesSince(res.msgs[0]?.id ?? null).catch(() => res.msgs);
       const thunder = [...res.msgs, ...(msgs ?? [])].find(m => (m.type === "damage") && (m.alias !== "Bandit") && (m.rolls ?? []).some(x => x.options?.type === "thunder"));
       const lost = b0 - (await ctx.hp(bandit));
-      ctx.expect(!!thunder && (lost > 0), `le Bandit subit le tonnerre : ${lost} PV (${(thunder?.rolls ?? []).map(x => `${x.formula} = ${x.total}`).join(", ")})`);
+      ctx.expect(!!thunder && (lost > 0), `the Bandit takes the thunder: ${lost} HP (${(thunder?.rolls ?? []).map(x => `${x.formula} = ${x.total}`).join(", ")})`);
       await unlend(item);
     });
 
@@ -224,24 +224,24 @@ export default {
       await tough(); await place(bandit, g.x + grid, g.y);
       await ctx.use({ tokenId: hero.id, itemId: item, activityId: "LP871kJdn8h4YNYZ", usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await pause(2500);
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const res = await heroHits();
       const bonuses = (res?.damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
       // §438: the bonus part is written with the actor's data (1e2c134: "@prof" → "2") — the expected value is read on the
       // creature, and must also be a roll of the card (the engine adds its part to it).
       const prof = String((await ctx.engine("stats", { tokenId: hero.id }))?.prof);
       const rolls = (res?.damage?.rolls ?? []).map(x => x.formula);
-      ctx.expect([`@prof radiant`, `${prof} radiant`].some(x => bonuses.includes(x)) && rolls.includes(prof), `transformé : ${bonuses.join(", ")} ; jets ${rolls.join(" + ")} (maîtrise ${prof})`);
+      ctx.expect([`@prof radiant`, `${prof} radiant`].some(x => bonuses.includes(x)) && rolls.includes(prof), `transformed: ${bonuses.join(", ")}; rolls ${rolls.join(" + ")} (proficiency ${prof})`);
       await unlend(item);
     });
 
     await part("Poussée d'adrénaline", async () => {
       const item = await lend("phbsptAdrenaline");
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       await ctx.use({ tokenId: hero.id, itemId: item, activityId: "jN5Zo6mDXll3c4Cz", consume: true, usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await pause(2500);
       const b = await ctx.engine("budget", { tokenId: hero.id });
-      ctx.expect(b?.dashed === true && b?.bonus === 0 && b?.action === 1, `Foncer ${b?.dashed}, action Bonus ${b?.bonus}, action ${b?.action}`);
+      ctx.expect(b?.dashed === true && b?.bonus === 0 && b?.action === 1, `Foncer ${b?.dashed}, Bonus Action ${b?.bonus}, action ${b?.action}`);
       await unlend(item);
     });
 
@@ -250,7 +250,7 @@ export default {
       await ctx.use({ tokenId: hero.id, itemId: item, activityId: "5jJ0wfYo2b4k26Em", usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await pause(3000);
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: hero.id });
-      ctx.expect((data.width === 2) && (data.height === 2), `token du Guerrier : ${data.width} × ${data.height}`);
+      ctx.expect((data.width === 2) && (data.height === 2), `Guerrier's token: ${data.width} × ${data.height}`);
       await unlend(item);
     });
   }
