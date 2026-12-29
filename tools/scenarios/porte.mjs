@@ -1,12 +1,12 @@
 /**
- * Portes à distance (SPEC §18.24, §152) : le Guerrier ouvre puis ferme une porte à quatre cases de lui, comme l'entrée « Ouvrir » /
- * « Fermer » du menu (`api.mcp.door` → `setDoorOpen` → `approachDoor`). Il s'avance d'abord au contact, de son côté du mur, puis
- * agit. Le 2026-10-11 (§147 → §152), `approachDoor` lisait un `maxCost` jamais déclaré : toute porte hors de portée levait une
- * ReferenceError et le menu ne faisait rien.
- * Arène de test : une porte d'une case posée pour le scénario (x = 3360, le long de la rangée du Guerrier), retirée à la fin.
- * Core#319 (2026-12-06): the door changes through the core's own door click (`DoorControl#_onMouseDown`, counted by `api.mcp.door`), the
- * click modules such as Monk's Active Tiles wrap to fire their door triggers — once per open or close, and once on a locked door (its
- * "check lock"), which stays locked. Before, DAS wrote `ds` itself and those modules never saw it.
+ * Doors at a distance (SPEC §18.24, §152): the Guerrier opens then closes a door four cells from him, like the "Open" /
+ * "Close" entry of the menu (`api.mcp.door` → `setDoorOpen` → `approachDoor`). He first walks up into contact, on his side of the
+ * wall, then acts. On 2026-10-11 (§147 → §152), `approachDoor` read a `maxCost` that was never declared: any door out of reach
+ * threw a ReferenceError and the menu did nothing.
+ * Arène de test: a one-cell door placed for the scenario (x = 3360, along the Guerrier's row), removed at the end.
+ * Core#319 (2026-12-06): the door changes through the core's own door click (`DoorControl#_onMouseDown`, counted by
+ * `api.mcp.door`), the click modules such as Monk's Active Tiles wrap to fire their door triggers — once per open or close, and
+ * once on a locked door (its "check lock"), which stays locked. Before, DAS wrote `ds` itself and those modules never saw it.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 

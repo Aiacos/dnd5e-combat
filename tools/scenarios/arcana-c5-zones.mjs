@@ -1,21 +1,21 @@
 /**
  * Arcana Unleashed, bench campaign C5 (checks 32, 35, 37): areas.
- *  32. Grave Ground (`difficultTerrain.enemiesOnly`, `zoneGroup`, `triggers` enter/turnEnd `replay` of "Grave Ground Save"): the Magicien
- *      casts it on a 10-foot square (the connector poses one area); the three other squares are copies of it, as dnd5e poses the four
- *      templates of one cast — four regions of one usage message.
+ *  32. Grave Ground (`difficultTerrain.enemiesOnly`, `zoneGroup`, `triggers` enter/turnEnd `replay` of "Grave Ground Save"): the
+ *      Magicien casts it on a 10-foot square (the connector poses one area); the three other squares are copies of it, as dnd5e
+ *      poses the four templates of one cast — four regions of one usage message.
  *      - the four regions carry the same usage (one area state per square, one cast);
  *      - the data's difficult terrain leaves the caster's allies out (`ignoredDispositions` of its behavior);
- *      - in combat, the Bandit walks through two adjacent squares in one move → one "enter" replay only, aimed at him; ending his turn
- *        there → no second save that turn;
+ *      - in combat, the Bandit walks through two adjacent squares in one move → one "enter" replay only, aimed at him; ending his
+ *        turn there → no second save that turn;
  *      - the Guerrier (an ally) walks into a square → no replay (the replays aim at enemies).
- *  35. Lightning Ring: the Magicien uses "Emanation Save" (the activity without its own template) → one Emanation, attached to him; the
- *      Zombi walks into it → an "enter" replay of the Emanation Save aimed at him. "Lightning Line" (a 60-foot line, instantaneous): the
- *      line it poses does not replay the Emanation Save when the Bandit walks into it, out of the ring.
- *  37. Enervation (`tether` on the save activity "Initial Life Drain"): cast at the Bandit 30 feet away, his save forced to 1 → tethered
- *      (flag on the caster); the Bandit moved 70 feet away (beyond 60) → the tether breaks and the concentration ends. Cast again, his save
- *      forced to 20 → nobody affected, the spell ends at once (`endsWhen.unaffected`).
- * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : sorts prêtés, régions, concentration, positions, PV, combat.
+ *  35. Lightning Ring: the Magicien uses "Emanation Save" (the activity without its own template) → one Emanation, attached to him;
+ *      the Zombi walks into it → an "enter" replay of the Emanation Save aimed at him. "Lightning Line" (a 60-foot line,
+ *      instantaneous): the line it poses does not replay the Emanation Save when the Bandit walks into it, out of the ring.
+ *  37. Enervation (`tether` on the save activity "Initial Life Drain"): cast at the Bandit 30 feet away, his save forced to 1 →
+ *      tethered (flag on the caster); the Bandit moved 70 feet away (beyond 60) → the tether breaks and the concentration ends.
+ *      Cast again, his save forced to 20 → nobody affected, the spell ends at once (`endsWhen.unaffected`).
+ * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent spells, regions, concentration, positions, HP, combat.
  */
 import { aun, available, lend, setSlots } from "../lib/arcana.mjs";
 

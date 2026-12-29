@@ -1,5 +1,5 @@
 /**
- * Heroes of Faerun F2, Doomtide (`doomtide`) in the « Arène de la vision »: its Darkness against the senses the engine models.
+ * Heroes of Faerun F2, Doomtide (`doomtide`) in the "Arène de la vision": its Darkness against the senses the engine models.
  * The caster (the Occultiste du diable, lent the spell) casts it over the Cible dans les ténèbres, 15 ft of radius.
  *  - the Humain does not see the Cible inside, nor the one behind; sees the far witness (the Darkness blocks sight);
  *  - the Rôdeur elfe (darkvision, 60 ft) does not see through either: darkvision does not pierce magical Darkness;

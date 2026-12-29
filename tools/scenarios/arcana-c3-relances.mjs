@@ -2,18 +2,18 @@
  * Arcana Unleashed, bench campaign C3 (theme D, checks 18 to 21): a creature's own reroll or die after a d20.
  *  19. Spell Resistant (`rollBonus.magic`): the Guerrier fails the Mage's Command (forced natural 1) → 1d6 offered; he fails the
  *      Bandit's Alchemist's Fire (a mundane save, forced 1) → not offered.
- *  18. Indomitable Teleport (`afterRollBonus` on Indomitable): the Guerrier fails Command → Indomitable's reroll offered (forced 20:
- *      it succeeds; the question shows its bonus resolved, +1) → then the teleport question; accepted → the feature's Teleport
+ *  18. Indomitable Teleport (`afterRollBonus` on Indomitable): the Guerrier fails Command → Indomitable's reroll offered (forced
+ *      20: it succeeds; the question shows its bonus resolved, +1) → then the teleport question; accepted → the feature's Teleport
  *      activity is used (dnd5e's own teleport: its card, whose button plans the move — the move itself is the player's).
  *  20. Keyholes Dagger, Reroll Miss (`rollBonus.reroll`, `withItem`): before the third evolution ("Reroll Miss" is a hidden rider
  *      activity) → nothing offered; evolved (Ten, Many), the Magicien misses the Bandit with the dagger (forced 2) → the
- *      reroll offered (forced 20: hits), its use spent; a miss with another weapon (his quarterstaff) → nothing; a dagger miss with no
- *      use left → nothing. (The dagger's forms and evolution: `arcana-keyholes-dagger`.)
+ *      reroll offered (forced 20: hits), its use spent; a miss with another weapon (his quarterstaff) → nothing; a dagger miss with
+ *      no use left → nothing. (The dagger's forms and evolution: `arcana-keyholes-dagger`.)
  *  21. Lucky Foot (`reroll.natural: 1`): a natural 1 on a Strength check the Guerrier makes against DC 1 (it succeeds anyway) → the
  *      reroll offered, accepted → the foot is used and disintegrates (removed from the sheet).
  * Arène de test: Guerrier (fighter), Magicien, Mage (Command lent, at will), Bandit (Alchemist's Fire lent). Items lent (`lend`).
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, positions, PV,
- * effets de Command, combat.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, positions, HP,
+ * Command effects, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs, readItem } from "../lib/arcana.mjs";
 

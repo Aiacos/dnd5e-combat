@@ -9,7 +9,7 @@
  * Not played: sacrificing an attack for the Vestige's Strike, acting freely while the warlock is Incapacitated (the player's, by
  * decision).
  * Arène de test: Kaalisti (warlock 5), Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : item prêté, vestige (token et acteur), combat.
+ * Restored: lent item, vestige (token and actor), combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

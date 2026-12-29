@@ -1,16 +1,16 @@
 /**
- * États des créatures et situation d'une attaque, lus dans Foundry pour le cœur (core/effects/conditions.mjs).
+ * Conditions of the creatures and situation of an attack, read in Foundry for the core (core/effects/conditions.mjs).
  *
  * Checked in dnd5e 6.1.2 (#491): `CONFIG.DND5E.conditionEffects.attackDisadvantage` (Poisoned; Exhaustion 3 with the 2014 rules) and
  * `physicalAttackDisadvantage` (Heavily Encumbered) are declared (dnd5e.mjs:55213-55214, 59543) and read by nobody: `rollAttack`
  * (22806) only combines the modes active effects write. The engine applies them (`attackConditionsOf`).
  *
- * Vérifié dans dnd5e 6.0.3 :
- *  - avant un jet, `roll.options.advantage` / `.disadvantage` sont des booléens que le système
- *    combine lui-même : les deux à la fois = jet normal (dice/d20-roll.mjs:95-99, 252-255). Le
- *    moteur ne fait qu'ajouter ses sources à celles du système (effets, touches).
- *  - les états du système sont construits à `i18nInit` à partir de `CONFIG.DND5E.statusEffects`
- *    (dnd5e.mjs:447-467, 545) : y ajouter une entrée à `init` suffit à créer un état de token.
+ * Verified in dnd5e 6.0.3:
+ *  - before a roll, `roll.options.advantage` / `.disadvantage` are booleans that the system
+ *    combines itself: both at once = normal roll (dice/d20-roll.mjs:95-99, 252-255). The
+ *    engine only adds its sources to those of the system (effects, keys).
+ *  - the system's conditions are built at `i18nInit` from `CONFIG.DND5E.statusEffects`
+ *    (dnd5e.mjs:447-467, 545): adding an entry there at `init` is enough to create a token condition.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -75,8 +75,8 @@ export function fearSources(token) {
 }
 
 /**
- * §402 : les laisses que portent les effets de ce token (`leash` du contenu de l'item d'origine : Duel forcé — « elle ne peut pas se
- * déplacer volontairement à plus de 9 m de vous ») : `{ source, distance, units, item }` pour chaque lanceur présent sur la scène.
+ * §402: the leashes carried by this token's effects (`leash` in the origin item's content: Compelled Duel — "it cannot
+ * willingly move more than 9 m away from you"): `{ source, distance, units, item }` for each caster present on the scene.
  */
 export function leashesOf(token) {
   const out = [];
@@ -92,8 +92,8 @@ export function leashesOf(token) {
 }
 
 /**
- * §17.3 : les uuids des acteurs qui ont charmé cet acteur (origine des effets Charmé). The charmer a `chosenOrigin` item let its owner
- * choose (Beguiling Shot: an ally) counts in place of that owner.
+ * §17.3: the uuids of the actors that charmed this actor (origin of the Charmed effects). The charmer a `chosenOrigin` item let
+ * its owner choose (Beguiling Shot: an ally) counts in place of that owner.
  */
 export function charmersOf(actor) {
   const out = new Set();
@@ -105,7 +105,7 @@ export function charmersOf(actor) {
   return out;
 }
 
-/** §17.3 : l'utilisation est-elle interdite contre qui nous a charmé ? Attaque, dégâts, ou effet magique (un sort). */
+/** §17.3: is the use forbidden against whoever charmed us? Attack, damage, or magical effect (a spell). */
 export function hostileToCharmer(activity) {
   return forbiddenAgainstCharmer({
     attack: activity?.type === "attack",
@@ -115,15 +115,15 @@ export function hostileToCharmer(activity) {
 }
 
 /**
- * §17.3 : l'activité vise-t-elle « une créature que vous pouvez voir » ? D'après la description de l'item, pour une activité
- * qui vise des créatures sans gabarit (une zone se pose sur un point : sa cible n'a pas à être vue).
+ * §17.3: does the activity target "a creature you can see"? From the item's description, for an activity
+ * that targets creatures without a template (an area is placed on a point: its target need not be seen).
  */
 export function sightRequired(activity) {
   if ( activity?.target?.template?.type ) return false;
   return requiresSight(activity?.item?.system?.description?.value);
 }
 
-/** États de tour tenus par le moteur, visibles sur le token. `dodging` est un état natif du système. */
+/** Turn conditions held by the engine, visible on the token. `dodging` is a native condition of the system. */
 export const TURN_STATUSES = Object.freeze({
   reactionUsed: { id: "reactionUsed", name: "DND5ECOMBAT.Etat.reactionUsed", img: "icons/svg/lightning.svg" },
   dashing: { id: "dashing", name: "DND5ECOMBAT.Etat.dashing", img: "icons/svg/wingfoot.svg" },
@@ -132,16 +132,16 @@ export const TURN_STATUSES = Object.freeze({
 });
 
 /**
- * §192 : états de mode tenus par le moteur (d'après `movementAction`, pas le budget) : en escalade. L'effet porte l'immunité à la
- * chute (`system.traits.ci.value` + `falling`) : dnd5e réévalue « En chute » à chaque mise à jour liée de l'acteur ou de ses effets
- * (`TokenDocument5e#_onRelatedUpdate` → `updateFalling()`, sans déplacement) et ne sait alors rien de l'escalade — un grimpeur à
- * 10 ft se retrouvait « En chute » dès qu'un effet changeait (vu côté joueur le 2026-10-17) ; `_isFalling` s'incline devant cette
- * immunité (documents/token.mjs). L'immunité part avec le statut, avant que le moteur ne fasse tomber le grimpeur.
+ * §192: mode conditions held by the engine (from `movementAction`, not the budget): climbing. The effect carries the immunity to
+ * falling (`system.traits.ci.value` + `falling`): dnd5e re-evaluates "Falling" at each related update of the actor or its effects
+ * (`TokenDocument5e#_onRelatedUpdate` → `updateFalling()`, without movement) and then knows nothing of climbing — a climber at
+ * 10 ft ended up "Falling" as soon as an effect changed (seen on the player side on 2026-10-17); `_isFalling` yields to this
+ * immunity (documents/token.mjs). The immunity leaves with the status, before the engine makes the climber fall.
  */
 export const MODE_STATUSES = Object.freeze({
   climbing: { id: "climbing", name: "DND5ECOMBAT.Etat.climbing", img: "icons/svg/up.svg",
     changes: [{ key: "system.traits.ci.value", mode: 2, value: "falling" }] },
-  // §192 lot 2 : au plafond (à la place d'« En escalade »), même immunité à « En chute ».
+  // §192 batch 2: on the ceiling (in place of "Climbing"), same immunity to "Falling".
   ceiling: { id: "ceiling", name: "DND5ECOMBAT.Etat.ceiling", img: "icons/svg/down.svg",
     changes: [{ key: "system.traits.ci.value", mode: 2, value: "falling" }] }
 });
@@ -156,7 +156,7 @@ export const COVER_STATUSES = Object.freeze({
     order: 1.5, exclusiveGroup: "cover" }
 });
 
-/** À appeler à `init`, avant que le système ne fige sa liste d'états. */
+/** To call at `init`, before the system freezes its list of conditions. */
 export function registerTurnStatuses() {
   for ( const status of [...Object.values(TURN_STATUSES), ...Object.values(MODE_STATUSES), ...Object.values(COVER_STATUSES)] ) {
     CONFIG.DND5E.statusEffects[status.id] ??= { name: status.name, img: status.img, order: status.order ?? 90,
@@ -166,15 +166,15 @@ export function registerTurnStatuses() {
 
 export function statusesOf(token, observer=null) {
   const statuses = Array.from(token?.actor?.statuses ?? []);
-  // §16.36 : « ne peut pas bénéficier de l'état Invisible » (Poussière d'étoile, Lueurs féeriques) ; §161 : l'autre partie de
-  // l'attaque voit l'Invisible (Détection de l'invisibilité).
+  // §16.36: "cannot benefit from the Invisible condition" (Stardust, Faerie Fire); §161: the other party of the
+  // attack sees the Invisible (See Invisibility).
   const visible = revealedInvisible(token?.actor, observer?.actor) || seesInvisible(observer?.actor) || truesees(observer, token);
   return visible ? statuses.filter(s => s !== "invisible") : statuses;
 }
 
 /**
- * §302 (repasse C7) : la Vision véritable voit les créatures Invisibles à sa portée (Vision suprême, sens des monstres) — l'observateur
- * a `senses.ranges.truesight` et la créature est à cette distance ou moins (distance 3D du moteur, unités converties).
+ * §302 (pass C7): Truesight sees Invisible creatures within its range ("True Seeing", monster senses) — the observer
+ * has `senses.ranges.truesight` and the creature is at that distance or less (the engine's 3D distance, units converted).
  */
 function truesees(observer, token) {
   const senses = observer?.actor?.system?.attributes?.senses;
@@ -186,23 +186,23 @@ function truesees(observer, token) {
   return Number.isFinite(d) && (d <= reach + 1e-6);
 }
 
-/** Deux tokens sont-ils à 5 ft ou moins l'un de l'autre ? */
+/** Are two tokens within 5 ft of each other? */
 export function areAdjacent(a, b, factors, positions={}) {
   return rangeIssue(distanceBetween(a, b, positions), { value: 5, units: "ft" }, factors) === null;
 }
 
-/** L'attaque est-elle à distance ? Une arme de mêlée lancée en est une. */
+/** Is the attack ranged? A thrown melee weapon counts as one. */
 export function isRangedAttack(activity, attackMode) {
   return (activity.attack?.type?.value === "ranged") || (attackMode?.startsWith("thrown") === true);
 }
 
 /**
- * Un ennemi qui voit ce token et n'est pas Neutralisé se tient-il à 5 ft ? (PHB 2024 « Attaques à distance en combat
- * rapproché », core/effects/conditions.mjs `hampersRangedAttack`.) Un mort ne compte pas ; la vue est celle de la position
- * actuelle de l'attaquant.
+ * Does an enemy that sees this token and is not Incapacitated stand within 5 ft? (PHB 2024 "Ranged Attacks in Close
+ * Combat", core/effects/conditions.mjs `hampersRangedAttack`.) A dead one does not count; the sight is that of the attacker's
+ * current position.
  */
 export function hasHostileAdjacent(token, factors, posA=undefined) {
-  // La vue en dernier : c'est le seul test coûteux.
+  // Sight last: it is the only costly check.
   return token.parent.tokens.some(other => (other !== token) && other.actor && !other.hidden && !isObjectToken(other)
     && areEnemies(token, other) && areAdjacent(token, other, factors, { posA })
     && hampersRangedAttack({
@@ -213,7 +213,7 @@ export function hasHostileAdjacent(token, factors, posA=undefined) {
     }));
 }
 
-/** Un item de l'acteur porte-t-il cette règle du contenu (`true`), sans qu'il soit Neutralisé ? (§20 : Esquive totale, Insaisissable.) */
+/** Does one of the actor's items carry this content rule (`true`) while not Incapacitated? (§20: Evasion, Elusive.) */
 function activeRule(actor, key) {
   if ( !actor || INCAPACITATING.some(s => actor.statuses?.has?.(s)) ) return false;
   return Array.from(actor.items ?? []).some(i => contentOf(i).entry?.[key] === true);
@@ -232,14 +232,14 @@ export function evades(actor) {
   });
 }
 
-/** §334 : Esquive (Bête éclipsante) — la Dérobade pour toute sauvegarde à moitié des dégâts, pas seulement de Dextérité. */
+/** §334: Evasion (Displacer Beast) — the Evasion effect for any save for half damage, not only Dexterity. */
 export const avoids = actor => activeRule(actor, "avoidance");
 
-/** §20 : Insaisissable — « aucun jet d'attaque ne peut avoir l'Avantage contre vous si vous ne subissez pas l'état Neutralisé ». */
+/** §20: Elusive — "no attack roll can have Advantage against you while you are not Incapacitated". */
 export const isElusive = token => activeRule(token?.actor, "elusive");
 
 /**
- * §131 : ce que les dons de tir de l'attaquant accordent à cette attaque (Tireur d'élite, Expert des arbalètes, Sniper de sorts).
+ * §131: what the attacker's shooting feats grant to this attack (Sharpshooter, Crossbow Expert, Spell Sniper).
  * @returns {{cover: boolean, closeCombat: boolean, longRange: boolean, offhandModifier: boolean, spellRange: object|null}}
  */
 export function rangedFeatsOf(actor, activity, attackMode=null) {
@@ -249,7 +249,7 @@ export function rangedFeatsOf(actor, activity, attackMode=null) {
   return rangedFeatsFor(rules, rangedAttackShape(activity, attackMode));
 }
 
-/** La forme d'une attaque que lisent les règles de dons de tir (`rangedFeatsFor`). */
+/** The shape of an attack read by the shooting-feat rules (`rangedFeatsFor`). */
 function rangedAttackShape(activity, attackMode) {
   const item = activity.item;
   return {
@@ -261,8 +261,8 @@ function rangedAttackShape(activity, attackMode) {
 }
 
 /**
- * #33 : le nom de ce qui fait ignorer l'abri partiel ou aux trois quarts à cette attaque (Tireur d'élite, Sniper de sorts,
- * l'arme de l'Arc du serment contre son ennemi juré), ou null — le même jugement que `coverAgainst`, nommé pour l'aperçu.
+ * #33: the name of what makes this attack ignore half or three-quarters cover (Sharpshooter, Spell Sniper,
+ * the Oathbow's weapon against its sworn enemy), or null — the same judgment as `coverAgainst`, named for the preview.
  */
 export function coverIgnoredBy(origin, target, activity, attackMode=null, degree=null) {
   if ( activity?.type !== "attack" ) return null;
@@ -270,42 +270,43 @@ export function coverIgnoredBy(origin, target, activity, attackMode=null, degree
   const feat = Array.from(origin?.actor?.items ?? []).find(i => {
     const rule = contentOf(i).entry?.rangedFeat;
     const ignores = rule ? rangedFeatsFor([rule], shape).cover : false;
-    // Un objet qui n'ignore que l'abri partiel n'est pas nommé devant un abri aux trois quarts.
+    // An item that ignores only half cover is not named against three-quarters cover.
     return (ignores === "half") ? (degree !== "threeQuarters") : ignores;
   });
   if ( feat ) return feat.name;
-  // L'item lui-même (`attackIgnoresCover`), avec la même réserve : `"half"` n'est pas nommé devant un abri aux trois quarts.
+  // The item itself (`attackIgnoresCover`), with the same caveat: `"half"` is not named against three-quarters cover.
   const own = itemIgnoresCover(activity);
   if ( own && ((own !== "half") || (degree !== "threeQuarters")) ) return activity.item.name;
   return swornEnemyOf(activity, target, attackMode) ?? null;
 }
 
-/** `attackIgnoresCover` de l'item de cette attaque : `true`, `"half"` ou `false`. */
+/** `attackIgnoresCover` of this attack's item: `true`, `"half"` or `false`. */
 function itemIgnoresCover(activity) {
   const own = (activity?.type === "attack") ? contentOf(activity.item).entry?.attackIgnoresCover : null;
   return ((own === true) || (own === "half")) ? own : false;
 }
 
 /**
- * §131 : l'abri de la cible contre cette attaque — un don de tir peut ignorer l'abri partiel ou aux trois quarts.
- * §518 : `options.forced` — l'attaque est passée outre un refus : un abri total y vaut trois quarts (core/attack/cover.mjs, `forcedCover`).
+ * §131: the target's cover against this attack — a shooting feat can ignore Half Cover or Three-Quarters Cover.
+ * §518: `options.forced` — the attack overrode a refusal: Total Cover counts as three-quarters there (core/attack/cover.mjs,
+ * `forcedCover`).
  */
 export function coverAgainst(origin, target, activity, attackMode, { forced=false, ...options }={}) {
   const found = coverFor(origin, target, { ...options, activity, attackMode });
   const cover = forced ? forcedCover(found) : found;
   if ( forced && cover?.forced ) console.log(`dnd5e-combat | cover: ${target.name} — total cover, attack forced: three-quarters instead`);
-  // §353 : l'ennemi juré de l'Arc du serment ne profite pas de l'abri partiel ou aux trois quarts.
+  // §353: the Oathbow's sworn enemy gets no benefit from half or three-quarters cover.
   return coverLeft(cover, activity ? coverIgnoreOf(rangedFeatsOf(origin?.actor, activity, attackMode).cover,
     !!swornEnemyOf(activity, target, attackMode), itemIgnoresCover(activity)) : false);
 }
 
-/** Un item de l'attaquant lui retire-t-il le Désavantage du tir au contact d'un ennemi ? */
+/** Does one of the attacker's items remove the Disadvantage of firing in close combat with an enemy? */
 const ignoresCloseCombat = token => Array.from(token?.actor?.items ?? []).some(i => contentOf(i).entry?.ignoresCloseCombat === true);
 
 /**
- * O5a (§339) : « Désavantage aux jets d'attaque avec une arme Lourde si c'est une arme de corps à corps et que votre valeur de Force
- * n'est pas d'au moins 13, ou une arme à distance et votre valeur de Dextérité » (PHB 2024, propriété Lourde). L'arme, pas le mode
- * d'attaque : une arme de corps à corps lancée reste une arme de corps à corps.
+ * O5a (§339): "Disadvantage on attack rolls with a Heavy weapon if it is a melee weapon and your Strength score is not at least 13,
+ * or a ranged weapon and your Dexterity score" (PHB 2024, Heavy property). The weapon, not the attack mode:
+ * a thrown melee weapon remains a melee weapon.
  */
 export function heavyTooWeak(actor, activity) {
   const item = activity?.item;
@@ -342,9 +343,9 @@ export function attackConditionsOf(activity, ability=null) {
 }
 
 /**
- * Contexte d'attaque attendu par attackModifiers(), pour une cible. `posA` : position hypothétique
- * de l'attaquant (au bout d'une approche, pour la chance de toucher au survol) ; la vision reste
- * celle de sa position actuelle. `ability` : the ability the roll uses, when it is not the activity's own.
+ * Attack context expected by attackModifiers(), for a target. `posA`: hypothetical position
+ * of the attacker (at the end of an approach, for the chance to hit on hover); sight stays
+ * that of its current position. `ability`: the ability the roll uses, when it is not the activity's own.
  */
 export function attackContext(origin, target, activity, attackMode, factors, { posA, ability=null }={}) {
   const ranged = isRangedAttack(activity, attackMode);
@@ -357,50 +358,50 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     adjacent: areAdjacent(origin, target, factors, { posA }),
     ranged,
     longRange: ranged && !feats.longRange && !swornEnemyOf(activity, target, attackMode) && (rangeIssue(distanceBetween(origin, target, { posA }), rangeOf(activity, attackMode), factors) === "longRange"),
-    // §19 : pas de Désavantage aux attaques à distance malgré un ennemi au contact
-    // (contenu `ignoresCloseCombat` : déclaré par un module de créatures tiers).
+    // §19: no Disadvantage on ranged attacks despite an enemy in close combat
+    // (content `ignoresCloseCombat`: declared by a third-party creature module).
     closeCombat: ranged && !feats.closeCombat && hasHostileAdjacent(origin, factors, posA) && !ignoresCloseCombat(origin),
-    // P1 : qui voit qui. null si la vision n'est pas en service — les états gardent alors leur effet forfaitaire.
+    // P1: who sees whom. null if vision is not in service — conditions then keep their flat effect.
     vision: isVisionAvailable() ? visionFacts(origin, target) : null,
     frightenedSourceSeen: frightenedSourceSeen(origin),
-    // Agrippé (2024) : désavantage contre toute cible autre que l'agrippeur (adapter/attack/grapple.mjs).
+    // Grappled (2024): Disadvantage against any target other than the grappler (adapter/attack/grapple.mjs).
     grappledElsewhere: grappledElsewhere(origin, target),
-    // Soutien (2024) : un allié de l'attaquant a distrait la cible (adapter/attack/help.mjs).
+    // Help (2024): an ally of the attacker distracted the target (adapter/attack/help.mjs).
     helped: helpedAgainst(origin, target),
     // Faerun F8 (Street Justice, Headlock): grappled by an ally of the attacker who has the feat.
     headlock: headlockAgainst(origin, target),
-    // §369 : prise en tenaille (règle optionnelle, réglage `flanking`, désactivée par défaut) — le nom de l'allié de l'autre côté.
+    // §369: flanking (optional rule, `flanking` setting, off by default) — the name of the ally on the other side.
     flankedWith: flankingAlly(origin, target, { ranged, factors, posA, mode: flankMode }),
     flankingMode: flankMode,
-    // Ce que le contenu déclare (§16, B6) : Lueurs féeriques, Tactique de meute, Protection contre le mal et le bien.
+    // What the content declares (§16, B6): Faerie Fire, Pack Tactics, Protection from Evil and Good.
     declared: declaredAttackModifiers(origin, target, activity, attackMode),
     // §20 : Insaisissable — aucun Avantage contre la cible.
     elusive: isElusive(target),
-    // §214 : armure sans formation, attaque de Force ou de Dextérité.
+    // §214: armor without training, Strength or Dexterity attack.
     untrainedArmor: !!armorHampers(origin?.actor, activity?.ability),
-    // O5a (§339) : propriété Lourde — Désavantage sous 13 de Force (arme de corps à corps) ou de Dextérité (arme à distance).
+    // O5a (§339): Heavy property — Disadvantage below 13 Strength (melee weapon) or Dexterity (ranged weapon).
     heavyTooWeak: heavyTooWeak(origin?.actor, activity)
   };
 }
 
 /**
- * L'état qui empêche d'utiliser cette activité parce qu'elle lance un sort verbal (Silence), ou null.
- * dnd5e 6.0.3 ne fait rien de l'état « silenced » (pseudo-état, config.mjs:3755-3759) : c'est au moteur
- * de le tenir. Un sort lancé par un objet arrive ici comme item de sort dont les composantes ignorées
- * ont déjà été retirées (documents/activity/cast.mjs:171-174).
+ * The condition that prevents using this activity because it casts a verbal spell (Silence), or null.
+ * dnd5e 6.0.3 does nothing with the "silenced" condition (pseudo-condition, config.mjs:3755-3759): the engine
+ * must hold it. A spell cast from an item arrives here as a spell item whose ignored components
+ * have already been removed (documents/activity/cast.mjs:171-174).
  */
 export function verbalBlockOf(activity) {
   const item = activity?.item;
-  if ( spellCommandOf(activity) ) return null;   // commander les lumières d'un sort déjà lancé n'est pas lancer un sort (§16.17)
+  if ( spellCommandOf(activity) ) return null;   // commanding the lights of an already cast spell is not casting a spell (§16.17)
   return verbalSpellBlocked(Array.from(activity?.actor?.statuses ?? []), {
-    spell: isSpellCast(item),   // §48 : lire un parchemin, c'est lancer le sort
+    spell: isSpellCast(item),   // §48: reading a scroll is casting the spell
     verbal: castsVerbal(activity)
   });
 }
 
 /**
- * Is this cast made WITH a Verbal component? §409 : Sort subtil — « sans composante verbale, somatique ni matérielle » (Métamagie retenue
- * jusqu'au sort suivant) ; Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
+ * Is this cast made WITH a Verbal component? §409: Subtle Spell — "without Verbal, Somatic, or Material components" (Metamagic kept
+ * until the next spell); Arcana lot 6: a rule of the caster waives the Verbal component (`spellComponents`: Enchantment Adept, a mastered school).
  */
 export function castsVerbal(activity) {
   const item = activity?.item;
@@ -408,7 +409,7 @@ export function castsVerbal(activity) {
     && !waivedFor(activity).has("vocal");
 }
 
-/** Pose ou retire un état sur un acteur, sans rien faire s'il est déjà dans l'état voulu. */
+/** Applies or removes a condition on an actor, doing nothing if it is already in the desired state. */
 export async function setStatus(actor, id, active) {
   if ( !actor || (actor.statuses.has(id) === active) ) return;
   await actor.toggleStatusEffect(id, { active });

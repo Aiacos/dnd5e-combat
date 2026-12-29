@@ -1,12 +1,13 @@
 /**
- * Arcana Unleashed, bench campaign C4 (theme E, check 24): the Keyholes Dagger's weapon forms out of combat (`effectEnds` on an item
- * enchantment, lot 6, F4). The in-combat end (start of the wielder's next turn) is `arcana-keyholes-dagger` (V1, V5), played in the same
- * pass.
- *  24a. Transform Weapon (Three), Handaxe form (`T0MhUhLbFRREMOTE`): the enchantment carries `flags.dnd5e.enchantmentProfile` = that
+ * Arcana Unleashed, bench campaign C4 (theme E, check 24): the Keyholes Dagger's weapon forms out of combat (`effectEnds` on an
+ * item enchantment, lot 6, F4). The in-combat end (start of the wielder's next turn) is `arcana-keyholes-dagger` (V1, V5), played
+ * in the same pass.
+ *  24a. Transform Weapon (Three), Handaxe form (`T0MhUhLbFRREMOTE`): the enchantment carries `flags.dnd5e.enchantmentProfile` =
+ *  that
  *       `…REMOTE` id.
  *  24c. Out of combat nothing ends it: a minute of world time, then ten, and a token move — the form is still on the dagger.
- * Arène de test: Magicien. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : dague
- * prêtée, position.
+ * Arène de test: Magicien. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent
+ * dagger, position.
  */
 import { aun, available, lend, readItem } from "../lib/arcana.mjs";
 

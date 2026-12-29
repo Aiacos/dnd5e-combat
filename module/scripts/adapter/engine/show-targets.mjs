@@ -1,6 +1,6 @@
 /**
- * Montrer à un joueur les cibles d'une action (requête au client du joueur : ses cibles posées comme celles du moteur).
- * Extrait d'adapter/rolls/saves.mjs.
+ * Show a player the targets of an action (query to the player's client: its targets set like those of the engine).
+ * Extracted from adapter/rolls/saves.mjs.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -63,9 +63,9 @@ export function keepTargets() {
 
 export const TARGETS_QUERY = `${MODULE_ID}.setTargets`;
 
-/** Côté de celui qui a lancé le sort : ses cibles deviennent celles que la zone recouvre. */
+/** On the side of whoever cast the spell: their targets become the ones the area covers. */
 export function handleTargetsQuery({ tokens }, { user=null }={}) {
-  // §472 : seul le MJ envoie cette requête dans le jeu ; d'un joueur, elle tombe (refus de sécurité, non forçable).
+  // §472: only the GM sends this request in the game; from a player, it is dropped (security refusal, not forceable).
   if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | showTargets query from ${user.name} refused: only a GM sends it`); return false; }
   asEngine(() => {
     for ( const t of Array.from(game.user.targets) ) t.setTarget(false, { releaseOthers: false });
@@ -75,8 +75,8 @@ export function handleTargetsQuery({ tokens }, { user=null }={}) {
 }
 
 /**
- * Montre à l'auteur d'une action qui sa zone a pris : les tokens sont désignés comme cibles chez
- * lui. Purement visuel — la résolution ne dépend pas des cibles de l'interface — donc jamais bloquant.
+ * Shows the author of an action whom their area caught: the tokens are designated as targets on
+ * their side. Purely visual — the resolution does not depend on the interface's targets — so never blocking.
  */
 export async function showTargetsTo(user, tokenUuids) {
   try {

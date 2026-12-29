@@ -1,13 +1,13 @@
 /**
  * Arcana Unleashed, bench campaign C1 (lot 9, 6c): Evocation Adept, Fueled Evocation (`hitDiceDamage: { school: "evo", max: 2,
  * oncePerTurn: true }`), on the Magicien's turn (wizard 5, d6 Hit Dice).
- *  1. Ray of Frost (an Evocation spell attack) hits the Bandit → the question before the damage roll offers 1d6 and 2d6; 2d6 chosen →
- *     two Hit Point Dice spent, the damage roll carries 2d6 more.
+ *  1. Ray of Frost (an Evocation spell attack) hits the Bandit → the question before the damage roll offers 1d6 and 2d6; 2d6 chosen
+ *     → two Hit Point Dice spent, the damage roll carries 2d6 more.
  *  2. Sacred Flame (an Evocation spell with a save) the same turn → no question (once per turn).
  *  3. Next round, Sacred Flame → the question again (the save path); "Not this time" → nothing spent.
  *  4. Toll the Dead (Necromancy) → no question.
- * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état :
- * items prêtés, dés de vie, PV, combat.
+ * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored:
+ * lent items, Hit Dice, HP, combat.
  */
 import { answerChoice, aun, available, buttonLike, keepVitals, lend, openDialogs, vitals } from "../lib/arcana.mjs";
 

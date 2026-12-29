@@ -30,12 +30,12 @@ import { tokenHudEntries } from "./token-hud.mjs";
 import { shownName } from "../runtime/table/shown-name.mjs";
 
 /**
- * §41.3 : suivre cette créature, ou — si elle est à soi (familier, invocation, autre personnage) — lui dire de suivre.
- * Rien sur une créature hostile.
+ * §41.3: follow this creature, or — if it is one's own (familiar, summon, other character) — tell it to follow.
+ * Nothing on a hostile creature.
  */
 function followEntries(token, target) {
   const entries = [];
-  // §255 : on ne suit pas un objet (piège posé, arme spirituelle), et il ne suit personne.
+  // §255: one does not follow an object (placed trap, spiritual weapon), and it follows no one.
   if ( hostileTo(token, target) || isObjectToken(target) || isObjectToken(token) ) return entries;
   if ( leaderOf(token) === target ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: shownName(target) }), run: () => unfollow(token) });
   else if ( canFollow(token, target) ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.Suivre", { name: shownName(target) }), run: () => follow(token, target) });
@@ -47,8 +47,8 @@ function followEntries(token, target) {
 }
 
 /**
- * §43.2 : mettre fin, par son action, à un effet que porte une autre créature (contenu `actionEnds`, `by: "other"`) —
- * secouer un dormeur (Sommeil, Motif hypnotique), libérer par un test (Frappe piégeuse). Le token vient au contact d'abord.
+ * §43.2: end, by one's action, an effect that another creature bears (content `actionEnds`, `by: "other"`) —
+ * shake a sleeper (Sleep, Hypnotic Pattern), free by a check (Ensnaring Strike). The token comes into contact first.
  */
 function endingEntries(token, target) {
   return endingsOn(target).map(ending => ({
@@ -59,8 +59,8 @@ function endingEntries(token, target) {
 }
 
 /**
- * Issue #31 : « Faire boire » chaque potion de soins de sa fiche à une créature non hostile au contact (règle 2024 : boire ou faire
- * boire une potion, action Bonus), MJ et joueurs. Une entrée par potion (même nom : une seule).
+ * Issue #31: "Give a drink" of each healing potion on its sheet to a non-hostile creature in contact (2024 rule: drinking or
+ * giving a potion to drink, Bonus Action), GM and players. One entry per potion (same name: only one).
  */
 function potionEntries(token, target) {
   if ( !token.isOwner || !target.actor || (target === token) || hostileTo(token, target) ) return [];
@@ -97,7 +97,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   const object = objectEntries(target, { hud: game.user.isGM });   // MNU-03
   if ( object ) return [...((aggressive && isAttackableObject(target)) ? attackEntries(token, target) : []), ...object];   // MNU-162
   const entries = [];
-  // §16.15 : un objet piloté propose les activités de ses commandes (attaque de l'Arme spirituelle, effets de la Main).
+  // §16.15: a controlled object offers the activities of its commands (Spiritual Weapon's attack, the Hand's effects).
   const pilot = pilotOf(token);
   entries.push(...commandEntries(token, target, pilot, { aggressive }));
   tagEntries(entries, MENU_GROUPS.ATTACK);
@@ -105,15 +105,15 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
     return entries;
   }
-  // §210 : premiers soins à une créature assommée au contact (Médecine DD 10), amie ou ennemie.
+  // §210: first aid to a creature knocked out in contact (Medicine DC 10), friend or enemy.
   if ( isKnockedOut(target.actor) && areAdjacent(token, target, readUnitFactors()) ) {
     entries.push({ icon: "fa-solid fa-kit-medical", label: loc("Menu.PremiersSoins", { name: shownName(target) }), run: () => firstAid(token, target) });
   }
   entries.push(...potionEntries(token, target));   // issue #31 : faire boire une potion de soins
   tagEntries(entries, MENU_GROUPS.AID);
-  // §16.44 : sur une créature neutre ou amicale, rien d'offensif (Maj, menu ouvert, pour le montrer).
+  // §16.44: on a neutral or friendly creature, nothing offensive (Shift, menu open, to show it).
   if ( !aggressive ) {
-    // Relâcher n'a rien d'offensif : il reste sous la main, même sur une créature amicale.
+    // Releasing is not offensive: it stays at hand, even on a friendly creature.
     if ( holdsOf(token, target).length ) entries.push({ icon: "fa-solid fa-hand-holding", label: loc("Menu.Relacher"), run: () => releaseGrapple(token, target) });
     entries.push(...endingEntries(token, target));
     entries.push(...followEntries(token, target));
@@ -126,13 +126,13 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
     return entries;
   }
   entries.push(...strikeEntries(token, target));
-  // §15.2 : l'attaque à mains nues et sa Lutte / Bousculade (la nôtre, ou celle d'une classe), sur une autre créature.
-  // §16.44 : un seul bouton, qui ouvre le choix (attaque à mains nues, Lutte, Bousculade : à terre, Bousculade : repoussé).
+  // §15.2: the unarmed strike and its Grapple / Shove (ours, or a class's), on another creature.
+  // §16.44: a single button, which opens the choice (unarmed strike, Grapple, Shove: prone, Shove: pushed back).
   const unarmed = unarmedAttackOf(token.actor);
   const grapple = grappleShoveOf(token.actor);
   const bare = [];
   if ( unarmed ) bare.push(unarmedEntry(token, target, unarmed));
-  // §18.23 : une créature qu'on agrippe déjà ne se ré-agrippe pas — la Lutte laisse place à « Relâcher ».
+  // §18.23: a creature one already grapples is not grappled again — the Grapple gives way to "Release".
   const holding = holdsOf(token, target).length > 0;
   if ( holding ) bare.push({ icon: "fa-solid fa-hand-holding", label: loc("Menu.Relacher"), run: () => releaseGrapple(token, target) });
   for ( const profile of grapple?.effects ?? [] ) {
@@ -144,9 +144,9 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   }
   if ( bare.length === 1 ) entries.push(bare[0]);
   else if ( bare.length ) entries.push({ icon: "fa-solid fa-hand-fist", label: loc("Menu.MainsNuesChoix"), run: event => openMenu(event, bare) });
-  // §18.22 : Soutien (partie attaque), en combat, sur un ennemi — s'avancer jusqu'à lui s'il est atteignable ce tour-ci.
+  // §18.22: Help (attack part), in combat, on an enemy — move up to it if it is reachable this turn.
   const help = helpActivityOf(token.actor);
-  // §411 : sur une créature qui n'est pas un ennemi (Maj), Soutien reste offert, grisé — le clic dit pourquoi et peut forcer.
+  // §411: on a creature that is not an enemy (Shift), Help stays offered, greyed out — the click says why and can force.
   if ( help && inCombat() ) {
     entries.push({ icon: "fa-solid fa-handshake-angle", label: loc("Menu.Soutien"), run: event => engageWith(token, target, help, { event }),
       preview: { token, target, activity: help } });

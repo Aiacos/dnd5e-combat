@@ -4,10 +4,10 @@
  * (`w4Ywdh7WdM5QNnNT`) that adds a dnd5e recovery `{ period: "initiative", formula: "1" }`; DAS also declares
  * `regainOnInitiative: { item: "arcane-shot", upTo: 1 }` on `ever-ready-shot` (lot 6): both on the same roll gave two uses (bench,
  * 2026-12-04: 0 use left → 2 back), so the DAS entry is gone and dnd5e's recovery alone gives the use.
- * Arène de test, Guerrier: Arcane Shot and Ever-Ready Shot lent (`subclasses` pack), the advancement played as dnd5e plays it, Arcane
- * Shot at 0 uses, initiative rolled: exactly one use back. Then the same with one use left: no change from DAS (`upTo: 1`), dnd5e's
- * +1 only. Intelligence 16 for the scenario (3 uses): a double gain cannot hide under the cap.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, Intelligence, combat.
+ * Arène de test, Guerrier: Arcane Shot and Ever-Ready Shot lent (`subclasses` pack), the advancement played as dnd5e plays it,
+ * Arcane Shot at 0 uses, initiative rolled: exactly one use back. Then the same with one use left: no change from DAS (`upTo: 1`),
+ * dnd5e's +1 only. Intelligence 16 for the scenario (3 uses): a double gain cannot hide under the cap.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, Intelligence, combat.
  */
 import { applyModifyItem, aun, available, readItem } from "../lib/arcana.mjs";
 

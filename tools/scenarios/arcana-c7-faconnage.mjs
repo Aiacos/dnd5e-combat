@@ -1,19 +1,19 @@
 /**
  * Arcana Unleashed, bench campaign C7 (summary H, checks 47 and 48): sparing creatures from one's own area saves (`sculptSpells`).
- *  47. Evocation Sculptor (Evoker Archmage, `{ school: null, count: 5, self: true, area: true }`), the module's Archmage cast as an ally of
- *      the party: its Fireball on itself, six allies and the Bandit — itself and five allies succeed outright and take nothing
- *      (`save.auto: "sculpted"`), the sixth ally and the Bandit save as usual (forced 1: failed, damaged);
+ *  47. Evocation Sculptor (Evoker Archmage, `{ school: null, count: 5, self: true, area: true }`), the module's Archmage cast as an
+ *      ally of the party: its Fireball on itself, six allies and the Bandit — itself and five allies succeed outright and take
+ *      nothing (`save.auto: "sculpted"`), the sixth ally and the Bandit save as usual (forced 1: failed, damaged);
  *      a spell without an area (Sacred Flame, lent) on the Guerrier: no sparing, the save is rolled.
- *      The wizard's Sculpt Spells (`true`, lent to the Magicien) is unchanged: his Fireball (3rd level) spares 1 + 3 = 4 allies, not
- *      himself, not the Bandit.
- *  48. Boon Companions' Bands (`{ school: null, area: true, features: true, bonded: true }`), lent to the Magicien and the Guerrier:
- *      the Magicien's Burning Hands on the Guerrier, the Paladin and the Bandit — the Guerrier is spared, the two others save; one use
- *      spent on each band; cast again with no use left: the Guerrier saves as the others.
- *      An area feature too (`features`, `casterRules` on an item's activity): the bands reset and lent to the Moine and the Guerrier,
- *      the Moine's Breath Weapon (Exhale Cone) spares the Guerrier, not the Paladin.
- * Arène de test: Bramo, Guerrier, Paladin, Roublard, Clerc, Druide, Magicien, Moine, Bandit; the Evoker Archmage (the module's actor)
- * cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Archimage, positions, PV.
+ *      The wizard's Sculpt Spells (`true`, lent to the Magicien) is unchanged: his Fireball (3rd level) spares 1 + 3 = 4 allies,
+ *      not himself, not the Bandit.
+ *  48. Boon Companions' Bands (`{ school: null, area: true, features: true, bonded: true }`), lent to the Magicien and the
+ *      Guerrier: the Magicien's Burning Hands on the Guerrier, the Paladin and the Bandit — the Guerrier is spared, the two others
+ *      save; one use spent on each band; cast again with no use left: the Guerrier saves as the others.
+ *      An area feature too (`features`, `casterRules` on an item's activity): the bands reset and lent to the Moine and the
+ *      Guerrier, the Moine's Breath Weapon (Exhale Cone) spares the Guerrier, not the Paladin.
+ * Arène de test: Bramo, Guerrier, Paladin, Roublard, Clerc, Druide, Magicien, Moine, Bandit; the Evoker Archmage (the module's
+ * actor) cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, Archmage, positions, HP.
  */
 import { aun, available, captureConsole, lend } from "../lib/arcana.mjs";
 

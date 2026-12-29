@@ -1,20 +1,22 @@
 /**
  * Arcana Unleashed, bench campaign C6: the module's creatures — family 6c (Brain Drain, Spell Mimicry), the Baelnorn's Frightening
  * Glance lock, summary G check 46 (Frightening Appearance).
- *  Taisus, Brain Drain (`failedSave` of the save activity → `drainSlot`): Bramo fails the Constitution save → his highest unexpended
+ *  Taisus, Brain Drain (`failedSave` of the save activity → `drainSlot`): Bramo fails the Constitution save → his highest
+ *  unexpended
  *   slot (level 3) is expended.
  *  Living Vitriolic Sphere, Spell Mimicry (data fixes: the "Lingering Acid" effect added to the save; `endOfTurn` via that effect):
  *   the Bandit fails → the effect; at the end of his next turn, 5d4 acid, then the effect goes.
- *  Baelnorn, Frightening Glance (legendary, casts Fear; "can't take this action again until the start of its next turn"): used after
+ *  Baelnorn, Frightening Glance (legendary, casts Fear; "can't take this action again until the start of its next turn"): used
+ *  after
  *   the Guerrier's turn starts → used again during the Bandit's turn: the refusal window names the lock.
  *  46. Frightening Appearance (the dragon Bramo's Illusory Dragon summons, `failedSave` → `disarm`; `endOfTurn` → `resave`
  *   `unlessSeesOrigin`): the Bandit fails the Wisdom save (Bramo's DC: the summon matches the caster's saves) → Frightened and his
  *   scimitar dropped (unequipped); at the end of his turn, the dragon in sight → no resave (the save forced to succeed, he stays
  *   Frightened); Blinded (the dragon out of sight) → the resave, made → the Frightened ends. A dragon placed on its own (no caster)
  *   has a save without DC (data: `dc.calculation` empty) — every save succeeds: noted, not a fix (it is a summon).
- * Arène de test: Bramo, Guerrier, Bandit; Taisus, Living Vitriolic Sphere, Baelnorn posés pour le scénario, le dragon invoqué. Needs
- * the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : créatures posées, effets, emplacements, équipement, positions, PV, combat.
+ * Arène de test: Bramo, Guerrier, Bandit; Taisus, Living Vitriolic Sphere, Baelnorn placed for the scenario, the dragon summoned.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: placed creatures, effects, slots, equipment, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

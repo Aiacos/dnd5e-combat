@@ -1,16 +1,17 @@
 /**
  * Arcana Unleashed, bench campaign C2 (theme C, checks 11 and 12): summons cast at a level, and Durable Summons.
- *  11. Number of attacks by summon level (core/monsters/multiattack.mjs `atSummonLevel`): Battle Familiar cast at level 2 makes 1 Rend, at level 5
- *      makes 2; a Summon Dinosaur spirit at level 6 makes 3 attacks, at level 8 makes 4. The level is in `flags.dnd5e.summon.level`
- *      (summoned from a clone of the spell scaled to the slot, as dnd5e's `Activity#use` does: `api.mcp.summonAt` `level`).
- *  12. Durable Summons (Conjurer 6, `onSummon` + `endsWhen.tempHpGone`): a Battle Familiar (Conjuration, cast with a slot) arrives with
- *      the feature's Temporary Hit Points and its Resistances effect, both present once the arrival is over (the healing does not end
- *      the effect it comes with); damage that takes the Temporary Hit Points to 0 ends the effect. A summon that does not come from a
- *      spell (Vestige Companion's feature) gets nothing.
+ *  11. Number of attacks by summon level (core/monsters/multiattack.mjs `atSummonLevel`): Battle Familiar cast at level 2 makes 1
+ *      Rend, at level 5 makes 2; a Summon Dinosaur spirit at level 6 makes 3 attacks, at level 8 makes 4. The level is in
+ *      `flags.dnd5e.summon.level` (summoned from a clone of the spell scaled to the slot, as dnd5e's `Activity#use` does:
+ *      `api.mcp.summonAt` `level`).
+ *  12. Durable Summons (Conjurer 6, `onSummon` + `endsWhen.tempHpGone`): a Battle Familiar (Conjuration, cast with a slot) arrives
+ *      with the feature's Temporary Hit Points and its Resistances effect, both present once the arrival is over (the healing does
+ *      not end the effect it comes with); damage that takes the Temporary Hit Points to 0 ends the effect. A summon that does not
+ *      come from a spell (Vestige Companion's feature) gets nothing.
  * Not played: Durable Summons on a player's own client (the creatures placed by the player, `dnd5e.postSummon` on that client, the
  * rights on the token it placed) — the bench's player client cannot place a summon (no placement click). Played GM side only.
- * Arène de test: Magicien (wizard), Kaalisti (warlock). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : invocations (tokens et acteurs), items prêtés.
+ * Arène de test: Magicien (wizard), Kaalisti (warlock). Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: summons (tokens and actors), lent items.
  */
 import { aun, available, lend, vitals } from "../lib/arcana.mjs";
 

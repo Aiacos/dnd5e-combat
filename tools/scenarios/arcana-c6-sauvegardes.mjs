@@ -1,23 +1,24 @@
 /**
- * Arcana Unleashed, bench campaign C6: saving throws — family 3 (Tenacious Spell, Power Word Pain, Uncertain Footing) and summary G,
- * check 45.
- *  Tenacious Spell (Modify Magic, `lowersSave`), lent to Alara (cleric 5, Channel Divinity). DAS follows the data: on a SUCCESSFUL save
- *  against the cleric's spell, 1d6 is taken off that save at once (not off the next save):
- *  - Sacred Flame on the Bandit, save d20 16 (17 vs DC 15: made) → the question to Alara ("Leave it" first); "subtract" → one Channel
- *    Divinity spent, the 1d6 (forced to 6) taken off → 11, the save becomes a failure and the damage lands in full; the card says so;
+ * Arcana Unleashed, bench campaign C6: saving throws — family 3 (Tenacious Spell, Power Word Pain, Uncertain Footing) and summary
+ * G, check 45.
+ *  Tenacious Spell (Modify Magic, `lowersSave`), lent to Alara (cleric 5, Channel Divinity). DAS follows the data: on a SUCCESSFUL
+ *  save against the cleric's spell, 1d6 is taken off that save at once (not off the next save):
+ *  - Sacred Flame on the Bandit, save d20 16 (17 vs DC 15: made) → the question to Alara ("Leave it" first); "subtract" → one
+ *    Channel Divinity spent, the 1d6 (forced to 6) taken off → 11, the save becomes a failure and the damage lands in full; the
+ *    card says so;
  *  - Word of Radiance on the Bandit and the Zombi, both saves made → one question only (once per cast);
  *  - no Channel Divinity left → no question; the Bandit Invisible (Alara does not see it) → no question.
  *  Power Word Pain (`hpTiers`, `spellFailure.save`, check 45 `resave` Con), cast by Bramo:
  *  - on the Bandit (300 Hit Points): the damage, no effect; on the Magicien (27): the damage and the effect;
- *  - in combat, the Magicien casts Magic Missile with a slot: Con save failed → the card "lost", the slot kept, the action lost; save
- *    made → the spell goes, the slot spent; Ray of Frost (a cantrip): the save too;
+ *  - in combat, the Magicien casts Magic Missile with a slot: Con save failed → the card "lost", the slot kept, the action lost;
+ *    save made → the spell goes, the slot spent; Ray of Frost (a cantrip): the save too;
  *  - end of the Magicien's turn, Con save made → the effect ends; the next spell: no save.
- *  Uncertain Footing (`noDash`, data fix: Speed ×0.5), cast by Bramo on the Guerrier (Intelligence save failed): Speed halved; on his turn
- *  the Dash action → the refusal window ("you can't take the Dash action"), closed: no Dash; forced: the Dash is taken; the effect gone:
- *  Dash without a window.
- * Not played: the repeated end-of-turn save of a cleric's spell (Alara has none), a Legendary Resistance after the lowering, Cunning Action.
- * Arène de test: Alara, Bramo, Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, usages, emplacements, effets, états, positions, PV, combat.
+ *  Uncertain Footing (`noDash`, data fix: Speed ×0.5), cast by Bramo on the Guerrier (Intelligence save failed): Speed halved; on
+ *  his turn the Dash action → the refusal window ("you can't take the Dash action"), closed: no Dash; forced: the Dash is taken;
+ *  the effect gone: Dash without a window.
+ * Not played: the repeated end-of-turn save of a cleric's spell (Alara has none), a Legendary Resistance after the lowering,
+ * Cunning Action. Arène de test: Alara, Bramo, Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world
+ * copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, uses, slots, effects, conditions, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

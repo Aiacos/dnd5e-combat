@@ -1,15 +1,17 @@
 /**
- * Arcana Unleashed, bench campaign C4 (theme E, check 25; lot 9 § 4): Prismatic Rune — does the conversion really change the spell's
- * damage type? Its five enchantments (`Prismatic Conversion`, remote profiles `…REMOTE`) override `system.damage.types` on the spell, a
- * field dnd5e 6 spells no longer have (the damage is in the activities).
+ * Arcana Unleashed, bench campaign C4 (theme E, check 25; lot 9 § 4): Prismatic Rune — does the conversion really change the
+ * spell's damage type? Its five enchantments (`Prismatic Conversion`, remote profiles `…REMOTE`) override `system.damage.types` on
+ * the spell, a field dnd5e 6 spells no longer have (the damage is in the activities).
  *  25a. The rune's activity is used: one charge spent.
- *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment carries its
+ *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment
+ *  carries its
  *       profile, the spell's damage parts read cold.
  *  25c. Burning Hands cast on the Bandit: the damage roll on the card is cold, not fire.
- *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/items/spent-enchantments.mjs — the data's
+ *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/items/spent-enchantments.mjs —
+ *  the data's
  *       note says so; user's decision 2026-12-05).
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, PV du Bandit.
+ * Restored: lent items, the Bandit's HP.
  */
 import { aun, available, lend, readItem } from "../lib/arcana.mjs";
 

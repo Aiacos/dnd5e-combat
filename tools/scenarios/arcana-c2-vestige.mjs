@@ -1,16 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C2 (lot 9 6b, checks 1 and 5): the Vestige patron's vestige as a source.
- *  5. Vestige Power (Vestige patron 6, `aura` carried by the vestige, `copiesResistances`): Kaalisti within 30 feet of the Undead vestige
- *     has its Resistance to Necrotic; moved 60 feet away, she loses it; back near, she has it again. (The Celestial vestige has no
- *     Resistance in the data, the Fiendish one Fire — which Kaalisti already has.)
+ *  5. Vestige Power (Vestige patron 6, `aura` carried by the vestige, `copiesResistances`): Kaalisti within 30 feet of the Undead
+ *     vestige has its Resistance to Necrotic; moved 60 feet away, she loses it; back near, she has it again. (The Celestial vestige
+ *     has no Resistance in the data, the Fiendish one Fire — which Kaalisti already has.)
  *  1. Vestige Recovery (Vestige patron 10, `wardsAtZero`): damage that would drop the vestige to 0 Hit Points — it is held at 1 and
  *     Kaalisti is asked (GM side: no player connected). No Pact Magic slot left: no question, the vestige drops (and vanishes:
- *     `vanishesAtZero`). "No" (the question closed): the rest of the damage is applied and the vestige drops. "Yes": a Pact Magic slot
- *     spent, the vestige back to its Hit Point maximum (the teleport within 30 feet is offered to its controller, who may stay). In
- *     that order: "yes" spends Kaalisti's Reaction, and no question comes again while it is spent.
- * Not played: the space picked for the teleport (a click on the canvas by the vestige's controller); the question on a player's client.
- * Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestige (token et acteur), emplacements, position.
+ *     `vanishesAtZero`). "No" (the question closed): the rest of the damage is applied and the vestige drops. "Yes": a Pact Magic
+ *     slot spent, the vestige back to its Hit Point maximum (the teleport within 30 feet is offered to its controller, who may
+ *     stay). In that order: "yes" spends Kaalisti's Reaction, and no question comes again while it is spent.
+ * Not played: the space picked for the teleport (a click on the canvas by the vestige's controller); the question on a player's
+ * client. Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, vestige (token and actor), slots, position.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

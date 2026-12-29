@@ -3,18 +3,19 @@
  *  30. Benign Transposition and Fiendish Swap (`swapPlaces.teleport`):
  *      - the subclass feature (`maxSize: "med"`), the Bandit made Large, 20 feet away, targeted → DAS asks whether to do it anyway;
  *        answered no → nobody moves; the Bandit Medium again → the swap (both `blink`), no window;
- *      - the Conjurer Archmage's own Benign Transposition (no size in its stat block): the Large Bandit 20 feet away → swapped, no window;
- *      - Fiendish Swap (the Fiendish Vestige's `divine-power`, 60 feet): Kaalisti 30 feet away, targeted → swapped; 70 feet away → the
- *        window, answered no → nobody moves; no creature targeted → nothing moves (the native Teleport button stays).
+ *      - the Conjurer Archmage's own Benign Transposition (no size in its stat block): the Large Bandit 20 feet away → swapped, no
+ *        window;
+ *      - Fiendish Swap (the Fiendish Vestige's `divine-power`, 60 feet): Kaalisti 30 feet away, targeted → swapped; 70 feet away →
+ *        the window, answered no → nobody moves; no creature targeted → nothing moves (the native Teleport button stays).
  *      (The subclass feature's "no target" and "too far" cases: `arcana-benign-transposition`, V2.)
- *  33. Taisus, Teleport (legendary, data only: range 10 feet, `teleport.value` 120 feet): the destination the engine validates for the
- *      creature it moves (`teleportIssues`, as `onTeleport` does for the native button) — 110 feet away: not "too far"; 130 feet away:
- *      "too far" (the limit is the activity's 120 feet).
- *  34. Recuperative Teleport (Baelnorn, `teleport: { activity, then }` on a native teleport activity): wounded, it teleports 30 feet
- *      (the engine's self-teleport path) → accepted, moved, then healed on arrival (`then`).
+ *  33. Taisus, Teleport (legendary, data only: range 10 feet, `teleport.value` 120 feet): the destination the engine validates for
+ *      the creature it moves (`teleportIssues`, as `onTeleport` does for the native button) — 110 feet away: not "too far"; 130
+ *      feet away: "too far" (the limit is the activity's 120 feet).
+ *  34. Recuperative Teleport (Baelnorn, `teleport: { activity, then }` on a native teleport activity): wounded, it teleports 30
+ *      feet (the engine's self-teleport path) → accepted, moved, then healed on arrival (`then`).
  * Arène de test: Magicien, Bandit, Kaalisti; Taisus, Baelnorn, Conjurer Archmage and Fiendish Vestige Companion are posed from the
  * module's actors. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : positions, taille du Bandit, acteurs posés, aptitude prêtée.
+ * Restored: positions, the Bandit's size, placed actors, lent feature.
  */
 import { aun, available, dasIdentifier, lend } from "../lib/arcana.mjs";
 

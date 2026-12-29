@@ -52,7 +52,7 @@ import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { followsCast } from "../../core/spells/once-per-cast.mjs";
 import { reportForced, overriddenFlag, refusal } from "../engine/forced.mjs";
 
-/** §417 : les raisons passées outre — aucune quand le réglage « Action impossible » coupe le contrôle (ni alerte, ni carte marquée). */
+/** §417: the reasons overridden — none when the "Impossible action" setting turns the check off (no alert, no marked card). */
 const forcedReasons = choice => (refusal().report ? passedReasons(choice) : []);
 import { antimagicAround, barrierBetween } from "../../adapter/areas/barriers.mjs";
 import { magicalUse } from "../../adapter/spells/antimagic.mjs";
@@ -69,10 +69,10 @@ import { monkRequest, servedMarks } from "./strike-cost.mjs";
 import { commandOutOfRange, controlledMountUncommanded } from "../../adapter/summons/mount.mjs";
 
 /* -------------------------------------------- */
-/*  Légalité, sur le client de celui qui agit   */
+/*  Legality, on the client of whoever acts     */
 /* -------------------------------------------- */
 
-/** Les cibles désignées qui ne sont pas à portée normale, pour un mode d'attaque donné s'il est connu. */
+/** The designated targets that are not within normal range, for a given attack mode if known. */
 export function rangeProblems(activity, attackMode=null) {
   const origin = usageToken(activity);
   if ( !origin || !canvas.ready ) return { key: "", problems: [] };
@@ -80,14 +80,14 @@ export function rangeProblems(activity, attackMode=null) {
   const range = rangeOf(activity, attackMode);
   const problems = [];
   const ids = [];
-  // §16.18 : le clerc peut lancer ses sorts depuis la case de son illusion — la portée d'un sort se
-  // mesure depuis le lanceur ou depuis l'une de ses invocations `castFrom`, la plus favorable.
+  // §16.18: the cleric can cast spells from the cell of its illusion — a spell's range is
+  // measured from the caster or from one of its `castFrom` summons, whichever is most favorable.
   const from = [origin];
   if ( activity.item?.type === "spell" ) from.push(...summonsOfWith(activity.actor, "castFrom", { scene: origin.parent }));
   // Gaze of Two Minds: or from the linked creature's space (`castFromBearer`), within the stated distance.
   if ( activity.item?.type === "spell" ) from.push(...linkedBearers(activity.actor, origin, factors));
   const rank = issue => ({ longRange: 1, outOfRange: 2, tooClose: 3 })[issue] ?? 0;
-  // O8h (§351) : une portée minimale (armes de siège) — trop près est aussi bloquant.
+  // O8h (§351): a minimum range (siege weapons) — too close also blocks.
   const min = contentOf(activity.item).entry?.minRange ?? null;
   const issueFrom = (o, target) => {
     const measured = distanceBetween(o, target);
@@ -104,13 +104,13 @@ export function rangeProblems(activity, attackMode=null) {
 }
 
 /**
- * Portées déjà signalées, pour ne pas poser deux fois la même question : la portée est contrôlée
- * à l'utilisation ET au jet d'attaque, parce qu'on désigne souvent sa cible entre les deux.
+ * Ranges already flagged, so the same question is not asked twice: range is checked
+ * at use AND at the attack roll, because the target is often designated between the two.
  */
 const acknowledgedRanges = new Map();
 const ACK_LIFETIME = 60000;
 const acknowledged = key => (Date.now() - (acknowledgedRanges.get(key) ?? 0)) < ACK_LIFETIME;
-/** Note la portée signalée ; les signalements de plus d'une minute, qui ne servent plus, sont oubliés au passage. */
+/** Notes the flagged range; flags older than a minute, which no longer serve, are forgotten along the way. */
 function acknowledge(key) {
   const now = Date.now();
   for ( const [k, at] of acknowledgedRanges ) if ( (now - at) >= ACK_LIFETIME ) acknowledgedRanges.delete(k);
@@ -118,9 +118,9 @@ function acknowledge(key) {
 }
 
 /**
- * §416 : les soucis de portée passés outre à l'utilisation, par activité et par cibles, sans le mode d'attaque (inconnu à ce moment :
- * dnd5e le pose au jet). Le jet d'attaque qui suit ne repose pas la question pour les mêmes cibles et le même souci ; un souci
- * nouveau (une autre cible, « trop près » au lieu de « hors de portée ») la repose.
+ * §416: the range problems overridden at use, per activity and per targets, without the attack mode (unknown at that moment:
+ * dnd5e sets it at the roll). The attack roll that follows does not ask again for the same targets and the same problem; a new
+ * problem (another target, "too close" instead of "out of range") asks again.
  */
 const forcedRanges = new Map();
 const withoutMode = key => { const [uuid, , ids] = key.split("|"); return `${uuid}|${ids ?? ""}`; };
@@ -137,27 +137,27 @@ function sameAsForced(key, problems) {
   return !!signature && (signature === known.signature);
 }
 
-/** Sépare les soucis de portée en bloquants (hors de portée) et simples rappels (portée longue). */
+/** Splits range problems into blocking ones (out of range) and simple reminders (long range). */
 export function assessRange(activity, attackMode=null) {
   const { key, problems } = rangeProblems(activity, attackMode);
   if ( acknowledged(key) ) return { key, blocking: [] };
-  // §416 : la même portée, déjà passée outre à l'utilisation — le mode d'attaque, connu seulement au jet, change la clé, pas le souci.
+  // §416: the same range, already overridden at use — the attack mode, known only at the roll, changes the key, not the problem.
   if ( attackMode && sameAsForced(key, problems) ) return { key, blocking: [], forced: problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue)) };
   // #400: the notice is remembered without the attack mode — the use (no mode yet) and its roll (with its mode) are one attack.
   if ( !acknowledged(withoutMode(key)) ) {
     for ( const r of problems.filter(r => r.issue === "longRange") ) ui.notifications.info(loc("PorteeLongue", { name: r.shown }));
   }
   const blocking = problems.filter(r => ["outOfRange", "tooClose"].includes(r.issue));
-  if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // rappel donné une fois
+  if ( problems.length && !blocking.length ) { acknowledge(key); acknowledge(withoutMode(key)); }   // reminder given once
   return { key, blocking };
 }
 
 const LEGALITY_CLASS = "dnd5e-combat-legality";
 
-/** La fenêtre de légalité. §381 : `actor` — la table voit qu'on attend sa décision (sablier au-dessus de son token). */
+/** The legality window. §381: `actor` — the table sees that its decision is awaited (hourglass above its token). */
 export function confirmDialog(title, lines, buttons, actor=null) {
-  // §417 : le réglage « Action impossible ». Simple avertissement ou aucun contrôle : l'action part par son bouton par défaut, sans
-  // fenêtre. Refus strict : un joueur lit les raisons et ne peut que renoncer ; le MJ garde la fenêtre entière.
+  // §417: the "Impossible action" setting. Simple warning or no check: the action goes ahead with its default button, without
+  // a window. Strict refusal: a player reads the reasons and can only give up; the GM keeps the full window.
   const outcome = refusal();
   if ( !outcome.window ) {
     if ( outcome.warn ) {
@@ -170,22 +170,22 @@ export function confirmDialog(title, lines, buttons, actor=null) {
     lines = [...lines, `<em>${loc("Refus.Strict")}</em>`];
     buttons = [{ action: "cancel", label: loc("Renoncer"), default: true }];
   }
-  // §422 : à son tour — elle passe après la question ouverte sur ce poste au lieu de s'empiler dessus, sans retenir les suivantes ;
-  // et suivie (adapter/table/dialogs.mjs, `promptWait`) : chez un MJ, sa ligne de la File porte ses boutons.
+  // §422: in its turn — it goes after the question open on this client instead of piling on top of it, without holding back the
+  // next ones; and tracked (adapter/table/dialogs.mjs, `promptWait`): for a GM, its line in the Queue carries its buttons.
   return promptWait({ window: { title }, classes: [LEGALITY_CLASS], content: `<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>`, buttons },
     { awaiting: actor ? { actor, kind: "choice" } : null, aside: true });
 }
 
-/** §448 : les questions « le faire quand même » ouvertes sur ce poste (`askKey`). */
+/** §448: the "do it anyway" questions open on this station (`askKey`). */
 const asking = new Set();
 
 /**
- * Mode souple (§6) pour un geste qui n'est pas une utilisation (déplacer une zone, §16.14) : « faire quand même » ? §408 : forcé, le MJ et
- * la table sont prévenus (`forced` : `{ actor, item, token }` de qui agit).
+ * Flexible mode (§6) for a gesture that is not a use (moving an area, §16.14): "do it anyway"? §408: forced, the GM and
+ * the table are notified (`forced`: `{ actor, item, token }` of whoever acts).
  */
 export async function askAnyway(title, lines, forced={}) {
-  // §448 : la même question déjà ouverte sur ce poste (double clic sur une case refusée) — la seconde est ignorée, sans fenêtre : sinon
-  // deux fenêtres s'empilent, et deux « Utiliser quand même » feraient deux utilisations.
+  // §448: the same question already open on this station (double click on a refused cell) — the second is ignored,
+  // without a window: otherwise two windows stack, and two "Use anyway" would make two uses.
   const key = askKey(title, lines);
   if ( asking.has(key) ) {
     log(`${title}: same question already open, ignored`);
@@ -228,8 +228,8 @@ async function spendSummonReaction(summonUuid, activity) {
 }
 
 /**
- * Clic droit (§15.1) : une utilisation suspendue par le contrôle de légalité est abandonnée, comme
- * « Renoncer » — le dialogue se ferme sans choix, `wait` rend null. true si un dialogue était ouvert.
+ * Right click (§15.1): a use suspended by the legality check is abandoned, like
+ * "Give up" — the dialog closes with no choice, `wait` returns null. true if a dialog was open.
  */
 export async function closeLegalityDialogs() {
   const open = openLegalityDialogs();
@@ -237,49 +237,49 @@ export async function closeLegalityDialogs() {
   return open.length > 0;
 }
 
-/** Les dialogues de légalité ouverts. Synchrone : lu au clic. */
+/** The open legality dialogs. Synchronous: read at click. */
 export function openLegalityDialogs() {
   return [...foundry.applications.instances.values()].filter(app => app.rendered && app.options?.classes?.includes(LEGALITY_CLASS));
 }
 
 /**
- * Ce qui cloche dans une utilisation, avant de savoir qui elle vise : budget et tour, emplacement déjà lancé ce tour,
- * Silence, limites d'usage (§16.40), états qui empêchent d'agir (§17.3). Ce qui dépend des cibles (portée, type, charme,
- * vision, Furtivité) se juge au clic, dans `onPreUseActivity`. `lines` : les raisons, traduites ; vide = rien ne cloche.
+ * What is wrong with a use, before knowing who it targets: budget and turn, spell slot already cast this turn,
+ * Silence, usage limits (§16.40), conditions that prevent acting (§17.3). What depends on the targets (range, type, charm,
+ * vision, Stealth) is judged at click, in `onPreUseActivity`. `lines`: the reasons, translated; empty = nothing wrong.
  * @param {Activity} activity
  * @param {{cost?: string|null, attackMode?: string|null, recast?: boolean}} [options]
  */
 export function useIssues(activity, { cost: forcedCost=null, attackMode=null, recast=false, usageConfig=null }={}) {
-  // §16.15 : un objet piloté agit au tour de son lanceur, avec son budget ; la commande ouverte ce tour couvre le geste.
+  // §16.15: a piloted object acts on its caster's turn, with its budget; the command opened this turn covers the gesture.
   const pilot = pilotOfActor(activity.actor);
   const combatant = pilot ? summonerCombatant(pilot) : combatantFor(activity.actor);
   const budget = combatant ? readBudget(combatant) : null;
   const own = combatant ? isOwnTurn(combatant) : true;
   let request = requestFor(activity, forcedCost, { attackMode, linked: !!usageConfig?.cause?.activity });
   if ( pilot ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
-  // §16.21 : relance sans emplacement ; §164 : au coût de la règle (Vif carquois : une action Bonus).
+  // §16.21: recast without a slot; §164: at the rule's cost (Swift Quiver: a Bonus Action).
   const recastCost = contentOf(activity.item).entry?.recastCost ?? null;
   if ( recast ) request = { ...request, usesSpellSlot: false, ...(recastCost ? { cost: recastCost } : {}) };
   request = monkRequest(activity, request, budget);
-  // « Move Lights » : la commande de déplacement portée par le sort — gratuite si elle est déjà ouverte ce tour.
+  // "Move Lights": the move command carried by the spell — free if already open this turn.
   const ordered = pilot ? null : spellCommandOf(activity);
   if ( ordered ) request = { ...request, cost: commandPlan(ordered, "move").pay, usesSpellSlot: false };
   const issues = combatant ? checkUse(budget, request, { isOwnTurn: own, turnKey: currentTurnKey() }) : [];
-  // Silence : un sort à composante verbale est impossible (adapter/effects/conditions.mjs, SPEC §16.6).
+  // Silence: a spell with a verbal component is impossible (adapter/effects/conditions.mjs, SPEC §16.6).
   const silenced = verbalBlockOf(activity);
-  // §16.40 : « une fois à chacun de vos tours », « seulement sans utilisation restante » (Regain sauvage).
+  // §16.40: "once on each of your turns", "only with no use remaining" ("Wild Resurgence").
   const limits = usageLimitProblems(activity, { inCombat: !!combatant, ownTurn: own });
-  // §17.3 : Neutralisé (ni action, ni action Bonus, ni Réaction). §821: nor a legendary action, which has no cost here.
+  // §17.3: Incapacitated (no action, no Bonus Action, no Reaction). §821: nor a legendary action, which has no cost here.
   const cost = (request.cost === "free") ? null : (budget ? effectiveCost(budget, request) : request.cost);
-  // §409 : un sort lancé (pas une zone déplacée, ni la commande d'un sort déjà lancé) ou une activité longue — même sans coût d'action.
+  // §409: a spell cast (not a moved area, nor the command of an already cast spell) or a long activity — even with no action cost.
   const casting = !recast && !ordered && isSpellCast(activity.item);
   const longActivation = ["minute", "hour", "day"].includes(activity.activation?.type);
   const incapacitated = pilot ? [] : conditionUseIssues({ statuses: Array.from(activity.actor?.statuses ?? []), cost,
     noReactions: reactionsBlocked(activity.actor), actionOrBonus: !!budget && actionOrBonusOnly(activity.actor), budget,
     castsSpell: casting, longActivation, legendary: isLegendary(activity) });
-  // §410 (issue #44, lot 3) : ce qui manque — emplacement, utilisations, quantité, préparation (forcer = ne pas le dépenser).
+  // §410 (issue #44, batch 3): what is missing — slot, uses, quantity, preparation (force = do not spend it).
   const missing = (pilot || ordered) ? missingResources(null) : missingResources(activity, usageConfig, { recast });
-  // Ce que runtime/engine/usage.mjs a trouvé en manque (§77 : l'emplacement corrigé, les utilisations relues sur la copie réparée de l'item).
+  // What runtime/engine/usage.mjs found lacking (§77: the corrected slot, the uses reread on the repaired copy of the item).
   // Arcana F10: a spell cast at will (consume.spellSlot false, set after usage.mjs) no longer lacks its slot.
   const lacking = lackingAfterWaivers(usageConfig?.[MODULE_ID]?.lacking ?? null, usageConfig?.consume);
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
@@ -287,53 +287,54 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.
   // §642: a spell weapon cast anyway with no hand to free — the rule is already overridden, no second window for the same hands.
   const handsFull = (casting && !pilot && !usageConfig?.[MODULE_ID]?.spellHand?.forced) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null, usageConfig }) : null;
-  // §22 : « en Rage, vous ne pouvez pas lancer de sorts ».
-  const raging = isSpellCast(activity.item) && isRaging(activity.actor);   // §48 : lire un parchemin aussi
-  // §163, §436 : Champ antimagie — aucun sort ne s'y lance ; §436 : ni activité d'objet magique (hors attaque d'arme : dnd5e retire déjà
-  // son bonus). Le statut `antimagic` de dnd5e 6.1 d'abord, le globe du §163 sinon.
-  // Déjà forcé avant `use` (runtime/spells/antimagic.mjs, `useDespiteAntimagic`) : pas de seconde fenêtre.
+  // §22: "while Raging, you can't cast spells".
+  const raging = isSpellCast(activity.item) && isRaging(activity.actor);   // §48: reading a scroll too
+  // §163, §436: Antimagic Field — no spell is cast in it; §436: nor a magic item activity (except a weapon attack: dnd5e already
+  // removes its bonus). The `antimagic` status of dnd5e 6.1 first, the globe of §163 otherwise.
+  // Already forced before `use` (runtime/spells/antimagic.mjs, `useDespiteAntimagic`): no second window.
   const antimagicArea = (!pilot && magicalUse(activity) && !usageConfig?.[MODULE_ID]?.antimagicForced) ? antimagicAround(usageToken(activity)) : null;
   const antimagic = (antimagicArea && (antimagicArea.status || isSpellCast(activity.item))) ? antimagicArea : null;
-  // §269 : Forme gazeuse — « la cible ne peut ni attaquer ni lancer de sorts » (l'action qui y met fin reste permise).
+  // §269: Gaseous Form — "the target can neither attack nor cast spells" (the action that ends it remains allowed).
   const shapeless = ((activity.type === "attack") || isSpellCast(activity.item))
     ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noAttacksOrSpells === true)) ?? null
     : null;
-  // Entraves dimensionnelles : le porteur d'un effet de l'item ne se téléporte pas (`noTeleport`) — les téléportations que le
-  // moteur connaît (activité « teleport » de dnd5e, `teleport` du contenu).
+  // Dimensional shackles: the bearer of an effect of the item does not teleport (`noTeleport`) — the teleports that the
+  // engine knows (dnd5e "teleport" activity, `teleport` of the content).
   const shackled = selfTeleportOf(activity)
     ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (contentOf(item).entry?.noTeleport === true)) ?? null
     : null;
-  // C12-c : une invocation qui n'agit pas librement — le familier n'attaque pas (§107 ne retirait que l'attaque de base) ; le Compagnon
-  // primitif ne prend que l'action Esquiver, sauf si son maître le commande (action Bonus « Command ») à ce round.
+  // C12-c: a summon that does not act freely — the familiar does not attack (§107 removed only the basic attack); the Primal
+  // Companion takes only the Dodge action, unless its master commands it (Bonus Action "Command") this round.
   const summonRule = summonRuleOf(activity.actor);
   const familiarAttack = !!summonRule?.familiar && (activity.type === "attack");
   const uncommanded = !!summonRule?.commanded && !!combatant && (activity.activation?.type === "action")
     && !takesBasicAction(activity, "dodge") && (activity.actor.getFlag(MODULE_ID, "commanded") !== (game.combat?.round ?? null));
-  // §490 (B08) : une monture contrôlée, montée, ne prend que Foncer / Se désengager / Esquiver sans l'ordre de ce round ; un ordre
-  // (`commands`) sans compagnon désigné à portée.
+  // §490 (B08): a controlled mount, mounted, takes only Dash / Disengage / Dodge without this round's order; an order
+  // (`commands`) with no companion designated within range.
   const mountUncommanded = !summonRule?.commanded && controlledMountUncommanded(activity, !!combatant);
   const commandFar = commandOutOfRange(activity);
-  // C12-b : « vous ne pouvez pas entrer en Rage si vous portez une armure lourde » (la fin à l'enfilage : runtime/effects/endings.mjs).
+  // C12-b: "you can't enter a Rage if you are wearing Heavy armor" (the end on donning: runtime/effects/endings.mjs).
   const heavyRage = !!contentOf(activity.item).entry?.rage
     && (activity.actor?.items ?? []).some(i => (i.type === "equipment") && i.system?.equipped && (i.system?.type?.value === "heavy"));
-  // §509 (Core#98) : Rage du prédateur — une option par Rage ; une seconde pendant la même Rage est un souci (forçable : la fenêtre de légalité).
+  // §509 (Core#98): "Rage of the Wilds" — one option per Rage; a second during the same Rage is a problem
+  // (forceable: the legality window).
   const optionRule = contentOf(activity.item).entry?.duringRage;
   const optionsTaken = optionRule?.oneOption ? rageOptionsTaken(activity.item) : [];
   const secondOption = secondRageOption({ oneOption: optionRule?.oneOption, raging: !!optionRule?.oneOption && isRaging(activity.actor), taken: optionsTaken.length });
-  // §519 (DF #164) : une option de Métamagie de plus que ce qu'un sort peut porter (une ; deux sous la Sorcellerie incarnée) — un souci,
-  // forçable par la fenêtre de légalité comme tout refus de règle.
+  // §519 (DF #164): one more Metamagic option than a spell can carry (one; two under Innate Sorcery) — a problem,
+  // forceable through the legality window like any rule refusal.
   const metaKind = metamagicKindOf(activity);
   const metaLimit = metaKind ? metamagicLimit(metamagicRulesOf(activity.actor)) : 0;
   const metaFull = !!metaKind && !mayHold(pendingMetamagic(activity.actor), metaKind, metaLimit);
-  // §214 : armure portée sans formation — pas de sorts.
+  // §214: armor worn without training — no spells.
   const unarmored = isSpellCast(activity.item) ? untrainedArmor(activity.actor) : null;
-  // §367 : Tempête de vengeance — pas d'attaque à distance avec une arme depuis la zone ; Marche dans l'ombre — pas depuis un lieu éclairé.
+  // §367: Storm of Vengeance — no ranged attack with a weapon from the area; Shadow Walk — not from a lit place.
   const storm = (!pilot && isRangedWeaponAttack(activity, attackMode)) ? rangedBanAround(usageToken(activity)) : null;
-  // §403 : Rayon de lune — pas d'autre forme dans la lumière (une activité « transform » de dnd5e : Forme sauvage, Métamorphose sur soi).
+  // §403: Moonbeam — no other form in the light (a dnd5e "transform" activity: Wild Shape, Polymorph on self).
   const formLocked = ((activity.type === "transform") && usageToken(activity)) ? formLockAround(usageToken(activity)) : null;
-  // B09 (§488) : un objet porté verrouille la forme (collier) — les étapes de la tentative : runtime/items/form-lock.mjs.
+  // B09 (§488): a worn item locks the form (collar) — the steps of the attempt: runtime/items/form-lock.mjs.
   const wornLock = formAttemptLock(activity);
   const bright = (!pilot && usageToken(activity) && selfTeleportOf(activity)) ? (tooBrightFor(activity, usageToken(activity)) === "from") : false;
   const dashBan = pilot ? null : banOfUse(activity, basicActionOf(activity.item), declaredBasicsOf(activity));
@@ -374,9 +375,9 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
 }
 
 /**
- * §142 : une arme à munitions d'un personnage sans munition restante — dnd5e liste ses munitions (`ammunitionOptions`,
- * data/item/weapon.mjs : consommables « ammo » du bon sous-type, désactivés à 0) mais tire quand même sans elles. Pas pour un PNJ : un
- * arc de bestiaire n'a souvent aucune flèche sur la fiche. Une attaque au corps à corps (arme improvisée) n'en a pas besoin.
+ * §142: a weapon with ammunition of a character with no ammunition left — dnd5e lists its ammunition (`ammunitionOptions`,
+ * data/item/weapon.mjs: "ammo" consumables of the right subtype, disabled at 0) but fires anyway without. Not for an NPC: a
+ * bestiary bow often has no arrows on the sheet. A melee attack (improvised weapon) does not need any.
  */
 function outOfAmmunition(activity, attackMode) {
   const item = activity?.item;
@@ -387,14 +388,14 @@ function outOfAmmunition(activity, attackMode) {
 }
 
 /* -------------------------------------------- */
-/*  K5 (§326) : actions légendaires              */
+/*  K5 (§326): legendary actions                 */
 /* -------------------------------------------- */
 
 const isLegendary = activity => activity?.activation?.type === "legendary";
 
 /**
- * Les soucis d'une action légendaire (règle 2024 : « immédiatement après le tour d'une autre créature », pas pendant le sien, une à la
- * fois, tant qu'il en reste) : à son propre tour, sans action légendaire restante, ou déjà une pendant ce tour-ci.
+ * The problems of a legendary action (2024 rule: "immediately after another creature's turn", not during its own, one at a
+ * time, as long as any remain): on its own turn, with no legendary action left, or already one during this turn.
  */
 export function legendaryIssues(activity, combatant, own) {
   if ( !isLegendary(activity) || !combatant || (activity.actor?.type !== "npc") ) return [];
@@ -413,7 +414,7 @@ export function legendaryIssues(activity, combatant, own) {
   return out;
 }
 
-/** L'attaque qu'une action légendaire vient d'annoncer (« makes one Tail attack ») : ouverte pour ce tour-ci, tant qu'il en reste. */
+/** The attack a legendary action has just announced ("makes one Tail attack"): open for this turn, as long as any remain. */
 function legendaryWindowOpen(actor) {
   const w = actor?.getFlag?.(MODULE_ID, "legendaryWindow");
   return !!w && (w.turn === currentTurnKey()) && (w.left > 0);
@@ -425,7 +426,7 @@ function legendaryWindowOpen(actor) {
  */
 const legendaryOwnerOf = activity => castItemOf(activity?.item) ?? activity?.item;
 
-/** K12 (§333) : une action légendaire qui ne revient qu'au début du prochain tour de la créature. */
+/** K12 (§333): a legendary action that returns only at the start of the creature's next turn. */
 const LEGENDARY_AGAIN = /can['’]t (?:take|use) (?:this|that) (?:legendary )?(?:action|ability)? ?again until the start of (?:its|their|his|her) next turn/i;
 
 const COUNT_WORDS = { one: 1, an: 1, a: 1, two: 2, three: 3 };
@@ -455,19 +456,19 @@ async function onLegendaryUsed(activity, results=null) {
 }
 
 /**
- * Mode souple (SPEC §6) : un souci de budget, de tour ou de portée n'interdit rien. L'utilisation
- * est suspendue, le joueur lit ce qui cloche et décide. `preUseActivity` est synchrone : on
- * annule, on demande, puis on relance la même utilisation marquée comme confirmée.
- * Le budget et le tour n'existent qu'en combat ; la portée se contrôle toujours.
+ * Flexible mode (SPEC §6): a budget, turn or range problem forbids nothing. The use
+ * is suspended, the player reads what is wrong and decides. `preUseActivity` is synchronous: we
+ * cancel, ask, then relaunch the same use marked as confirmed.
+ * Budget and turn exist only in combat; range is always checked.
  */
 function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
-  // Ce que l'intention a fixé d'avance (effet exclusif, mode d'attaque) va sur la carte, où le moteur le lit.
-  // §16.40 : les options du contenu d'abord — coût de la règle (noté sur la carte juste après), emplacement le plus bas,
-  // sans fenêtre ; aucun emplacement : rien n'est utilisé.
-  // §410 : plus d'emplacement pour une règle `lowestSlot` — plus de refus sec : la fenêtre de légalité le dit (`missingResources`, cible
-  // « spellSlots »), le joueur peut forcer sans le dépenser.
+  // What the intent fixed in advance (exclusive effect, attack mode) goes on the card, where the engine reads it.
+  // §16.40: the content options first — rule cost (noted on the card right after), lowest slot,
+  // no window; no slot: nothing is used.
+  // §410: no more slots for a `lowestSlot` rule — no more flat refusal: the legality window says it (`missingResources`, target
+  // "spellSlots"), the player can force without spending it.
   applyLowestSlot(activity, usageConfig, dialogConfig);
-  // §65 : une action de base au choix (Échappée agile : Se désengager OU Se cacher) — demandée avant tout, puis l'utilisation repart.
+  // §65: a basic action of choice (Nimble Escape: Disengage OR Hide) — asked before anything, then the use restarts.
   const choices = basicChoiceOf(activity);
   if ( choices && !choices.includes(usageConfig[MODULE_ID]?.basicChoice) ) {
     foundry.applications.api.DialogV2.wait({
@@ -517,7 +518,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     const value = usageConfig[MODULE_ID]?.[key];
     if ( value && messageConfig ) foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.${key}`, value);
   }
-  // K5 (§326) : l'attaque qu'une action légendaire vient d'annoncer — hors de son tour, sans souci ni Réaction, gratuite.
+  // K5 (§326): the attack a legendary action has just announced — outside its turn, no problem or Reaction, free.
   if ( !isLegendary(activity) && legendaryWindowOpen(activity.actor) ) {
     const w = activity.actor.getFlag(MODULE_ID, "legendaryWindow");
     activity.actor.setFlag(MODULE_ID, "legendaryWindow", { ...w, left: w.left - 1 });
@@ -526,41 +527,43 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     return true;
   }
   if ( usageConfig[MODULE_ID]?.confirmed ) return true;
-  // Une activité lancée sans cible est déjà passée en mode visée avant d'arriver ici (ui/pointer.mjs, inscrit avant).
-  // Mode d'attaque déjà choisi par le clic (« main secondaire » du menu : `engage`), sinon inconnu jusqu'au jet.
-  // Un coût imposé par l'intention (§16.26 : Taille, une attaque d'arme pour l'action Bonus), sinon celui de l'activation.
+  // An activity launched without a target has already entered aiming mode before arriving here
+  // (ui/pointer.mjs, registered earlier).
+  // Attack mode already chosen by the click ("off hand" of the menu: `engage`), otherwise unknown until the roll.
+  // A cost imposed by the intent (§16.26: "Size", a weapon attack as a Bonus Action), otherwise that of the activation.
   const use = useIssues(activity, { cost: usageConfig[MODULE_ID]?.cost ?? null,
     attackMode: usageConfig[MODULE_ID]?.attackMode ?? null, recast: !!usageConfig[MODULE_ID]?.recast, usageConfig });
   const { combatant, budget, own, request } = use;
   const legend = legendaryIssues(activity, combatant, own);
   const range = assessRange(activity);
-  // Furtivité : il faut être hors du champ de vision de tout ennemi (règle 2024, adapter/vision/hide.mjs) — sauf Furtivité non gérée (issue #65).
+  // Hide: one must be out of every enemy's line of sight (2024 rule, adapter/vision/hide.mjs) — unless Hide is not handled (issue
+  // #65).
   const seenBy = (takesBasicAction(activity, "hide", usageConfig[MODULE_ID]?.basicChoice) && (stealthRules() !== "off"))
     ? (enemiesSeeing(usageToken(activity)) ?? []) : [];
-  // §16.8 : « choisissez un Humanoïde » — les cibles désignées d'un autre type ne seront pas affectées.
+  // §16.8: "choose a Humanoid" — designated targets of another type will not be affected.
   const origin = usageToken(activity);
   const wrongType = Array.from(game.user.targets).filter(t => (t.document !== origin) && t.actor)
     .map(t => ({ name: shownName(t), types: wrongTypeFor(activity, t.actor) })).filter(t => t.types);
-  // §17.3 : Charmé (pas contre qui nous a charmé) ; « une créature que vous pouvez voir ».
+  // §17.3: Charmed (not against whoever charmed us); "a creature you can see".
   const aimed = Array.from(game.user.targets).filter(t => (t.document !== origin) && t.actor);
-  // §505 (B25) : la condition du contenu sur chaque cible (`targets.requires` : dans l'espace de la nuée).
+  // §505 (B25): the content's condition on each target (`targets.requires`: within the swarm's space).
   const unmet = aimed.filter(t => missesTargetRequirement(activity, t.document, origin));
   const charmers = hostileToCharmer(activity) ? charmersOf(activity.actor) : new Set();
   const charmed = aimed.filter(t => charmers.has(t.actor.uuid));
-  const offPlane = origin ? aimed.filter(t => !samePlane(origin, t.document)) : [];   // §225 : pas d'un plan à l'autre
+  const offPlane = origin ? aimed.filter(t => !samePlane(origin, t.document)) : [];   // §225: not from one plane to another
   const unseen = (origin && sightRequired(activity)) ? aimed.filter(t => canSee(origin, t.document) === false) : [];
-  // §62 : une créature cachée, ni vue ni perçue autrement, n'a pas de position connue — pas de cible (une zone, si).
-  // §163 : Coquille antivie — pas de coup au corps à corps à travers la barrière.
+  // §62: a Hidden creature, neither seen nor otherwise perceived, has no known position — no target (an area, yes).
+  // §163: Antilife Shell — no melee strike through the barrier.
   const fenced = origin ? aimed.map(t => ({ name: shownName(t), zone: barrierBetween(origin, t.document, activity) })).filter(t => t.zone) : [];
-  // §367 : Tempête de vengeance — ni vers une cible dans la zone (depuis la zone : `useIssues`).
+  // §367: Storm of Vengeance — nor toward a target in the area (from the area: `useIssues`).
   const stormed = isRangedWeaponAttack(activity, usageConfig[MODULE_ID]?.attackMode ?? null)
     ? aimed.map(t => ({ name: shownName(t), item: rangedBanAround(t.document) })).filter(t => t.item) : [];
-  // §286 : Chaîne d'éclairs — les cibles secondaires à 9 m de la première.
+  // §286: Chain Lightning — the secondary targets within 9 m of the first.
   const chained = chainOutliers(activity, aimed.map(t => t.document));
   const lost = (origin && !activity.target?.template?.type) ? aimed.filter(t => !unseen.includes(t)
     && locationUnknown({ hidden: hiddenDcOf(t.actor) !== null, sees: pinpointsTarget(origin, t.document) })) : [];
-  // §411 : ce que le clic a déjà relevé et que la légalité ne voit pas (contact, ligne de vue, approche impossible, type de cible,
-  // lien, Enchaînement, rebond) — `issues` : des raisons traduites ; `issuesCoverRange` : elles disent déjà la portée.
+  // §411: what the click has already surveyed that legality does not see (contact, line of sight, impossible approach,
+  // target type, link, Cleave, bounce) — `issues`: translated reasons; `issuesCoverRange`: they already state the range.
   const extra = (usageConfig[MODULE_ID]?.issues ?? []).filter(l => typeof l === "string" && l);
   if ( extra.length && usageConfig[MODULE_ID]?.issuesCoverRange ) range.blocking = [];
   if ( !extra.length && !use.lines.length && !legend.length && !range.blocking.length && !seenBy.length && !wrongType.length && !charmed.length && !unseen.length && !lost.length && !fenced.length && !stormed.length && !offPlane.length && !chained.length && !unmet.length ) return true;
@@ -582,7 +585,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
     ...chained.map(t => loc("Souci.chainTooFar", { name: shownName(t), first: shownName(aimed[0]), distance: chainLimit(chainOf(activity.item), aimed[0].document),
       units: aimed[0].document.parent.grid.units }))
   );
-  // Une action tentée hors de son tour est souvent une réaction (attaque d'opportunité).
+  // An action attempted outside its turn is often a Reaction (Opportunity Attack).
   const asReaction = !!combatant && !own && (request.cost === "action") && (budget.reaction > 0);
   const buttons = [{ action: "go", label: loc("UtiliserQuandMeme"), default: !asReaction }];
   if ( asReaction ) buttons.unshift({ action: "reaction", label: loc("UtiliserMaReaction"), default: true });
@@ -591,25 +594,26 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
   confirmDialog(`${activity.item.name} — ${combatant?.name ?? activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
     if ( (choice !== "go") && (choice !== "reaction") ) return void endUsage(activity);   // #418
     acknowledge(range.key);
-    if ( range.blocking.length ) rememberForced(range.key, range.blocking);   // §416 : le jet d'attaque ne redemande pas
-    // §408 : ce qui est passé outre — le MJ et la table prévenus, la carte marquée (« Utiliser ma Réaction » règle le budget).
+    if ( range.blocking.length ) rememberForced(range.key, range.blocking);   // §416: the attack roll does not ask again
+    // §408: what is overridden — the GM and the table notified, the card marked ("Use my Reaction" settles the budget).
     const reasons = forcedReasons({ lines, budgetLines: use.budgetLines, action: choice });
     if ( reasons.length ) reportForced({ actor: activity.actor, item: activity.item, reasons, targets: aimed.map(t => t.name), token: origin })
       .catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
-    // Les options du moteur déjà posées (choix de la lumière, cibles désignées…) repartent avec la confirmation.
-    // §518 : la carte sait qu'on est passé outre (quel que soit le réglage « Action impossible ») — un abri total n'y est plus un échec
-    // d'office (runtime/engine/engine.mjs, `enrich`).
+    // The engine options already set (choice of the light, designated targets…) go along with the confirmation.
+    // §518: the card knows the refusal was overridden (whatever the "Impossible action" setting) — Total Cover is no longer an
+    // automatic failure there (runtime/engine/engine.mjs, `enrich`).
     const config = { ...usageConfig, [MODULE_ID]: { ...(usageConfig?.[MODULE_ID] ?? {}), confirmed: true, forcedThrough: true,
-      // §436 : une raison déjà passée outre avant `use` (antimagie, runtime/spells/antimagic.mjs) reste sur la carte.
+      // §436: a reason already overridden before `use` (antimagic, runtime/spells/antimagic.mjs) stays on the card.
       ...(reasons.length ? { overridden: overriddenFlag([...(usageConfig?.[MODULE_ID]?.overridden ?? []), ...reasons]) } : {}) } };
     const message = foundry.utils.mergeObject(messageConfig ?? {}, choice === "reaction"
       ? { data: { flags: { [MODULE_ID]: { cost: "reaction" } } } } : {}, { inplace: false });
-    // §410 : ce qui manque n'est pas dépensé — la relance « forcée » du §77 (runtime/engine/usage.mjs : rien n'est consommé, le sort à son niveau).
-    // Sans la fenêtre de dnd5e, comme l'ancienne relance du §77 : la forme d'une invocation, le profil d'un enchantement se choisissent
-    // dans celles du moteur (ui/pointer.mjs, `forced`).
+    // §410: what is lacking is not spent — the "forced" relaunch of §77 (runtime/engine/usage.mjs: nothing is consumed, the spell
+    // at its level). Without dnd5e's window, like the former relaunch of §77: the form of a summon, the profile of an enchantment
+    // are chosen in the engine's own (ui/pointer.mjs, `forced`).
     const forcedUse = use.missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k));
     if ( forcedUse ) config[MODULE_ID].forced = true;
-    // §436, §448 : déjà forcé dans un champ antimagie — la relance lève encore le champ (runtime/engine/relaunch.mjs), sinon dnd5e la refuse sans carte.
+    // §436, §448: already forced in an Antimagic Field — the relaunch lifts the field again (runtime/engine/relaunch.mjs),
+    // otherwise dnd5e refuses it without a card.
     Promise.resolve(relaunchUse(activity, config, forcedUse ? { ...(dialogConfig ?? {}), configure: false } : dialogConfig, message))
       .catch(err => console.error(`${MODULE_ID} | relaunch after the legality window`, err));
   });
@@ -645,9 +649,9 @@ async function askSpellWeaponHand(activity, choices) {
 }
 
 /**
- * §149 : arme Polyvalente — à deux mains quand l'autre main est libre (core/attack/attack.mjs, `versatileGrip`). §584: the other hand is
- * read from the one list of what is held (`handsHeld`: weapon, shield, lit light, held focus, spell weapon, creature grappled by hand),
- * and the engine picks the grip only at Full automation — below it, the player chooses in dnd5e's attack window.
+ * §149: Versatile weapon — two-handed when the other hand is free (core/attack/attack.mjs, `versatileGrip`). §584: the other hand
+ * is read from the one list of what is held (`handsHeld`: weapon, shield, lit light, held focus, spell weapon, creature grappled by
+ * hand), and the engine picks the grip only at Full automation — below it, the player chooses in dnd5e's attack window.
  */
 function gripVersatile(config, activity, { explicit }) {
   const item = activity?.item;
@@ -694,17 +698,17 @@ export function gripOf(item) {
 }
 
 /**
- * Avant le dialogue du jet d'attaque : une arme de mêlée qui se lance, contre des cibles toutes
- * hors d'allonge, est présélectionnée en mode « lancer ». Le joueur garde la main dans le dialogue.
+ * Before the attack roll dialog: a melee weapon that can be thrown, against targets all
+ * out of reach, is preselected in "thrown" mode. The player keeps control in the dialog.
  */
 function onPreRollAttack(config, dialog, message) {
   const activity = config.subject;
-  // §150 : le mode porté par la carte d'utilisation (`flags["dnd5e-combat"].attackMode`, posé à l'utilisation depuis la configuration :
-  // la main secondaire de la Barre) — le jet que dnd5e enchaîne lui-même (activity/attack.mjs, `_triggerSubsequentActions` :
-  // `system.origin`) ne passe pas par `engage`, qui seul retenait le mode d'un clic.
+  // §150: the mode carried by the use card (`flags["dnd5e-combat"].attackMode`, set at use from the configuration:
+  // the Bar's off hand) — the roll that dnd5e chains by itself (activity/attack.mjs, `_triggerSubsequentActions`:
+  // `system.origin`) does not go through `engage`, which alone kept the mode of a click.
   const usageId = message?.data?.system?.origin ?? null;
   const carried = usageId ? game.messages.get(usageId)?.getFlag(MODULE_ID, "attackMode") : null;
-  // Attaque engagée à la souris : le mode (« lancer ») est déjà choisi, et le jet part sans dialogue.
+  // Attack engaged with the mouse: the mode ("thrown") is already chosen, and the roll goes ahead without a dialog.
   const pending = activity?.uuid ? takePendingAttack(activity) : null;
   if ( !pending?.mode && carried && activity?.item?.system.attackModes?.some(m => m.value === carried) ) {
     config.attackMode = carried;
@@ -715,14 +719,14 @@ function onPreRollAttack(config, dialog, message) {
   }
   if ( pending ) {
     if ( pending.fast && dialog ) dialog.configure = false;
-    if ( pending.confirmed ) config[MODULE_ID] = { ...(config[MODULE_ID] ?? {}), confirmed: true };   // portée déjà acceptée
+    if ( pending.confirmed ) config[MODULE_ID] = { ...(config[MODULE_ID] ?? {}), confirmed: true };   // range already accepted
     if ( pending.mode && activity.item?.system.attackModes?.some(m => m.value === pending.mode) ) {
       config.attackMode = pending.mode;
       if ( config.rolls?.[0]?.options ) config.rolls[0].options.attackMode = pending.mode;
       return true;
     }
   }
-  // §149 : un mode « choisi » — demandé, ni repris de la mémoire de dnd5e, ni celui par défaut.
+  // §149: a "chosen" mode — asked for, neither taken from dnd5e's memory nor the default one.
   const byDefaultMode = activity?.item?.system.attackModes?.[0]?.value ?? null;
   const rememberedMode = activity?.item?.getFlag?.("dnd5e", `last.${activity.id}.attackMode`) ?? null;
   // §604 (issue #317): an off-hand mode only comes from a request (carried or pending above, or the roll window below), never from
@@ -735,16 +739,16 @@ function onPreRollAttack(config, dialog, message) {
   }
   const explicit = !!config[MODULE_ID]?.modeChosen
     || (!!config.attackMode && (config.attackMode !== byDefaultMode) && (config.attackMode !== rememberedMode));
-  // Seule la relance après la fenêtre de portée a déjà choisi son mode (`modeChosen`) ; une attaque simplement confirmée
-  // (connecteur, visée) garde la présélection — sans elle, une javeline lancée partait en mêlée, sans `system.mode` sur le
-  // message ni javeline dépensée (vu le 2026-09-28, style Armes de jet).
+  // Only the relaunch after the range window has already chosen its mode (`modeChosen`); a merely confirmed attack
+  // (connector, aiming) keeps the preselection — without it, a thrown javelin went off as melee, without `system.mode` on the
+  // message and no javelin spent (seen on 2026-09-28, Thrown Weapon Fighting style).
   if ( config[MODULE_ID]?.modeChosen || !activity?.item || !canBeThrown(activity) ) {
     gripVersatile(config, activity, { explicit });
     return true;
   }
-  // §39.2 : un autre mode que celui par défaut de dnd5e (le premier : activity/attack.mjs:111-113) demandé (main
-  // secondaire, deux mains) est gardé — mais pas le dernier mode que dnd5e a simplement repris de sa mémoire
-  // (activity/attack.mjs:95) : après un lancer, une attaque au contact repartait en « lancer ».
+  // §39.2: a mode other than dnd5e's default (the first: activity/attack.mjs:111-113) that was asked for (off
+  // hand, two hands) is kept — but not the last mode that dnd5e simply took from its memory
+  // (activity/attack.mjs:95): after a throw, a contact attack went off again as "thrown".
   const byDefault = activity.item.system.attackModes?.[0]?.value ?? null;
   const remembered = activity.item.getFlag("dnd5e", `last.${activity.id}.attackMode`) ?? null;
   const origin = usageToken(activity);
@@ -767,15 +771,15 @@ function onPreRollAttack(config, dialog, message) {
 }
 
 /**
- * Contrôle de portée du jet d'attaque, APRÈS son dialogue : c'est là que le mode d'attaque est
- * connu (mêlée ou lancer), et que les cibles sont celles du jet (activity/attack.mjs:84).
+ * Range check of the attack roll, AFTER its dialog: that is where the attack mode is
+ * known (melee or thrown), and where the targets are those of the roll (activity/attack.mjs:84).
  */
 function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfig) {
   const activity = config.subject;
   if ( config[MODULE_ID]?.confirmed || !activity?.item ) return true;
   const options = rolls[0]?.options ?? {};
   const range = assessRange(activity, options.attackMode ?? null);
-  // §416 : portée déjà passée outre à l'utilisation — pas de seconde fenêtre ni de seconde alerte, la carte d'attaque reste marquée.
+  // §416: range already overridden at use — no second window or second alert, the attack card stays marked.
   if ( range.forced?.length && messageConfig ) {
     const forcedLines = range.forced.map(r => rangeLine(r));
     foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.overridden`, overriddenFlag(forcedReasons({ lines: forcedLines, action: "go" })));
@@ -788,11 +792,11 @@ function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfi
   confirmDialog(`${activity.item.name} — ${activity.actor?.name ?? ""}`, lines, buttons, activity.actor ?? null).then(choice => {
     if ( choice !== "go" ) return;
     acknowledge(range.key);
-    // §408 : la portée passée outre au jet — le MJ et la table prévenus, la carte d'attaque marquée.
+    // §408: range overridden at the roll — the GM and the table notified, the attack card marked.
     const reasons = forcedReasons({ lines, action: choice });
     reportForced({ actor: activity.actor, item: activity.item, reasons, targets: range.blocking.map(r => r.name), token: usageToken(activity) })
       .catch(err => console.error(`${MODULE_ID} | forced: alert`, err));
-    // On repart d'une configuration neuve, avec les choix déjà faits dans le dialogue.
+    // We start again from a fresh configuration, with the choices already made in the dialog.
     const { ability, ammunition, attackMode, mastery, advantageMode } = options;
     activity.rollAttack({
       event: config.event, ability, ammunition, attackMode, mastery,
@@ -806,19 +810,19 @@ function onPostAttackRollConfiguration(rolls, config, dialogConfig, messageConfi
 }
 
 /* -------------------------------------------- */
-/*  Dépense et remise à zéro, par le MJ actif   */
+/*  Spending and reset, by the active GM        */
 /* -------------------------------------------- */
 
 const WASTE_QUERY = `${MODULE_ID}.wasteUse`;
 
 /**
- * §298 (repasse C3) : une utilisation qui ne part pas mais dont l'action est perdue — un sort contré (Contresort 2024 : « l'action,
- * l'action Bonus ou la Réaction utilisée pour le lancer est perdue ; l'emplacement n'est pas dépensé »), un sort raté sous Lenteur.
- * Le coût de l'activité est débité au budget de son lanceur (sans emplacement, sans « un sort à emplacement par tour »). MJ actif.
+ * §298 (pass C3): a use that does not go ahead but whose action is lost — a countered spell (Counterspell 2024: "the action,
+ * Bonus Action, or Reaction used to cast it is lost; the spell slot is not expended"), a spell missed under Slow.
+ * The activity's cost is charged to its caster's budget (no slot, no "one slot-using spell per turn"). Active GM.
  */
 async function handleWasteUse({ activity: uuid }, { user=null }={}) {
   const activity = await fromUuid(uuid ?? "");
-  // §472 : d'un joueur, seulement sa propre activité (refus de sécurité, non forçable).
+  // §472: from a player, only their own activity (safety refusal, not forceable).
   if ( !actsFor(user, activity?.actor) ) { console.warn(`${MODULE_ID} | wasteUse query from ${user.name} refused: ${activity?.actor?.name ?? uuid} is not theirs`); return false; }
   const combatant = combatantFor(activity?.actor);
   if ( !activity || !combatant || !game.combat?.started ) return false;
@@ -831,17 +835,17 @@ async function handleWasteUse({ activity: uuid }, { user=null }={}) {
   return true;
 }
 
-/** §298 : l'action d'une utilisation qui n'a pas eu lieu est perdue (Contresort, échec sous Lenteur). */
+/** §298: the action of a use that did not happen is lost (Counterspell, failure under Slow). */
 export function wasteUse(activity) {
   endUsage(activity, "wasted");   // §636
   return viaActiveGM(WASTE_QUERY, handleWasteUse, { activity: activity.uuid }, { fallback: false });
 }
 
 async function onUsageMessage(message) {
-  if ( message.getFlag(MODULE_ID, "areaTick") ) return;   // zone qui rejoue son activité : personne n'agit
-  if ( message.getFlag(MODULE_ID, "resave") ) return;     // sauvegarde répétée (SPEC §16) : personne n'agit non plus
+  if ( message.getFlag(MODULE_ID, "areaTick") ) return;   // area replaying its activity: nobody acts
+  if ( message.getFlag(MODULE_ID, "resave") ) return;     // repeated saving throw (SPEC §16): nobody acts either
   const activity = message.getAssociatedActivity?.();
-  // §16.15 : un objet piloté se paie au budget de son lanceur, par commande (runtime/summons/pilot.mjs).
+  // §16.15: a piloted object is paid for from its caster's budget, per command (runtime/summons/pilot.mjs).
   const pilot = pilotOfActor(message.getAssociatedActor?.());
   if ( pilot ) return activity ? pilotUsage(message, pilot) : undefined;
   const ordered = spellCommandOf(activity);
@@ -854,17 +858,17 @@ async function onUsageMessage(message) {
   if ( summonReactor ) await spendSummonReaction(summonReactor, activity);
   if ( !activity || !combatant ) return;
   const before = readBudget(combatant);
-  // Action de base par son item (§15.2) : l'action est dépensée et l'état du tour posé (Pointe double le déplacement…).
-  // Les autres (attaque à mains nues…) coûtent ce que dit leur activation, comme n'importe quel item.
+  // Basic action through its item (§15.2): the action is spent and the turn state set (Dash doubles movement…).
+  // The others (unarmed attack…) cost what their activation says, like any item.
   const basic = basicActionOf(activity.item);
   const kind = BASIC_ACTION_FLAGS[basic] ? basic : null;
-  // §19.6 : une activité qui prend une action de base au coût de son activation (Pas rapide : Foncer par une action Bonus).
-  // §65 : une action au choix ne vaut que celle choisie à l'utilisation (notée sur la carte).
+  // §19.6: an activity that takes a basic action at the cost of its activation ("Quick Step": Dash as a Bonus Action).
+  // §65: an action of choice counts only as the one chosen at use (noted on the card).
   const declared = basicChoiceOf(activity) ? basicActionOfActivity(activity, message.getFlag(MODULE_ID, "basicChoice"))
     : declaredBasicsOf(activity);
   const request = kind ? null : monkRequest(activity, requestFor(activity, message.getFlag(MODULE_ID, "cost") ?? null,
     { attackMode: message.getFlag(MODULE_ID, "attackMode") ?? null, linked: !!message.system?.cause }), before);
-  // §24 : une frappe du Déluge de coups — gratuite, décomptée, et notée sur la carte (Technique de la main ouverte).
+  // §24: a Flurry of Blows strike — free, counted, and noted on the card (Open Hand Technique).
   if ( request?.flurry ) {
     const left = Math.max(0, (before.flurry ?? 0) - 1);
     await writeBudget(combatant, { ...before, flurry: left, flurryAny: left ? !!before.flurryAny : false });
@@ -872,15 +876,15 @@ async function onUsageMessage(message) {
     log(`${combatant.name}: Flurry of Blows strike (${Math.max(0, (before.flurry ?? 0) - 1)} left)`);
     return;
   }
-  // §21 : Fougue — « une action supplémentaire » ; l'activité (« spéciale ») ne coûte rien.
+  // §21: Action Surge — "one additional action"; the ("special") activity costs nothing.
   if ( contentOf(activity.item).entry?.grantsAction === true ) {
     await writeBudget(combatant, { ...before, action: (before.action ?? 0) + 1 });
     log(`${combatant.name}: one more action (${activity.item.name})`);
     return;
   }
-  if ( request && (!request.cost || (request.cost === "free")) ) {   // §16.27 : un projectile enchaîné ne coûte rien
-    // K5 (§334) : une action légendaire (hors budget) qui « se déplace sans provoquer d'attaque d'opportunité » libère quand même le
-    // trajet (Corne chargeante de la Licorne, Charge du Loup-garou).
+  if ( request && (!request.cost || (request.cost === "free")) ) {   // §16.27: a chained projectile costs nothing
+    // K5 (§334): a legendary action (outside the budget) that "moves without provoking Opportunity Attacks" still frees the
+    // path (Unicorn's "Charging Horn", Werewolf's "Charge").
     if ( !before.disengaged && freesMovement(activity.item) ) await writeBudget(combatant, { ...before, disengaged: true });
     return;
   }
@@ -893,19 +897,21 @@ async function onUsageMessage(message) {
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
   after = servedMarks(after, request);   // §90 : l'ordre est servi ; Song of Victory: so is the permission
-  // §211 : l'action préparée est libérée — le plan est servi avec la Réaction (écrit ici, d'une seule écriture, pour ne pas croiser).
+  // §211: the readied action is released — the plan is served with the Reaction (written here, in a single write,
+  // so that writes do not cross).
   if ( message.getFlag(MODULE_ID, "readiedRelease") ) after = { ...after, readied: false };
-  // §24 : Déluge de coups — les frappes à mains nues qu'il ouvre.
+  // §24: Flurry of Blows — the unarmed strikes it opens.
   const flurry = contentOf(activity.item).entry?.flurry;
   if ( flurry && [flurry.activity].flat().includes(activity.id) ) {
-    // §295 : Credo accru (Moine 10) — « trois frappes à mains nues au lieu de deux » : le plus grand `flurryStrikes` des items du porteur.
+    // §295: Heightened Focus (Monk 10) — "three unarmed strikes instead of two": the highest `flurryStrikes` of the
+    // bearer's items.
     const strikes = Math.max(flurry.strikes, ...Array.from(combatant.actor?.items ?? []).map(i => contentOf(i).entry?.flurryStrikes ?? 0));
     after = { ...after, flurry: strikes, flurryAny: flurry.weapons === true };
   }
-  // §20 : « votre Vitesse est de 0 jusqu'à la fin du tour » (Visée stable) — plus un pas, le reste du budget intact.
+  // §20: "your Speed is 0 until the end of the turn" (Steady Aim) — not a step more, the rest of the budget intact.
   if ( contentOf(activity.item).entry?.holdsStill === true ) after = { ...after, stopped: true };
-  // §21 : Décalage tactique — Second souffle par une action Bonus : la moitié de la Vitesse en plus, sans attaque d'opportunité.
-  // §22 : Bond instinctif — entrer en Rage : la moitié de la Vitesse en plus (`disengage: false`).
+  // §21: Tactical Shift — Second Wind as a Bonus Action: half the Speed more, with no Opportunity Attack.
+  // §22: Instinctive Pounce — entering a Rage: half the Speed more (`disengage: false`).
   const used = identifierOf(activity.item).id;
   const shift = (request?.cost === "bonus") ? combatant.actor?.items.map(i => contentOf(i).entry?.movesAfter)
     .find(m => m && (((typeof m === "string") ? m : m.item) === used)) : null;
@@ -915,39 +921,39 @@ async function onUsageMessage(message) {
     after = { ...after, bonusMove: (Number(after.bonusMove) || 0) + (movement.speed / 2), ...(disengage ? { disengaged: true } : {}) };
     log(`${combatant.name}: +${movement.speed / 2} ${movement.units} of movement${disengage ? " without provoking Opportunity Attacks" : ""} (${activity.item.name})`);
   }
-  // §18.15 : « se déplace … sans provoquer d'attaque d'opportunité » — le reste du tour, comme après Se désengager.
+  // §18.15: "moves … without provoking Opportunity Attacks" — the rest of the turn, as after Disengage.
   if ( !after.disengaged && freesMovement(activity.item) ) after = { ...after, disengaged: true };
-  // §503 (B23) : « aucun autre sort ce tour, sauf un sort mineur » — posé après cette utilisation, à son propre tour.
+  // §503 (B23): "no other spell this turn, except a cantrip" — set after this use, on its own turn.
   const restriction = afterUseRestrictionOf(activity);
   if ( restriction && isOwnTurn(combatant) ) {
     after = { ...after, onlyCantrips: restriction };
     log(`${combatant.name}: ${restriction.item} — no other spell this turn, except a cantrip${restriction.castTime ? ` (${restriction.castTime})` : ""}`);
   }
   await writeBudget(combatant, after);
-  // §133 : l'action Se désengager prise (pas celle qu'une aptitude donne en marchant) — Sentinelle peut réagir.
+  // §133: the Disengage action taken (not the one an ability grants while walking) — Sentinel can react.
   if ( ((kind === "disengage") || [declared].flat().includes("disengage")) && combatant.token ) windowDisengaged(combatant.token);
-  // Consigné sur la carte : une annulation avant tout jet (runtime/engine/cancel.mjs) rend exactement cette dépense.
+  // Recorded on the card: a cancellation before any roll (runtime/engine/cancel.mjs) gives back exactly this expense.
   await message.setFlag(MODULE_ID, "spent", { combatant: combatant.id, before, after, offhand: !!request?.offhand });
   log(`${combatant.name}: ${kind ?? (request.offhand ? "off hand" : request.cost)} (${activity.item.name})`);
 }
 
-/** Délai d'attente de la dépense consignée sur la carte d'utilisation, quand le jet la suit de près. */
+/** Wait delay for the expenditure recorded on the use card, when the roll follows closely. */
 const SPENT_WAIT_MS = 3000;
 
 /**
- * Attaque de la main secondaire choisie dans le dialogue du jet (fiche, barre d'actions) : à l'utilisation,
- * le mode n'était pas connu et une action a été débitée. Au jet, on rend cette dépense et on débite
- * l'attaque de la main secondaire (action Bonus, ou Coup double).
+ * Off-hand attack chosen in the roll dialog (sheet, action bar): at use,
+ * the mode was not known and an action was charged. At the roll, that expenditure is refunded and
+ * the off-hand attack is charged (Bonus Action, or Nick).
  */
 async function onAttackMessage(message) {
   const mode = message.system?.mode;
   if ( !mode?.endsWith?.("offhand") ) return;
-  // `system.origin` est un ForeignDocumentField (data/chat-message/roll-message-data.mjs:38) : lu, c'est le
-  // message lui-même ; son id est dans la source, comme le lit adapter/engine/messages.mjs.
+  // `system.origin` is a ForeignDocumentField (data/chat-message/roll-message-data.mjs:38): when read, it is the
+  // message itself; its id is in the source, as adapter/engine/messages.mjs reads it.
   const usage = game.messages.get(message._source.system?.origin);
   if ( !usage ) return;
-  // Le jet suit souvent l'utilisation de près (clic-attaque rapide) : la dépense de la carte, écrite par ce
-  // même MJ au \`createChatMessage\` de l'utilisation, peut ne pas être encore là. On l'attend un peu.
+  // The roll often follows the use closely (quick attack click): the card's expenditure, written by this
+  // same GM at the use's \`createChatMessage\`, may not be there yet. We wait for it a little.
   let spent = usage.getFlag(MODULE_ID, "spent");
   for ( let waited = 0; !spent && (waited < SPENT_WAIT_MS); waited += 100 ) {
     await sleep(100);
@@ -965,7 +971,7 @@ async function onAttackMessage(message) {
   log(`${combatant.name}: off hand chosen at the roll, spending corrected (${activity.item.name})`);
 }
 
-/** Carte supprimée par une annulation avant tout jet : la dépense qu'elle avait faite est rendue. */
+/** Card deleted by a cancellation before any roll: the expenditure it had made is refunded. */
 async function onUsageCancelled(message) {
   if ( !message.getFlag(MODULE_ID, "cancelled") ) return;
   const spent = message.getFlag(MODULE_ID, "spent");
@@ -978,7 +984,7 @@ async function onUsageCancelled(message) {
 
 async function resetBudget(combatant) {
   if ( combatant ) await writeBudget(combatant, freshBudgetFor(combatant));
-  // K12 (§333) : les actions légendaires verrouillées reviennent au début de son tour.
+  // K12 (§333): locked legendary actions return at the start of its turn.
   if ( combatant?.actor?.getFlag(MODULE_ID, "legendaryLocked") ) await combatant.actor.unsetFlag(MODULE_ID, "legendaryLocked").catch(logQuiet);
 }
 
@@ -991,15 +997,16 @@ function summonRuleOf(actor) {
 }
 
 /**
- * C12-c : l'ordre donné à une invocation (`summon.commanded.activity` : « Command » du Compagnon primitif) — ses invocations de cet item
- * sont commandées pour ce round (`flags.dnd5e-combat.commanded`). Sur le client de l'auteur, qui possède la bête.
+ * C12-c: the order given to a summon (`summon.commanded.activity`: Primal Companion's "Command") — its summons from this item
+ * are commanded for this round (`flags.dnd5e-combat.commanded`). On the author's client, which owns the beast.
  */
 export async function markCommanded(activity) {
   const item = activity?.item;
   const rule = item ? contentOf(item).entry?.summon?.commanded : null;
   if ( !rule || (rule.activity !== activity.id) ) return;
   const round = game.combat?.round ?? null;
-  // Par l'id de l'item d'origine : un lanceur non lié (token) a un acteur synthétique, l'origine de l'invocation peut nommer l'acteur du monde.
+  // By the id of the origin item: an unlinked caster (token) has a synthetic actor, the summon's origin may name the
+  // world actor.
   for ( const token of canvas?.scene?.tokens ?? [] ) {
     const origin = token.actor?.getFlag("dnd5e", "summon.origin") ?? "";
     if ( !origin.endsWith(`Item.${item.id}`) || hasVanillaFlag(token) ) continue;
@@ -1009,7 +1016,7 @@ export async function markCommanded(activity) {
 }
 
 export function registerTurn() {
-  registerSomaticHandsSetting();   // §409 : le contrôle de main libre (composante somatique)
+  registerSomaticHandsSetting();   // §409: the free-hand check (somatic component)
   route("dnd5e.postUseActivity", activity => markCommanded(activity), { label: "summon command not recorded" });
   CONFIG.queries[WASTE_QUERY] = handleWasteUse;
   route("dnd5e.preUseActivity", onPreUseActivity, { cancellable: true, label: "use legality" });
@@ -1025,7 +1032,7 @@ export function registerTurn() {
   route("deleteChatMessage", message => (message.type === "usage") ? onUsageCancelled(message) : null,
     { executor: true, label: "budget: spending refunded on cancel" });
 
-  // La réaction et le reste se récupèrent au début du tour du combattant.
+  // The Reaction and the rest are recovered at the start of the combatant's turn.
   route("combatTurnChange", resetting((combat, prior, current) => resetBudget(combat.combatants.get(current.combatantId))),
     { executor: true, label: "budget: turn reset" });
   route("combatStart", combat => Promise.all(combat.combatants.map(resetBudget)), { executor: true, label: "budget: combat reset" });

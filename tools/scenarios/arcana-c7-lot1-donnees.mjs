@@ -1,23 +1,24 @@
 /**
  * Arcana Unleashed, bench campaign C7 — lot 1: the data fixes (`dataFixes`, content/arcana-unleashed.mjs) that are only a corrected
- * value, read on items made from the module's packs (`fromCompendium`: their `_stats.compendiumSource` gives the identifier DAS knows
- * them by). Lot 1's bench list, checks 1, 2, 4, 5, 6 (the effect), 7, 8 (the effect and its activity), 11 (Staff of the Lost, the
- * Martialist's property), 13 and 14; the fixes of later lots on the same items read too (Lightning Ring C5, Martialist's Trip, lot 9).
+ * value, read on items made from the module's packs (`fromCompendium`: their `_stats.compendiumSource` gives the identifier DAS
+ * knows them by). Lot 1's bench list, checks 1, 2, 4, 5, 6 (the effect), 7, 8 (the effect and its activity), 11 (Staff of the Lost,
+ * the Martialist's property), 13 and 14; the fixes of later lots on the same items read too (Lightning Ring C5, Martialist's Trip,
+ * lot 9).
  *  - A character created with the items (dataFixes on): the active GM fixes them at creation —
- *    Uncertain Footing ×0.5 (multiply, not add); Zone of Amicability's effect placed by the cast (not transferred, enabled, influence
- *    checks only); Bursting Shot range "any"; Seeking Shot without activation; Focused Strike's effect created; Spell Subterfuge's uses
- *    = the best of Int, Wis, Cha modifiers (+4 here); the five Potions of Dragon's Breath each with their one-minute effect, placed by
- *    "Drink"; Staff of the Lost bludgeoning; Martialist's Quarterstaff without Thrown, with its Trip activity and mark; Lightning Ring's
- *    Emanation prompted and its line's own duration.
- *  - The Celestial Vestige Companion imported: its Pact Bond carries the created effect (proficiency on checks and saves), applied to
- *    the actor; the other vestige companions' Pact Bond: no second effect.
- *  - The same items on a second character created with dataFixes off: unfixed; the world diagnostic ("Premium data fixed") lists them,
- *    and its repair fixes them.
- * Played elsewhere: Uncertain Footing in play (C6), Zone of Amicability (C5), Power Word Pain (C6), Seeking Shot (C6), Namer's Needle
- * (C1), Martialist's Quarterstaff (C3); Bursting Shot, Focused Strike, the potions, Mage Breaker, Staff of the Lost, Go to Ground:
- * `arcana-c7-lot1-objets` and `arcana-c7-lot1-aptitudes`.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : acteurs créés, réglage, sauvegardes
- * du diagnostic.
+ *    Uncertain Footing ×0.5 (multiply, not add); Zone of Amicability's effect placed by the cast (not transferred, enabled,
+ *    influence checks only); Bursting Shot range "any"; Seeking Shot without activation; Focused Strike's effect created; Spell
+ *    Subterfuge's uses = the best of Int, Wis, Cha modifiers (+4 here); the five Potions of Dragon's Breath each with their
+ *    one-minute effect, placed by "Drink"; Staff of the Lost bludgeoning; Martialist's Quarterstaff without Thrown, with its Trip
+ *    activity and mark; Lightning Ring's Emanation prompted and its line's own duration.
+ *  - The Celestial Vestige Companion imported: its Pact Bond carries the created effect (proficiency on checks and saves), applied
+ *    to the actor; the other vestige companions' Pact Bond: no second effect.
+ *  - The same items on a second character created with dataFixes off: unfixed; the world diagnostic ("Premium data fixed") lists
+ *    them, and its repair fixes them.
+ * Played elsewhere: Uncertain Footing in play (C6), Zone of Amicability (C5), Power Word Pain (C6), Seeking Shot (C6), Namer's
+ * Needle (C1), Martialist's Quarterstaff (C3); Bursting Shot, Focused Strike, the potions, Mage Breaker, Staff of the Lost, Go to
+ * Ground: `arcana-c7-lot1-objets` and `arcana-c7-lot1-aptitudes`.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: created actors, setting, the
+ * diagnostic's backups.
  */
 import { aun, available } from "../lib/arcana.mjs";
 

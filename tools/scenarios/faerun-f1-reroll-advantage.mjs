@@ -1,16 +1,17 @@
 /**
- * Heroes of Faerun F1, part A, piece 2: a paid reroll (`rollBonus.reroll`, here Indomitable: « 1d20 + Fighter level ») of a saving
- * throw rolled with Advantage or Disadvantage replaces ONE of the two d20s — the lowest, the chooser's best pick — and the roll keeps
- * the higher (Advantage) or the lower (Disadvantage) of the two afterwards; the bonus comes on top. The kept die used to be replaced,
- * the other one ignored. « Arène de test »: the Mage casts Command (Wisdom save) on the Guerrier, who carries Indomitable; the dice are
- * rigged (`rigD20`, a sequence), the Advantage / Disadvantage comes from a synthetic effect on his Wisdom saves.
- *  - Advantage, d20s 9 and 4 (kept 9), reroll 6: the 4 is replaced, the 9 stays — the card says old 4 / kept 9, the total gains only
- *    the bonus (the old computation replaced the 9 by the 6: bonus − 3);
- *  - Disadvantage, d20s 9 and 14 (kept 9), reroll 15: the 9 is replaced, the lower of 14 and 15 is kept — total + 5 + bonus (the old
- *    computation: + 6 + bonus);
+ * Heroes of Faerun F1, part A, piece 2: a paid reroll (`rollBonus.reroll`, here Indomitable: "1d20 + Fighter level") of a saving
+ * throw rolled with Advantage or Disadvantage replaces ONE of the two d20s — the lowest, the chooser's best pick — and the roll
+ * keeps the higher (Advantage) or the lower (Disadvantage) of the two afterwards; the bonus comes on top. The kept die used to
+ * be replaced, the other one ignored. "Arène de test": the Mage casts Command (Wisdom save) on the Guerrier, who carries
+ * Indomitable; the dice are rigged (`rigD20`, a sequence), the Advantage / Disadvantage comes from a synthetic effect on his
+ * Wisdom saves.
+ *  - Advantage, d20s 9 and 4 (kept 9), reroll 6: the 4 is replaced, the 9 stays — the card says old 4 / kept 9, the total gains
+ *    only the bonus (the old computation replaced the 9 by the 6: bonus − 3);
+ *  - Disadvantage, d20s 9 and 14 (kept 9), reroll 15: the 9 is replaced, the lower of 14 and 15 is kept — total + 5 + bonus (the
+ *    old computation: + 6 + bonus);
  *  - no Advantage nor Disadvantage, d20 9, reroll 6: the die is replaced, as it always was (bonus − 3): the control.
- * Each time the reroll card is ONE d20 (« 1d20 + bonus ») and the resolution's save total follows the card.
- * Remet effets, items prêtés, positions, PV.
+ * Each time the reroll card is ONE d20 ("1d20 + bonus") and the resolution's save total follows the card.
+ * Restores effects, lent items, positions, HP.
  */
 import { answerChoice, lend, openDialogs } from "../lib/arcana.mjs";
 

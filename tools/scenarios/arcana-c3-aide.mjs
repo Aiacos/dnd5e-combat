@@ -1,19 +1,20 @@
 /**
  * Arcana Unleashed, bench campaign C3 (theme D, check 17; lot 9 6a, check 4): a creature that helps another's failed roll.
- *  17. Arcane Omens, Helpful Premonition (`rollBonus.others`, 30 feet): the Mage's Command fails on the Guerrier (forced natural 1) —
- *      the question comes to the Magicien (the helper), 1d4 added, the Magicien's Reaction spent; the Guerrier 40 feet away, or the
- *      Magicien Blinded (does not see him) — no question.
- *      Reweave Fate (`reroll.advantage`, `others` 60 feet, `then`): read the data's activation; the Guerrier fails — the question comes to
- *      Bramo (the caster), the 7th-level slot is spent, the reroll (forced 20) succeeds and Strengthened Fate's Temporary Hit Points
- *      go to the Guerrier; a reroll that fails again (forced 1) gives none. Bramo 70 feet away: no question.
+ *  17. Arcane Omens, Helpful Premonition (`rollBonus.others`, 30 feet): the Mage's Command fails on the Guerrier (forced natural 1)
+ *      — the question comes to the Magicien (the helper), 1d4 added, the Magicien's Reaction spent; the Guerrier 40 feet away, or
+ *      the Magicien Blinded (does not see him) — no question.
+ *      Reweave Fate (`reroll.advantage`, `others` 60 feet, `then`): read the data's activation; the Guerrier fails — the question
+ *      comes to Bramo (the caster), the 7th-level slot is spent, the reroll (forced 20) succeeds and Strengthened Fate's Temporary
+ *      Hit Points go to the Guerrier; a reroll that fails again (forced 1) gives none. Bramo 70 feet away: no question.
  *      Who is asked: the helper's actor (`askChoice(helper)`). The bench plays it GM side (no player connected): the routing to the
  *      helper's player is not played here.
- *  6a-4. Spellguard, Defensive Divination: an ally within 5 feet fails a save against magic (Command) — the luck reroll is offered to
+ *  6a-4. Spellguard, Defensive Divination: an ally within 5 feet fails a save against magic (Command) — the luck reroll is offered
+ *  to
  *      the Spellguard; the Spellguard's own failed save against magic — not offered. The Bandit hits the Guerrier (forced 19): the
  *      Spellguard's reaction, the Bandit rerolls, the lower roll stands.
  * Arène de test: Magicien (Arcane Omens), Bramo (Reweave Fate), Guerrier, Mage (Command lent, at will), Bandit; the Spellguard (the
  * module's actor) cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, positions, PV, emplacements, effets de Command et d'Aveuglé, combat, Spellguard.
+ * Restored: lent items, positions, HP, slots, Command and Blinded effects, combat, Spellguard.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots, vitals } from "../lib/arcana.mjs";
 

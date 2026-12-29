@@ -6,16 +6,18 @@
  *      - a wall that blocks sight only → the effect stays (he is heard);
  *      - the Magicien Invisible, a turn change → stays; the Bandit Deafened too, a turn change → ends;
  *      - the Magicien 20 feet away → ends; damage to the Bandit → ends.
- *  F2. Grasping Shot (`endsWhen.reused`, `actionEnds` by the bearer with a check): the Guerrier's turn, a shortbow hit on the Bandit,
- *      Grasping Shot (Strength save forced to 1) → Restrained; the Bandit's own escape check, forced to 1, fails → still Restrained;
- *      the Guerrier's next turn, Grasping Shot on the Zombi → the Bandit's effect ends at that card, the Zombi's stays.
+ *  F2. Grasping Shot (`endsWhen.reused`, `actionEnds` by the bearer with a check): the Guerrier's turn, a shortbow hit on the
+ *  Bandit,
+ *      Grasping Shot (Strength save forced to 1) → Restrained; the Bandit's own escape check, forced to 1, fails → still
+ *      Restrained; the Guerrier's next turn, Grasping Shot on the Zombi → the Bandit's effect ends at that card, the Zombi's stays.
  *  F3. Beguiling Shot (`chosenOrigin` 30 ft, `breaksOnOrigin { on: attack, damage, forcesSave; against: bearer }`): the Guerrier's
- *      next turn, a hit on the Bandit, Beguiling Shot (Wisdom save forced to 1) → the archer is asked who charms; the Magicien chosen —
- *      flag `originActor`, card "comes from"; the shot's own damage did not break it; the Magicien is the Bandit's charmer; the Magicien
- *      attacks the Zombi → the charm stays; he attacks the Bandit → it ends. Then, the Bandit 50 feet from every ally: no question, the
- *      Guerrier is the charmer.
- * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Intelligence du Guerrier, murs, positions, états, effets, PV, combat.
+ *      next turn, a hit on the Bandit, Beguiling Shot (Wisdom save forced to 1) → the archer is asked who charms; the Magicien
+ *      chosen — flag `originActor`, card "comes from"; the shot's own damage did not break it; the Magicien is the Bandit's
+ *      charmer; the Magicien attacks the Zombi → the charm stays; he attacks the Bandit → it ends. Then, the Bandit 50 feet from
+ *      every ally: no question, the Guerrier is the charmer.
+ * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, the Guerrier's Intelligence, walls, positions, conditions, effects, HP,
+ * combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";
 

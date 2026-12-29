@@ -1,13 +1,14 @@
 /**
  * Arcana Unleashed, bench campaign C2 (theme C, check 13; lot 9 6b, check 4): Elemental Familiar.
- *  13. Its "Elemental Energy" enchantment put on Find Familiar adds five summon activities (acid, cold, fire, lightning, thunder), once
- *      each; each familiar they summon is recognized as a familiar (§107: basic actions without the attack).
- *  6b-4. Energy Pulse (`summonZone`): refused (forceable) while no familiar is on the scene; with the familiar 10 feet away, nothing in
- *      the way, the 5-foot emanation is laid on the familiar (not on the wizard) and the familiar's Reaction is spent; used again, the
- *      refusal names the Reaction; with the familiar more than 120 feet away, the refusal names the distance.
- * Arène de test: Magicien (wizard). Find Familiar and the feat lent; the familiars summoned by `api.mcp.summonAt` (the world's Stirge for the
- * "by CR" summon). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : invocations (tokens et acteurs), items prêtés, zones posées, combat.
+ *  13. Its "Elemental Energy" enchantment put on Find Familiar adds five summon activities (acid, cold, fire, lightning, thunder),
+ *      once each; each familiar they summon is recognized as a familiar (§107: basic actions without the attack).
+ *  6b-4. Energy Pulse (`summonZone`): refused (forceable) while no familiar is on the scene; with the familiar 10 feet away,
+ *  nothing in
+ *      the way, the 5-foot emanation is laid on the familiar (not on the wizard) and the familiar's Reaction is spent; used again,
+ *      the refusal names the Reaction; with the familiar more than 120 feet away, the refusal names the distance.
+ * Arène de test: Magicien (wizard). Find Familiar and the feat lent; the familiars summoned by `api.mcp.summonAt` (the world's
+ * Stirge for the "by CR" summon). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: summons (tokens and actors), lent items, placed areas, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

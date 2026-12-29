@@ -8,11 +8,11 @@
  *  Sneaky Casting:
  *  - hidden, Ray of Frost on the Bandit (a spell attack, Verbal component) → still hidden after the cast;
  *  - the turn ends in the Bandit's sight (no cover) → the hidden state ends;
- *  - hidden again, Mage Armor (Verbal) behind a wall between him and the Bandit (Total Cover) → still hidden after the cast and after the
- *    turn's end;
+ *  - hidden again, Mage Armor (Verbal) behind a wall between him and the Bandit (Total Cover) → still hidden after the cast and
+ *    after the turn's end;
  *  - without the feature, hidden, Mage Armor → the hidden state ends at once.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitude prêtée, emplacements, état caché, effets de Mage Armor, mur, positions, PV, combat.
+ * Restored: lent feature, slots, hidden state, Mage Armor effects, wall, positions, HP, combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, readItem, setSlots } from "../lib/arcana.mjs";
 

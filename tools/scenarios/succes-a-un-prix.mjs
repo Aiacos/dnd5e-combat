@@ -1,16 +1,17 @@
 /**
- * Issue #32 : « Succès à un prix » (Guide du maître 2024, chapitre 2), réglage de monde éteint par défaut. Se joue dans l'« Arène du
- * succès à un prix » (`node tools/arene-prix.mjs` la monte) : le Héros (Guerrier pré-tiré, un personnage joueur) au contact du Mannequin
- * (999 PV, CA 15), le Lanceur (PNJ) à 4 cases. Rigged dice (`rigD20`): the first try of each kind
+ * Issue #32: "Success at a Cost" (Dungeon Master's Guide 2024, chapter 2), a world setting off by default. Played in the
+ * "Arène du succès à un prix" (`node tools/arene-prix.mjs` sets it up): the Héros (pre-generated Fighter, a player character) in
+ * contact with the Mannequin (999 HP, AC 15), the Lanceur (NPC) 4 squares away. Rigged dice (`rigD20`): the first try of each kind
  * reads the total, the next one is made to miss by exactly 1.
- *  - attaque ratée de 1 ou 2, offerte et acceptée (aucun joueur connecté : le MJ tranche) : la pause s'ouvre, le coup touche « à un prix »,
- *    sans critique, les dégâts sont appliqués une seule fois, la carte publique est posée ;
- *  - attaque ratée de 1 ou 2, pastille fermée par le MJ : l'échec reste, aucun jet de dégâts ;
- *  - pause qui expire sans geste : l'échec reste ;
- *  - sauvegarde demandée par une résolution (Flamme sacrée du Lanceur) ratée de 1 ou 2, acceptée : réussie, aucun dégât ;
- *  - jet demandé par le MJ (§242, Athlétisme DD 15) raté de 1 ou 2 : la ligne passe en réussite à un prix, le verdict suit ;
- *  - aide éteinte : aucune pause.
- * Remet réglages, PV, positions (le lanceur de scénarios replace les tokens de l'arène avant).
+ *  - an attack missed by 1 or 2, offered and accepted (no player connected: the GM decides): the pause opens, the blow hits "at a
+ *    cost", without a critical, the damage is applied only once, the public card is posted;
+ *  - an attack missed by 1 or 2, pill closed by the GM: the failure stays, no damage roll;
+ *  - a pause that runs out with no action: the failure stays;
+ *  - a save asked by a resolution (the Lanceur's Sacred Flame) missed by 1 or 2, accepted: succeeded, no damage;
+ *  - a roll requested by the GM (§242, Athletics DC 15) missed by 1 or 2: the line turns into a success at a cost, the verdict
+ *    follows;
+ *  - the aid off: no pause.
+ * Puts back settings, HP, positions (the scenario runner puts the arena's tokens back beforehand).
  */
 const MODULE_ID = "dnd5e-combat";
 const SACRED_FLAME = "Compendium.dnd-players-handbook.spells.Item.phbsplSacredFlam";
@@ -45,7 +46,7 @@ export default {
       ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 
-    // L'arme du Guerrier pré-tiré : la première qui a une attaque.
+    // The pre-generated Fighter's weapon: the first one that has an attack.
     const actor = await ctx.call("get-actor", { actorId: hero.actorId });
     const weapon = (actor.items ?? []).find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
     if ( !ctx.expect(!!weapon, "le Héros a une arme") ) return;
@@ -138,7 +139,7 @@ export default {
       let hp0 = null;
       const cast = () => ctx.use({ tokenId: caster.id, itemId: flame, targetTokenIds: [hero.id] });
       const r = await nearMiss("save", cast, hero, async c => {
-        hp0 = await ctx.hp(hero);   // les essais d'avant ont pu infliger des dégâts
+        hp0 = await ctx.hp(hero);   // earlier attempts may have dealt damage
         ctx.expect(c.kind === "save", `pause sur une sauvegarde (${c.kind}, ${c.total} contre DD ${c.needed})`);
         await ctx.engine("atCost", { action: "offer", id: c.id, cost: "Test : votre arme tombe." });
       }, async res => { const save = targetOf({ resolution: res }, hero)?.save; return [save?.total, res?.plan?.save?.dc]; });

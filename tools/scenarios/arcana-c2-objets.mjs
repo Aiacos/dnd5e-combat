@@ -3,14 +3,15 @@
  *  14. Necklace of the Beastly Familiar (Azurite), Beast Transformation: the familiar becomes a Giant Octopus and keeps its own Hit
  *      Points, with Temporary Hit Points equal to the octopus's Hit Points. Played as the card's "Transform" button does it
  *      (`Actor#transformInto` with the activity's settings: the button acts on the selected tokens, which the bench can't click).
- *      Observed, not checked: the return to its own form when the Temporary Hit Points run out, and after 10 minutes — neither dnd5e nor
- *      DAS does it today (the item's own Foundry note asks for "Restore Transformation" by hand). Left to the decision on N11 (a brick);
- *      the scenario prints what it sees ("N11 :").
- *  N12. Arcanist's Bestiary: the Charm Monster it casts (the spell's copy dnd5e puts on the sheet) — the Zombi (Undead) makes its save
- *      with Disadvantage, the Bandit (Humanoid) without (`saveDisadvantageFor` declared on the book, read through the item that cast
- *      the copy).
- * Arène de test: Magicien (wizard), Zombi, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : familier (token et acteur, forme d'origine), items prêtés, effets de Charme, temps du monde.
+ *      Observed, not checked: the return to its own form when the Temporary Hit Points run out, and after 10 minutes — neither
+ *      dnd5e nor DAS does it today (the item's own Foundry note asks for "Restore Transformation" by hand). Left to the decision on
+ *      N11 (a brick); the scenario prints what it sees ("N11 :").
+ *  N12. Arcanist's Bestiary: the Charm Monster it casts (the spell's copy dnd5e puts on the sheet) — the Zombi (Undead) makes its
+ *  save
+ *      with Disadvantage, the Bandit (Humanoid) without (`saveDisadvantageFor` declared on the book, read through the item that
+ *      cast the copy).
+ * Arène de test: Magicien (wizard), Zombi, Bandit. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: familiar (token and actor, original form), lent items, Charm effects, world time.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

@@ -1,5 +1,5 @@
 /**
- * Petits tests partagés par les validateurs du contenu. Fonctions pures, aucune dépendance à Foundry.
+ * Small tests shared by the content validators. Pure functions, no dependency on Foundry.
  */
 export const isObject = v => (typeof v === "object") && (v !== null) && !Array.isArray(v);
 /** A 16-character document id, and nothing else: a document, an actor (never a role selector). */

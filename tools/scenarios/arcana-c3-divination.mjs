@@ -1,20 +1,22 @@
 /**
  * Arcana Unleashed, bench campaign C3 (lot 9 6a, check 1; family 4; lot 9 §4; theme D, check 23): divination that bends a d20.
- *  6a-1. Divination Adept, Prescient Intervention (`allyAttacks` / `enemyAttacks` / `allySaves` / `enemySaves`, 60 feet): the Guerrier (an
- *        ally of the Magicien) attacks the Bandit — the Magicien's reaction, the attack has Advantage, the feat's use and the Reaction
- *        spent; the Bandit attacks the Guerrier — Disadvantage; the Mage's Command on the Guerrier — the save has Advantage; the
- *        Guerrier's Command on the Bandit — Disadvantage. Use spent: no reaction. The Guerrier's Command on two enemies, the first
- *        declined: the Magicien is not asked for the second, the use is kept. (Bramo, a gnome, has Advantage on Wisdom saves of his
- *        own: not used as a second ally.)
- *  Family 4. Moment of Prescience: the Magicien fails a save (forced 1) — the question, the d20 becomes a 20; second use, the Bandit
- *        hits the Magicien (forced 19) — the reaction with the 8th-level slot, the slot spent, the attack misses; no 8th-level slot —
- *        no reaction, the hit stands. The Magicien's 1st-level slots are set to 0 (Shield would be the first reaction).
+ *  6a-1. Divination Adept, Prescient Intervention (`allyAttacks` / `enemyAttacks` / `allySaves` / `enemySaves`, 60 feet): the
+ *  Guerrier (an
+ *        ally of the Magicien) attacks the Bandit — the Magicien's reaction, the attack has Advantage, the feat's use and the
+ *        Reaction spent; the Bandit attacks the Guerrier — Disadvantage; the Mage's Command on the Guerrier — the save has
+ *        Advantage; the Guerrier's Command on the Bandit — Disadvantage. Use spent: no reaction. The Guerrier's Command on two
+ *        enemies, the first declined: the Magicien is not asked for the second, the use is kept. (Bramo, a gnome, has Advantage on
+ *        Wisdom saves of his own: not used as a second ally.)
+ *  Family 4. Moment of Prescience: the Magicien fails a save (forced 1) — the question, the d20 becomes a 20; second use, the
+ *  Bandit
+ *        hits the Magicien (forced 19) — the reaction with the 8th-level slot, the slot spent, the attack misses; no 8th-level slot
+ *        — no reaction, the hit stands. The Magicien's 1st-level slots are set to 0 (Shield would be the first reaction).
  *  Lot 9 §4. Diviner Foresight: the Diviner Archmage carries Foresight (its effect's origin is the system's SRD spell) — read by
  *        `attackReasons`: Advantage on its attacks, Disadvantage on those against it.
  *  23. Arcanist's Bestiary: played in C2 (`arcana-c2-objets`), not repeated here.
- * Arène de test: Magicien, Bramo, Guerrier, Mage, Bandit; the Diviner Archmage (the module's actor) cast for the scenario. Needs the
- * module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, positions, PV, emplacements, effets de Command, combat, Diviner Archmage.
+ * Arène de test: Magicien, Bramo, Guerrier, Mage, Bandit; the Diviner Archmage (the module's actor) cast for the scenario. Needs
+ * the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, positions, HP, slots, Command effects, combat, Diviner Archmage.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

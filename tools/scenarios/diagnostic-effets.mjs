@@ -1,9 +1,10 @@
 /**
- * §202 : le diagnostic du monde rétablit l'enchantement perdu d'un objet du Guide du maître (Projectile percutant), sur un acteur
- * créé pour le test : l'objet, sans effet, est trouvé par « Objets aux effets perdus » ; réparé (sauvegarde d'abord), it is rebuilt
- * from its own data under the same id (diagnostic without loss; diagnostic-no-loss checks the rest of its state), garde son nom et porte l'enchantement — au nom de l'objet traduit, jamais au nom anglais
- * quand l'objet est traduit (core/diagnostic/localize.mjs).
- * Remet tout : acteur, entrées de sauvegarde, et le compendium s'il n'existait pas avant.
+ * §202: the world diagnostic restores the lost enchantment of a Dungeon Master's Guide item (Walloping Ammunition), on an actor
+ * created for the test: the item, without an effect, is found by "Items with lost effects"; repaired (backup first), it is rebuilt
+ * from its own data under the same id (diagnostic without loss; diagnostic-no-loss checks the rest of its state), keeps its name
+ * and carries the enchantment — under the translated name of the item, never the English name
+ * when the item is translated (core/diagnostic/localize.mjs).
+ * Restores everything: actor, backup entries, and the compendium if it did not exist before.
  */
 const MODULE_ID = "dnd5e-combat";
 const WALLOPING = "Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgWallopingAmmu";

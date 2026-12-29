@@ -1,13 +1,13 @@
 /**
  * Arcana Unleashed, V2 (lot 0 bench list; lot 7, F6): Benign Transposition (Conjurer) swaps the wizard and a creature by its
- * `teleport` activity. dnd5e's teleport activity plans nothing by itself (the card's "Teleport" button moves controlled tokens); DAS's
- * `swapPlaces: { activity, teleport: true, maxSize: "med" }` swaps on the usage card when a creature is targeted, as far as the
- * activity reaches (30 feet), both by teleport.
+ * `teleport` activity. dnd5e's teleport activity plans nothing by itself (the card's "Teleport" button moves controlled tokens);
+ * DAS's `swapPlaces: { activity, teleport: true, maxSize: "med" }` swaps on the usage card when a creature is targeted, as far as
+ * the activity reaches (30 feet), both by teleport.
  * Arène de test, Magicien and Guerrier (Medium): the feature lent.
  *  1. Guerrier 20 feet away, targeted: the two swap places; no window opens.
  *  2. Guerrier 40 feet away (beyond 30): DAS asks whether to do it anyway; answered no (window closed): nobody moves.
  *  3. No creature targeted: nothing moves (dnd5e's own teleport stays to the player).
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : positions, aptitude prêtée.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: positions, lent feature.
  */
 import { aun, available } from "../lib/arcana.mjs";
 

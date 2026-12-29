@@ -2,15 +2,17 @@
  * Arcana Unleashed, bench campaign C5 (check 36; family 2, Dissuader Repel): the Dissuader, equipped and attuned by the Guerrier.
  *  36. Dissuading Aura (`triggers` enter/turnEnd `replay` of "Dissuading Aura Save"):
  *      - the 30-foot Emanation is posed on the bearer and attached to him; he walks: it follows;
- *      - the Bandit walks into it, his Wisdom save forced to 1 → Frightened, the data's effect (`disabled: true` in the item) enabled on him.
+ *      - the Bandit walks into it, his Wisdom save forced to 1 → Frightened, the data's effect (`disabled: true` in the item)
+ *        enabled on him.
  *  Repel (`onApproach`, the activity's range made "self"), in combat, the Bandit's turn:
- *      - the Bandit walks past the Guerrier: stopped in the first square within 5 feet, the question "approaches you"; Repel taken, the
- *        Strength saves forced to 1 → the Bandit pushed away (up to 30 feet), his walk does not resume; Repel's use (1 per dawn) spent;
+ *      - the Bandit walks past the Guerrier: stopped in the first square within 5 feet, the question "approaches you"; Repel taken,
+ *        the Strength saves forced to 1 → the Bandit pushed away (up to 30 feet), his walk does not resume; Repel's use (1 per
+ *        dawn) spent;
  *      - no use left: no question, the walk goes on;
  *      - its use back, the question declined → the walk goes on to its end;
  *      - the Magicien (an ally) walks up to the Guerrier: no question.
  * Arène de test: Guerrier, Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : objet prêté, régions, effets, positions, PV, combat.
+ * Restored: lent item, regions, effects, positions, HP, combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";
 

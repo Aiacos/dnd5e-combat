@@ -1,15 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C3 (theme D, checks 16 and 22): the Concentration save and what helps it.
  *  16. The Concentration card: the save dnd5e rolls for the engine's request carries the DC in `rolls[0].options.target` (what the
- *      Core reads to offer a die after a failed save); Scholar's Anchoring Bangle (`rollBonus.succeed`): a failed save → its question;
- *      accepted → the concentration holds, the bangle's use is spent; with no use left → no question, the concentration ends. Ring of
- *      Dedicated Focus: a failed save → its question; accepted → one Hit Point Die spent (also in `arcana-c1-consommation`).
- *  22. Conjuration Adept (`effectWhile.if.concentratingOn` + `boosted`): the feat raised Intelligence — "Conjuration Focus (INT)" is
- *      on while the Magicien concentrates on a Conjuration spell (Flaming Sphere), off once the concentration ends, off while
+ *      Core reads to offer a die after a failed save); Scholar's Anchoring Bangle (`rollBonus.succeed`): a failed save → its
+ *      question; accepted → the concentration holds, the bangle's use is spent; with no use left → no question, the concentration
+ *      ends. Ring of Dedicated Focus: a failed save → its question; accepted → one Hit Point Die spent (also in
+ *      `arcana-c1-consommation`).
+ *  22. Conjuration Adept (`effectWhile.if.concentratingOn` + `boosted`): the feat raised Intelligence — "Conjuration Focus (INT)"
+ *      is on while the Magicien concentrates on a Conjuration spell (Flaming Sphere), off once the concentration ends, off while
  *      concentrating on a Transmutation spell (Fly); the WIS and CHA effects stay off.
  * Dice: each failed save is a forced natural 1 (`rigD20`), the damage a fixed 10 (DC 10).
  * Arène de test: Magicien (wizard 5). Items lent (`lend`). Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, PV, dés de vie, concentration.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, HP, Hit Dice, concentration.
  */
 import { answerChoice, aun, available, keepVitals, lend, openDialogs, readItem, vitals } from "../lib/arcana.mjs";
 

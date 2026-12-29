@@ -1,10 +1,10 @@
 /**
- * §327, lot K6 de la repasse des créatures : les Réactions des monstres lues dans le texte, et les identifiants du MM qui tombaient sur
- * une règle du PHB. Arène des sorts : le Lanceur (PNJ) et l'« Ennemi au contact ».
+ * §327, batch K6 of the creature re-pass: the monsters' Reactions read in the text, and the MM identifiers that fell on
+ * a PHB rule. Arène des sorts: the Lanceur (NPC) and the "Ennemi au contact".
  *  - Counterattack (Warrior Commander) lent to the Lanceur: the Enemy strikes, the reaction is taken (`autoReact: "first"`), the hit is
  *    judged against AC + 4 and misses, and the +4 is gone once that attack is over ("against that attack");
- *  - Riposte (Capitaine pirate) : reconnue sous son identifiant propre (`mm-riposte`), plus la manœuvre du Maître de guerre ;
- *  - Souffle ralentissant (Dragon de cuivre adulte) : la cible qui rate perd ses Réactions.
+ *  - Riposte (Pirate Captain): recognised under its own identifier (`mm-riposte`), no longer the Battle Master's maneuver;
+ *  - Slowing Breath (Adult Copper Dragon): the target that fails loses its Reactions.
  * Dice: the outcomes this scenario reads are forced through `api.mcp.rigD20` (Core#26) instead of tried until chance gives them.
  * Counterattack is only taken when +4 AC can turn the hit into a miss (a total from AC to AC + 3): a run of 20 club attacks with
  * no such total failed twice in a row on 2026-12-02 (totals of 4 to 14 missed, 19 to 21 hit through the +4). The club's d20 is
@@ -107,7 +107,7 @@ export default {
     const id = (await ctx.engine("identify", { tokenId: caster.id })).find(r => r.id === riposte) ?? (await ctx.engine("identify", { tokenId: caster.id })).find(r => /Riposte/i.test(r.item));
     ctx.expect(id?.identifier === "mm-riposte", `Riposte du Capitaine : identifiant ${id?.identifier ?? "?"} (mm-riposte attendu)`);
 
-    // Souffle ralentissant : la cible qui rate perd ses Réactions.
+    // Slowing Breath: the target that fails loses its Reactions.
     const breath = await lend(caster, `${MM}.mmAdultCopperDra.Item.mmSlowingBreath0`);
     let failed = false;
     for ( let i = 0; (i < 20) && !failed; i++ ) {

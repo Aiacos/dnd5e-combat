@@ -1,15 +1,18 @@
 /**
  * Arcana Unleashed, bench campaign C3 (lot 9 6a, checks 2 and 3): items that bend the wielder's own d20.
- *  6a-2. Martialist's Quarterstaff, Trip (the added activity `dasMartialTrip00`, mark `dasMartialTripMk`): on the Magicien's turn, his
- *        attack with the staff — the attacker's own window (`attacks`, `autoReact: "first"`) takes Trip: Advantage, one charge spent,
- *        the mark on the Magicien; the hit (forced) — Trip Save on the Bandit (Strength DC 13, forced 1: Prone), no other charge spent.
- *        The mark ends at the end of the Magicien's turn (`currentTurnEnd`, fixed on the bench: it waited for his next turn).
- *  6a-3. Familiar Friend, Helpful Friend (`rollAdvantage`, `proficient`, `uses`, `self.familiarNear` 5 feet): the Magicien's familiar
- *        (Find Familiar, a stirge) next to him; an Arcana check (proficient) — dnd5e's roll dialog preselects Advantage, rolled with
- *        it: the use is spent; rolled Normal: the use is kept. An Athletics check (not proficient), or the familiar 30 feet away: no
- *        Advantage preselected.
+ *  6a-2. Martialist's Quarterstaff, Trip (the added activity `dasMartialTrip00`, mark `dasMartialTripMk`): on the Magicien's turn,
+ *  his
+ *        attack with the staff — the attacker's own window (`attacks`, `autoReact: "first"`) takes Trip: Advantage, one charge
+ *        spent, the mark on the Magicien; the hit (forced) — Trip Save on the Bandit (Strength DC 13, forced 1: Prone), no other
+ *        charge spent. The mark ends at the end of the Magicien's turn (`currentTurnEnd`, fixed on the bench: it waited for his
+ *        next turn).
+ *  6a-3. Familiar Friend, Helpful Friend (`rollAdvantage`, `proficient`, `uses`, `self.familiarNear` 5 feet): the Magicien's
+ *  familiar
+ *        (Find Familiar, a stirge) next to him; an Arcana check (proficient) — dnd5e's roll dialog preselects Advantage, rolled
+ *        with it: the use is spent; rolled Normal: the use is kept. An Athletics check (not proficient), or the familiar 30 feet
+ *        away: no Advantage preselected.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, familier, positions, PV, effets À terre et Trip, combat.
+ * Restored: lent items, familiar, positions, HP, Prone and Trip effects, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

@@ -1,13 +1,13 @@
 /**
- * #33 (suite) : la ligne de visée au ciblage — de l'attaquant (à sa case d'arrivée s'il approche) à la cible, verte où la vue
- * est dégagée, orange à partir de ce qui donne un abri, rouge à partir d'un abri total ou au-delà de la portée, bleue quand
- * l'attaquant ne voit pas sa cible ; la distance écrite au milieu. Dessinée chez ce client seul (`canvas.controls`), effacée
- * avec la pastille du curseur ; rien n'est posé sur la scène. Réglage de monde `attackLine`, désactivé par défaut.
+ * #33 (continued): the line of sight at targeting — from the attacker (at its arrival cell if it approaches) to the target, green
+ * where the view is clear, orange from what gives Cover, red from Total Cover or beyond the range, blue when
+ * the attacker does not see its target; the distance written in the middle. Drawn on this client alone (`canvas.controls`),
+ * erased with the cursor's badge; nothing is placed on the scene. World setting `attackLine`, disabled by default.
  *
  * Look (§634): a thin line, and two effects the table switches on independently — `attackLineCurve` bows the line into a gentle
- * arc (core/attack/attack-line.mjs `linePoint`), `attackLinePulse` sends a crest of opacity from the attacker to the target. The pulse
- * rebuilds nothing: the line is cut once into short strokes and one ticker only changes their `alpha`; it stops by itself when
- * the line is hidden or the canvas torn down.
+ * arc (core/attack/attack-line.mjs `linePoint`), `attackLinePulse` sends a crest of opacity from the attacker to the target. The
+ * pulse rebuilds nothing: the line is cut once into short strokes and one ticker only changes their `alpha`; it stops by itself
+ * when the line is hidden or the canvas torn down.
  */
 
 import { MODULE_ID } from "../constants.mjs";
@@ -24,14 +24,14 @@ let layer = null;
 let pulsing = [];
 let ticking = false;
 
-/** La ligne est-elle en service (réglage de monde) ? */
+/** Is the line in service (world setting)? */
 export function attackLineOn() {
   try { return game.settings.get(MODULE_ID, "attackLine") === true; } catch { return false; }
 }
 
 /**
- * Une attaque au contact : une attaque de mêlée qui n'est pas lancée (une arme de jet lancée garde sa ligne). Le réglage de monde
- * `attackLineMelee` (activé par défaut) la montre ou non.
+ * A contact attack: a melee attack that is not thrown (a thrown weapon, when thrown, keeps its line). The world setting
+ * `attackLineMelee` (enabled by default) shows it or not.
  */
 export function meleeAttack(activity, attackMode=null) {
   return (activity?.attack?.type?.value === "melee") && !String(attackMode ?? "").includes("thrown");
@@ -80,7 +80,7 @@ function stopPulse() {
   ticking = false;
 }
 
-/** La ligne est-elle dessinée ? */
+/** Is the line drawn? */
 export function attackLineShown() {
   return !!layer && !layer.destroyed && (layer.children.length > 0);
 }
@@ -96,7 +96,7 @@ export function hideAttackLine() {
   if ( layer && !layer.destroyed ) layer.removeChildren().forEach(c => c.destroy({ children: true }));
 }
 
-/** Le texte de la distance : « 35 ft », « 35 ft · longue portée », « 70 ft · hors de portée ». */
+/** The distance text: "35 ft", "35 ft · long range", "70 ft · out of range". */
 function distanceText(line) {
   const value = Math.round(line.distance.value * 10) / 10;
   let text;
@@ -118,12 +118,12 @@ function lineWidth() {
 }
 
 /**
- * Trace la ligne de visée d'`attacker` vers `target` pour `activity` (une attaque).
+ * Draws the line of sight from `attacker` to `target` for `activity` (an attack).
  * @param {TokenDocument} attacker
  * @param {TokenDocument} target
  * @param {Activity} activity
- * @param {object} [options]  `posA` : position d'arrivée de l'attaquant ; `unreachable` : tout en rouge ; `attackMode` : le mode
- *                            d'attaque de dnd5e (« thrown »…). `curve`, `pulse`: force the look instead of reading the settings;
+ * @param {object} [options]  `posA`: the attacker's arrival position; `unreachable`: all in red; `attackMode`: dnd5e's
+ *                            attack mode ("thrown"…). `curve`, `pulse`: force the look instead of reading the settings;
  *                            `keep`: leave the lines already drawn (several lines at once); `slot`: widen the arc of a further
  *                            line sharing both ends.
  */
@@ -157,7 +157,7 @@ export function showAttackLine(attacker, target, activity, options={}) {
   one.eventMode = "none";
   one.dasLine = { curve: !!sagitta, pulse: look.pulse, width, sagitta, segments: line.segments.map(s => s.kind) };
   const g = new PIXI.Graphics();
-  // Un liseré sombre sous toute la ligne, lisible sur n'importe quelle carte.
+  // A dark fringe under the whole line, readable on any map.
   g.lineStyle({ width: width + 2, color: 0x000000, alpha: 0.5, cap: PIXI.LINE_CAP.ROUND, join: PIXI.LINE_JOIN.ROUND });
   stroke(g, 0, 1);
   one.addChild(g);
@@ -179,7 +179,7 @@ export function showAttackLine(attacker, target, activity, options={}) {
       stroke(g, s.from, s.to);
     }
   }
-  // Une marque à chaque changement de couleur : là où l'obstacle, ou la fin de la portée, coupe la ligne.
+  // A mark at each color change: where the obstacle, or the end of range, cuts the line.
   const marks = new PIXI.Graphics();
   for ( const s of line.segments.slice(1) ) {
     const p = at(s.from);

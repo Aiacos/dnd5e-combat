@@ -3,11 +3,11 @@
  *  - the Magicien's turn, all his movement left: Portal Step used → 15 feet taken from the turn's movement (budget `stood`), the
  *    "used this turn" mark set;
  *  - again the same turn: refused (once per turn) — the warning window; answered no → nothing spent;
- *  - his next turn, after walking 20 of his 30 feet (10 left): refused (not enough movement) — the window; answered no → nothing spent;
- *    forced ("do it anyway", the scenario's confirmed use) → used, the 15 feet counted.
- * Not played: the same on a player's client (the budget written by the player who owns the combatant — the bench plays with the GM).
- * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitude prêtée, positions, combat.
+ *  - his next turn, after walking 20 of his 30 feet (10 left): refused (not enough movement) — the window; answered no → nothing
+ *    spent; forced ("do it anyway", the scenario's confirmed use) → used, the 15 feet counted.
+ * Not played: the same on a player's client (the budget written by the player who owns the combatant — the bench plays with the
+ * GM). Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent feature, positions, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

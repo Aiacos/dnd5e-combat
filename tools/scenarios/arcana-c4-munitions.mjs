@@ -5,12 +5,13 @@
  *      - the attack card carries `system.ammunition` = the arrow;
  *      - the arrow's "Dispelling Effect" usage card is made with the Bandit as its target, on the GM's side;
  *      - Bless ends on the Bandit;
- *      - with the last arrow of the stack (quantity 1, which dnd5e may destroy as it fires): what happens is logged — nothing is played
- *        when the item is gone (lot 6 note), and nothing breaks.
+ *      - with the last arrow of the stack (quantity 1, which dnd5e may destroy as it fires): what happens is logged — nothing is
+ *        played when the item is gone (lot 6 note), and nothing breaks.
  *  27. Goading Ammunition (Arrow) (`ammunitionHit { activity ZmDXxcujlFLeb3de }`, `noReactions`): the hit plays the Bandit's
- *      Charisma save, DC 13 (forced 1: failed); the "No Reactions" effect placed comes from the arrow (its origin is the ammunition item).
+ *      Charisma save, DC 13 (forced 1: failed); the "No Reactions" effect placed comes from the arrow (its origin is the ammunition
+ *      item).
  * Arène de test: Guerrier, Bandit, Clerc. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : munitions prêtées, dernière munition choisie de l'arc, Bénédiction, effets du Bandit, PV.
+ * Restored: lent ammunition, the bow's last chosen ammunition, Bless, the Bandit's effects, HP.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

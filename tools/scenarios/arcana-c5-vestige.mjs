@@ -1,12 +1,12 @@
 /**
  * Arcana Unleashed, bench campaign C5 (point carried over from C3): Vestige Recovery's teleport (`wardsAtZero.teleport`, 30 feet).
- * The feature's text makes the vestige teleport; the engine offers it (`mustMove: false`: a window "stay" / "pick a space", "stay" by
- * default). Played here to show what the table sees — not changed (a mandatory teleport needs its own text in the lang files):
+ * The feature's text makes the vestige teleport; the engine offers it (`mustMove: false`: a window "stay" / "pick a space", "stay"
+ * by default). Played here to show what the table sees — not changed (a mandatory teleport needs its own text in the lang files):
  *  - the vestige at 0 Hit Points, "yes" → back to its Hit Point maximum, a Pact Magic slot spent;
  *  - then the window to its controller: two buttons, stay and pick a space within 30 feet; "stay" → the vestige has not moved.
  * Not played: the space picked on the canvas (a click by the vestige's controller).
  * Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestige (token et acteur), emplacements, position.
+ * Restored: lent items, vestige (token and actor), slots, position.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

@@ -1,6 +1,6 @@
 /**
- * §16.41 : choisir l'arme à enchanter parmi celles de la créature visée (Arme élémentaire) — un portrait par arme, celles que
- * l'enchantement refuse (déjà magique…) grisées avec leur motif. L'interface demande ; runtime/spells/enchant.mjs lance.
+ * §16.41: choosing the weapon to enchant among those of the targeted creature (Elemental Weapon) — one portrait per weapon, those
+ * the enchantment refuses (already magical…) greyed out with their reason. The interface asks; runtime/spells/enchant.mjs casts.
  */
 
 import { enchantableWeapons } from "../adapter/spells/enchant.mjs";

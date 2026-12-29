@@ -1,12 +1,13 @@
 /**
  * Arcana Unleashed, bench campaign C6: Arcane Archer shots — summary G, checks 38 and 43.
- *  38. Curving Shot (`attackMisses`, an attack firing ammunition; `use` at Bonus Action cost, then `retarget` within 60 feet): in combat,
- *      on the Guerrier's turn, his shortbow misses the Bandit (d20 forced to 2) → the Bonus Action is spent and the same attack is made
- *      again against the Zombi, 15 feet from the Bandit (the attacker picks among the creatures within 60 feet of the one missed).
- *  43. `weaponDamage` (Piercing Shot, Seeking Shot): the save that replaces the attack roll also rolls the shortbow's damage; a made
- *      save halves both rolls, a failed one takes both in full.
- * Arène de test: Guerrier (shortbow), Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitudes prêtées, positions, PV, combat.
+ *  38. Curving Shot (`attackMisses`, an attack firing ammunition; `use` at Bonus Action cost, then `retarget` within 60 feet): in
+ *      combat, on the Guerrier's turn, his shortbow misses the Bandit (d20 forced to 2) → the Bonus Action is spent and the same
+ *      attack is made again against the Zombi, 15 feet from the Bandit (the attacker picks among the creatures within 60 feet of
+ *      the one missed).
+ *  43. `weaponDamage` (Piercing Shot, Seeking Shot): the save that replaces the attack roll also rolls the shortbow's damage; a
+ *      made save halves both rolls, a failed one takes both in full.
+ * Arène de test: Guerrier (shortbow), Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent features, positions, HP, combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";
 

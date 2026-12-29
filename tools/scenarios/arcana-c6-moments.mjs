@@ -1,19 +1,22 @@
 /**
  * Arcana Unleashed, bench campaign C6: combat moments — summary G checks 39, 41, 44; Heat Tolerant; Detonate.
- *  39. Spell Duelist's Trophy (attuned; `attackHits` with a melee spell attack → Dispelling Touch, `target: "source"`): the Clerc blesses
- *      the Bandit; the Ensorceleur's Shocking Grasp hits the Bandit → the question; yes → Dispel Magic is cast on the Bandit (the
- *      creature hit, not the caster) and Bless ends.
+ *  39. Spell Duelist's Trophy (attuned; `attackHits` with a melee spell attack → Dispelling Touch, `target: "source"`): the Clerc
+ *      blesses the Bandit; the Ensorceleur's Shocking Grasp hits the Bandit → the question; yes → Dispel Magic is cast on the
+ *      Bandit (the creature hit, not the caster) and Bless ends.
  *  44. Arcane Overload, Power Surge (`preDamageRoll`, `damageType: "weapon"`): the Ensorceleur's Fire Bolt (Evocation) hits → asked
  *      before the roll; yes → a part `@prof` is added, of the spell's damage type (fire), and the feat's use is spent.
- *  Heat Tolerant (Geothermal Vent, `takesDamage` via the facility's effect, Fire only): Alara carries the effect; the Ensorceleur's Fire
+ *  Heat Tolerant (Geothermal Vent, `takesDamage` via the facility's effect, Fire only): Alara carries the effect; the Ensorceleur's
+ *  Fire
  *      Bolt hits her (critical, 20 damage) → the Reaction question; yes → 1d4 + her level (5) off the Fire damage.
  *  41. Harvest Undead (`becomesBloodied`): Bramo falls from full to under half his Hit Points (not 0) → one window only; yes → he
  *      regains his Wizard level (5) in Hit Points.
- *  Detonate (`burst`, `excludesOrigin`, `fallenDisadvantage`): Bramo's Detonate on the Bandit (Con save failed) → the explosion (Dex
- *      save) on the Zombi within 60 feet, not on the Bandit; the Bandit dropped to 0 by the spell → the Zombi saves with Disadvantage.
+ *  Detonate (`burst`, `excludesOrigin`, `fallenDisadvantage`): Bramo's Detonate on the Bandit (Con save failed) → the explosion
+ *  (Dex
+ *      save) on the Zombi within 60 feet, not on the Bandit; the Bandit dropped to 0 by the spell → the Zombi saves with
+ *      Disadvantage.
  * Arène de test: Clerc, Ensorceleur, Bandit, Alara, Bramo, Zombi. Needs the module active in the bench's world copy:
  * `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets, positions, PV.
+ * Restored: lent items, effects, positions, HP.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 

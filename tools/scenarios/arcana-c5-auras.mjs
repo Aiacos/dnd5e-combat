@@ -1,8 +1,8 @@
 /**
  * Arcana Unleashed, bench campaign C5 (family 2): Zone of Amicability, Aura of Evasion.
  *  Zone of Amicability (data fixes: the effect placed by casting, its d20 floor of 10 narrowed to influence checks by the change's
- *  dnd5e 6.1 condition): the Magicien casts it → the effect on him, enabled; every d20 forced to 1 — Persuasion and Deception: the d20
- *  counts 10; Athletics, a plain Charisma check, a Charisma save: 1.
+ *  dnd5e 6.1 condition): the Magicien casts it → the effect on him, enabled; every d20 forced to 1 — Persuasion and Deception: the
+ *  d20 counts 10; Athletics, a plain Charisma check, a Charisma save: 1.
  *  Aura of Evasion (`aura` 30 feet on allies and self while the spell lasts, `evasion: "effect"`): the Magicien casts it →
  *  - the Guerrier 25 feet away carries the aura's copy, the Clerc 50 feet away does not;
  *  - Burning Hands on the Guerrier, every die forced to 20 (save made): no damage; forced to 1 (save failed): half;
@@ -11,7 +11,7 @@
  *  - the Clerc, out of the aura, save made: half;
  *  - the concentration ended: the Guerrier's copy is gone; save made: half.
  * Arène de test: Magicien, Guerrier, Clerc, Ensorceleur (Burning Hands). Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : sorts prêtés, effets, concentration, états, positions, PV.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent spells, effects, concentration, conditions, positions, HP.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

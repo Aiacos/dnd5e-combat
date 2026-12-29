@@ -1,18 +1,18 @@
 /**
- * Arcana Unleashed, bench campaign C1 (theme A, check 3, Channel Divinity; theme B, checks 7, 8 and 10): the Arcana Domain's answers
- * to the cleric's own spells (`afterCast`).
- *  1. Modify Magic, Fortifying Spell (no slot filter, check 7): Cure Wounds on the Guerrier → the question offers the spell's target;
- *     chosen → 2d8 + 5 temporary hit points (7 to 21), one Channel Divinity use spent (consumed without dnd5e's window, check 3). A
- *     cantrip on the Bandit (Sacred Flame) is answered too (no slot filter: the question comes, "Nobody" answered). Channel Divinity
- *     spent out → no question at all (the feature is not insistent once it can't be paid).
- *  2. Dispelling Recovery (checks 8 and 10): Lesser Restoration (a Core `cures` entry) on the Guerrier → the question comes ("Nobody");
- *     Bless (neither heals nor cures) → none; Cure Wounds without a target → none; Cure Wounds on the Guerrier → the Guerrier offered,
- *     chosen → Dispel Magic used (its card), the feature's use spent; once more → none (no use left).
- * Check 9 (targets set by the GM, `setTargets`): the Fortifying Spell card's `system.targets` names the Guerrier (the data every client
- * renders); the card as a player sees it needs a player client that owns Alara: not played here.
+ * Arcana Unleashed, bench campaign C1 (theme A, check 3, Channel Divinity; theme B, checks 7, 8 and 10): the Arcana Domain's
+ * answers to the cleric's own spells (`afterCast`).
+ *  1. Modify Magic, Fortifying Spell (no slot filter, check 7): Cure Wounds on the Guerrier → the question offers the spell's
+ *     target; chosen → 2d8 + 5 temporary hit points (7 to 21), one Channel Divinity use spent (consumed without dnd5e's window,
+ *     check 3). A cantrip on the Bandit (Sacred Flame) is answered too (no slot filter: the question comes, "Nobody" answered).
+ *     Channel Divinity spent out → no question at all (the feature is not insistent once it can't be paid).
+ *  2. Dispelling Recovery (checks 8 and 10): Lesser Restoration (a Core `cures` entry) on the Guerrier → the question comes
+ *     ("Nobody"); Bless (neither heals nor cures) → none; Cure Wounds without a target → none; Cure Wounds on the Guerrier → the
+ *     Guerrier offered, chosen → Dispel Magic used (its card), the feature's use spent; once more → none (no use left).
+ * Check 9 (targets set by the GM, `setTargets`): the Fortifying Spell card's `system.targets` names the Guerrier (the data every
+ * client renders); the card as a player sees it needs a player client that owns Alara: not played here.
  * Arène de test: Alara (cleric 5), Guerrier, Bandit. Features and spells lent, slots set for the scenario.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, emplacements, PV
- * temporaires, Conduit divin, effets des sorts.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, slots, Temporary Hit
+ * Points, Channel Divinity, spell effects.
  */
 import { answerChoice, aun, available, buttonLike, keepVitals, lend, openDialogs, readItem, setSlots, vitals } from "../lib/arcana.mjs";
 

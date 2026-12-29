@@ -1,14 +1,15 @@
 /**
- * §220 : l'état « Théâtre de l'esprit » — toutes les automatisations du moteur coupées (runtime/table/theater.mjs). Dans un fichier à part,
- * sans import : le routeur le lit à chaque hook (runtime/router.mjs), et le routeur est importé par presque tout le moteur.
+ * §220: the "Theater of the Mind" state — all the engine's automations turned off (runtime/table/theater.mjs). In a separate
+ * file, without import: the router reads it at each hook (runtime/router.mjs), and the router is imported by almost the whole
+ * engine.
  */
 
 let active = false;
 
-/** Le Théâtre de l'esprit est-il actif (les automatisations coupées) ? */
+/** Is Theater of the Mind active (automations switched off)? */
 export const theaterActive = () => active;
 
-/** Tenu par runtime/table/theater.mjs, d'après le réglage de monde. */
+/** Held by runtime/table/theater.mjs, according to the world setting. */
 export function setTheaterState(on) {
   active = !!on;
 }

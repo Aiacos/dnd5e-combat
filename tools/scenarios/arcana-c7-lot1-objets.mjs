@@ -1,16 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C7 — lot 1 played (items and a creature): what only shows in play. Lot 1's bench list:
  *  8. Potion of Dragon's Breath (black, lent to the Guerrier): "Exhale" before drinking → the forceable refusal (window closed: no
- *     breath); "Drink" → the one-minute effect on the drinker, the empty flask kept on the sheet; "Exhale" then goes without a window;
- *     the minute passed (world time +70 s) → refused again.
+ *     breath); "Drink" → the one-minute effect on the drinker, the empty flask kept on the sheet; "Exhale" then goes without a
+ *     window; the minute passed (world time +70 s) → refused again.
  *  9. Mage Breaker (lent to the Guerrier): a hit that damages the concentrating Mage → his Concentration save has Disadvantage; no
  *     "Disadv. Concentration Check" effect left on him (dropped); a hit on the Bandit (not concentrating): no effect either.
  * 11. Staff of the Lost (lent to the Guerrier): its damage is bludgeoning.
  * 12. Go to Ground (Groundling Grunt, the module's creature, cast hostile): hit by the Rôdeur's scimitar (the Guerrier's Savage
  *     Attacker would roll the damage twice) → its Reaction is offered, accepted: the
  *     damage is halved.
- * Arène de test: Guerrier, Rôdeur, Mage, Bandit; the Groundling Grunt cast for the scenario. Needs the module active in the bench's world
- * copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, effets, concentration, positions, PV, heure du monde.
+ * Arène de test: Guerrier, Rôdeur, Mage, Bandit; the Groundling Grunt cast for the scenario. Needs the module active in the bench's
+ * world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, effects, concentration, positions, HP, world time.
  */
 import { answerChoice, aun, available, captureConsole, lend, openDialogs } from "../lib/arcana.mjs";
 

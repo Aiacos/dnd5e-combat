@@ -1,14 +1,16 @@
 /**
- * Arcana Unleashed, bench campaign C7 (summary H, checks 49 and 50): the Help action's rider, and Heroic Inspiration given by an activity.
- *  49. Arcane Safeguard (`helpsCheck`), lent to Bramo: Bramo gives the Help action to the Guerrier's Athletics check (the engine's check
- *      aid, `kind: "help"`) — the window opens for Bramo, accepted: Sheltering Aid gives the Guerrier Temporary Hit Points equal to
- *      Bramo's Proficiency Bonus. A helper with no token on the scene (a world actor carrying the feat): the Help is given, no window.
+ * Arcana Unleashed, bench campaign C7 (summary H, checks 49 and 50): the Help action's rider, and Heroic Inspiration given by an
+ * activity.
+ *  49. Arcane Safeguard (`helpsCheck`), lent to Bramo: Bramo gives the Help action to the Guerrier's Athletics check (the engine's
+ *      check aid, `kind: "help"`) — the window opens for Bramo, accepted: Sheltering Aid gives the Guerrier Temporary Hit Points
+ *      equal to Bramo's Proficiency Bonus. A helper with no token on the scene (a world actor carrying the feat): the Help is
+ *      given, no window.
  *  50. `givesInspiration`:
  *      - Arcane Artist (lent to Bramo), Inspiring Magic on the Guerrier: he gains Heroic Inspiration, with the engine's card;
  *      - Arcane Undertaker (lent to Bramo), Understanding of Death: Bramo himself gains it;
  *      - Inspiring Magic on the Bandit (an NPC): nothing given (`setHeroic` is for characters), no error.
  * Arène de test: Bramo, Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, PV temporaires, Inspiration héroïque, acteur sans token.
+ * Restored: lent items, Temporary Hit Points, Heroic Inspiration, actor without a token.
  */
 import { answerChoice, aun, available, keepVitals, lend, openDialogs, vitals } from "../lib/arcana.mjs";
 

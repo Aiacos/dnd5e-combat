@@ -1,15 +1,16 @@
 /**
- * Heroes of Faerun F1, part A, piece 3: « once per turn and per target » for a bonus damage part (`oncePerTurn: "target"`), here
- * Dreadful Strikes (Fey Wanderer: its bonus damage is limited for each target, one time a turn). « Arène de test », in combat; the Rôdeur
- * and the Guerrier carry the feature (lent from the Player's Handbook), the Bandit and the Mage are the targets (300 Hit Points):
+ * Heroes of Faerun F1, part A, piece 3: "once per turn and per target" for a bonus damage part (`oncePerTurn: "target"`), here
+ * Dreadful Strikes (Fey Wanderer: its bonus damage is limited for each target, one time a turn). "Arène de test", in combat; the
+ * Rôdeur and the Guerrier carry the feature (lent from the Player's Handbook), the Bandit and the Mage are the targets
+ * (300 Hit Points):
  *  - the Rôdeur hits the Bandit on his turn: the extra psychic damage is on the roll;
  *  - he hits the Bandit again the same turn: none;
- *  - he hits the Mage the same turn (another target): the extra damage is there — the defect: the part was limited once per turn for
- *    the attacker, whoever the target;
+ *  - he hits the Mage the same turn (another target): the extra damage is there — the defect: the part was limited once per turn
+ *    for the attacker, whoever the target;
  *  - the Guerrier, with his own copy of the feature, hits the Bandit the same turn: his own count, the extra damage is there;
  *  - on the Bandit's turn the Rôdeur hits the Bandit again (an attack outside his own turn, as an Opportunity Attack would be): the
  *    extra damage is there; a second hit on that turn: none.
- * Remet items prêtés, combat, positions, PV.
+ * Restores lent items, combat, positions, HP.
  */
 import { lend } from "../lib/arcana.mjs";
 

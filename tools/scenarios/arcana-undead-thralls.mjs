@@ -1,16 +1,17 @@
 /**
- * Arcana Unleashed, V3 (lot 0 bench list): Undead Thralls (Necromancer 6) and Animate Dead. The feature raises the spell's effective
- * level by 1: 3 undead with a level 3 slot, 5 with a level 4 one. Its ModifyItem advancement (`TQyDraJOy8HtXiZL`) puts on Animate Dead
- * a remote enchantment (`WyUCK5w0TSWq7i7N`) that overrides the summon activity's profiles and adds HP and necrotic damage bonuses.
- * Its override is not valid JSON (a comma is missing between the two profiles), and Foundry V14 does not parse a whole-array override
- * anyway: dnd5e left one empty profile, nothing could be animated (bench, 2026-12-04). DAS fixes it (`dataFixes` with `effectSource` on
- * `animate-dead`, applied when the effect is put on the spell): the spell keeps its own profiles, each counting `3 + @scaling.increase * 2`.
- * Arène de test, Magicien: Animate Dead (Player's Handbook) and Undead Thralls lent (sources kept).
- *  1. Without the feature: the number DAS offers (its `summonCountAt`, the content's `@item.level * 2 - 5` for these profiles without
- *     a count): 1 at slot 3, 3 at slot 4 — unchanged.
+ * Arcana Unleashed, V3 (lot 0 bench list): Undead Thralls (Necromancer 6) and Animate Dead. The feature raises the spell's
+ * effective level by 1: 3 undead with a level 3 slot, 5 with a level 4 one. Its ModifyItem advancement (`TQyDraJOy8HtXiZL`) puts on
+ * Animate Dead a remote enchantment (`WyUCK5w0TSWq7i7N`) that overrides the summon activity's profiles and adds HP and necrotic
+ * damage bonuses. Its override is not valid JSON (a comma is missing between the two profiles), and Foundry V14 does not parse a
+ * whole-array override anyway: dnd5e left one empty profile, nothing could be animated (bench, 2026-12-04). DAS fixes it
+ * (`dataFixes` with `effectSource` on `animate-dead`, applied when the effect is put on the spell): the spell keeps its own
+ * profiles, each counting `3 + @scaling.increase * 2`. Arène de test, Magicien: Animate Dead (Player's Handbook) and Undead Thralls
+ * lent (sources kept).
+ *  1. Without the feature: the number DAS offers (its `summonCountAt`, the content's `@item.level * 2 - 5` for these profiles
+ *     without a count): 1 at slot 3, 3 at slot 4 — unchanged.
  *  2. The advancement played as dnd5e plays it: the profiles are fixed (Skeleton and Zombie kept), dnd5e's count and the number DAS
  *     offers are 3 at slot 3 and 5 at slot 4; the HP and damage bonuses are there.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés (et l'enchantement).
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items (and the enchantment).
  */
 import { applyModifyItem, aun, available, lend } from "../lib/arcana.mjs";
 

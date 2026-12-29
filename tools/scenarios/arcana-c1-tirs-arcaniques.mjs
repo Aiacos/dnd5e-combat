@@ -1,12 +1,13 @@
 /**
- * Arcana Unleashed, bench campaign C1 (theme A, check 4): Arcane Shot options (`hitRider` paid with an Arcane Shot use, `ammunition`,
- * `oncePerTurn: "arcane-shot"`), on the Guerrier's turn, Arcane Shot, Shadow Shot and Banishing Shot lent, Intelligence 16 (3 uses).
+ * Arcana Unleashed, bench campaign C1 (theme A, check 4): Arcane Shot options (`hitRider` paid with an Arcane Shot use,
+ * `ammunition`, `oncePerTurn: "arcane-shot"`), on the Guerrier's turn, Arcane Shot, Shadow Shot and Banishing Shot lent,
+ * Intelligence 16 (3 uses).
  *  1. A thrown weapon (the spear, thrown) hits the Bandit → no Arcane Shot option.
  *  2. The shortbow hits → both options offered; Shadow Shot chosen → exactly one Arcane Shot use spent, the Bandit's save played.
  *  3. The shortbow hits again in the same turn (uses left) → no option (one per turn across all of them).
  * Ever-Ready Shot (check 6) is its own scenario: `arcana-ever-ready-shot`.
- * Arène de test: Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état :
- * items prêtés, Intelligence, combat, effets et états du Bandit.
+ * Arène de test: Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored:
+ * lent items, Intelligence, combat, the Bandit's effects and conditions.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, readItem } from "../lib/arcana.mjs";
 

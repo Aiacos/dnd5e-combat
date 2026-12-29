@@ -1,18 +1,19 @@
 /**
- * Arcana Unleashed, bench campaign C1 (theme A, checks 1–2; family 5, Necromancy Adept): what a feature does right after its bearer's
- * own spell, at the slot's level (`afterCast.scaling: "slot"`, `healBonus: "slot"`), the cast level read from the usage card.
- *  1. Abjuration Adept (Alara, cleric 5): Shield of Faith cast at level 3 → the question names the feature; Alara chosen → 6 temporary
- *     hit points (2 × the slot's level). The usage card's `system.scaling` is 2 and `system.level` 3 (dnd5e 6.1.2 declares both: the
- *     Arcane Ward's recharge reads the second — played in `egide-abjurateur`).
- *  2. Undead Vitality (Necromancy Spellbook, Magicien, wizard 5): False Life cast at level 2 → only undead offered; the Zombi chosen →
- *     healed by 2 + 5 (the slot's level + the wizard level).
- *  3. Necromancy Adept (Magicien): False Life at level 3 → the question offers the smallest and the largest Hit Die; the largest chosen
- *     → healed by 1d6 + 3, one Hit Point Die spent. A cantrip of Necromancy (Toll the Dead) and a spell of another school with a slot
- *     (Magic Missile) → no question.
+ * Arcana Unleashed, bench campaign C1 (theme A, checks 1–2; family 5, Necromancy Adept): what a feature does right after its
+ * bearer's own spell, at the slot's level (`afterCast.scaling: "slot"`, `healBonus: "slot"`), the cast level read from the usage
+ * card.
+ *  1. Abjuration Adept (Alara, cleric 5): Shield of Faith cast at level 3 → the question names the feature; Alara chosen → 6
+ *     temporary hit points (2 × the slot's level). The usage card's `system.scaling` is 2 and `system.level` 3 (dnd5e 6.1.2
+ *     declares both: the Arcane Ward's recharge reads the second — played in `egide-abjurateur`).
+ *  2. Undead Vitality (Necromancy Spellbook, Magicien, wizard 5): False Life cast at level 2 → only undead offered; the Zombi
+ *     chosen → healed by 2 + 5 (the slot's level + the wizard level).
+ *  3. Necromancy Adept (Magicien): False Life at level 3 → the question offers the smallest and the largest Hit Die; the largest
+ *     chosen → healed by 1d6 + 3, one Hit Point Die spent. A cantrip of Necromancy (Toll the Dead) and a spell of another school
+ *     with a slot (Magic Missile) → no question.
  *  4. Transmutation Adept (Magicien, on its turn): Jump cast at level 2 → "Yes" → +10 feet of walking speed (5 × the slot's level).
  * Arène de test: Alara, Magicien, Zombi, Bandit. Features and spells lent (`lend`), slots set for the scenario.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, emplacements, PV,
- * PV temporaires, dés de vie, position du Zombi, combat.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, slots, HP,
+ * Temporary Hit Points, Hit Dice, the Zombi's position, combat.
  */
 import { answerChoice, aun, available, buttonLike, keepVitals, lend, openDialogs, setSlots, vitals } from "../lib/arcana.mjs";
 

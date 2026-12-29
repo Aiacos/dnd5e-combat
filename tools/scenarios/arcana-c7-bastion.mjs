@@ -1,15 +1,15 @@
 /**
  * Arcana Unleashed, bench campaign C7: a bastion facility and a potion whose effect outlives its item.
- *  51. Heist Planning Chamber (`effectDurations`, lot 9 § 4): the facility, lent to Bramo, used on the Guerrier ("Heist Preparations",
- *      six remote effects of dnd5e's effects compendium, all six placed together by the activity) — each effect placed on the Guerrier
- *      carries `_stats.compendiumSource` (one of the six `dnd5e.effects` ids the rule names, read by `comesFromItemEffect`), its origin
- *      leads back to the facility, and it lasts 7 days (604 800 s) where the data says nothing.
- *  Potion of Tirelessness (lot 9, `target.hasEffect` by the kept identifier): the Guerrier drinks his only potion — the potion is gone,
- *  the "Tireless" effect stays and carries `flags.dnd5e-combat.originIdentifier` ("potion-of-tirelessness"); the Mage's Sleep (lent, a
- *  hostile caster: the spell spares the caster's allies) then leaves him unaffected (no save) while the Paladin, in the same sphere,
- *  saves as usual; the effect removed, Sleep reaches him again.
+ *  51. Heist Planning Chamber (`effectDurations`, lot 9 § 4): the facility, lent to Bramo, used on the Guerrier ("Heist
+ *      Preparations", six remote effects of dnd5e's effects compendium, all six placed together by the activity) — each effect
+ *      placed on the Guerrier carries `_stats.compendiumSource` (one of the six `dnd5e.effects` ids the rule names, read by
+ *      `comesFromItemEffect`), its origin leads back to the facility, and it lasts 7 days (604 800 s) where the data says nothing.
+ *  Potion of Tirelessness (lot 9, `target.hasEffect` by the kept identifier): the Guerrier drinks his only potion — the potion is
+ *  gone, the "Tireless" effect stays and carries `flags.dnd5e-combat.originIdentifier` ("potion-of-tirelessness"); the Mage's Sleep
+ *  (lent, a hostile caster: the spell spares the caster's allies) then leaves him unaffected (no save) while the Paladin, in the
+ *  same sphere, saves as usual; the effect removed, Sleep reaches him again.
  * Arène de test: Bramo, Guerrier, Mage, Paladin. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets posés, positions, PV, emplacements.
+ * Restored: lent items, placed effects, positions, HP, slots.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 

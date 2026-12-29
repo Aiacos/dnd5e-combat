@@ -1,13 +1,13 @@
 /**
  * Arcana Unleashed, bench campaign C7 — lot 1 played (subclass features): what only shows in play. Lot 1's bench list:
- *  4. Bursting Shot (lent to the Rôdeur, range fixed to "any"): its 10-foot area laid by hand on the Bandit, away from the archer — the
- *     Bandit and the Zombi next to it take the force damage, the archer (out of the area) nothing.
- *  6. Focused Strike (lent to the Moine; its effect created by the data fix, `spellSaveDisadvantage`, `effectEnds casterTurnStart`), in
- *     combat: on the Moine's turn the feature on the Bandit → the effect on the Bandit; the Moine's Sleep → the Bandit's save has
- *     Disadvantage (engine log "Focused Strike"); the Magicien's Sleep on the Bandit → no Disadvantage; the effect ends at the start of
- *     the Moine's next turn.
+ *  4. Bursting Shot (lent to the Rôdeur, range fixed to "any"): its 10-foot area laid by hand on the Bandit, away from the archer —
+ *     the Bandit and the Zombi next to it take the force damage, the archer (out of the area) nothing.
+ *  6. Focused Strike (lent to the Moine; its effect created by the data fix, `spellSaveDisadvantage`,
+ *     `effectEnds casterTurnStart`), in combat: on the Moine's turn the feature on the Bandit → the effect on the Bandit; the
+ *     Moine's Sleep → the Bandit's save has Disadvantage (engine log "Focused Strike"); the Magicien's Sleep on the Bandit → no
+ *     Disadvantage; the effect ends at the start of the Moine's next turn.
  * Arène de test: Rôdeur, Moine, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, effets, positions, PV, combat.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, effects, positions, HP, combat.
  */
 import { aun, available, captureConsole, lend } from "../lib/arcana.mjs";
 

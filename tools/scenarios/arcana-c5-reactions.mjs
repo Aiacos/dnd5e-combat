@@ -1,19 +1,20 @@
 /**
- * Arcana Unleashed, bench campaign C5 (family 4): reactions that move or turn an attack — Masterful Shots, Instinctive Charm. In combat,
- * the Bandit's turn; the reactions are taken by the engine's first option (`autoReact: "first"`, as a player answering yes).
+ * Arcana Unleashed, bench campaign C5 (family 4): reactions that move or turn an attack — Masterful Shots, Instinctive Charm. In
+ * combat, the Bandit's turn; the reactions are taken by the engine's first option (`autoReact: "first"`, as a player answering
+ * yes).
  *  Masterful Shots (`isMissed`, `target.seesSource`; `use`, `withdraw` 0.5, `strike` ranged), lent to the Guerrier (shortbow held):
- *  - the Bandit, next to him, misses him with his scimitar (d20 forced to 2) → the Reaction; the Guerrier moves away from the Bandit,
- *    at most half his Speed (15 feet), no Opportunity Attack from the Bandit; then a shortbow attack against the Bandit;
+ *  - the Bandit, next to him, misses him with his scimitar (d20 forced to 2) → the Reaction; the Guerrier moves away from the
+ *    Bandit, at most half his Speed (15 feet), no Opportunity Attack from the Bandit; then a shortbow attack against the Bandit;
  *  - Grappled (Speed 0): no withdrawal, the shot all the same;
  *  - his shortbow put away (no ranged weapon held): no shot.
  *  Instinctive Charm (`isHit`, within 30 feet and seen; `use` target source, `miss.ifSourceFails`, `deflect`), lent to the Magicien
  *  (spell save DC 14), the Bandit's scimitar next to him:
- *  - d20 forced to 12 (15 against AC 12: hit; the Bandit's Wisdom save 12 against 14: failed) → the attack misses the Magicien and goes
- *    on to the Zombi, the only other creature in reach, with the same natural d20 (12); the use spent;
+ *  - d20 forced to 12 (15 against AC 12: hit; the Bandit's Wisdom save 12 against 14: failed) → the attack misses the Magicien and
+ *    goes on to the Zombi, the only other creature in reach, with the same natural d20 (12); the use spent;
  *  - d20 forced to 19 (save made) → the hit lands on the Magicien;
  *  - nobody else in reach, save failed → the attack is lost (no second attack).
- * Arène de test: Guerrier, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitudes prêtées, arc rééquipé, états, positions, PV, combat.
+ * Arène de test: Guerrier, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent features, bow re-equipped, conditions, positions, HP, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

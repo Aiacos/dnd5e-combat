@@ -1,15 +1,15 @@
 /**
- * Arcana Unleashed, bench campaign C1 (family 5): Namer's Needle, Named Target (`triggers` preDamageRoll, step `crit`, paid with the
- * "Named Target" activity's use).
- *  1. The Guerrier hits the Zombi with the needle → the hit window offers "Namer's Needle — Critical Hit, 1 left"; checked → the damage
- *     roll is critical, the needle's use spent.
+ * Arcana Unleashed, bench campaign C1 (family 5): Namer's Needle, Named Target (`triggers` preDamageRoll, step `crit`, paid with
+ * the "Named Target" activity's use).
+ *  1. The Guerrier hits the Zombi with the needle → the hit window offers "Namer's Needle — Critical Hit, 1 left"; checked → the
+ *     damage roll is critical, the needle's use spent.
  *  2. Another hit with the needle → no Named Target any more (no use left).
  *  3. Use back: a hit with the flail → no Named Target (another weapon).
- *  4. The Bandit in adamantine armour (a chain mail enchanted with the DMG's Adamantine Armor) hit with the needle → no Named Target
- *     (a hit against it can't become a Critical Hit).
+ *  4. The Bandit in adamantine armour (a chain mail enchanted with the DMG's Adamantine Armor) hit with the needle → no Named
+ *     Target (a hit against it can't become a Critical Hit).
  * Not played: a natural 20 (a critical can't be forced in a scenario) and the use coming back at dawn (dnd5e's recovery).
- * Arène de test: Guerrier, Zombi, Bandit. Needs the module active in the bench's world copy, and the DMG for the adamantine armour (case 4
- * skipped without it): `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, enchantement, PV.
+ * Arène de test: Guerrier, Zombi, Bandit. Needs the module active in the bench's world copy, and the DMG for the adamantine armour
+ * (case 4 skipped without it): `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, enchantment, HP.
  */
 import { answerChoice, aun, available, lend, openDialogs, readItem } from "../lib/arcana.mjs";
 

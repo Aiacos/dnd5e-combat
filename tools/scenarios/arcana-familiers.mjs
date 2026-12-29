@@ -3,14 +3,14 @@
  * basic actions without the attack, vision, dimensional pocket).
  *  - Elemental Familiar and Otherworldly Familiar: their enchantment ("Elemental Energy", "Enchant") put on Find Familiar adds five
  *    summon activities to the spell (riders): summoned from the spell, `find-familiar`'s rule applies.
- *  - Necromancy Spellbook: its "Summon Undead Familiar" activity is on the feature itself; DAS declares `summon: { familiar: true }`
- *    on `necromancy-spellbook` (lot 4).
+ *  - Necromancy Spellbook: its "Summon Undead Familiar" activity is on the feature itself; DAS declares
+ *    `summon: { familiar: true }` on `necromancy-spellbook` (lot 4).
  *  - Necklace of the Beastly Familiar (Azurite): its cast activity's copy of Find Familiar (when dnd5e has made it on the sheet).
- * Arène de test, Magicien: the features and the spell lent, each familiar summoned by `api.mcp.summonAt` (a CR 0 creature supplied, the
- * Stirge of the world, for the "by CR" summons), then its state read (`api.mcp.familiar`).
+ * Arène de test, Magicien: the features and the spell lent, each familiar summoned by `api.mcp.summonAt` (a CR 0 creature supplied,
+ * the Stirge of the world, for the "by CR" summons), then its state read (`api.mcp.familiar`).
  * Battle Familiar (replace the existing familiar) is not played: lot 4 left that part to the table (lot 9 table).
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : invocations (tokens et acteurs),
- * items prêtés, poche.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: summons (tokens and actors),
+ * lent items, pocket.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 

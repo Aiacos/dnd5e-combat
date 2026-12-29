@@ -1,20 +1,21 @@
 /**
- * Arcana Unleashed, bench campaign C6: Exhaustion — family 3 (Vision of Elapsing Eons), 6c (Waves of Exhaustion), summary G checks 40
- * (Blood Amulet) and 42 (Iron Body).
- *  Vision of Elapsing Eons (`resave.exhaustion: 1`), cast by Bramo on the Guerrier (Intelligence save failed: Paralyzed). In combat, at the
- *  end of the Guerrier's turns: save failed → +1 Exhaustion level (sheet), the effect stays; at level 6, failed → stays 6; save made →
- *  the effect ends, no Exhaustion.
- *  Waves of Exhaustion (`temporaryExhaustion.max 4`; data fixes: "Cast Spell" a Bonus Action with the concentration, "Emit Wave" an action
- *  without slot or concentration): Bramo casts it → concentrating; the Guerrier at Exhaustion 3, a wave failed → 4; again → stays 4;
- *  the concentration ends → back to 3 (the level the spell gave taken back).
+ * Arcana Unleashed, bench campaign C6: Exhaustion — family 3 (Vision of Elapsing Eons), 6c (Waves of Exhaustion), summary G checks
+ * 40 (Blood Amulet) and 42 (Iron Body).
+ *  Vision of Elapsing Eons (`resave.exhaustion: 1`), cast by Bramo on the Guerrier (Intelligence save failed: Paralyzed). In
+ *  combat, at the end of the Guerrier's turns: save failed → +1 Exhaustion level (sheet), the effect stays; at level 6, failed →
+ *  stays 6; save made → the effect ends, no Exhaustion.
+ *  Waves of Exhaustion (`temporaryExhaustion.max 4`; data fixes: "Cast Spell" a Bonus Action with the concentration, "Emit Wave" an
+ *  action without slot or concentration): Bramo casts it → concentrating; the Guerrier at Exhaustion 3, a wave failed → 4; again →
+ *  stays 4; the concentration ends → back to 3 (the level the spell gave taken back).
  *  42. Iron Body (`locksExhaustion`): the Guerrier under it (cast by himself: a concentration spell), a wave failed → no Exhaustion
- *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/effects/cure.mjs), which the
- *      active GM turns into an update of `system.attributes.exhaustion`: the lock (preUpdateActor) catches it there.
- *  40. Blood Amulet (`dealsDamage`, the charge offered to the wearer when it deals damage): the Guerrier hits the Bandit (Exhaustion 1) →
- *  the question; yes → a charge spent, the Bandit's Con save (DC 15) failed → Exhaustion 2 (added to the existing level); the amulet
- *  neither equipped nor attuned: is it still offered? (logged as found).
+ *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/effects/cure.mjs),
+ *      which the active GM turns into an update of `system.attributes.exhaustion`: the lock (preUpdateActor) catches it there.
+ *  40. Blood Amulet (`dealsDamage`, the charge offered to the wearer when it deals damage): the Guerrier hits the Bandit
+ *      (Exhaustion 1) →
+ *  the question; yes → a charge spent, the Bandit's Con save (DC 15) failed → Exhaustion 2 (added to the existing level); the
+ *  amulet neither equipped nor attuned: is it still offered? (logged as found).
  * Arène de test: Bramo, Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets, concentration, Épuisement, positions, PV, combat.
+ * Restored: lent items, effects, concentration, Exhaustion, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 

@@ -1,18 +1,21 @@
 /**
  * Arcana Unleashed, bench campaign C6: necromancy — family 6c (Death's Master, Spirit Lantern, Cursed Invocation).
  *  Death's Master, Extinguish Undead (`seesDrop` → `explode`; `noReactions`):
- *   - an Undead Bramo summoned (his Vestige Companion, Undead) drops to 0 → the question; yes, free (no slot) → the explosion on the
- *     creatures within 10 feet of it, not it: ceil(Hit Dice / 2)d6 necrotic (at least 1d6); a creature that fails can't take Reactions
- *     ("Extinguished");
- *   - an Undead he did not summon (the Zombi) drops to 0 → the question costs the Reaction and a level 5+ slot ("Expend Reaction/Slot").
- *  Spirit Lantern (`onFell`, Ward Ally, Repair Undead): lit, an enemy within its 60-foot Dim Light drops to 0 → a fragment regained;
- *   unlit → nothing; Ward Ally on the Guerrier → the Bandit's attack against him has Disadvantage (against Bramo: not); Repair Undead
- *   heals the Zombi, not the Guerrier.
- *  Cursed Invocation (Undead vestige's Divine Power): the Bandit cursed by Kaalisti's vestige has Disadvantage on attacks against the
+ *   - an Undead Bramo summoned (his Vestige Companion, Undead) drops to 0 → the question; yes, free (no slot) → the explosion on
+ *     the creatures within 10 feet of it, not it: ceil(Hit Dice / 2)d6 necrotic (at least 1d6); a creature that fails can't take
+ *     Reactions ("Extinguished");
+ *   - an Undead he did not summon (the Zombi) drops to 0 → the question costs the Reaction and a level 5+ slot ("Expend
+ *     Reaction/Slot").
+ *  Spirit Lantern (`onFell`, Ward Ally, Repair Undead): lit, an enemy within its 60-foot Dim Light drops to 0 → a fragment
+ *  regained;
+ *   unlit → nothing; Ward Ally on the Guerrier → the Bandit's attack against him has Disadvantage (against Bramo: not); Repair
+ *   Undead heals the Zombi, not the Guerrier.
+ *  Cursed Invocation (Undead vestige's Divine Power): the Bandit cursed by Kaalisti's vestige has Disadvantage on attacks against
+ *  the
  *   vestige and against Kaalisti, not against the Guerrier.
- * Arène de test: Bramo, Kaalisti, Guerrier, Bandit, Zombi; vestiges invoqués puis retirés. Needs the module active in the bench's world
- * copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestiges (tokens et acteurs), effets, emplacements, positions, PV.
+ * Arène de test: Bramo, Kaalisti, Guerrier, Bandit, Zombi; vestiges summoned then removed. Needs the module active in the bench's
+ * world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, vestiges (tokens and actors), effects, slots, positions, HP.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

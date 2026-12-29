@@ -6,10 +6,10 @@
  *    `…REMOTE` id — what lot 6's `effectEnds` (KEYHOLES_FORMS) recognises.
  *  - V1: the data gives the forms no duration (instantaneous): nothing in dnd5e removes them. Lot 6 ends each form at the start of
  *    the wielder's next turn (`effectEnds: casterTurnStart`). The evolution, permanent, stays.
- * Arène de test, Magicien and Bandit: the dagger lent as dnd5e imports it (source kept), equipped and attuned; Evolve to Ten, then in
- * combat on the Magicien's turn Transform Weapon (Ten), Club form; the Bandit's turn: the form is still there; the Magicien's next turn:
- * it is gone, the evolution stays.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : dague prêtée, combat.
+ * Arène de test, Magicien and Bandit: the dagger lent as dnd5e imports it (source kept), equipped and attuned; Evolve to Ten, then
+ * in combat on the Magicien's turn Transform Weapon (Ten), Club form; the Bandit's turn: the form is still there; the Magicien's
+ * next turn: it is gone, the evolution stays.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent dagger, combat.
  */
 import { aun, available, dasIdentifier, lend, readItem } from "../lib/arcana.mjs";
 

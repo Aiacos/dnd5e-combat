@@ -1,13 +1,14 @@
 /**
- * Arcana Unleashed, bench campaign C4 (lot 9 6a, check 5): Boon of Erupting Spellpower, Spell Overload (`greatWeaponFighting`, spell
- * form: `spells: "slot"`, `uses`, `status: "prone"`).
- *  5a. Burning Hands (save spell) cast with a slot on the Bandit: the question comes before the damage roll; "Overload" — the damage roll
+ * Arcana Unleashed, bench campaign C4 (lot 9 6a, check 5): Boon of Erupting Spellpower, Spell Overload (`greatWeaponFighting`,
+ * spell form: `spells: "slot"`, `uses`, `status: "prone"`).
+ *  5a. Burning Hands (save spell) cast with a slot on the Bandit: the question comes before the damage roll; "Overload" — the
+ *  damage roll
  *      carries `min3`, the boon's use is spent, the Bandit damaged falls Prone.
  *  5b. Chromatic Orb (spell attack) with a slot, the use given back: asked too, the damage roll carries `min3`.
  *  5c. Fire Bolt (cantrip): no question. Burning Hands with no use left: no question.
  * Great Weapon Fighting (the fighting style, same key) is not played here: its own scenarios cover it.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, emplacements, PV et À terre du Bandit.
+ * Restored: lent items, slots, the Bandit's HP and Prone.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 

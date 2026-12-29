@@ -1,15 +1,15 @@
 /**
  * Arcana Unleashed, bench campaign C1 (theme A, checks 3 and 5): what the Core makes a feature spend without dnd5e's window.
- *  1. Grave Power (check 5; Necromancer 6, its ModifyItem advancement played on Arcane Recovery as dnd5e plays it): at 0 Exhaustion,
- *     Arcane Recovery is still used (the data's Exhaustion consumption left out, `exhaustionOnUse`), its use spent, Exhaustion 0; at 2,
- *     used → Exhaustion 1.
+ *  1. Grave Power (check 5; Necromancer 6, its ModifyItem advancement played on Arcane Recovery as dnd5e plays it): at 0
+ *     Exhaustion, Arcane Recovery is still used (the data's Exhaustion consumption left out, `exhaustionOnUse`), its use spent,
+ *     Exhaustion 0; at 2, used → Exhaustion 1.
  *  2. Ring of Dedicated Focus (check 3, Hit Dice): the Magicien concentrating (Fly) takes a hit it can't hold (temporary hit points
  *     first, DC 25) → the ring's question; accepted → one Hit Point Die spent, no more.
- *  3. Diamond Staff (check 3, `pays` with `cost: 2`): the Guerrier hits the Bandit with the staff → Stunning Hit offered; accepted →
- *     two charges spent, the Bandit's Constitution save played.
+ *  3. Diamond Staff (check 3, `pays` with `cost: 2`): the Guerrier hits the Bandit with the staff → Stunning Hit offered; accepted
+ *     → two charges spent, the Bandit's Constitution save played.
  * Arène de test: Magicien, Guerrier, Bandit. Items lent (`lend`), the advancement's clones removed with them.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, PV, PV temporaires,
- * dés de vie, Épuisement, Arcane Recovery, concentration, états du Bandit.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, HP, Temporary Hit
+ * Points, Hit Dice, Exhaustion, Arcane Recovery, concentration, the Bandit's conditions.
  */
 import { answerChoice, applyModifyItem, aun, available, buttonLike, keepVitals, lend, openDialogs, readItem, setSlots, vitals } from "../lib/arcana.mjs";
 

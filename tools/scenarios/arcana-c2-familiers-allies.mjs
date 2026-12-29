@@ -1,17 +1,17 @@
 /**
  * Arcana Unleashed, bench campaign C2 (lot 9 6b, checks 2 and 3): the familiar that helps its master's allies.
- *  2. Warlike Familiar, Intercept Attack (`allyIsHit`, `reactor: "familiar"` / `"summon"` + `summonedBy: "battle-familiar"`): the Bandit
- *     hits the Guerrier, who stands within 5 feet of the wizard's familiar — the familiar's reaction is offered and taken (`autoReact:
- *     "first"`, the GM plays it: no player connected), the Guerrier's AC is raised by the wizard's Proficiency Bonus for that roll,
- *     the master's activity is used and the familiar's Reaction is spent. Same with a Battle Familiar. A Guerrier more than 5 feet from
- *     the familiar: no reaction.
- *  3. Soothing Familiar, Healing Beacon (`aura` carried by the familiar, `healingDiceMin: 3`): Alara (cleric, an ally), within 5 feet of
- *     the familiar, casts Cure Wounds — its healing dice are rolled as `min3`; the familiar more than 120 feet from its master — no.
- *     (Alara, not the Guerrier: a player character's healing roll waits for its player, absent on the bench.)
+ *  2. Warlike Familiar, Intercept Attack (`allyIsHit`, `reactor: "familiar"` / `"summon"` + `summonedBy: "battle-familiar"`): the
+ *     Bandit hits the Guerrier, who stands within 5 feet of the wizard's familiar — the familiar's reaction is offered and taken
+ *     (`autoReact: "first"`, the GM plays it: no player connected), the Guerrier's AC is raised by the wizard's Proficiency Bonus
+ *     for that roll, the master's activity is used and the familiar's Reaction is spent. Same with a Battle Familiar. A Guerrier
+ *     more than 5 feet from the familiar: no reaction.
+ *  3. Soothing Familiar, Healing Beacon (`aura` carried by the familiar, `healingDiceMin: 3`): Alara (cleric, an ally), within 5
+ *     feet of the familiar, casts Cure Wounds — its healing dice are rolled as `min3`; the familiar more than 120 feet from its
+ *     master — no. (Alara, not the Guerrier: a player character's healing roll waits for its player, absent on the bench.)
  * The question "to the player" of Warlike Familiar is played GM side (the bench has no player owning the wizard).
- * Arène de test: Magicien (wizard), Guerrier, Bandit, Alara (cleric). Find Familiar (the world's Stirge for its "by CR" summon), Battle Familiar, the feats
- * and Cure Wounds lent. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : invocations (tokens et acteurs), items prêtés, positions, PV, combat.
+ * Arène de test: Magicien (wizard), Guerrier, Bandit, Alara (cleric). Find Familiar (the world's Stirge for its "by CR" summon),
+ * Battle Familiar, the feats and Cure Wounds lent. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: summons (tokens and actors), lent items, positions, HP, combat.
  */
 import { aun, available, lend, setSlots } from "../lib/arcana.mjs";
 

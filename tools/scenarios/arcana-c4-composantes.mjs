@@ -1,16 +1,17 @@
 /**
- * Arcana Unleashed, bench campaign C4 (theme E, checks 28 and 29): spell components waived by a rule (`spellComponents`, lot 6, F10).
+ * Arcana Unleashed, bench campaign C4 (theme E, checks 28 and 29): spell components waived by a rule (`spellComponents`, lot 6,
+ * F10).
  *  28. Enchantment Adept (`waive` V, S, M, school enc, slot):
  *      - Charm Person (Enchantment, level 1, with a slot) under Silence: no "silenced" issue; hands full: no "no free hand" issue;
  *      - cast for real (Bandit targeted): no Counterspell window — the engine logs that no Counterspell is possible;
  *      - a cantrip of the school (Friends, no slot) stays bound to its components: under Silence the issue is there;
  *      - Spell Duelist's Trophy (`waive` somatic, slot, attuned): Burning Hands with full hands — refused while the Trophy is not
  *        attuned, allowed once attuned; the Verbal component stays (Silence still refuses it).
- *  29. A mastered school (Mastered Enchantment, Rote Casting `dmBX0iiHGU3WSvLT`): the level 1 spell its advancement grants — played here
- *      (Charm Person), made by the advancement's own `createItemData` (`flags.dnd5e.advancementOrigin` = "<feat id>.dmBX0iiHGU3WSvLT") —
- *      goes out with no level 1 slot left: no slot spent, usage card made, and Silence does not block it.
+ *  29. A mastered school (Mastered Enchantment, Rote Casting `dmBX0iiHGU3WSvLT`): the level 1 spell its advancement grants — played
+ *      here (Charm Person), made by the advancement's own `createItemData` (`flags.dnd5e.advancementOrigin` = "<feat
+ *      id>.dmBX0iiHGU3WSvLT") — goes out with no level 1 slot left: no slot spent, usage card made, and Silence does not block it.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Silence, mains (armes), emplacements, effets du Bandit.
+ * Restored: lent items, Silence, hands (weapons), slots, the Bandit's effects.
  */
 import { aun, available, lend, setSlots } from "../lib/arcana.mjs";
 

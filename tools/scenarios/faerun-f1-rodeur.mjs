@@ -1,21 +1,22 @@
 /**
- * Heroes of Faerun F1, Ranger (Winter Walker): Frigid Explorer (`frigid-explorer`), Fortifying Soul (`fortifying-soul`) and Chilling
- * Retribution (`chilling-retribution`), premium module `dnd-heroes-faerun` 2.1.1. « Arène de test »: the Rôdeur (raised to Ranger 3, 7,
- * 11), the Bandit (300 Hit Points) and the Zombi as targets, the Clerc and the Paladin as allies, the Mage as the one who frightens.
+ * Heroes of Faerun F1, Ranger (Winter Walker): Frigid Explorer (`frigid-explorer`), Fortifying Soul (`fortifying-soul`) and
+ * Chilling Retribution (`chilling-retribution`), premium module `dnd-heroes-faerun` 2.1.1. "Arène de test": the Rôdeur (raised to
+ * Ranger 3, 7, 11), the Bandit (300 Hit Points) and the Zombi as targets, the Clerc and the Paladin as allies, the Mage as the one
+ * who frightens.
  * Frigid Explorer (the Bandit resists cold and fire; the dice forced to their highest face):
  *  - a weapon hit adds 1d4 cold (1d6 from Ranger 11), and that cold is not reduced by the resistance (the full die is lost);
  *  - once per turn for each target: the second hit on the same target in the turn has no bonus; the Zombi, another target the same
  *    turn, has one; the next round the Bandit has one again; a spell attack has none;
- *  - a Ranger spell (Ray of Frost) ignores the resistance to cold; a spell of another class does not; a fire spell is still resisted;
- *    Frozen Haunt's cold damage (an identifier of the closed list) ignores it.
+ *  - a Ranger spell (Ray of Frost) ignores the resistance to cold; a spell of another class does not; a fire spell is still
+ *    resisted; Frozen Haunt's cold damage (an identifier of the closed list) ignores it.
  * Fortifying Soul (Ranger 7, the effect lent by the item on the Clerc and the Rôdeur):
- *  - Advantage on a saving throw against a spell that frightens (the Terrify activity lent to the Mage, her save d20s 1 then 18: the
- *    Clerc succeeds with two d20s); the Paladin, not chosen, has one d20 and fails; a save against Charmed has one d20 too;
+ *  - Advantage on a saving throw against a spell that frightens (the Terrify activity lent to the Mage, her save d20s 1 then 18:
+ *    the Clerc succeeds with two d20s); the Paladin, not chosen, has one d20 and fails; a save against Charmed has one d20 too;
  *    after more than an hour the Advantage is gone; the feature has one use;
  *  - the Frightened Clerc repeats the save at the end of her turn with Advantage (two d20s).
- * Chilling Retribution (Ranger 11): the Bandit hits the Rôdeur: the Reaction question; yes, the Bandit's Wisdom save at the Rôdeur's spell
- *  DC fails: Stunned, Speed 0, until the end of the Rôdeur's NEXT turn (also when the hit came in his own turn); the save made: nothing;
- *  the contraries: a miss, « no », no use left, Reaction spent.
+ * Chilling Retribution (Ranger 11): the Bandit hits the Rôdeur: the Reaction question; yes, the Bandit's Wisdom save at the
+ *  Rôdeur's spell DC fails: Stunned, Speed 0, until the end of the Rôdeur's NEXT turn (also when the hit came in his own turn);
+ *  the save made: nothing; the contraries: a miss, "no", no use left, Reaction spent.
  * Restores: levels, lent items, resistances, effects, time, Hit Points, positions, settings, the combat.
  */
 import { answerChoice, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";

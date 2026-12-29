@@ -1,14 +1,15 @@
 /**
- * §439 : les notes de version du moteur, de la plus récente à la plus ancienne — ce que le message de mise à jour montre au MJ à la
- * première ouverture d'un monde après une mise à jour (ui/release-notes.mjs, règles dans core/support/release-notes.mjs).
+ * §439: the engine's release notes, from the most recent to the oldest — what the update message shows the GM the
+ * first time a world is opened after an update (ui/release-notes.mjs, rules in core/support/release-notes.mjs).
  *
- * UNE ENTRÉE PAR VERSION PUBLIÉE, ajoutée en tête au moment du changement de version de `module/module.json`
- * (tests/release-notes.test.mjs échoue sinon) :
- *  - `version`    : celle de `module.json`.
+ * ONE ENTRY PER PUBLISHED VERSION, added at the top when the version of `module/module.json` changes
+ * (tests/release-notes.test.mjs fails otherwise):
+ *  - `version`    : that of `module.json`.
  *  Since 0.303.0 the template of prive/NOTES-DE-VERSION.md (fixed sections, always in this order, empty ones left out; texts in
  *  module/lang/ en, fr, pt-BR; never a word about bench passes, scenarios or tests):
- *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it does,
- *                   where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the tag.
+ *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it
+ *                   does, where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the
+ *                   tag.
  *  - `fixes`      : one line each, `"id"` or `{ id, refs }` (`refs`: `["#369"]`) — `Nouveautes.Point.<id>`.
  *  - `changes`    : same shape, for what is neither a feature nor a fix (API, hooks, content rules).
  *  - `names`      : since 0.310.0, how many spells and features were added or fixed, `{ added, fixed }` → counts per kind (`spells`,
@@ -16,13 +17,13 @@
  *                   shows the counts and a link.
  *  - `credits`    : whose maps the screenshots show, `{ name, url }`.
  *  - `highlights` : notes before 0.303.0 only — one list of `Nouveautes.Point.<id>`.
- *  - `tested`     : avec quoi cette version a été jouée sur le banc de test (les versions du résumé de la dernière passe complète) —
- *                   `foundry`, `system` (dnd5e), `books` (modules premium, par id), `modules` (le reste de la suite DAS, par id :
- *                   la version la plus ancienne avec laquelle cette version du moteur a été testée). Ces ids sont des données
- *                   d'affichage : le moteur ne demande rien à ces modules.
- *  - `risks`      : les risques de compatibilité écrits à la main, `{ id, when? }` — textes `Nouveautes.Risque.<id>.Titre` / `.Texte`.
- *  - `checks`     : les vérifications du Diagnostic du monde conseillées, `{ id, when? }` (id de runtime/diagnostic/checks.mjs).
- *  `when` : `{ module, min?, below? }` (ce module est actif, à partir de `min`, avant `below`) et / ou `{ system: "6.1.0" }`.
+ *  - `tested`     : what this version was played with on the test bench (the versions of the summary of the last full pass) —
+ *                   `foundry`, `system` (dnd5e), `books` (premium modules, by id), `modules` (the rest of the DAS suite, by id:
+ *                   the oldest version this version of the engine was tested with). These ids are display
+ *                   data: the engine asks nothing of these modules.
+ *  - `risks`      : the compatibility risks written by hand, `{ id, when? }` — texts `Nouveautes.Risque.<id>.Titre` / `.Texte`.
+ *  - `checks`     : the recommended checks of the world Diagnostic, `{ id, when? }` (id from runtime/diagnostic/checks.mjs).
+ *  `when`: `{ module, min?, below? }` (this module is active, from `min`, before `below`) and / or `{ system: "6.1.0" }`.
  */
 
 const PHB = "dnd-players-handbook";

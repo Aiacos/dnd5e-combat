@@ -142,7 +142,7 @@ la sélection sans rien jouer.
 | `bait-and-switch` |  |  | sizes, refused, forced, the ally moved meanwhile; GM and player |
 | `balayage-aptitudes` |  |  | balayage des dons et aptitudes du Manuel des joueurs (Arène des sorts) |
 | `balayage-enchantements` |  | §391 §77 §16.39 | balayage des enchantements et transformations à plusieurs profils (barre, sans emplacement) |
-| `balayage-invocations` |  | §389 §77 §384 §386 | §389 (issue #38) : balayage des invocations par les VRAIS chemins de lancement — les balayages de sorts et d'aptitudes (`tools/lib/balayage.mjs`) sautent les activités « summon »… |
+| `balayage-invocations` |  | §389 §77 §384 §386 | §389 (issue #38): sweep of summons through the REAL casting paths — the spell and feature sweeps (`tools/lib/balayage.mjs`) skip "summon" activities and cast everything with `conf… |
 | `balayage-sorts` |  | §406 | balayage des sorts du Manuel des joueurs (Arène des sorts) |
 | `bannissement` |  | §265 | la cible disparaît, puis revient (au plus proche si sa case est prise) |
 | `barbare` |  | §22 | Rage (entretien, fin), Bond instinctif, Témérité, Frénésie, Fureur divine, Rage implacable |
