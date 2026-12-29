@@ -15,10 +15,10 @@ export default {
 
   async run(ctx) {
     const { levels } = await ctx.call("list-levels", {});
-    if ( !(levels?.length > 1) ) { ctx.log("scène à un seul niveau : non applicable"); return; }
+    if ( !(levels?.length > 1) ) { ctx.log("scene with a single level: not applicable"); return; }
     const { tokens } = await ctx.scene();
     const name = NAMES.find(n => tokens.some(t => t.name === n));
-    if ( !name ) { ctx.log(`aucun de ${NAMES.join(", ")} sur la scène : non applicable`); return; }
+    if ( !name ) { ctx.log(`none of ${NAMES.join(", ")} on the scene: not applicable`); return; }
     const walker = await ctx.token(name);
     const levelName = id => levels.find(l => l.id === id)?.name ?? id;
     const size = await ctx.gridSize();
@@ -27,7 +27,7 @@ export default {
     if ( start.viewedLevel ) ctx.restore(() => ctx.engine("view", { levelId: start.viewedLevel }));
 
     const stairs = (await ctx.engine("stairs", { tokenId: walker.id })).filter(s => s.levels.includes(home.level) && (s.levels.length > 1) && s.cells.length);
-    if ( !stairs.length ) { ctx.log(`aucun escalier au niveau « ${levelName(home.level)} » : non applicable`); return; }
+    if ( !stairs.length ) { ctx.log(`no staircase on level « ${levelName(home.level)} »: not applicable`); return; }
 
     // A staircase the token reaches: we try the first ones until one leads to the other level.
     let taken = null;
@@ -39,25 +39,25 @@ export default {
       const dest = here[0];
       const known = new Set((await ctx.engine("windows")).map(w => w.id));
       const r = await ctx.engine("takeStairs", { tokenId: walker.id, point, levelId: dest.id }, { timeoutMs: 120000 });
-      if ( r.after.level !== dest.id ) { ctx.log(`escalier « ${s.name ?? s.regionId} » : pas de chemin, on en essaie un autre`); continue; }
+      if ( r.after.level !== dest.id ) { ctx.log(`staircase « ${s.name ?? s.regionId} »: no path, trying another one`); continue; }
       taken = { s, point, dest, here, r, known };
       break;
     }
-    if ( !ctx.expect(!!taken, "un escalier que le token peut prendre") ) return;
+    if ( !ctx.expect(!!taken, "a staircase the token can take") ) return;
     const { point, dest, here, r, known } = taken;
     ctx.expect(here.every(d => d.id !== home.level) && ["up", "down", "level"].includes(dest.direction),
-      `sous le point, l'escalier mène à : ${here.map(d => `${d.name} (${d.direction})`).join(", ")}`);
-    ctx.expect(r.after.level === dest.id, `le token est passé de « ${levelName(home.level)} » à « ${levelName(dest.id)} »`);
+      `under the point, the staircase leads to: ${here.map(d => `${d.name} (${d.direction})`).join(", ")}`);
+    ctx.expect(r.after.level === dest.id, `the token went from « ${levelName(home.level)} » to « ${levelName(dest.id)} »`);
     const dialogs = r.newWindows.filter(w => !known.has(w.id) && /Dialog/i.test(w.className ?? ""));
-    ctx.expect(!dialogs.length, `aucun dialogue du cœur ne s'ouvre (${dialogs.map(w => w.title).join(", ") || "aucun"})`);
-    ctx.expect(r.viewedLevel === dest.id, `la vue du MJ suit (${levelName(r.viewedLevel)})`);
+    ctx.expect(!dialogs.length, `no core dialog opens (${dialogs.map(w => w.title).join(", ") || "none"})`);
+    ctx.expect(r.viewedLevel === dest.id, `the GM's view follows (${levelName(r.viewedLevel)})`);
 
     // 3. Return by the same staircase.
     const back = await ctx.engine("stairsAt", { tokenId: walker.id, point });
     const homeward = back.find(d => d.id === home.level);
-    if ( !ctx.expect(!!homeward, `depuis l'autre niveau, le même point ramène à « ${levelName(home.level)} » (${back.map(d => d.name).join(", ") || "rien"})`) ) return;
+    if ( !ctx.expect(!!homeward, `from the other level, the same point leads back to « ${levelName(home.level)} » (${back.map(d => d.name).join(", ") || "nothing"})`) ) return;
     const r2 = await ctx.engine("takeStairs", { tokenId: walker.id, point, levelId: home.level }, { timeoutMs: 120000 });
-    ctx.expect(r2.after.level === home.level, `retour : le token est revenu sur « ${levelName(home.level)} »`);
-    ctx.expect(r2.viewedLevel === home.level, "retour : la vue du MJ suit");
+    ctx.expect(r2.after.level === home.level, `return: the token is back on « ${levelName(home.level)} »`);
+    ctx.expect(r2.viewedLevel === home.level, "return: the GM's view follows");
   }
 };

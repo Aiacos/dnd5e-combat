@@ -13,7 +13,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Guerrier absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Guerrier missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     await ctx.ensureItem(cleric, SPELLS + "phbsplEntangle00", { system: { method: "atwill" } });
@@ -39,12 +39,12 @@ export default {
       caught = (await restraints()).length > 0;
       if ( !caught ) await cleanup();
     }
-    ctx.expect(caught, "Enchevêtrement : le Guerrier est Entravé (sauvegarde ratée)");
+    ctx.expect(caught, "Enchevêtrement: the Guerrier is Entravé (failed save)");
     if ( !caught ) return;
 
     // 2. Escape, until success.
     const escapeId = await ctx.itemId(fighter.id, "dnd5e-combat-escape").catch(() => null);
-    ctx.expect(!!escapeId, "le Guerrier a l'action de base S'échapper");
+    ctx.expect(!!escapeId, "the Guerrier has the S'échapper base action");
     if ( !escapeId ) return;
     let freed = false;
     let failures = 0;
@@ -63,16 +63,16 @@ export default {
       const total = m ? Number(m[1]) : null;
       const dc = m ? Number(m[2]) : null;
       const still = (await restraints()).length > 0;
-      if ( (total === null) || (dc === null) ) { ctx.expect(false, `test d'évasion lancé et lu (${JSON.stringify({ total, dc })})`); return; }
+      if ( (total === null) || (dc === null) ) { ctx.expect(false, `escape check rolled and read (${JSON.stringify({ total, dc })})`); return; }
       if ( total >= dc ) {
         freed = true;
-        ctx.expect(!still, `réussite (${total} ≥ DD ${dc}) : l'entrave est retirée`);
+        ctx.expect(!still, `success (${total} ≥ DC ${dc}): the restraint is removed`);
       } else {
         failures++;
-        if ( failures === 1 ) ctx.expect(still, `échec (${total} < DD ${dc}) : le Guerrier reste Entravé`);
+        if ( failures === 1 ) ctx.expect(still, `failure (${total} < DC ${dc}): the Guerrier stays Entravé`);
       }
     }
-    ctx.expect(freed, "le Guerrier finit par se libérer (en 20 essais au plus)");
+    ctx.expect(freed, "the Guerrier eventually breaks free (in 20 tries at most)");
     const log = (await ctx.engineLog()).filter(l => /se libère|break free|breaks free|Enchevêtrement|Entangle/.test(l)).slice(-4);
     for ( const l of log ) ctx.log(l);
   }

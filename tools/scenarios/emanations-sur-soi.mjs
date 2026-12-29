@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Barde", "Druide", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Barde, Druide ou Zombi absent : non applicable"); return; }
+    if ( !["Barde", "Druide", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Barde, Druide or Zombi missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const barde = await ctx.token("Barde");
     const druide = await ctx.token("Druide");
@@ -55,10 +55,10 @@ export default {
     await sleep(3000);
     const zone = (await regionsOf()).find(r => !before.has(r.id) && /Yolande|Présence/i.test(r.name ?? ""));
     if ( zone ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone.id }).catch(() => {}));
-    if ( !ctx.expect(!!zone, `l'émanation est posée d'office sur le Barde (${zone?.name ?? "aucune région"})`) ) return;
+    if ( !ctx.expect(!!zone, `the emanation is placed automatically on the Barde (${zone?.name ?? "no region"})`) ) return;
     const state = await zoneState(zone.id);
     ctx.expect(state?.activity === "dzeoGwKOPG7PHbyE" && state?.affects === "enemy",
-      `zone qui dure : « Emanation Save », alliés épargnés (${JSON.stringify(state && { on: state.on, activity: state.activity, affects: state.affects })})`);
+      `lasting zone: « Emanation Save », allies spared (${JSON.stringify(state && { on: state.on, activity: state.activity, affects: state.affects })})`);
     await ctx.startCombat([barde, zombi, druide]);
     const ticks = async () => (await ctx.messagesSince(since)).filter(m => (m.type === "usage") && (tickOf(m)?.event === "turnEnd"));
     let zombiTick = null;
@@ -66,16 +66,16 @@ export default {
       await ctx.nextTurn(); await sleep(3000);
       zombiTick = (await ticks()).find(m => tickOf(m).token?.endsWith(zombi.id));
     }
-    if ( ctx.expect(!!zombiTick, "fin du tour du Zombi dans l'émanation : la sauvegarde est rejouée") ) {
+    if ( ctx.expect(!!zombiTick, "end of the Zombi's turn in the emanation: the save is replayed") ) {
       const r = await ctx.settle(zombiTick.id).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Zombi");
       await sleep(1500);
       const prone = (await ctx.effects(zombi)).some(e => !e.disabled && (e.statuses ?? []).includes("prone"));
-      ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save, `sauvegarde de Sagesse : ${t?.save?.total} contre DD ${r?.plan?.save?.dc}`);
-      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save, `Wisdom save: ${t?.save?.total} against DC ${r?.plan?.save?.dc}`);
+      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "placed" : "missing"}, consistent with the save (${t?.save?.success ? "succeeded" : "failed"})`);
     }
     await ctx.nextTurn(); await sleep(3000);   // the end of the Druid's turn, if it has not passed yet
-    ctx.expect(!(await ticks()).some(m => tickOf(m).token?.endsWith(druide.id)), "le Druide (allié) n'est jamais pris par l'émanation");
+    ctx.expect(!(await ticks()).some(m => tickOf(m).token?.endsWith(druide.id)), "the Druide (ally) is never caught by the emanation");
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await endConcentration(barde);
@@ -94,11 +94,11 @@ export default {
     await sleep(2500);
     const zone2 = (await regionsOf()).find(r => !before2.has(r.id));
     if ( zone2 ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone2.id }).catch(() => {}));
-    if ( !ctx.expect(!!zone2, `l'émanation est posée d'office sur le Druide (${zone2?.name ?? "aucune région"})`) ) return;
+    if ( !ctx.expect(!!zone2, `the emanation is placed automatically on the Druide (${zone2?.name ?? "no region"})`) ) return;
     const r2 = used.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
     const names = (r2?.targets ?? []).map(t => t.name);
-    ctx.expect(names.includes("Zombi") && !names.includes("Barde"), `à la pose : le Zombi sauvegarde, pas le Barde (${names.join(", ") || "personne"})`);
+    ctx.expect(names.includes("Zombi") && !names.includes("Barde"), `on placement: the Zombi saves, not the Barde (${names.join(", ") || "nobody"})`);
     const state2 = await zoneState(zone2.id);
-    ctx.expect(state2?.activity === "UkXLSgFbCBI9CHMf", `zone qui dure : « Emanation Save » à rejouer (${state2?.activity ?? "aucune"})`);
+    ctx.expect(state2?.activity === "UkXLSgFbCBI9CHMf", `lasting zone: « Emanation Save » to replay (${state2?.activity ?? "none"})`);
   }
 };

@@ -12,7 +12,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Ensorceleur", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur, Guerrier, Zombi requis : non applicable"); return; }
+    if ( !["Ensorceleur", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur, Guerrier, Zombi required: not applicable"); return; }
     const [sorc, fighter, zombi] = await Promise.all(["Ensorceleur", "Guerrier", "Zombi"].map(n => ctx.token(n)));
     const hp0 = await ctx.hp(zombi);
     const home = await ctx.position(zombi);
@@ -33,28 +33,28 @@ export default {
     // 1. On.
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "ethereal", active: true });
     await pause(1500);
-    ctx.expect((await action()) === "ethereal", `allumé : action « ethereal » (${await action()})`);
-    ctx.expect((await fireBolt())?.unaffected?.reason === "plane", "allumé : le Trait de feu n'affecte pas le Zombi Éthéré");
-    ctx.expect((await sees()) === false, "allumé : le Guerrier ne le voit pas");
+    ctx.expect((await action()) === "ethereal", `on: « ethereal » action (${await action()})`);
+    ctx.expect((await fireBolt())?.unaffected?.reason === "plane", "on: the Trait de feu does not affect the Éthéré Zombi");
+    ctx.expect((await sees()) === false, "on: the Guerrier does not see it");
 
     // 2. Off.
     await ctx.engine("setting", { key: "etherealPlane", value: false });
     await pause(2000);
     const off = await action();
-    ctx.expect(off !== "ethereal", `coupé : son action d'avant revient (${off})`);
+    ctx.expect(off !== "ethereal", `off: its previous action comes back (${off})`);
     const hpBefore = await ctx.hp(zombi);
     const t2 = await fireBolt();
-    ctx.expect(!!t2 && !t2.unaffected, `coupé : le Trait de feu vise le Zombi (${t2 ? (t2.hit ? "touché" : "raté") : "—"})`);
-    ctx.expect((await sees()) === true, "coupé : le Guerrier le voit");
+    ctx.expect(!!t2 && !t2.unaffected, `off: the Trait de feu targets the Zombi (${t2 ? (t2.hit ? "hit" : "missed") : "—"})`);
+    ctx.expect((await sees()) === true, "off: the Guerrier sees it");
     const pos = await ctx.position(zombi);
-    ctx.expect((pos.x === home.x) && (pos.y === home.y), `coupé : personne n'a bougé (${pos.x}, ${pos.y})`);
-    if ( !t2?.hit ) ctx.expect((await ctx.hp(zombi)) === hpBefore, "coupé : aucun dégât de retour");
+    ctx.expect((pos.x === home.x) && (pos.y === home.y), `off: nobody moved (${pos.x}, ${pos.y})`);
+    if ( !t2?.hit ) ctx.expect((await ctx.hp(zombi)) === hpBefore, "off: no return damage");
     await ctx.setHp(zombi, hp0);
 
     // 3. Back on.
     await ctx.engine("setting", { key: "etherealPlane", value: true });
     await pause(2000);
-    ctx.expect((await action()) === "ethereal", `rallumé : action « ethereal » de nouveau (${await action()})`);
-    ctx.expect((await fireBolt())?.unaffected?.reason === "plane", "rallumé : de nouveau non affecté");
+    ctx.expect((await action()) === "ethereal", `back on: « ethereal » action again (${await action()})`);
+    ctx.expect((await fireBolt())?.unaffected?.reason === "plane", "back on: not affected again");
   }
 };
