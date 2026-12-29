@@ -202,18 +202,18 @@ export const hasNews = report => !!(report.notes.length || report.late.length ||
 export function validateReleases(releases, { version=null, checkIds=null }={}) {
   const problems = [];
   const ids = new Set();
-  if ( !Array.isArray(releases) || !releases.length ) return ["aucune note de version"];
+  if ( !Array.isArray(releases) || !releases.length ) return ["no release note"];
   for ( const r of releases ) {
     const at = `note ${r?.version ?? "?"}`;
-    if ( !VERSION.test(r?.version ?? "") ) { problems.push(`${at} : version illisible`); continue; }
-    if ( ids.has(r.version) ) problems.push(`${at} : en double`);
+    if ( !VERSION.test(r?.version ?? "") ) { problems.push(`${at}: unreadable version`); continue; }
+    if ( ids.has(r.version) ) problems.push(`${at}: duplicate`);
     ids.add(r.version);
     const s = noteSections(r);
     const entries = [...s.features, ...s.fixes, ...s.changes, ...s.legacy];
-    if ( !entries.length ) problems.push(`${at} : aucune nouveauté (features, fixes, changes ou highlights)`);
-    for ( const e of entries ) if ( !/^[a-z][A-Za-z0-9]*$/.test(e.id ?? "") ) problems.push(`${at} : nouveauté « ${e.id} » mal nommée`);
+    if ( !entries.length ) problems.push(`${at}: nothing new (features, fixes, changes or highlights)`);
+    for ( const e of entries ) if ( !/^[a-z][A-Za-z0-9]*$/.test(e.id ?? "") ) problems.push(`${at}: entry « ${e.id} » badly named`);
     for ( const f of s.features ) {
-      if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at} : capture « ${f.image} » hors de docs/releases/`);
+      if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at}: screenshot « ${f.image} » outside docs/releases/`);
     }
     for ( const [list, counts] of Object.entries(r.names ?? {}) ) {
       const known = ["added", "fixed"].includes(list) && Object.entries(counts ?? {}).every(([k, n]) => NAME_KINDS.includes(k) && Number.isInteger(n) && (n > 0));
@@ -221,20 +221,20 @@ export function validateReleases(releases, { version=null, checkIds=null }={}) {
     }
     for ( const c of r.credits ?? [] ) if ( !c?.name || !/^https:\/\//.test(c.url ?? "") ) problems.push(`${at}: credits: { name, url }`);
     const t = r.tested;
-    if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at} : versions testées de Foundry et du système manquantes (tested)`);
+    if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at}: tested versions of Foundry and of the system missing (tested)`);
     for ( const [id, v] of [...Object.entries(t?.modules ?? {}), ...Object.entries(t?.books ?? {})] ) {
-      if ( !VERSION.test(v ?? "") ) problems.push(`${at} : version testée de ${id} illisible`);
+      if ( !VERSION.test(v ?? "") ) problems.push(`${at}: unreadable tested version of ${id}`);
     }
-    for ( const risk of r.risks ?? [] ) if ( !/^[a-z][A-Za-z0-9]*$/.test(risk?.id ?? "") ) problems.push(`${at} : risque sans id`);
+    for ( const risk of r.risks ?? [] ) if ( !/^[a-z][A-Za-z0-9]*$/.test(risk?.id ?? "") ) problems.push(`${at}: risk without id`);
     for ( const c of r.checks ?? [] ) {
-      if ( !c?.id ) problems.push(`${at} : vérification sans id`);
-      else if ( checkIds && !checkIds.includes(c.id) ) problems.push(`${at} : vérification « ${c.id} » inconnue du diagnostic`);
+      if ( !c?.id ) problems.push(`${at}: check without id`);
+      else if ( checkIds && !checkIds.includes(c.id) ) problems.push(`${at}: check « ${c.id} » unknown to the diagnostic`);
     }
   }
   const sorted = [...releases].sort((a, b) => compareVersions(b.version, a.version));
-  if ( releases.some((r, i) => r !== sorted[i]) ) problems.push("les notes ne sont pas rangées de la plus récente à la plus ancienne");
+  if ( releases.some((r, i) => r !== sorted[i]) ) problems.push("the notes are not ordered from the newest to the oldest");
   if ( version && !ids.has(version) ) {
-    problems.push(`la version ${version} de module/module.json n'a pas sa note de nouveautés → l'ajouter en tête de module/scripts/content/releases.mjs, avec ses textes dans module/lang/ (en, fr, pt-BR)`);
+    problems.push(`version ${version} of module/module.json has no release note → add it at the top of module/scripts/content/releases.mjs, with its texts in module/lang/ (en, fr, pt-BR)`);
   }
   return problems;
 }

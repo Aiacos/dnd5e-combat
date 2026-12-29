@@ -56,7 +56,7 @@ describe("release safeguard: the release notes", () => {
     expect(noteSections(note).fixes).toEqual([{ id: "a", refs: [] }, { id: "b", refs: ["#1"] }]);
     expect(noteKeys(note)).toEqual(["Nouveautes.Fonction.f.Titre", "Nouveautes.Fonction.f.Texte", "Nouveautes.Point.a", "Nouveautes.Point.b",
       "Nouveautes.Point.c"]);
-    expect(validateReleases([{ ...note, features: [{ id: "f", image: "module/x.png" }] }])[0]).toMatch(/hors de docs\/releases/);
+    expect(validateReleases([{ ...note, features: [{ id: "f", image: "module/x.png" }] }])[0]).toMatch(/outside docs\/releases/);
     // Every screenshot a shipped note names is in the repo.
     for ( const r of RELEASES ) for ( const f of noteSections(r).features ) {
       if ( f.image ) expect(() => read(f.image), f.image).not.toThrow();
@@ -69,12 +69,12 @@ describe("release safeguard: the release notes", () => {
   });
 
   it("the guard speaks up when a version has no note", () => {
-    expect(validateReleases(RELEASES, { version: "99.0.0" }).join("\n")).toMatch(/99\.0\.0.*n'a pas sa note/);
+    expect(validateReleases(RELEASES, { version: "99.0.0" }).join("\n")).toMatch(/99\.0\.0.*has no release note/);
     expect(validateReleases([{ version: "1.0.0", highlights: [], tested: { foundry: "14.370", system: "6.1.0" } }])).toHaveLength(1);
     expect(validateReleases([{ version: "1.0.0", highlights: ["a"], tested: { foundry: "14.370", system: "6.1.0" }, checks: [{ id: "inconnue" }] }],
-      { checkIds: ["connue"] })[0]).toMatch(/inconnue du diagnostic/);
+      { checkIds: ["connue"] })[0]).toMatch(/unknown to the diagnostic/);
     const two = [{ version: "1.0.0", highlights: ["a"], tested: { foundry: "14", system: "6.1.0" } }, { version: "1.1.0", highlights: ["b"], tested: { foundry: "14", system: "6.1.0" } }];
-    expect(validateReleases(two)[0]).toMatch(/plus récente à la plus ancienne/);
+    expect(validateReleases(two)[0]).toMatch(/newest to the oldest/);
   });
 });
 
