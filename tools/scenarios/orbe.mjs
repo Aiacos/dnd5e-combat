@@ -22,7 +22,7 @@ export default {
     const { tokens } = await ctx.scene();
     const VICTIM = VICTIMS.find(n => tokens.some(t => t.name === n));
     const SECOND = SECONDS.find(n => tokens.some(t => t.name === n));
-    if ( !tokens.some(t => t.name === "Bramo") || !VICTIM || !SECOND ) { ctx.log("Bramo, une cible ou une seconde cible absente : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Bramo") || !VICTIM || !SECOND ) { ctx.log("Bramo, a target or a second target absent: not applicable"); return; }
     const bramo = await ctx.token("Bramo");
     const victim = await ctx.token(VICTIM);
     const second = await ctx.token(SECOND);
@@ -39,7 +39,7 @@ export default {
     };
 
     // 1. Type chosen in the window: recast until a hit (the type only shows on a damage roll).
-    ctx.log(">>> Fenêtre « Orbe chromatique — type de dégâts » à l'écran : choisis un type.");
+    ctx.log(">>> Window « Orbe chromatique — type de dégâts » on screen: choose a type.");
     let first = null;
     for ( let n = 1; (n <= 5) && !first; n++ ) {
       await ctx.setHp(victim, 150);
@@ -48,12 +48,12 @@ export default {
       const r = await ctx.settle(used.usageMessageId, { timeoutMs: 60000 });
       if ( r.targets[0]?.hit ) first = r;
     }
-    ctx.expect(!!first, `l'orbe touche ${VICTIM}`);
+    ctx.expect(!!first, `the orb hits ${VICTIM}`);
     if ( !first ) return;
     const type = await damageTypeOf(first);
     const chosen = (await ctx.call("list-chat-messages", { limit: 60, flagScope: MODULE_ID })).messages?.find(m => m.id === (first.origin ?? first.carrier));
     const flagged = chosen?.flags?.[MODULE_ID]?.damageType ?? chosen?.flags?.damageType ?? null;
-    ctx.expect(!!type && (type === flagged), `dégâts de type « ${type} », le type choisi (${flagged})`);
+    ctx.expect(!!type && (type === flagged), `damage of type « ${type} », the chosen type (${flagged})`);
 
     // 2. Bounce: a double on the d8s, then the GM's click on Morgantha.
     let leapUsage = null;
@@ -69,7 +69,7 @@ export default {
         return (damage?.rolls?.[0]?.dice?.[0]?.results ?? damage?.rolls?.[0]?.terms?.[0]?.results ?? []).map(x => x.result ?? x);
       })();
       const double = faces.length && (new Set(faces).size < faces.length);
-      ctx.log(`lancement ${n} : touché, d8 ${faces.join(", ") || "?"}${double ? ` — DOUBLE : clique ${SECOND} !` : ""}`);
+      ctx.log(`cast ${n}: hit, d8 ${faces.join(", ") || "?"}${double ? ` — DOUBLE: click ${SECOND}!` : ""}`);
       if ( !double ) continue;
       for ( const until = Date.now() + 60000; !leapUsage && (Date.now() < until); await sleep(1000) ) {
         leapUsage = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.leap ?? m.flags?.leap));
@@ -77,12 +77,12 @@ export default {
     }
     // The engine's journal around the bounces (offered, refused), before the caster empties it.
     for ( const line of (await ctx.engineLog()).filter(l => /rebond|double|type de dégâts|bounce|leap|damage type/i.test(l)).slice(-10) ) ctx.log(`· ${line.slice(0, 200)}`);
-    ctx.expect(!!leapUsage, "l'orbe a bondi");
+    ctx.expect(!!leapUsage, "the orb leapt");
     if ( !leapUsage ) return;
     const flags = leapUsage.flags?.[MODULE_ID] ?? leapUsage.flags ?? {};
-    ctx.expect((leapUsage.targets ?? []).some(t => (t.name ?? t) === SECOND), `rebond vers ${SECOND}`);
+    ctx.expect((leapUsage.targets ?? []).some(t => (t.name ?? t) === SECOND), `leap to ${SECOND}`);
     ctx.expect(flags.cost === "free", `rebond gratuit (${flags.cost})`);
     const r2 = await ctx.settle(leapUsage.id, { timeoutMs: 60000 }).catch(() => null);
-    if ( r2?.targets?.[0]?.hit ) ctx.expect((await damageTypeOf(r2)) === flagged, `le rebond garde le type (${flagged})`);
+    if ( r2?.targets?.[0]?.hit ) ctx.expect((await damageTypeOf(r2)) === flagged, `the leap keeps the type (${flagged})`);
   }
 };

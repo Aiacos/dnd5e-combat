@@ -18,16 +18,16 @@ export default {
     const sorted = [...levels].sort((a, b) => a.elevation.base - b.elevation.base);
     const lowest = sorted[0];
     const sorcLevel = levels.find(l => l.id === sorc.level) ?? sorted[1];
-    if ( !lowest || !sorcLevel || (lowest.id === sorcLevel.id) ) { ctx.log("scène sans niveau sous celui de l'Ensorceleur : non applicable"); return; }
+    if ( !lowest || !sorcLevel || (lowest.id === sorcLevel.id) ) { ctx.log("scene without a level below the Ensorceleur's: not applicable"); return; }
     const { surfaces } = await ctx.call("list-surfaces", { type: "move" });
-    ctx.expect(surfaces.some(s => s.elevation === sorcLevel.elevation.base), `un plancher « move » à ${sorcLevel.elevation.base} (niveau ${sorcLevel.name})`);
+    ctx.expect(surfaces.some(s => s.elevation === sorcLevel.elevation.base), `a « move » floor at ${sorcLevel.elevation.base} (level ${sorcLevel.name})`);
 
     const hp0 = await ctx.hp(zombi);
     ctx.restore(() => ctx.setHp(zombi, hp0));
     const home = { x: zombi.x, y: zombi.y, elevation: zombi.elevation ?? 0, levelId: zombi.level };
     const move = async where => {
       const moved = await ctx.call("move-token", { tokenId: zombi.id, ...where });
-      if ( !moved.moved ) throw new Error(`move-token : ${moved.warning ?? "refusé"} (${JSON.stringify(moved.after)})`);
+      if ( !moved.moved ) throw new Error(`move-token: ${moved.warning ?? "refused"} (${JSON.stringify(moved.after)})`);
       return moved.after;
     };
     ctx.restore(() => move(home));
@@ -36,25 +36,25 @@ export default {
     const scene = await ctx.call("get-scene", {});
     const step = scene.grid?.distance ?? scene.scene?.grid?.distance ?? 5;
     const below = await move({ levelId: lowest.id, elevation: sorcLevel.elevation.base - step });
-    ctx.expect(below.level === lowest.id, `Zombi descendu au niveau « ${lowest.name} », élévation ${below.elevation}`);
+    ctx.expect(below.level === lowest.id, `Zombi moved down to level « ${lowest.name} », elevation ${below.elevation}`);
 
     // 1. Area from the upper floor on its column.
     const box = await ctx.box(zombi);
     const zone = await ctx.use({ tokenId: sorc.id, identifier: "burning-hands", activityType: "save", area: { shape: "rectangle", ...box }, collectMs: 3000 });
-    ctx.expect(zone.used && !!zone.regionId, "Mains brûlantes posée sur la colonne du Zombi, depuis l'étage");
+    ctx.expect(zone.used && !!zone.regionId, "Mains brûlantes placed on the Zombi's column, from the upper level");
     if ( zone.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone.regionId }).catch(() => {}));
     await new Promise(r => setTimeout(r, 2000));
     const r1 = await ctx.resolution(zone.usageMessageId);
-    ctx.expect(!r1?.targets?.some(t => t.name === "Zombi"), `le plancher arrête la zone (cibles : ${r1?.targets?.map(t => t.name).join(", ") || "aucune"})`);
-    ctx.expect((await ctx.hp(zombi)) === hp0, "PV intacts");
+    ctx.expect(!r1?.targets?.some(t => t.name === "Zombi"), `the floor stops the area (targets: ${r1?.targets?.map(t => t.name).join(", ") || "none"})`);
+    ctx.expect((await ctx.hp(zombi)) === hp0, "HP intact");
 
     // 2. Ranged attack from the upper floor: Total Cover.
     const shot = await ctx.use({ tokenId: sorc.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
-    ctx.expect(shot.used, "Trait de feu tiré sur le Zombi du dessous");
+    ctx.expect(shot.used, "Trait de feu shot at the Zombi below");
     const r2 = await ctx.settle(shot.usageMessageId);
     const target = r2.targets.find(t => t.name === "Zombi") ?? r2.targets[0];
-    ctx.expect(target?.cover?.degree === "total", `abri total dans le verdict (${target?.cover?.degree ?? "aucun abri"})`);
-    ctx.expect((target?.ac === null) && (target?.hit === false) && (r2.step === "missed"), `intouchable : CA ${target?.ac}, ${target?.hit ? "touché" : "raté"}, étape « ${r2.step} »`);
-    ctx.expect((await ctx.hp(zombi)) === hp0, "PV intacts après le tir");
+    ctx.expect(target?.cover?.degree === "total", `total cover in the verdict (${target?.cover?.degree ?? "no cover"})`);
+    ctx.expect((target?.ac === null) && (target?.hit === false) && (r2.step === "missed"), `untouchable: AC ${target?.ac}, ${target?.hit ? "hit" : "missed"}, step « ${r2.step} »`);
+    ctx.expect((await ctx.hp(zombi)) === hp0, "HP intact after the shot");
   }
 };

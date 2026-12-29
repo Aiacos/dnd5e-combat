@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -64,11 +64,11 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 
     /** Wizard's Ray of Frost on the Bandit, question taken automatically: the gate suspends the use, the rest is read in the chat.
@@ -91,22 +91,22 @@ export default {
     await part("Repos long", async () => {
       const since = await ctx.lastMessageId();
       const state = await ctx.engine("portent", { tokenId: mage.id, roll: true });
-      ctx.expect((state.dice === 2) && (state.rolls.length === 2) && state.rolls.every(n => (n >= 1) && (n <= 20)), `deux d20 notés (${state.rolls.join(", ")})`);
+      ctx.expect((state.dice === 2) && (state.rolls.length === 2) && state.rolls.every(n => (n >= 1) && (n <= 20)), `two d20s recorded (${state.rolls.join(", ")})`);
       const card = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.portent?.rolled);
-      ctx.expect(!!card && (card.whisper === true), `carte des jets notés, chuchotée (${card?.whisper})`);
+      ctx.expect(!!card && (card.whisper === true), `recorded rolls card, whispered (${card?.whisper})`);
     });
 
     await part("Attaque", async () => {
       await tough(); await place(bandit, g.x + 2 * grid, g.y);
       await foretell([20, 2]);
       const { formula, msgs, r } = await frostRay();
-      ctx.expect(/min20/.test(formula) && /max20/.test(formula), `le d20 du Magicien vaut 20 : ${formula}`);
+      ctx.expect(/min20/.test(formula) && /max20/.test(formula), `the Magicien's d20 is 20: ${formula}`);
       const used = msgs.find(m => m.flags?.[MODULE_ID]?.portent?.used !== undefined)?.flags?.[MODULE_ID]?.portent;
-      ctx.expect(used?.used === 20, `carte du Présage : ${JSON.stringify(used)}`);
+      ctx.expect(used?.used === 20, `Présage card: ${JSON.stringify(used)}`);
       const t = r?.targets?.find(x => x.name === "Bandit");
-      ctx.expect((t?.hit === true) && (t?.critical === true), `coup critique (touché ${t?.hit}, critique ${t?.critical})`);
+      ctx.expect((t?.hit === true) && (t?.critical === true), `critical hit (hit ${t?.hit}, critical ${t?.critical})`);
       const left = await ctx.engine("portent", { tokenId: mage.id });
-      ctx.expect(JSON.stringify(left.rolls) === "[2]", `il reste ${JSON.stringify(left.rolls)}`);
+      ctx.expect(JSON.stringify(left.rolls) === "[2]", `${JSON.stringify(left.rolls)} left`);
     });
 
     await part("Sauvegarde", async () => {
@@ -121,11 +121,11 @@ export default {
       await pause(1000);
       const save = (await ctx.messagesSince(since)).find(m => (m.type === "save") && (m.alias === "Bandit"));
       const formula = save?.rolls?.[0]?.formula ?? "";
-      ctx.expect(/min2(?!\d)/.test(formula) && /max2(?!\d)/.test(formula), `le d20 du Bandit vaut 2 : ${formula} = ${save?.rolls?.[0]?.total}`);
+      ctx.expect(/min2(?!\d)/.test(formula) && /max2(?!\d)/.test(formula), `the Bandit's d20 is 2: ${formula} = ${save?.rolls?.[0]?.total}`);
       const t = r?.targets?.find(x => x.name === "Bandit");
-      ctx.expect(t?.save?.success === false, `sauvegarde ratée (${t?.save?.total} contre DD ${r?.plan?.save?.dc ?? "?"})`);
+      ctx.expect(t?.save?.success === false, `save failed (${t?.save?.total} vs DC ${r?.plan?.save?.dc ?? "?"})`);
       const left = await ctx.engine("portent", { tokenId: mage.id });
-      ctx.expect(JSON.stringify(left.rolls) === "[20]", `il reste ${JSON.stringify(left.rolls)}`);
+      ctx.expect(JSON.stringify(left.rolls) === "[20]", `${JSON.stringify(left.rolls)} left`);
     });
 
     await part("Réglage désactivé", async () => {
@@ -134,7 +134,7 @@ export default {
       const was = await ctx.engine("setting", { key: "portent", value: false });
       ctx.restore(() => ctx.engine("setting", { key: "portent", value: was.before }).catch(() => {}));
       const { formula } = await frostRay();
-      ctx.expect(!!formula && !/min\d/.test(formula), `attaque, Présage désactivé : d20 libre (${formula})`);
+      ctx.expect(!!formula && !/min\d/.test(formula), `attack, Présage turned off: d20 free (${formula})`);
       const box = await ctx.box(bandit);
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: mage.id, identifier: "acid-splash", activityType: "save", area: { shape: "rectangle", ...box },
@@ -143,9 +143,9 @@ export default {
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1000);
       const save = (await ctx.messagesSince(since)).find(m => (m.type === "save") && (m.alias === "Bandit"));
-      ctx.expect(!!save && !/min\d/.test(save?.rolls?.[0]?.formula ?? ""), `sauvegarde, Présage désactivé : d20 libre (${save?.rolls?.[0]?.formula})`);
+      ctx.expect(!!save && !/min\d/.test(save?.rolls?.[0]?.formula ?? ""), `save, Présage turned off: d20 free (${save?.rolls?.[0]?.formula})`);
       const left = await ctx.engine("portent", { tokenId: mage.id });
-      ctx.expect(JSON.stringify(left.rolls) === "[20,2]", `les jets notés restent ${JSON.stringify(left.rolls)}`);
+      ctx.expect(JSON.stringify(left.rolls) === "[20,2]", `the recorded rolls are still ${JSON.stringify(left.rolls)}`);
       await ctx.engine("setting", { key: "portent", value: was.before });
     });
 
@@ -154,11 +154,11 @@ export default {
       await foretell([20, 19]);
       await ctx.startCombat([mage, bandit]);
       const first = await frostRay();
-      ctx.expect(/min20/.test(first.formula), `premier Rayon : ${first.formula}`);
+      ctx.expect(/min20/.test(first.formula), `first Rayon: ${first.formula}`);
       const second = await frostRay();
-      ctx.expect(!/min\d/.test(second.formula), `second Rayon au même tour, d20 libre : ${second.formula}`);
+      ctx.expect(!/min\d/.test(second.formula), `second Rayon in the same turn, d20 free: ${second.formula}`);
       const left = await ctx.engine("portent", { tokenId: mage.id });
-      ctx.expect(JSON.stringify(left.rolls) === "[19]", `il reste ${JSON.stringify(left.rolls)}`);
+      ctx.expect(JSON.stringify(left.rolls) === "[19]", `${JSON.stringify(left.rolls)} left`);
     });
   }
 };

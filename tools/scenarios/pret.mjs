@@ -18,7 +18,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Magicien", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const hero = await ctx.token("Guerrier");
     const mage = await ctx.token("Magicien");
     const zombie = await ctx.token("Zombi");
@@ -53,12 +53,12 @@ export default {
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
       await tough();
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -89,9 +89,9 @@ export default {
 
     await part("Arrive à portée", async () => {
       await ctx.call("move-token", { tokenId: zombie.id, x: g.x + 4 * grid, y: g.y, elevation: 0 }); await pause(700);
-      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat: the Guerrier's turn") ) return;
       const r = await ready(hero, { name: "Épée", trigger: "enters" });
-      ctx.expect(r.set && (r.plan?.trigger === "enters"), `plan rangé : ${r.plan?.name} — ${r.plan?.trigger}`);
+      ctx.expect(r.set && (r.plan?.trigger === "enters"), `plan stored: ${r.plan?.name} — ${r.plan?.trigger}`);
       await ctx.nextTurn(); await pause(1500);
       const since = await ctx.lastMessageId();
       const ids = await known();
@@ -100,20 +100,20 @@ export default {
       const seen = await answer(ids, /Épée|sword/i);
       await walking.catch(() => null);
       await pause(3000);
-      if ( !ctx.expect(!!seen, "la Réaction est proposée pendant la marche du Zombi") ) return;
+      if ( !ctx.expect(!!seen, "the Reaction is offered during the Zombi's walk") ) return;
       const dist = Math.max(Math.abs(seen.at.i - home.i), Math.abs(seen.at.j - home.j));
-      ctx.expect(dist === 1, `le Zombi est arrêté à l'allonge quand elle est proposée (case à ${dist} case(s) du Guerrier)`);
-      ctx.expect(!!(await released(since)), "l'attaque préparée part (carte « readiedRelease »)");
+      ctx.expect(dist === 1, `the Zombi is stopped at reach when it is offered (square ${dist} square(s) from the Guerrier)`);
+      ctx.expect(!!(await released(since)), "the readied attack goes off (« readiedRelease » card)");
       const end = cellOf(await ctx.position(zombie));
       ctx.expect((end.i === goal.i) && (end.j === goal.j) && ((seen.at.i !== end.i) || (seen.at.j !== end.j)),
-        `la marche reprend jusqu'au bout : arrêtée en (${seen.at.i}, ${seen.at.j}), arrivée en (${end.i}, ${end.j})`);
+        `the walk resumes to the end: stopped at (${seen.at.i}, ${seen.at.j}), arrived at (${end.i}, ${end.j})`);
       const b = await budget(hero);
-      ctx.expect(!b.readied && (b.reaction === 0), `plan servi, Réaction dépensée (readied ${JSON.stringify(b.readied)}, réaction ${b.reaction})`);
+      ctx.expect(!b.readied && (b.reaction === 0), `plan served, Reaction spent (readied ${JSON.stringify(b.readied)}, reaction ${b.reaction})`);
     });
 
     await part("Refuser", async () => {
       await ctx.call("move-token", { tokenId: zombie.id, x: g.x + 4 * grid, y: g.y, elevation: 0 }); await pause(700);
-      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat: the Guerrier's turn") ) return;
       await ready(hero, { name: "Épée", trigger: "enters" });
       await ctx.nextTurn(); await pause(1500);
       const since = await ctx.lastMessageId();
@@ -122,14 +122,14 @@ export default {
       const seen = await answer(ids, /Ne pas|Don't|not react/i);
       await walking.catch(() => null);
       await pause(1500);
-      ctx.expect(!!seen && !(await released(since)), "proposée, refusée : pas d'attaque");
+      ctx.expect(!!seen && !(await released(since)), "offered, declined: no attack");
       const b = await budget(hero);
-      ctx.expect(b.readied?.trigger === "enters" && (b.reaction === 1), `le plan reste armé, la Réaction aussi (${b.readied?.name}, réaction ${b.reaction})`);
+      ctx.expect(b.readied?.trigger === "enters" && (b.reaction === 1), `the plan stays armed, the Reaction too (${b.readied?.name}, reaction ${b.reaction})`);
     });
 
     await part("Attaque", async () => {
       await ctx.call("move-token", { tokenId: zombie.id, x: g.x + grid, y: g.y, elevation: 0 }); await pause(700);
-      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight([[hero, 20], [zombie, 10]]), "combat: the Guerrier's turn") ) return;
       await ready(hero, { name: "Épée", trigger: "attacks", targetId: zombie.id });
       await ctx.nextTurn(); await pause(1500);
       const since = await ctx.lastMessageId();
@@ -138,28 +138,28 @@ export default {
       const seen = await answer(ids, /Épée|sword/i, 40000);
       await using.catch(() => null);
       await pause(4000);
-      if ( !ctx.expect(!!seen && /attaqu|attacked/i.test(seen.text), `proposée après l'attaque du Zombi (${seen?.text?.slice(0, 80) ?? "rien"})`) ) return;
-      ctx.expect(!!(await released(since)), "l'attaque préparée part");
+      if ( !ctx.expect(!!seen && /attaqu|attacked/i.test(seen.text), `offered after the Zombi's attack (${seen?.text?.slice(0, 80) ?? "nothing"})`) ) return;
+      ctx.expect(!!(await released(since)), "the readied attack goes off");
     });
 
     await part("Sort préparé perdu", async () => {
       await setSlots({ ...slots0, spell1: 2 });
-      if ( !ctx.expect(await fight([[mage, 20], [zombie, 10]]), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([[mage, 20], [zombie, 10]]), "combat: the Magicien's turn") ) return;
       const r = await ready(mage, { name: "Projectile", trigger: "casts" });
-      ctx.expect(r.set && (r.slots.spell1 === 1), `emplacement de niveau 1 dépensé (${r.slots.spell1} restant)`);
-      ctx.expect(!!r.held, `Concentration posée (${r.held?.name ?? "aucune"})`);
+      ctx.expect(r.set && (r.slots.spell1 === 1), `level 1 slot spent (${r.slots.spell1} left)`);
+      ctx.expect(!!r.held, `Concentration set (${r.held?.name ?? "none"})`);
       await ctx.nextTurn(); await pause(1500);
       await ctx.nextTurn(); await pause(3000);
       const after = await ready(mage, {});
-      ctx.expect(!after.held, "au début de son tour, le sort non libéré est perdu (Concentration retirée)");
-      ctx.expect(!after.plan, `le plan est tombé (${JSON.stringify(after.plan)})`);
+      ctx.expect(!after.held, "at the start of their turn, the spell not released is lost (Concentration removed)");
+      ctx.expect(!after.plan, `the plan is gone (${JSON.stringify(after.plan)})`);
     });
 
     await part("Sort préparé libéré", async () => {
       await setSlots({ ...slots0, spell1: 2 });
       await ctx.call("move-token", { tokenId: zombie.id, x: g.x + grid, y: g.y, elevation: 0 }); await pause(700);
       await ctx.call("move-token", { tokenId: mage.id, x: g.x, y: g.y + 4 * grid, elevation: 0 }); await pause(700);
-      if ( !ctx.expect(await fight([[mage, 20], [zombie, 10]]), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([[mage, 20], [zombie, 10]]), "combat: the Magicien's turn") ) return;
       const r = await ready(mage, { name: "Projectile", trigger: "attacks" });
       await ctx.nextTurn(); await pause(1500);
       const since = await ctx.lastMessageId();
@@ -170,11 +170,11 @@ export default {
       const seen = await answer(ids, /Projectile|Missile/i, 40000);
       await using.catch(() => null);
       await pause(6000);
-      if ( !ctx.expect(!!seen, "proposée après l'attaque du Zombi") ) return;
-      ctx.expect(!!(await released(since)), "le sort préparé part (carte « readiedRelease »)");
+      if ( !ctx.expect(!!seen, "offered after the Zombi's attack") ) return;
+      ctx.expect(!!(await released(since)), "the readied spell goes off (« readiedRelease » card)");
       const after = await ready(mage, {});
-      ctx.expect(after.slots.spell1 === r.slots.spell1, `aucun autre emplacement dépensé (${r.slots.spell1} → ${after.slots.spell1})`);
-      ctx.expect(!after.held && !after.plan, "Concentration de l'action préparée retirée, plan servi");
+      ctx.expect(after.slots.spell1 === r.slots.spell1, `no other slot spent (${r.slots.spell1} → ${after.slots.spell1})`);
+      ctx.expect(!after.held && !after.plan, "Concentration of the readied action removed, plan served");
     });
   }
 };

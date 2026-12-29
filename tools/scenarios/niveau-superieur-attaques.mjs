@@ -73,14 +73,14 @@ export default {
           await pause(1000);
           const lingering = (await ctx.effects(target)).find(e => (e._id === "NgglkyjzTbDh5Loa") || /Lingering Acid|Acide persistant/i.test(e.name ?? ""));
           ctx.expect(Number(lingering?.flags?.dnd5e?.scaling) === UP,
-            `Flèche acide niveau ${cast} : « Lingering Acid » garde la montée (scaling ${lingering?.flags?.dnd5e?.scaling ?? "absent"})`);
+            `Flèche acide level ${cast}: « Lingering Acid » keeps the upcast (scaling ${lingering?.flags?.dnd5e?.scaling ?? "absent"})`);
         }
       }
-      ctx.expect(!!seen.hit, `${identifier} : un coup au but en 20 essais`);
-      if ( seen.hit ) ctx.expect(diceOk(seen.hit), `${identifier} niveau ${cast}, touché : ${seen.hit} (attendu ${want})`);
+      ctx.expect(!!seen.hit, `${identifier}: a hit within 20 tries`);
+      if ( seen.hit ) ctx.expect(diceOk(seen.hit), `${identifier} level ${cast}, hit: ${seen.hit} (expected ${want})`);
       if ( needMiss ) {
-        ctx.expect(!!seen.miss, `${identifier} : un raté en 20 essais`);
-        if ( seen.miss ) ctx.expect(diceOk(seen.miss), `${identifier} niveau ${cast}, raté : ${seen.miss} (moitié de ${want})`);
+        ctx.expect(!!seen.miss, `${identifier}: a miss within 20 tries`);
+        if ( seen.miss ) ctx.expect(diceOk(seen.miss), `${identifier} level ${cast}, miss: ${seen.miss} (half of ${want})`);
       }
     }
 
@@ -99,19 +99,19 @@ export default {
       await pause(1000);
       const concentration = (await ctx.effects(caster)).find(e => (e.statuses ?? []).includes("concentrating"));
       ctx.expect(Number(concentration?.flags?.dnd5e?.scaling) === UP,
-        `Lame de feu évoquée au niveau ${2 + UP} : concentration à +${concentration?.flags?.dnd5e?.scaling ?? "?"} (${evoked?.usageMessageId ? "carte" : "pas de carte"})`);
+        `Lame de feu evoked at level ${2 + UP}: concentration at +${concentration?.flags?.dnd5e?.scaling ?? "?"} (${evoked?.usageMessageId ? "card" : "no card"})`);
       let hit = null;
       for ( let n = 1; (n <= 20) && !hit; n++ ) {
         await ctx.setHp(target, 999);
         const used = await ctx.use({ tokenId: caster.id, identifier: "flame-blade", activityId: "dnd5eactivity000", consume: false, targetTokenIds: [target.id] });
         const r = used?.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 60000 }).catch(() => null) : null;
-        if ( n === 1 ) ctx.expect(Number(await usageScaling(used?.usageMessageId)) === UP, `attaque de la Lame : carte à +${await usageScaling(used?.usageMessageId)}`);
+        if ( n === 1 ) ctx.expect(Number(await usageScaling(used?.usageMessageId)) === UP, `Lame de feu attack: card at +${await usageScaling(used?.usageMessageId)}`);
         if ( r?.targets?.[0]?.hit && r.damageRoll?.messageId ) hit = await formulaOf(r.damageRoll.messageId);
       }
-      ctx.expect(!!hit, "Lame de feu : un coup au but en 20 essais");
+      ctx.expect(!!hit, "Lame de feu: a hit within 20 tries");
       if ( hit ) {
         const m = /^(\d+)d6/.exec(hit);
-        ctx.expect(!!m && [3 + UP, 2 * (3 + UP)].includes(Number(m[1])), `Lame de feu niveau ${2 + UP}, touché : ${hit} (attendu ${3 + UP}d6 + mod)`);
+        ctx.expect(!!m && [3 + UP, 2 * (3 + UP)].includes(Number(m[1])), `Lame de feu level ${2 + UP}, hit: ${hit} (expected ${3 + UP}d6 + mod)`);
       }
     }
   }

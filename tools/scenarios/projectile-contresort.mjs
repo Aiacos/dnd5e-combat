@@ -34,14 +34,14 @@ export default {
         const match = { path: "_id", value: protective._id };
         await ctx.call("upsert-embedded-item", { uuid, itemData: { "system.uses.spent": 0 }, match });
         ctx.restore(() => ctx.call("upsert-embedded-item", { uuid, itemData: { "system.uses.spent": protective.system.uses.spent }, match }).catch(() => {}));
-        ctx.log(`Magie protectrice du Mage (token) : ${protective.system.uses.spent} utilisation(s) dépensée(s) → 0 le temps du scénario`);
+        ctx.log(`the Mage's (token) Magie protectrice: ${protective.system.uses.spent} use(s) spent → 0 for the duration of the scenario`);
       }
       // "On seeing the caster": the Mage has no Darkvision (sight 0 ft); he sees by the light of the
       // scene — which the simulated vision refused before the fix of 2026-09-24 (adapter/vision/vision.mjs, lightRadius).
-      ctx.log(`contre-lanceur : Mage (emplacements de niveau 3 : ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
+      ctx.log(`counter-caster: Mage (level 3 slots: ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
     } else {
       await ctx.ensureItem(zombi, "Compendium.dnd5e.spells24.Item.phbsplCounterspe", { system: { method: "atwill" } });
-      ctx.log("contre-lanceur : Zombi (Contresort à volonté, pas de Mage sur la scène)");
+      ctx.log("counter-caster: Zombi (Contresort at will, no Mage on the scene)");
     }
     // §119: Magic Missile, the GM DECLINES the Counterspell (its reaction is not spent): the window must open only once.
     const ids = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
@@ -54,14 +54,14 @@ export default {
         const text = `${d.title ?? ""} | ${(d.content ?? d.text ?? "").slice(0, 120)}`;
         const labels = (d.buttons ?? []).map(b => `${b.action ?? ""}:${b.label ?? ""}`);
         const b = (d.buttons ?? []).find(x => x.action === "none") ?? null;   // "Do not react"
-        ctx.log(`fenêtre : ${text} — boutons ${labels.join(", ")} → ${b ? (b.action ?? b.label) : "fermée"}`);
+        ctx.log(`window: ${text} — buttons ${labels.join(", ")} → ${b ? (b.action ?? b.label) : "closed"}`);
         if ( b ) await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }).catch(() => {});
         else await ctx.call("answer-dialog", { id: d.id, close: true }).catch(() => {});
         seen.push(d);
       }
     }
     const usages = (await ctx.messagesSince(before)).filter(m => m.type === "usage").length;
-    ctx.expect(seen.length === 1, `une seule fenêtre de réaction pour tout le sort (${seen.length})`);
-    ctx.expect(usages >= 3, `les trois projectiles sont partis (${usages} cartes d'utilisation)`);
+    ctx.expect(seen.length === 1, `a single reaction window for the whole spell (${seen.length})`);
+    ctx.expect(usages >= 3, `all three projectiles went off (${usages} usage cards)`);
   }
 };

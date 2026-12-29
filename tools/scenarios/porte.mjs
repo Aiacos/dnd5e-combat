@@ -15,13 +15,13 @@ export default {
 
   async run(ctx) {
     const fighter = await ctx.token("Guerrier").catch(() => null);
-    if ( !fighter ) { ctx.log("Guerrier absent : non applicable"); return; }
+    if ( !fighter ) { ctx.log("Guerrier absent: not applicable"); return; }
     const grid = await ctx.gridSize();
     const home = await ctx.position(fighter);
     const doorX = home.x + (4 * grid);
     const created = await ctx.call("create-walls", { walls: [{ c: [doorX, home.y, doorX, home.y + grid], preset: "door" }] });
     const wallId = created?.walls?.[0]?.id ?? created?.walls?.[0]?._id ?? null;
-    if ( !wallId ) throw new Error(`porte non créée (${JSON.stringify(created).slice(0, 200)})`);
+    if ( !wallId ) throw new Error(`door not created (${JSON.stringify(created).slice(0, 200)})`);
     ctx.restore(async () => {
       await ctx.call("delete-scene-object", { type: "Wall", objectId: wallId }).catch(() => {});
       const now = await ctx.position(fighter);
@@ -30,14 +30,14 @@ export default {
     await pause(1000);
 
     const opened = await ctx.engine("door", { tokenId: fighter.id, wallId, open: true });
-    ctx.expect(opened?.state === "open", `porte à 4 cases : ${opened?.state}`);
-    ctx.expect((opened?.x === doorX - grid) && (opened?.y === home.y), `le Guerrier s'est avancé au contact (${home.x} → ${opened?.x})`);
+    ctx.expect(opened?.state === "open", `door 4 squares away: ${opened?.state}`);
+    ctx.expect((opened?.x === doorX - grid) && (opened?.y === home.y), `the Guerrier moved up to it (${home.x} → ${opened?.x})`);
 
     ctx.expect((opened?.coreClicks === 1) && (opened?.wallUpdates === 1),
       `opened through the core door click: ${opened?.coreClicks} click(s), ${opened?.wallUpdates} update(s)`);
 
     const closed = await ctx.engine("door", { tokenId: fighter.id, wallId, open: false });
-    ctx.expect(closed?.state === "closed", `au contact, elle se ferme : ${closed?.state}`);
+    ctx.expect(closed?.state === "closed", `next to it, it closes: ${closed?.state}`);
     ctx.expect((closed?.coreClicks === 1) && (closed?.wallUpdates === 1),
       `closed through the core door click: ${closed?.coreClicks} click(s), ${closed?.wallUpdates} update(s)`);
 
