@@ -28,11 +28,11 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Ensorceleur", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombie = await ctx.token("Zombi");
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: sorc.id });
-    if ( !tok.actorLink ) { ctx.log("Ensorceleur unlinked: non applicable (the lent trait would go to the base actor)"); return; }
+    if ( !tok.actorLink ) { ctx.log("Ensorceleur unlinked: not applicable (the lent trait would go to the base actor)"); return; }
 
     const fireBolt = await ctx.itemId(sorc.id, "fire-bolt").catch(() => null);
     if ( !ctx.expect(!!fireBolt, `Trait de feu on the Ensorceleur's sheet (${fireBolt})`) ) return;

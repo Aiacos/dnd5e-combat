@@ -47,7 +47,7 @@ export default {
   async run(ctx) {
     await ctx.cast({ "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun ou Kaalisti absent : non applicable"); return; }
+    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun or Kaalisti absent: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const warlock = await ctx.token("Kaalisti");
     const hp0 = await ctx.hp(bear);
@@ -97,10 +97,10 @@ export default {
     };
 
     // 1. Regeneration suspended.
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === 10, `collier porté : pas de régénération au début du tour (10 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === 10, `collar worn: no regeneration at the start of the turn (10 → ${await ctx.hp(bear)} HP)`);
 
     // 2. The form's activity: punished, refused. SUM-124: the sound played for the table is recorded on the GM client.
     await ctx.call("run-script", { code: `globalThis.__sumSounds = []; const AH = foundry.audio.AudioHelper;
@@ -111,13 +111,13 @@ export default {
     const since = await ctx.lastMessageId();
     await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
     const asked = await legality();
-    ctx.expect(!!asked && LOCK_REASON.test(asked.content ?? asked.text ?? asked.title ?? ""), `activité : la fenêtre de légalité dit le collier${asked ? "" : " (aucune fenêtre)"}`);
+    ctx.expect(!!asked && LOCK_REASON.test(asked.content ?? asked.text ?? asked.title ?? ""), `activity: the legality window names the collar${asked ? "" : " (no window)"}`);
     if ( asked ) await ctx.call("answer-dialog", { id: asked.id, button: "cancel" });
     await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === 14, `activité : 1 dégât perforant au porteur (15 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === 14, `activity: 1 piercing damage to the wearer (15 → ${await ctx.hp(bear)} HP)`);
     const after = await ctx.messagesSince(since);
-    ctx.expect(!after.some(m => m.type === "usage"), "activité, « Renoncer » : aucune carte d'utilisation");
-    ctx.expect(after.some(m => m.flags?.[MODULE_ID]?.formLock), "activité : la carte de dégâts du collier est dans le chat");
+    ctx.expect(!after.some(m => m.type === "usage"), "activity, « Renoncer »: no usage card");
+    ctx.expect(after.some(m => m.flags?.[MODULE_ID]?.formLock), "activity: the collar's damage card is in chat");
     const sounds = (await ctx.call("run-script", { code: "return globalThis.__sumSounds ?? [];" }))?.result ?? [];
     ctx.expect(sounds.some(x => /doors\/jail/.test(x.src ?? "") && x.push), `SUM-124: the collar's sound is played for the whole table (${JSON.stringify(sounds)})`);
 
@@ -134,26 +134,26 @@ export default {
       return (item?.effects ?? []).find(e => e._id === "dasEssaiFormeEf0")?.disabled;
     };
     ctx.restore(() => ctx.call("upsert-embedded-effect", { uuid: shapeUuid, effectData: { disabled: true }, match: { path: "_id", value: "dasEssaiFormeEf0" } }).catch(() => {}));
-    ctx.expect((await effectState()) === true, "effet : éteint au départ");
+    ctx.expect((await effectState()) === true, "effect: off at the start");
     await ctx.call("upsert-embedded-effect", { uuid: shapeUuid, effectData: { disabled: false }, match: { path: "_id", value: "dasEssaiFormeEf0" } }).catch(() => null);
     const refused = await legality();
-    ctx.expect(!!refused, "effet allumé à la main : la fenêtre « Utiliser quand même » s'ouvre");
+    ctx.expect(!!refused, "effect turned on by hand: the « Utiliser quand même » window opens");
     await sleep(1500);
-    ctx.expect((await effectState()) === true, "effet : refusé, il reste éteint");
-    ctx.expect((await ctx.hp(bear)) === 13, `effet : 1 dégât perforant au porteur (14 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await effectState()) === true, "effect: refused, it stays off");
+    ctx.expect((await ctx.hp(bear)) === 13, `effect: 1 piercing damage to the wearer (14 → ${await ctx.hp(bear)} HP)`);
     const beforeForce = await ctx.lastMessageId();
     if ( refused ) await ctx.call("answer-dialog", { id: refused.id, button: "go" });
     await sleep(2500);
-    ctx.expect((await effectState()) === false, "effet, « Utiliser quand même » : il s'allume");
-    ctx.expect((await ctx.messagesSince(beforeForce)).some(m => m.flags?.[MODULE_ID]?.gmAlert), "effet forcé : alerte au MJ");
+    ctx.expect((await effectState()) === false, "effect, « Utiliser quand même »: it turns on");
+    ctx.expect((await ctx.messagesSince(beforeForce)).some(m => m.flags?.[MODULE_ID]?.gmAlert), "forced effect: alert to the GM");
     await ctx.call("upsert-embedded-effect", { uuid: shapeUuid, effectData: { disabled: true }, match: { path: "_id", value: "dasEssaiFormeEf0" } }).catch(() => null);
 
     // 4. Without the collar, Regeneration returns.
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: tok.actorId, itemId: collarId }).catch(() => {});
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) > 10, `collier retiré : la régénération revient (10 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) > 10, `collar removed: the regeneration comes back (10 → ${await ctx.hp(bear)} HP)`);
     // SUM-124: no longer worn — the form's activity is allowed: no window, a usage card.
     const free = await ctx.lastMessageId();
     await ctx.use({ tokenId: bear.id, itemId: shapeId, activityType: "utility", usageConfig: { [MODULE_ID]: { confirmed: false } } }).catch(() => null);
@@ -164,6 +164,6 @@ export default {
       `SUM-124: the collar removed, the form's activity is used without a window (${stillAsked ? "window" : "no window"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

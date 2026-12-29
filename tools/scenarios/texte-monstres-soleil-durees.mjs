@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Bandit") ) { ctx.log("Bandit absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Bandit") ) { ctx.log("Bandit absent: not applicable"); return; }
     const bandit = await ctx.token("Bandit");
     const { data: bTok } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 15000 }))?.result;
@@ -33,26 +33,26 @@ export default {
 
     // --- Sunlight Sensitivity ---------------------------------------------------------------------------------------------
     const light = (await ctx.engine("stealth", { tokenId: bandit.id }))?.light;
-    ctx.log(`lumière sur le Bandit : ${light}`);
+    ctx.log(`light on the Bandit: ${light}`);
     if ( light === 2 ) {
       const plain = await ctx.engine("rollCheck", { tokenId: bandit.id, skill: "ath" });
-      ctx.expect(!/kl|dis/.test(plain?.formula ?? ""), `témoin : test d'Athlétisme sans Désavantage (« ${plain?.formula} »)`);
+      ctx.expect(!/kl|dis/.test(plain?.formula ?? ""), `control: Athlétisme check without Disadvantage (« ${plain?.formula} »)`);
       const sun = await trait("das-test-sunlight", { name: "Sunlight Sensitivity (essai)",
         system: { description: { value: "<p>While in sunlight, the bandit has Disadvantage on ability checks and attack rolls.</p>" } } });
       ctx.restore(() => drop(sun));
       await pause(800);
       const both = await ctx.engine("rollCheck", { tokenId: bandit.id, skill: "ath" });
-      ctx.expect(/kl|dis/.test(both?.formula ?? ""), `« ability checks and attack rolls », au soleil : test avec Désavantage (« ${both?.formula} »)`);
+      ctx.expect(/kl|dis/.test(both?.formula ?? ""), `« ability checks and attack rolls », in sunlight: check with Disadvantage (« ${both?.formula} »)`);
       const save = await ctx.engine("rollSave", { tokenId: bandit.id, ability: "dex" });
-      ctx.expect(!/kl|dis/.test(save?.formula ?? ""), `… mais pas la sauvegarde (« ${save?.formula} »)`);
+      ctx.expect(!/kl|dis/.test(save?.formula ?? ""), `… but not the save (« ${save?.formula} »)`);
       await trait("das-test-sunlight", { name: "Sunlight Sensitivity (essai)",
         system: { description: { value: "<p>While in sunlight, the bandit has Disadvantage on attack rolls.</p>" } } });
       await pause(800);
       const attacksOnly = await ctx.engine("rollCheck", { tokenId: bandit.id, skill: "ath" });
-      ctx.expect(!/kl|dis/.test(attacksOnly?.formula ?? ""), `« attack rolls » seulement : test sans Désavantage (« ${attacksOnly?.formula} »)`);
+      ctx.expect(!/kl|dis/.test(attacksOnly?.formula ?? ""), `« attack rolls » only: check without Disadvantage (« ${attacksOnly?.formula} »)`);
       await drop(sun);
     }
-    else ctx.log("l'arène n'est pas en plein jour : partie soleil non applicable");
+    else ctx.log("the arena is not in broad daylight: sunlight part not applicable");
 
     // --- Duration of an effect without a condition -----------------------------------------------------------------------------
     const slowData = html => ({ name: "Slowing Blast (essai)",
@@ -68,15 +68,15 @@ export default {
     ctx.restore(() => drop(slow));
     await pause(800);
     const timed = await ends(slow);
-    ctx.log(`avec la durée : ${JSON.stringify(timed)}`);
+    ctx.log(`with the duration: ${JSON.stringify(timed)}`);
     ctx.expect(timed?.effectEnds?.[EFFECT] === "bearerTurnEnd",
-      `« the target's Speed is halved until the end of its next turn » : l'effet finit à la fin du tour du porteur (${JSON.stringify(timed?.effectEnds)})`);
+      `« the target's Speed is halved until the end of its next turn »: the effect ends at the end of the bearer's turn (${JSON.stringify(timed?.effectEnds)})`);
     await drop(slow);
     const bare = await trait("das-test-slowing", slowData("<p>Failure: 10 Fire damage, and the target's Speed is halved.</p>"));
     await pause(800);
     const none = await ends(bare);
-    ctx.log(`sans durée : ${JSON.stringify(none)}`);
-    ctx.expect(none?.found && !none.effectEnds?.[EFFECT], `sans durée dans le texte : aucune fin lue (${JSON.stringify(none?.effectEnds)})`);
+    ctx.log(`without a duration: ${JSON.stringify(none)}`);
+    ctx.expect(none?.found && !none.effectEnds?.[EFFECT], `without a duration in the text: no end read (${JSON.stringify(none?.effectEnds)})`);
     await drop(bare);
   }
 };

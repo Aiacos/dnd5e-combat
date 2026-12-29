@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const needed = ["Clerc", "Magicien", "Zombi"];
-    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, non applicable`); return; }
+    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, not applicable`); return; }
     const [cleric, mage, zombi] = await Promise.all(needed.map(n => ctx.token(n)));
     const all = [cleric, mage, zombi];
     const grid = await ctx.gridSize();

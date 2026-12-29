@@ -27,10 +27,10 @@ export default {
     const hold = await ctx.use({ tokenId: mage.id, identifier: "hold-person", activityType: "save", targetTokenIds: [zombi.id] });
     const r1 = await ctx.settle(hold.usageMessageId);
     const t1 = r1.targets.find(t => t.name === "Zombi");
-    ctx.expect(t1?.unaffected?.reason === "type", `Immobilisation de personne : Zombi non affecté (${JSON.stringify(t1?.unaffected ?? null)})`);
-    ctx.expect(!t1?.save, "aucune sauvegarde demandée au Zombi");
+    ctx.expect(t1?.unaffected?.reason === "type", `Immobilisation de personne: Zombi not affected (${JSON.stringify(t1?.unaffected ?? null)})`);
+    ctx.expect(!t1?.save, "no save asked of the Zombi");
     await pause(800);
-    ctx.expect(!(await statuses()).includes("paralyzed"), "le Zombi n'est pas Paralysé");
+    ctx.expect(!(await statuses()).includes("paralyzed"), "the Zombi is not Paralysé");
     await ctx.removeStatusEffects(mage, "concentrating");
 
     // 2. Immune to Exhaustion: Sleep does not reach it (area reduced to its cell).
@@ -38,10 +38,10 @@ export default {
     const sleep = await ctx.use({ tokenId: mage.id, identifier: "sleep", activityType: "save", area: { shape: "rectangle", ...box } });
     const r2 = await ctx.settle(sleep.usageMessageId);
     const t2 = r2.targets.find(t => t.name === "Zombi");
-    ctx.expect(t2?.unaffected?.reason === "content", `Sommeil : Zombi non affecté (${JSON.stringify(t2?.unaffected ?? null)})`);
-    ctx.expect(!t2?.save, "aucune sauvegarde demandée au Zombi");
+    ctx.expect(t2?.unaffected?.reason === "content", `Sommeil: Zombi not affected (${JSON.stringify(t2?.unaffected ?? null)})`);
+    ctx.expect(!t2?.save, "no save asked of the Zombi");
     await pause(800);
-    ctx.expect(!(await statuses()).includes("incapacitated"), "le Zombi n'est pas Neutralisé");
+    ctx.expect(!(await statuses()).includes("incapacitated"), "the Zombi is not Neutralisé");
     await ctx.removeStatusEffects(mage, "concentrating");
 
     // 3. Immune to Poisoned: Ray of Sickness, replayed until a hit.
@@ -53,11 +53,11 @@ export default {
       const t = r.targets.find(x => x.name === "Zombi");
       if ( t?.hit ) hit = { r, t };
     }
-    if ( !ctx.expect(!!hit, "Rayon empoisonné : touché (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit, "Rayon empoisonné: hit (20 tries at most)") ) return;
     await pause(1500);
-    ctx.expect(!hit.t.unaffected, "des dégâts : la cible reste affectée par l'action");
-    ctx.expect((hit.t.effects ?? []).length === 0, `aucun effet posé (${(hit.t.effects ?? []).length})`);
-    ctx.expect(!(await statuses()).includes("poisoned"), "le Zombi n'est pas Empoisonné");
-    ctx.log(`dégâts de poison appliqués au Zombi (immunité de la fiche comprise) : ${hit.t.damage?.applied ?? "aucun"}`);
+    ctx.expect(!hit.t.unaffected, "damage: the target remains affected by the action");
+    ctx.expect((hit.t.effects ?? []).length === 0, `no effect placed (${(hit.t.effects ?? []).length})`);
+    ctx.expect(!(await statuses()).includes("poisoned"), "the Zombi is not Empoisonné");
+    ctx.log(`poison damage applied to the Zombi (sheet immunity included): ${hit.t.damage?.applied ?? "none"}`);
   }
 };
