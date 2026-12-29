@@ -15,7 +15,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.drop` | `(token)` | `runtime/turn/neighbours.mjs` | §180: drop what the creature holds (like the "Drop" order of Command: on the ground if a neighbor makes a pile of it, otherwise unequipped). Returns `{ items, pile, kept }` (adapter/spells/orders.mjs `dropHeld`). |
 | `api.flee` | `(token, anchor, { extra=0, dryRun=false }={})` | `runtime/engine/actions.mjs` | §180: move away from a threat (a neighbor: an NPC's flight). "As far as the turn's movement allows" — plus `extra` (the Speed: a Dash taken first) —, by the engine's A* and its walk (Opportunity Attacks, budget). The ga… |
 | `api.gap` | `(a, b)` | `dnd5e-combat.mjs` | §196: the gap between two tokens in cells (3D, and its vertical void), for a neighbor judging a reach — null if unmeasurable. |
-| `api.level` | `()` | `runtime/engine/levels.mjs` | Le niveau en vigueur sur ce client. |
+| `api.level` | `()` | `runtime/engine/levels.mjs` | The level in force on this client. |
 | `api.levelAtLeast` | `(min)` | `runtime/engine/levels.mjs` | Does the current level include what requires `min`? |
 | `api.light` | `(token)` | `ui/illumination.mjs` | The light a token stands in, for an interface (`api.light`, requested by Darsh UI DnD5 on 2026-09-27). @param {Token\|TokenDocument} token @returns {{key: "bright"\|"dim"\|"dark"\|"magical", icon: string, name: string, tool… |
 | `api.path` | `(token, { cells=null, level=null, target=null, reachCells=1, seeing=false }={}, { maxCost=null, extra=0 }={})` | `runtime/engine/actions.mjs` | §179: a path without walking it — toward cells (`cells`, `level`) or a target (`target`, `reachCells`, `seeing`). `maxCost`: the cost ceiling to test (default: what remains to the token this turn, Infinity out of combat… |
@@ -216,7 +216,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.factions.remove` | `(id)` | `runtime/table/factions.mjs` | Remove a faction: its relations go with it; flags that name it are ignored (unknown faction). |
 | `api.factions.setRelation` | `(a, b, relation)` | `runtime/table/factions.mjs` | Set a relation (`null`: follow the disposition). |
 | `api.factions.side` | `(token)` | `runtime/table/factions.mjs` | A token's side as the engine compares it: `{ disposition, faction, uuid, stance }`. |
-| `api.factions.stance` | `(token, stance=null)` | `runtime/table/factions.mjs` | Poser ou lever l'attitude d'un token (`"neutral"` : rendu, l'ennemi de personne hors de sa faction). |
+| `api.factions.stance` | `(token, stance=null)` | `runtime/table/factions.mjs` | Set or lift the attitude of a token (`"neutral"`: given back, nobody's enemy outside its faction). |
 | `api.factions.suggest` | `()` | `runtime/table/factions.mjs` | The suggested relations, below those already set. |
 
 ## `api.floats`
@@ -611,11 +611,11 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.waits.force` | `(id)` | `dnd5e-combat.mjs` | GM: forces the wait `id` (the player's client resolves its windows as at the end of the delay) → true if the wait existed; false for a player. |
-| `api.waits.list` | `()` | `adapter/table/player-wait.mjs` | Les attentes en cours, la plus ancienne d'abord. |
+| `api.waits.list` | `()` | `adapter/table/player-wait.mjs` | The waits in progress, the oldest first. |
 | `api.waits.open` | `()` | `ui/player-waits.mjs` | Opens (or brings to the front) the "GM Queue" panel, GM only. |
 
 ## `api.welcome`
 
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
-| `api.welcome.open` | `()` | `ui/welcome.mjs` | Pour l'API : ouvrir l'accueil. |
+| `api.welcome.open` | `()` | `ui/welcome.mjs` | For the API: open the welcome window. |
