@@ -29,15 +29,17 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // DRAFT (2026-12-29): `module.json` still says 0.309.0. `tested`: the last full bench pass, of 2026-12-29 on 65cd3862, split over
+    // `tested`: the last full bench pass, of 2026-12-29 on 65cd3862, split over
     // benches 1 and 2 (resume-2026-12-29-00-17-deux-bancs.md), without the arcana-* scenarios: 914 played, 902 held at first try, 10 at the
     // second, 2 failed twice. Those two, diagnostic-window and pousser-jusqu-a, come from other modules (journal §860); fixed in the
     // scenarios only, both held on 94428060 the same morning.
     // NOT in that pass, merged after 65cd3862 and played with their own scenarios only: #478 (Ravenloft), #480 (Monster Manual), the
     // corrections of the second lots (d95fb874), the area of Dispel Magic (0e938e73), Heroic Inspiration before the verdict (b8e801c3).
+    // Pre-release pass of 2026-12-29 on f2cc976c, with all of these merged (bench summary of 12:27, three benches): 141 played, 134 held at first
+    // try, 6 at the second, 1 failed twice: chausse-trapes, down to luck (the Zombi needs 17 on its die), whose dice are now forced.
     // The neighbours ran at the code this wave releases (Combat UI 96c897f, Loot & Trade 00c7428, Animations 0b9f0ec), whose module.json
     // still said 0.45.0, 0.29.0 and 0.20.0. No API of this Core is required by them: lower these three if one is not released with it.
-    // Screenshots missing: sauvegardesPnj, contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted.
+    // No screenshot for sauvegardesPnj and contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted.
     version: "0.310.0",
     features: [
       { id: "dissipationZone", refs: ["#511"], image: "docs/releases/0.310.0/dispel-magic-area.webp" },
