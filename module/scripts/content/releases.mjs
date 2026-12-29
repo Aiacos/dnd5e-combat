@@ -68,7 +68,7 @@ export const RELEASES = Object.freeze([
         "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
       }
     },
-    risks: [{ id: "lumiereObjet" }, { id: "clicDeselection" }, { id: "reactionAttenteLongue" }],
+    risks: [{ id: "lumiereObjet" }, { id: "clicDeselection" }, { id: "reactionAttenteLongue" }, { id: "immunites24h" }],
     checks: [
       { id: "data-fixes", when: { module: PHB } }, { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
       { id: "data-fixes", when: { module: "dnd-ravenloft-horrors-within" } }
