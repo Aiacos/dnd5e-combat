@@ -39,6 +39,7 @@ import { route } from "../router.mjs";
 import { log, loc, say, locEsc, notice, waitForDice } from "../shared.mjs";
 import { isSpellCast, scrollReadingFor, scrollActivityOf } from "../../adapter/items/scrolls.mjs";
 import { castLevelFor } from "../../adapter/spells/counter.mjs";
+import { settledTotal } from "../../adapter/rolls/settled-check.mjs";
 import { absorbPlan } from "../../core/spells/counter.mjs";
 import { wasteUse } from "../turn/turn.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
@@ -253,10 +254,12 @@ async function passScrollCheck(activity, origin, reading) {
   const rolls = reading.skill
     ? await actor.rollSkill({ skill: reading.skill, ability: reading.ability, target: reading.dc }, { configure: false })
     : await actor.rollAbilityCheck({ ability: reading.ability, target: reading.dc }, { configure: false });
-  const total = rolls?.[0]?.total ?? null;
-  // Le verdict attend l'animation de Dice So Nice (règle DAS) : le message du test est le dernier de ce lecteur portant ce total.
-  const card = (total === null) ? null : game.messages.contents.findLast(m => (m.speaker?.actor === actor.id) && (m.rolls?.[0]?.total === total));
+  const rolled = rolls?.[0]?.total ?? null;
+  // The verdict waits for the 3D dice (DAS rule): the check's message is this reader's last one with that total. ROL-190: then for what is
+  // offered after the die (Heroic Inspiration, a die added), and the total that is kept decides.
+  const card = (rolled === null) ? null : game.messages.contents.findLast(m => (m.speaker?.actor === actor.id) && (m.rolls?.[0]?.total === rolled));
   if ( card ) await waitForDice(card);
+  const total = await settledTotal(rolls);
   const ok = (total !== null) && (total >= reading.dc);
   log(`${origin.name} reads ${scrollActivityOf(activity)?.item?.name ?? activity.item.name} (level ${reading.level}): check ${total ?? "—"} vs DC ${reading.dc} -> ${ok ? "the spell goes through" : "the spell vanishes from the scroll"}`);
   if ( ok ) return true;

@@ -20,6 +20,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { offerInspiration, offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { isHiddenRoll } from "../../adapter/rolls/hidden-roll.mjs";
+import { holdCheck } from "../../adapter/rolls/settled-check.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { initiativeReroll, rerolledInitiative } from "../../core/turn/initiative.mjs";
 import { swapPartners } from "../../core/characters/feats.mjs";
@@ -39,7 +40,18 @@ function checkName({ skill, tool, ability }) {
   return CONFIG.DND5E.abilities?.[ability]?.label ?? ability ?? "";
 }
 
-async function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subject }={}) {
+/** ROL-190: what is offered after a check, left to whoever judges it (adapter/rolls/settled-check.mjs) before dnd5e gives the roll back. */
+function onCheckRolled(rolls, check) {
+  const roll = rolls?.[0];
+  const standing = { total: roll?.total };
+  const offered = offerAfterCheck(rolls, check, standing);
+  // An offer that fails takes nothing back from the ones already answered.
+  holdCheck(roll, offered.then(() => standing.total, () => standing.total));
+  return offered;
+}
+
+/** The offers, one after the other; `standing.total` follows what each of them leaves. */
+async function offerAfterCheck(rolls, { skill=null, tool=null, ability=null, subject }={}, standing={}) {
   const actor = subject;
   const total = rolls?.[0]?.total;
   if ( !actor?.isOwner || !Number.isFinite(total) ) return;
@@ -52,16 +64,19 @@ async function onCheckRolled(rolls, { skill=null, tool=null, ability=null, subje
   // §282 : l'Inspiration héroïque d'abord (runtime/rolls/heroic.mjs, inscrit avant) — la relance change le total et le d20 que lisent les dés suivants.
   const heroic = await heroicAfter(rolls[0]);
   const rolled = heroic?.total ?? total;
+  standing.total = rolled;
   // §280 : la caractéristique du test et son DD, quand le jet les porte (une règle limitée à certaines caractéristiques, « quand vous ratez »).
   const used = ability ?? rolls?.[0]?.data?.abilityId ?? (skill ? actor.system?.skills?.[skill]?.ability : null) ?? null;
   const checkContext = { kind: "check", what, total: rolled, skill, ...d20Context(rolls?.[0], heroic), needed: dc, ability: used };
   let added = await offerRollBonus(actor, checkContext);
   // Arcana lot 5 (F3): a creature nearby may help (`rollBonus.others`: Reweave Fate) — on a check known to fail only.
   if ( !added && Number.isFinite(dc) && (rolled < dc) && othersMayHelp(actor, "check") ) added = await offerOthersRollBonus(actor, checkContext);
+  standing.total = rolled + added;
   if ( added ) log(`${actor.name}: die added to their check, ${rolled} + ${added} = ${rolled + added}`);
   // §113 : l'Inspiration bardique sur un test (« quand la créature rate un Test d20 ») — sans DD connu, au joueur de juger ; §148 : avec
   // le DD, la question le dit, et rien sur une réussite ni quand le dé ne pourrait pas suffire.
   const inspired = await offerInspiration(actor, { what, total: rolled + added, needed: dc, test: true });
+  standing.total = rolled + added + inspired;
   if ( inspired ) log(`${actor.name}: Bardic Inspiration on their check, ${rolled + added} + ${inspired} = ${rolled + added + inspired}`);
 }
 

@@ -14,6 +14,7 @@ import { zoneCenter } from "../areas/areas.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { isSpellCast, spellLevelOf } from "../items/scrolls.mjs";
 import { identifierOf } from "../content/content.mjs";
+import { settledTotal } from "../rolls/settled-check.mjs";
 
 const isConcentration = effect => effect.statuses?.has?.("concentrating") || (effect.getFlag?.("dnd5e", "type") === "concentration");
 
@@ -57,10 +58,10 @@ export function castingAbilityOf(item, actor) {
   return item?.system?.ability || actor?.system?.attributes?.spellcasting || "wis";
 }
 
-/** Le test de caractéristique du lanceur contre ce DD ; son total, ou null s'il n'a pas eu lieu. */
+/** The caster's ability check against this DC: its total once what is offered after the die is answered (ROL-190), null when it was not rolled. */
 export async function castingCheck(actor, ability, dc, { bonus=0 }={}) {
   const rolls = await actor.rollAbilityCheck({ ability, target: dc }, { configure: false });
-  const total = rolls?.[0]?.total ?? null;
+  const total = await settledTotal(rolls);
   return (total === null) ? null : total + bonus;
 }
 
