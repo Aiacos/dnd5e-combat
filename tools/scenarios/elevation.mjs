@@ -25,7 +25,7 @@ export default {
     const elevation0 = zombi.elevation ?? 0;
     const setElevation = async elevation => {
       const moved = await ctx.call("move-token", { tokenId: zombi.id, elevation });
-      if ( !moved.moved ) throw new Error(`move-token: ${moved.warning ?? "élévation non appliquée"} (${JSON.stringify(moved.after)})`);
+      if ( !moved.moved ) throw new Error(`move-token: ${moved.warning ?? "elevation not applied"} (${JSON.stringify(moved.after)})`);
     };
     ctx.restore(() => setElevation(elevation0));
     const box = await ctx.box(zombi);
@@ -38,7 +38,7 @@ export default {
     if ( high.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: high.regionId }).catch(() => {}));
     await new Promise(r => setTimeout(r, 2000));
     const r1 = await ctx.resolution(high.usageMessageId);
-    ctx.expect(!r1?.targets?.some(t => t.name === "Zombi"), `the flying Zombi is not reached (targets: ${r1?.targets?.map(t => t.name).join(", ") || "aucune"})`);
+    ctx.expect(!r1?.targets?.some(t => t.name === "Zombi"), `the flying Zombi is not reached (targets: ${r1?.targets?.map(t => t.name).join(", ") || "none"})`);
     const hpHigh = await ctx.hp(zombi);
     ctx.expect(hpHigh === hp0, `HP intact (${hpHigh})`);
 

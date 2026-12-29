@@ -50,13 +50,13 @@ export default {
     // 1. Analysis: nothing is written.
     const scan = await api("diagnosticScan", { checks: ["clean-midi"] });
     const task = (scan["clean-midi"] ?? []).find(t => t.root?.uuid === uuid);
-    ctx.expect(!!task?.fixable, `analysis: the sheet is found, repairable (${task?.text ?? "rien"})`);
+    ctx.expect(!!task?.fixable, `analysis: the sheet is found, repairable (${task?.text ?? "nothing"})`);
     ctx.expect(flagsOf(await read()) === flagsOf(before), "analysis: nothing is written");
 
     // 2. Repair, after backup.
     const repaired = await api("diagnosticRepair", { checks: ["clean-midi"], roots: [uuid] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, `repair: backup made first (${repaired.backup?.name ?? "aucune"})`);
+    ctx.expect(!!repaired.backup?.uuid, `repair: backup made first (${repaired.backup?.name ?? "none"})`);
     ctx.expect(repaired.results.length === 1 && repaired.results[0].ok, `repair: task succeeded (${repaired.results.map(r => r.line).join(" | ")})`);
     const after = await read();
     ctx.expect(!after.flags?.["midi-qol"], `repair: Midi-QOL flag removed from the sheet (${flagsOf(after)})`);
@@ -67,12 +67,12 @@ export default {
     // 3. The backup is there, and contains the sheet.
     const list = await api("diagnosticBackups");
     const entry = list.find(b => b.uuid === repaired.backup?.uuid);
-    ctx.expect(!!entry && entry.roots.some(r => r.uuid === uuid), `backup listed with the sheet (${entry?.name ?? "absente"})`);
+    ctx.expect(!!entry && entry.roots.some(r => r.uuid === uuid), `backup listed with the sheet (${entry?.name ?? "missing"})`);
 
     // 4. Exact restoration.
     const restored = await api("diagnosticRestore", { uuid: repaired.backup.uuid });
     if ( restored.before?.uuid ) backups.push(restored.before.uuid);
-    ctx.expect(!!restored.before?.uuid, `restoration: current state backed up first (${restored.before?.name ?? "non"})`);
+    ctx.expect(!!restored.before?.uuid, `restoration: current state backed up first (${restored.before?.name ?? "no"})`);
     const back = await read();
     ctx.expect(!!back.flags?.["midi-qol"]?.test, "restoration: Midi-QOL flag of the sheet is back");
     ctx.expect(itemIds(back) === itemIds(before), `restoration: same items (${itemIds(back)})`);
@@ -101,7 +101,7 @@ export default {
       return (data.delta?.items ?? []).map(i => `${i.name}:${i._id}`).sort().join(",");
     };
     const deltaBefore = await tokenItems();
-    ctx.log(`token delta before: ${deltaBefore || "rien"}`);
+    ctx.log(`token delta before: ${deltaBefore || "nothing"}`);
 
     const pileScan = await api("diagnosticScan", { checks: ["item-piles"] });
     const roots = (pileScan["item-piles"] ?? []).map(t => t.root?.uuid);
@@ -110,7 +110,7 @@ export default {
     if ( fixed.backup?.uuid ) backups.push(fixed.backup.uuid);
     ctx.expect(fixed.results.length === 2 && fixed.results.every(r => r.ok), `repair of both roots (${fixed.results.map(r => `${r.where} : ${r.line}`).join(" | ")})`);
     const deltaFixed = await tokenItems();
-    ctx.expect(!deltaFixed.includes("Basic dodge"), `repair: the token's basic action removed (${deltaFixed || "rien"})`);
+    ctx.expect(!deltaFixed.includes("Basic dodge"), `repair: the token's basic action removed (${deltaFixed || "nothing"})`);
     const pileAfter = await ctx.call("get-actor", { actorId: pileId });
     ctx.expect(!(pileAfter.items ?? []).length, "repair: the actor's basic action removed");
 

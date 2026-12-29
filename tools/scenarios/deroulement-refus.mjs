@@ -63,20 +63,20 @@ export default {
       const since = await ctx.lastMessageId();
       await useFromSheet(mage, bolt, "attack");
       const d = await legality(mage.name);
-      ctx.expect(!!d && buttonsOf(d).includes("go"), `${value} : la fenêtre s'ouvre chez le MJ, avec « utiliser quand même » (${buttonsOf(d).join(", ") || "pas de fenêtre"})`);
+      ctx.expect(!!d && buttonsOf(d).includes("go"), `${value}: the window opens on the GM's side, with « utiliser quand même » (${buttonsOf(d).join(", ") || "no window"})`);
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
       await pause(1500);
       const after = await ctx.messagesSince(since);
-      ctx.expect(!after.length, `${value} : renoncé, rien ne part (${types(after)})`);
+      ctx.expect(!after.length, `${value}: given up, nothing goes out (${types(after)})`);
     }
 
     // 3. Simple warning: the action goes off, marked, the GM warned once.
-    if ( ctx.expect(!!javelin, "le Guerrier des refus a une javeline") ) {
+    if ( ctx.expect(!!javelin, "the refusals' Guerrier has a javelin") ) {
       await mode("notice");
       const since = await ctx.lastMessageId();
       await useFromSheet(fighter, javelin, "attack");
       const d = await legality(fighter.name, 3000);
-      ctx.expect(!d, "notice : aucune fenêtre");
+      ctx.expect(!d, "notice: no window");
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
       // A hit opens the "On hit" window (Savage Attacker, §516): validated, so that the damage goes off.
       for ( const stop = Date.now() + 5000; Date.now() < stop; ) {
@@ -86,23 +86,23 @@ export default {
       }
       await pause(2000);
       const after = await ctx.messagesSince(since);
-      ctx.expect(after.some(m => m.type === "attack"), `notice : l'attaque part (${types(after)})`);
-      ctx.expect(marked(after).length > 0, "notice : la carte est marquée « forcé »");
-      ctx.expect(alerts(after).length === 1, `notice : une seule alerte MJ (${alerts(after).length})`);
+      ctx.expect(after.some(m => m.type === "attack"), `notice: the attack goes out (${types(after)})`);
+      ctx.expect(marked(after).length > 0, "notice: the card is marked « forcé »");
+      ctx.expect(alerts(after).length === 1, `notice: a single GM alert (${alerts(after).length})`);
     }
 
     // 4. No check: the action goes off, nothing is reported.
-    if ( ctx.expect(!!flame, "le Clerc des refus a la Flamme sacrée") ) {
+    if ( ctx.expect(!!flame, "the refusals' Clerc has Flamme sacrée") ) {
       await mode("off");
       const since = await ctx.lastMessageId();
       await useFromSheet(cleric, flame, "save");
       const d = await legality(cleric.name, 3000);
-      ctx.expect(!d, "off : aucune fenêtre");
+      ctx.expect(!d, "off: no window");
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
       await pause(5000);
       const after = await ctx.messagesSince(since);
-      ctx.expect(after.some(m => m.type === "usage"), `off : le sort part (${types(after)})`);
-      ctx.expect(!marked(after).length && !alerts(after).length, `off : ni marque ni alerte (${marked(after).length} marque(s), ${alerts(after).length} alerte(s))`);
+      ctx.expect(after.some(m => m.type === "usage"), `off: the spell goes out (${types(after)})`);
+      ctx.expect(!marked(after).length && !alerts(after).length, `off: neither mark nor alert (${marked(after).length} mark(s), ${alerts(after).length} alert(s))`);
     }
   }
 };

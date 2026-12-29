@@ -19,7 +19,7 @@ export default {
     const creature = await ctx.call("get-compendium-entry", { uuid: SKIRMISHER }).catch(() => null);
     const itemOrig = item?.data?.flags?.babele?.originalPayload;
     const actorOrig = creature?.data?.flags?.babele?.originalPayload;
-    if ( !itemOrig || !actorOrig ) { ctx.log("compendiums non traduits sur ce client : non applicable"); return; }
+    if ( !itemOrig || !actorOrig ) { ctx.log("compendiums not translated on this client: not applicable"); return; }
     const packBefore = (await ctx.call("list-compendiums", {}).catch(() => [])) ?? [];
     const hadPack = JSON.stringify(packBefore).includes("world.das-backups");
     const backups = [];
@@ -57,34 +57,34 @@ export default {
     } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, `acteur de test créé en anglais (${actorOrig.name}, ${itemOrig.name})`) ) return;
+    if ( !ctx.expect(!!actorId, `test actor created in English (${actorOrig.name}, ${itemOrig.name})`) ) return;
     const root = `Actor.${actorId}`;
 
     const scan = await api("diagnosticScan", { checks: ["retranslate"] });
     const mine = (scan.retranslate ?? []).filter(t => t.root?.uuid === root);
-    ctx.expect(mine.length === 3 && mine.every(t => t.fixable), `analyse : l'acteur et l'objet sont trouvés (${mine.map(t => t.text).join(" | ") || "rien"})`);
+    ctx.expect(mine.length === 3 && mine.every(t => t.fixable), `analysis: the actor and the item are found (${mine.map(t => t.text).join(" | ") || "nothing"})`);
 
     const repaired = await api("diagnosticRepair", { checks: ["retranslate"], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(repaired.results.length === 3 && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line).join(" | ") || "aucune"}`);
+    ctx.expect(repaired.results.length === 3 && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line).join(" | ") || "none"}`);
 
     const after = await ctx.call("get-actor", { actorId });
-    ctx.expect(after.name === creature.data.name, `nom de la créature traduit (${after.name})`);
+    ctx.expect(after.name === creature.data.name, `creature name translated (${after.name})`);
     const it = (after.items ?? []).find(i => i.system?.identifier === item.data.system?.identifier);
     const pinned = (after.items ?? []).find(i => i !== it);
-    ctx.expect(pinned?.system?.identifier === bareId, `identifiant figé avant de renommer (${pinned?.name} : « ${pinned?.system?.identifier} », attendu « ${bareId} »)`);
-    ctx.expect(it?.name === item.data.name, `nom de l'objet traduit (${it?.name})`);
+    ctx.expect(pinned?.system?.identifier === bareId, `identifier frozen before renaming (${pinned?.name}: « ${pinned?.system?.identifier} », expected « ${bareId} »)`);
+    ctx.expect(it?.name === item.data.name, `item name translated (${it?.name})`);
     // Foundry cleans the HTML on save: compared by its start, and never English again.
     const desc = it?.system?.description?.value ?? "";
-    ctx.expect((desc !== itemOrig.description) && desc.startsWith(item.data.system.description.value.slice(0, 30)), `description de l'objet traduite (${desc.slice(0, 50)})`);
-    ctx.expect(it?.system?.description?.chat === HAND, "le texte modifié à la main n'a pas bougé");
+    ctx.expect((desc !== itemOrig.description) && desc.startsWith(item.data.system.description.value.slice(0, 30)), `item description translated (${desc.slice(0, 50)})`);
+    ctx.expect(it?.system?.description?.chat === HAND, "the hand-edited text did not move");
     const acts = Object.entries(it?.system?.activities ?? {});
-    ctx.expect(acts.every(([id, a]) => a.name === item.data.system.activities[id]?.name), `activités traduites (${acts.map(([, a]) => a.name).join(", ")})`);
+    ctx.expect(acts.every(([id, a]) => a.name === item.data.system.activities[id]?.name), `activities translated (${acts.map(([, a]) => a.name).join(", ")})`);
     const names = (it?.effects ?? []).map(e => e.name);
-    ctx.expect(!!names.length && !names.includes(origEffect?.name), `enchantement traduit (${names.join(", ")})`);
+    ctx.expect(!!names.length && !names.includes(origEffect?.name), `enchantment translated (${names.join(", ")})`);
 
     const again = await api("diagnosticScan", { checks: ["retranslate"] });
-    ctx.expect(!(again.retranslate ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien sur cet acteur");
+    ctx.expect(!(again.retranslate ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing on this actor any more");
   }
 };
 

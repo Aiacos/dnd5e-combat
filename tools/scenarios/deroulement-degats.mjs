@@ -79,39 +79,39 @@ export default {
     // 1. On the author's click.
     await mode("click");
     let shot = await shoot();
-    if ( ctx.expect(!!shot, "click : le Trait de feu touche (huit essais au plus)") ) {
-      ctx.expect(kinds(shot) === "roll", `click : la fenêtre de dégâts de dnd5e chez l'auteur, et elle seule (${kinds(shot)})`);
-      ctx.expect(shot.seen[0]?.damageRolls === 0, `click : aucun jet de dégâts tant qu'elle est ouverte (${shot.seen[0]?.damageRolls})`);
-      ctx.expect((shot.r.step === "done") && (shot.damageRolls === 1) && (shot.hpAfter < hp0), `click : cliquée, un jet, dégâts appliqués (${hp0} → ${shot.hpAfter})`);
+    if ( ctx.expect(!!shot, "click: the Trait de feu hits (eight tries at most)") ) {
+      ctx.expect(kinds(shot) === "roll", `click: dnd5e's damage window on the author's side, and only there (${kinds(shot)})`);
+      ctx.expect(shot.seen[0]?.damageRolls === 0, `click: no damage roll while it is open (${shot.seen[0]?.damageRolls})`);
+      ctx.expect((shot.r.step === "done") && (shot.damageRolls === 1) && (shot.hpAfter < hp0), `click: clicked, one roll, damage applied (${hp0} → ${shot.hpAfter})`);
     }
 
     // 2. Validated by the GM: refused, then accepted.
     await mode("validate");
     shot = await shoot({ validate: "refuse" });
-    if ( ctx.expect(!!shot, "validate : le Trait de feu touche") ) {
-      ctx.expect(kinds(shot) === "validate", `validate : la fenêtre « Appliquer ? » du MJ, et elle seule (${kinds(shot)})`);
-      ctx.expect((shot.seen[0]?.damageRolls === 1) && (shot.seen[0]?.hp === hp0), `validate : dégâts déjà lancés, PV intacts à l'ouverture (${shot.seen[0]?.damageRolls} jet, ${shot.seen[0]?.hp} PV)`);
-      ctx.expect(/Zombi/.test(shot.seen[0]?.text ?? ""), `validate : la fenêtre nomme la cible (${(shot.seen[0]?.text ?? "").slice(0, 120)})`);
-      ctx.expect((shot.r.step === "done") && (shot.hpAfter === hp0) && !shot.r.targets[0].damage, `validate : refusé, rien n'est appliqué, la résolution est close (${shot.r.step}, ${shot.hpAfter} PV)`);
+    if ( ctx.expect(!!shot, "validate: the Trait de feu hits") ) {
+      ctx.expect(kinds(shot) === "validate", `validate: the GM's « Appliquer ? » window, and only it (${kinds(shot)})`);
+      ctx.expect((shot.seen[0]?.damageRolls === 1) && (shot.seen[0]?.hp === hp0), `validate: damage already rolled, HP intact at opening (${shot.seen[0]?.damageRolls} roll, ${shot.seen[0]?.hp} HP)`);
+      ctx.expect(/Zombi/.test(shot.seen[0]?.text ?? ""), `validate: the window names the target (${(shot.seen[0]?.text ?? "").slice(0, 120)})`);
+      ctx.expect((shot.r.step === "done") && (shot.hpAfter === hp0) && !shot.r.targets[0].damage, `validate: refused, nothing is applied, the resolution is closed (${shot.r.step}, ${shot.hpAfter} HP)`);
     }
     shot = await shoot({ validate: "apply" });
-    if ( ctx.expect(!!shot, "validate : le Trait de feu touche une seconde fois") ) {
-      ctx.expect((shot.r.step === "done") && (shot.hpAfter < hp0), `validate : accepté, dégâts appliqués (${hp0} → ${shot.hpAfter})`);
+    if ( ctx.expect(!!shot, "validate: the Trait de feu hits a second time") ) {
+      ctx.expect((shot.r.step === "done") && (shot.hpAfter < hp0), `validate: accepted, damage applied (${hp0} → ${shot.hpAfter})`);
     }
 
     // 3. Both.
     await mode("clickValidate");
     shot = await shoot({ validate: "apply" });
-    if ( ctx.expect(!!shot, "clickValidate : le Trait de feu touche") ) {
-      ctx.expect(kinds(shot) === "roll puis validate", `clickValidate : la fenêtre de l'auteur, puis celle du MJ (${kinds(shot)})`);
-      ctx.expect(shot.hpAfter < hp0, `clickValidate : dégâts appliqués (${hp0} → ${shot.hpAfter})`);
+    if ( ctx.expect(!!shot, "clickValidate: the Trait de feu hits") ) {
+      ctx.expect(kinds(shot) === "roll puis validate", `clickValidate: the author's window, then the GM's (${kinds(shot)})`);
+      ctx.expect(shot.hpAfter < hp0, `clickValidate: damage applied (${hp0} → ${shot.hpAfter})`);
     }
 
     // 4. Automatically.
     await mode("auto");
     shot = await shoot();
-    if ( ctx.expect(!!shot, "auto : le Trait de feu touche") ) {
-      ctx.expect(!shot.seen.length && (shot.hpAfter < hp0), `auto : aucune fenêtre, dégâts appliqués (${kinds(shot)}, ${hp0} → ${shot.hpAfter})`);
+    if ( ctx.expect(!!shot, "auto: the Trait de feu hits") ) {
+      ctx.expect(!shot.seen.length && (shot.hpAfter < hp0), `auto: no window, damage applied (${kinds(shot)}, ${hp0} → ${shot.hpAfter})`);
     }
   }
 };

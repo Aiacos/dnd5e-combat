@@ -12,7 +12,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene ou le Zombi absent : non applicable"); return; }
+    if ( !["Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene or the Zombi missing: not applicable"); return; }
     const druid = await ctx.token("Sylaene");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -21,14 +21,14 @@ export default {
     await ctx.ensureItem(druid, DAYLIGHT, { system: { method: "atwill" } });
     const day = await ctx.use({ tokenId: druid.id, identifier: "daylight",
       area: { shape: "circle", x: box.x + (box.width / 2), y: box.y + (box.height / 2), radius: 12 * grid } });
-    ctx.expect(day.used && !!day.regionId, "Lumière du jour posée");
+    ctx.expect(day.used && !!day.regionId, "Lumière du jour placed");
     if ( !day.regionId ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: day.regionId }).catch(() => {}));
     await pause(2000);
 
     const region = async () => (await ctx.call("get-scene-object", { type: "Region", objectId: day.regionId }).catch(() => null))?.data ?? null;
     const at = (await region())?.flags?.["dnd5e-combat"]?.expiresAt;
-    ctx.expect(Number.isFinite(at), `heure de fin notée sur la zone (${at})`);
+    ctx.expect(Number.isFinite(at), `end time noted on the area (${at})`);
     if ( !Number.isFinite(at) ) return;
     const lights = async () => ((await ctx.call("list-scene-objects", { types: ["AmbientLight"] })).objects?.AmbientLight ?? []);
     const before = (await lights()).length;
@@ -40,7 +40,7 @@ export default {
       await ctx.nextTurn();
       await pause(2000);
     }
-    ctx.expect(!(await region()), "un round plus tard (6 s d'heure du monde) : la zone a pris fin");
-    ctx.expect((await lights()).length === before - 1, "sa lumière est éteinte");
+    ctx.expect(!(await region()), "one round later (6 s of world time): the area has ended");
+    ctx.expect((await lights()).length === before - 1, "its light is out");
   }
 };

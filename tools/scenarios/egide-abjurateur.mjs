@@ -27,7 +27,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     if ( !["Abjurateur", "Protégé", "Ogre"].every(n => tokens.some(t => t.name === n)) ) {
-      ctx.log("Abjurateur, Protégé ou Ogre absent (node tools/arene-abjuration.mjs) : non applicable");
+      ctx.log("Abjurateur, Protégé or Ogre missing (node tools/arene-abjuration.mjs): not applicable");
       return;
     }
     const abj = await ctx.token("Abjurateur");
@@ -35,10 +35,10 @@ export default {
     const ogre = await ctx.token("Ogre");
     const id = {};
     for ( const k of ["arcane-ward", "projected-ward", "warding-bond", "mage-armor", "ray-of-frost"] ) id[k] = await ctx.itemId(abj.id, k).catch(() => null);
-    if ( !ctx.expect(!!id["arcane-ward"] && !!id["warding-bond"] && !!id["mage-armor"], "l'Abjurateur a l'Égide arcanique, le Lien protecteur et l'Armure du mage") ) return;
+    if ( !ctx.expect(!!id["arcane-ward"] && !!id["warding-bond"] && !!id["mage-armor"], "the Abjurateur has Égide arcanique, Lien protecteur and Armure du mage") ) return;
     const ogreItems = (await ctx.call("get-actor", { actorId: ogre.actorId })).items ?? [];
     const club = ogreItems.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!club, `l'Ogre a une arme (${club?.name})`) ) return;
+    if ( !ctx.expect(!!club, `the Ogre has a weapon (${club?.name})`) ) return;
 
     /** The prepared state, read on the GM's side: HP, ward pool (max computed by dnd5e), creation, slots, effects. */
     const live = async () => (await ctx.call("run-script", { waitMs: 8000, args: { abj: abj.id, prot: prot.id, ward: id["arcane-ward"] }, code: `
@@ -62,7 +62,7 @@ export default {
       return true;` });
 
     const s0 = await live();
-    ctx.log(`départ : niveau ${s0.level}, Int ${s0.intMod >= 0 ? "+" : ""}${s0.intMod}, Abjurateur ${s0.abj.value}/${s0.abj.max}, Protégé ${s0.prot.value}/${s0.prot.max}, emplacements ${JSON.stringify(s0.slots)}`);
+    ctx.log(`start: level ${s0.level}, Int ${s0.intMod >= 0 ? "+" : ""}${s0.intMod}, Abjurateur ${s0.abj.value}/${s0.abj.max}, Protégé ${s0.prot.value}/${s0.prot.max}, slots ${JSON.stringify(s0.slots)}`);
     const effects0 = { abj: new Set(s0.effects.abj), prot: new Set(s0.effects.prot) };
     ctx.restore(() => set({ abjHp: s0.abj.max, protHp: s0.prot.max, spent: 0, created: false }));
     ctx.restore(async () => {
@@ -98,20 +98,20 @@ export default {
     await pause(1500);
     const s1 = await live();
     const expected = 2 * (s1.level ?? 0) + (s1.intMod ?? 0);
-    ctx.expect(s1.ward.created, "« créer l'égide » utilisé (une fois par repos long)");
-    ctx.expect(s1.ward.max === expected, `réserve de l'égide = 2 × niveau ${s1.level} + Int ${s1.intMod} = ${expected} (lu : ${s1.ward.max})`);
-    ctx.expect(s1.ward.value === s1.ward.max, `égide pleine à la création (${s1.ward.value}/${s1.ward.max})`);
+    ctx.expect(s1.ward.created, "« créer l'égide » used (once per long rest)");
+    ctx.expect(s1.ward.max === expected, `ward pool = 2 × level ${s1.level} + Int ${s1.intMod} = ${expected} (read: ${s1.ward.max})`);
+    ctx.expect(s1.ward.value === s1.ward.max, `ward full at creation (${s1.ward.value}/${s1.ward.max})`);
 
     // 2. Absorption on the Abjurateur.
     await set({ spent: 0 });
     const hit = await strike(abj);
-    if ( ctx.expect(!!hit, "l'Ogre touche l'Abjurateur (20 essais au plus)") ) {
+    if ( ctx.expect(!!hit, "the Ogre hits the Abjurateur (20 tries at most)") ) {
       const absorbed = hit.after.ward.spent - hit.before.ward.spent;
       const lost = hit.before.abj.value - hit.after.abj.value;
       const want = Math.min(hit.before.ward.value, hit.dealt);
-      ctx.expect(absorbed === want, `l'égide absorbe ${absorbed} (jet ${hit.dealt}, réserve ${hit.before.ward.value} : attendu ${want})`);
-      ctx.expect(lost === Math.min(hit.before.abj.value, hit.dealt - want), `l'Abjurateur ne perd que le reste : ${lost} PV`);
-      ctx.expect(hit.msgs.some(m => m.flags?.[MODULE_ID]?.absorbed || /absorb/i.test(`${m.content ?? ""} ${m.text ?? ""}`)), "une carte dit ce que l'égide a absorbé");
+      ctx.expect(absorbed === want, `the ward absorbs ${absorbed} (roll ${hit.dealt}, pool ${hit.before.ward.value}: expected ${want})`);
+      ctx.expect(lost === Math.min(hit.before.abj.value, hit.dealt - want), `the Abjurateur only loses the rest: ${lost} HP`);
+      ctx.expect(hit.msgs.some(m => m.flags?.[MODULE_ID]?.absorbed || /absorb/i.test(`${m.content ?? ""} ${m.text ?? ""}`)), "a card says what the ward absorbed");
     }
 
     // 2 bis (§474). The remainder beyond the ward, independent of the Ogre's die (6 to 20: it exceeds 16 only one time in six):
@@ -124,8 +124,8 @@ export default {
         await canvas.tokens.get(args.abj).actor.applyDamage([{ value: 9, type: "bludgeoning" }], { isDelta: true }); return true;` });
       await pause(1500);
       const a = await live();
-      ctx.expect(b.ward.value === 5 && a.ward.value === 0, `reste : l'égide (5) prend 5 (${b.ward.value} → ${a.ward.value})`);
-      ctx.expect(b.abj.value - a.abj.value === 4, `reste : 9 dégâts, l'Abjurateur perd les 4 qui passent l'égide (${b.abj.value} → ${a.abj.value})`);
+      ctx.expect(b.ward.value === 5 && a.ward.value === 0, `remainder: the ward (5) takes 5 (${b.ward.value} → ${a.ward.value})`);
+      ctx.expect(b.abj.value - a.abj.value === 4, `remainder: 9 damage, the Abjurateur loses the 4 that go past the ward (${b.abj.value} → ${a.abj.value})`);
     }
 
     // 3. Recharge by an abjuration spell cast with a slot.
@@ -136,11 +136,11 @@ export default {
         usageConfig: { spell: { slot: `spell${level}` } } });
       await pause(2000);
       const a = await live();
-      ctx.expect(a.ward.spent === b.ward.spent - 2 * level, `${label} : l'égide regagne ${2 * level} (dépensé ${b.ward.spent} → ${a.ward.spent})`);
-      ctx.expect(a.slots[level] === b.slots[level] - 1, `${label} : un emplacement de niveau ${level} dépensé (${b.slots[level]} → ${a.slots[level]})`);
+      ctx.expect(a.ward.spent === b.ward.spent - 2 * level, `${label}: the ward regains ${2 * level} (spent ${b.ward.spent} → ${a.ward.spent})`);
+      ctx.expect(a.slots[level] === b.slots[level] - 1, `${label}: one level ${level} slot spent (${b.slots[level]} → ${a.slots[level]})`);
     };
-    await recharge(1, "Armure du mage au niveau 1");
-    await recharge(2, "Armure du mage au niveau 2");
+    await recharge(1, "Armure du mage at level 1");
+    await recharge(2, "Armure du mage at level 2");
     // A cantrip (Ray of Frost on the Ogre: one attack, no window) recharges nothing.
     if ( id["ray-of-frost"] ) {
       await set({ spent: 10 });
@@ -148,7 +148,7 @@ export default {
         usageConfig: { [MODULE_ID]: { autoReact: "none" } } });
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1500);
-      ctx.expect((await live()).ward.spent === 10, "un tour de magie (Rayon de givre) ne recharge rien");
+      ctx.expect((await live()).ward.spent === 10, "a cantrip (Rayon de givre) recharges nothing");
     }
 
     // 4. Warding Bond, full ward: the ward takes the shared damage.
@@ -157,41 +157,41 @@ export default {
       usageConfig: { spell: { slot: "spell2" } } });
     await pause(2000);
     const bonded = await live();
-    ctx.expect(bonded.effects.prot.some(n => /Warding Bond|Bonded|Lien protecteur|Lié/i.test(n)), `le Protégé porte le Lien protecteur (${bonded.effects.prot.join(", ")})`);
+    ctx.expect(bonded.effects.prot.some(n => /Warding Bond|Bonded|Lien protecteur|Lié/i.test(n)), `the Protégé carries the Lien protecteur (${bonded.effects.prot.join(", ")})`);
     // §156: an animation module (BLFX) also shares the Bond's damage; the engine disarms its trigger when the effect is applied.
     const foreign = (await ctx.call("run-script", { waitMs: 8000, args: { prot: prot.id }, code: `
       const id = "boss-loot-assets-premium", P = canvas.tokens.get(args.prot).actor;
       const marks = P.effects.map(e => e.flags?.[id]?.blfxCustom?.trigger).filter(t => t != null);
       return { active: !!game.modules.get(id)?.active, marks };` })).result ?? { active: false, marks: [] };
-    if ( !foreign.active ) ctx.log("BLFX inactif dans ce monde : son désarmement (§156) n'est pas vérifié ici");
-    else if ( ctx.expect(foreign.marks.length > 0, `BLFX actif : il a marqué l'effet du Lien (${foreign.marks.join(", ") || "aucune marque"})`) ) {
-      ctx.expect(foreign.marks.every(t => t === `${MODULE_ID}:applyDamage`), `BLFX actif : son partage est désarmé (${foreign.marks.join(", ")})`);
+    if ( !foreign.active ) ctx.log("BLFX inactive in this world: its disarming (§156) is not checked here");
+    else if ( ctx.expect(foreign.marks.length > 0, `BLFX active: it marked the Lien's effect (${foreign.marks.join(", ") || "no mark"})`) ) {
+      ctx.expect(foreign.marks.every(t => t === `${MODULE_ID}:applyDamage`), `BLFX active: its sharing is disarmed (${foreign.marks.join(", ")})`);
     }
     const shared = async label => {
       const h = await strike(prot);
-      if ( !ctx.expect(!!h, `${label} : l'Ogre touche le Protégé (20 essais au plus)`) ) return null;
+      if ( !ctx.expect(!!h, `${label}: the Ogre hits the Protégé (20 tries at most)`) ) return null;
       const lostProt = h.before.prot.value - h.after.prot.value;
       const absorbed = h.after.ward.spent - h.before.ward.spent;
       const lostAbj = h.before.abj.value - h.after.abj.value;
-      ctx.log(`${label} : jet ${h.dealt}, Protégé −${lostProt}, égide −${absorbed} (réserve ${h.before.ward.value}), Abjurateur −${lostAbj}`);
-      ctx.expect(lostProt === Math.floor(h.dealt / 2), `${label} : Résistance du Lien, le Protégé perd la moitié (${lostProt} pour ${h.dealt})`);
-      ctx.expect(h.msgs.some(m => m.flags?.[MODULE_ID]?.shared), `${label} : le partage est annoncé`);
-      ctx.expect(!h.msgs.some(m => /same fate/i.test(`${m.flavor ?? ""} ${m.content ?? ""}`)), `${label} : aucun second partage par un autre module (« same fate »)`);
+      ctx.log(`${label}: roll ${h.dealt}, Protégé −${lostProt}, ward −${absorbed} (pool ${h.before.ward.value}), Abjurateur −${lostAbj}`);
+      ctx.expect(lostProt === Math.floor(h.dealt / 2), `${label}: the Lien's Resistance, the Protégé loses half (${lostProt} for ${h.dealt})`);
+      ctx.expect(h.msgs.some(m => m.flags?.[MODULE_ID]?.shared), `${label}: the sharing is announced`);
+      ctx.expect(!h.msgs.some(m => /same fate/i.test(`${m.flavor ?? ""} ${m.content ?? ""}`)), `${label}: no second sharing by another module (« same fate »)`);
       return { h, lostProt, absorbed, lostAbj };
     };
-    const full = await shared("égide pleine");
+    const full = await shared("ward full");
     if ( full ) {
       const want = Math.min(full.h.before.ward.value, full.lostProt);
-      ctx.expect(full.absorbed === want, `égide pleine : elle absorbe les ${full.lostProt} partagés (${full.absorbed})`);
-      ctx.expect(full.lostAbj === full.lostProt - want, `égide pleine : l'Abjurateur perd ${full.lostAbj} PV (attendu ${full.lostProt - want})`);
+      ctx.expect(full.absorbed === want, `ward full: it absorbs the ${full.lostProt} shared (${full.absorbed})`);
+      ctx.expect(full.lostAbj === full.lostProt - want, `ward full: the Abjurateur loses ${full.lostAbj} HP (expected ${full.lostProt - want})`);
     }
 
     // 5. Warding Bond, empty ward: the Abjurer takes the shared damage.
     await set({ spent: s1.ward.max });
-    const empty = await shared("égide vide");
+    const empty = await shared("ward empty");
     if ( empty ) {
-      ctx.expect(empty.absorbed === 0, `égide vide : rien d'absorbé (${empty.absorbed})`);
-      ctx.expect(empty.lostAbj === empty.lostProt && empty.lostAbj > 0, `égide vide : l'Abjurateur perd autant que le Protégé (${empty.lostAbj} = ${empty.lostProt})`);
+      ctx.expect(empty.absorbed === 0, `ward empty: nothing absorbed (${empty.absorbed})`);
+      ctx.expect(empty.lostAbj === empty.lostProt && empty.lostAbj > 0, `ward empty: the Abjurateur loses as much as the Protégé (${empty.lostAbj} = ${empty.lostProt})`);
     }
     // The Bond removed before Projected Ward (otherwise the two mix).
     for ( const e of (await ctx.effects(prot)).filter(e => /Warding Bond|Bonded|Lien protecteur|Lié/i.test(e.name ?? "")) ) {
@@ -206,12 +206,12 @@ export default {
     if ( id["projected-ward"] ) {
       await set({ spent: 0 });
       const p = await strike(prot, "first");
-      if ( ctx.expect(!!p, "Égide projetée : l'Ogre touche le Protégé (20 essais au plus)") ) {
+      if ( ctx.expect(!!p, "Égide projetée: the Ogre hits the Protégé (20 tries at most)") ) {
         const absorbed = p.after.ward.spent - p.before.ward.spent;
         const lostProt = p.before.prot.value - p.after.prot.value;
-        ctx.expect(absorbed === Math.min(p.before.ward.value, p.dealt), `Égide projetée : l'égide absorbe ${absorbed} (jet ${p.dealt})`);
-        ctx.expect(lostProt + absorbed === p.dealt, `Égide projetée : Protégé −${lostProt} + égide −${absorbed} = ${p.dealt}`);
-        ctx.expect(p.after.abj.value === p.before.abj.value, "Égide projetée : les PV de l'Abjurateur ne bougent pas");
+        ctx.expect(absorbed === Math.min(p.before.ward.value, p.dealt), `Égide projetée: the ward absorbs ${absorbed} (roll ${p.dealt})`);
+        ctx.expect(lostProt + absorbed === p.dealt, `Égide projetée: Protégé −${lostProt} + ward −${absorbed} = ${p.dealt}`);
+        ctx.expect(p.after.abj.value === p.before.abj.value, "Égide projetée: the Abjurateur's HP do not move");
       }
     }
   }

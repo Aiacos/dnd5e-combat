@@ -93,9 +93,9 @@ export default {
     for ( const [mode, [forFighter, forDummy]] of Object.entries(expected) ) {
       await ctx.engine("setting", { key: "reactionPrompts", value: mode });
       const a = await leave(dummy, fighter, side);
-      ctx.expect(a === forFighter, `${mode}: the Mannequin leaves the Guerrier's reach — the player's window ${a ? "ouverte" : "absente"} (expected: ${forFighter ? "ouverte" : "absente"})`);
+      ctx.expect(a === forFighter, `${mode}: the Mannequin leaves the Guerrier's reach — the player's window ${a ? "open" : "absent"} (expected: ${forFighter ? "open" : "absent"})`);
       const b = await leave(fighter, dummy, home.fighter);
-      ctx.expect(b === forDummy, `${mode}: the Guerrier leaves the Mannequin's reach — the GM's window ${b ? "ouverte" : "absente"} (expected: ${forDummy ? "ouverte" : "absente"})`);
+      ctx.expect(b === forDummy, `${mode}: the Guerrier leaves the Mannequin's reach — the GM's window ${b ? "open" : "absent"} (expected: ${forDummy ? "open" : "absent"})`);
     }
   }
 };

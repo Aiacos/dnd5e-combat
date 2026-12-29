@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier or Zombi missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -48,7 +48,7 @@ export default {
 
     const zItems = (await ctx.call("get-actor", { actorId: zombi.actorId })).items ?? [];
     const weapon = zItems.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Zombi a une attaque (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Zombi has an attack (${weapon?.name})`) ) return;
     const spentOf = async () => {
       const item = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === wardId);
       return Number(item?.system?.uses?.spent) || 0;
@@ -92,27 +92,27 @@ export default {
     await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: rested, match: { path: "_id", value: wardId } });
     await ctx.use({ tokenId: mage.id, itemId: wardId, activityId: "Hha69hPMTYWhDE4A", consume: true });
     await pause(1200);
-    ctx.log(`égide créée : dépensé ${await spentOf()}`);
+    ctx.log(`ward created: spent ${await spentOf()}`);
 
     const hit = await strike();
-    if ( !ctx.expect(!!hit, "le Zombi touche le Guerrier (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit, "the Zombi hits the Guerrier (20 tries at most)") ) return;
     const card = hit.msgs.find(m => m.flags?.[MODULE_ID]?.absorbed);
-    ctx.expect(hit.absorbed > 0, `l'égide du Magicien absorbe ${hit.absorbed} (jet ${hit.dealt})`);
-    ctx.expect(hit.lost + hit.absorbed === hit.dealt, `Guerrier : ${hit.lost} PV perdus + ${hit.absorbed} absorbés = ${hit.dealt}`);
-    ctx.expect(!!card && /Magicien|claude/i.test(card.alias ?? ""), `carte « absorbe » signée du Magicien (${card?.alias})`);
+    ctx.expect(hit.absorbed > 0, `the Magicien's ward absorbs ${hit.absorbed} (roll ${hit.dealt})`);
+    ctx.expect(hit.lost + hit.absorbed === hit.dealt, `Guerrier: ${hit.lost} HP lost + ${hit.absorbed} absorbed = ${hit.dealt}`);
+    ctx.expect(!!card && /Magicien|claude/i.test(card.alias ?? ""), `« absorbe » card signed by the Magicien (${card?.alias})`);
 
     // Following hits until the ward is exhausted: partial, then empty.
     const seen = { partial: false, empty: false };
     for ( let n = 0; (n < 8) && !seen.empty; n++ ) {
       const next = await strike();
       if ( !next ) break;
-      ctx.expect(next.lost + next.absorbed === next.dealt, `coup ${n + 2} : ${next.lost} PV perdus + ${next.absorbed} absorbés = ${next.dealt}`);
+      ctx.expect(next.lost + next.absorbed === next.dealt, `hit ${n + 2}: ${next.lost} HP lost + ${next.absorbed} absorbed = ${next.dealt}`);
       if ( (next.absorbed > 0) && (next.lost > 0) ) seen.partial = true;
       if ( next.absorbed === 0 ) seen.empty = true;
     }
-    ctx.expect(seen.empty, "l'égide épuisée n'absorbe plus rien");
-    ctx.log(`absorption partielle vue : ${seen.partial}`);
+    ctx.expect(seen.empty, "the exhausted ward absorbs nothing any more");
+    ctx.log(`partial absorption seen: ${seen.partial}`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
