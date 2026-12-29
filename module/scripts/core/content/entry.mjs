@@ -9,7 +9,7 @@ import { validateAbsorb, validateCarriedLight, validateChoice, validateEmanation
 import { BASIC_ACTION_KINDS, BONUS_ATTACK_AFTER, BREAK_MOMENTS, EFFECT_EXPIRIES, ENDS_APART_AT, ENDS_ARMOR, ENDS_UNAFFECTED, ENTRY_KEYS, SIZES, WEAPON_KINDS, DAMAGE_TYPES, ROLL_DISADVANTAGE_ON } from "./enums.mjs";
 import { hasPaidForm } from "../turn/basic-kinds.mjs";
 import { validateExtras } from "./extras.mjs";
-import { ORIGIN_BREAK_AGAINST } from "../effects/endings.mjs";
+import { ARMOR_WEIGHTS, ORIGIN_BREAK_AGAINST } from "../effects/endings.mjs";
 import { validateConcentrationRule, validateKeepsConcentration } from "../spells/concentration.mjs";
 import { validateSpellFailure } from "../spells/spell-failure.mjs";
 import { isDocId, isId, isObject } from "./shared.mjs";
@@ -1284,7 +1284,9 @@ export function aliasConflicts(aliases, registered) {
 function validateEndsWhen(w, at, errors) {
   if ( !isObject(w) || !Object.keys(w).length ) return errors.push(`${at}: { armor?, apart?, zeroHp?, unaffected?, spell? }`);
   for ( const key of Object.keys(w) ) if ( !["armor", "apart", "zeroHp", "unaffected", "spell", "casterTargetsOther", "allyDamages", "incapacitated", "healedByMagic", "tempHpGone", "usesSpent", "unperceived", "reused", "leavesArea", "with", "shield", "twoHanded"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
-  if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) ) errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}`);
+  if ( ("armor" in w) && !ENDS_ARMOR.includes(w.armor) && !(Array.isArray(w.armor) && w.armor.length && w.armor.every(a => ARMOR_WEIGHTS.includes(a))) ) {
+    errors.push(`${at}.armor: ${ENDS_ARMOR.join(", ")}, or a list of ${ARMOR_WEIGHTS.join(", ")}`);
+  }
   if ( "apart" in w ) {
     const a = w.apart;
     if ( !isObject(a) || !(Number(a.distance) > 0) || (typeof a.units !== "string") || !a.units ) errors.push(`${at}.apart: { distance, units, at? }`);

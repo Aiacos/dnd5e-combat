@@ -21,6 +21,12 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // escape check is declared (content/gear.mjs).
   "dmgFallingNetTra.tPDfcQTDsVmAeML0": "dmg-falling-net-trap",
   rhwHarkonsBite2Q: "harkons-bite",
+  // Tasha's Cauldron of Everything (`dnd-tashas-cauldron` 4.1.1, pack `tcoe-character-options`): the 2014 Bladesinger's three songs
+  // carry no identifier, so dnd5e reads their names, which are those of the 2024 Bladesinger of Heroes of Faerun; the two printings
+  // differ (content/tashas.mjs, issue #472). An identifier of their own: the 2024 entries no longer answer for them.
+  tcoeblaBladesong: "tce-bladesong",
+  tcoeblaDefenseSo: "tce-song-of-defense",
+  tcoeblaVictorySo: "tce-song-of-victory",
   // K6 (§327) : capacités du Monster Manual et de Ravenloft dont l'identifiant est celui d'une règle du PHB — la Riposte du Capitaine
   // pirate n'est pas la manœuvre du Maître de guerre, la Protection du Gardien bouclier pas le style de combat, le Présage du Cyclope
   // oracle pas celui du Devin, l'Échappatoire brumeuse du Vampire pas l'invocation de l'Occultiste, la Toile de l'Araignée géante pas le

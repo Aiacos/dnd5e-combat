@@ -12,6 +12,12 @@ describe("fins génériques — décisions", () => {
     expect(armorEnds("any", "shield")).toBe(false);
     expect(armorEnds("heavy", "medium")).toBe(false);
     expect(armorEnds("heavy", "heavy")).toBe(true);
+    // A list of weights (the 2014 Bladesong, issue #472): light armor does not end it.
+    expect(armorEnds(["medium", "heavy"], "light")).toBe(false);
+    expect(armorEnds(["medium", "heavy"], "medium")).toBe(true);
+    expect(armorEnds(["medium", "heavy"], "heavy")).toBe(true);
+    expect(armorEnds(["medium", "heavy"], "shield")).toBe(false);
+    expect(armorEnds([], "heavy")).toBe(false);
   });
 
   it("distance : strictement au-delà de la limite", () => {

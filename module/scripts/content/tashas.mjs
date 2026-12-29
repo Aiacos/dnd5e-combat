@@ -62,6 +62,29 @@ export const TASHAS = Object.freeze({
   "baba-yagas-pestle": { dataFixes: [atDawn({ type: "formula", formula: "12" })] },
   "ghost-step-tattoo": { dataFixes: [atDawn({ type: "recoverAll" })] },
 
+  /* The 2014 Bladesinger (issue #472): its three songs are bound to identifiers of their own by their compendium source
+     (content/sources.mjs), since their names are those of the 2024 Bladesinger (content/heroes-of-faerun*.mjs). Played on the
+     module's items on the contributor's world (tools/scenarios/tashas-bladesong-2014.mjs); PARTIEL until played on the bench. */
+
+  // Bladesong (Tasha's p. 76): it ends when the Wizard is Incapacitated, dons medium or heavy armor or a Shield, or attacks with a
+  // weapon in two hands. Light armor does not end it (the 2024 song ends on any armor). The item's own effect carries the Armor
+  // Class, Speed, Acrobatics and Concentration benefits. No use comes back with Arcane Recovery, and Intelligence does not replace
+  // the weapon's ability: both are the 2024 song's.
+  // PARTIEL: invoking it in medium or heavy armor or with a Shield is not refused (`usageLimits.noArmor` refuses light armor too).
+  "tce-bladesong": { endsWhen: { armor: ["medium", "heavy"], shield: true, twoHanded: true, incapacitated: "bearer" } },
+  // Song of Defense (Tasha's p. 76): the same rule as the 2024 one, tied to the 2014 song: while it is on, taking damage offers the
+  // Reaction with a spell slot, and the damage goes down by five times the slot's level. The data's heal activity is not used.
+  "tce-song-of-defense": {
+    triggers: [{ on: "takesDamage", if: { "self.hasEffect": "tce-bladesong" }, do: [{ type: "reduce", formula: "5 * @level", slot: { min: 1 } }] }]
+  },
+  // Song of Victory (Tasha's p. 76): while the 2014 song is on, the Intelligence modifier (1 at least) is added to the damage of
+  // melee weapon attacks. Nothing like the 2024 feature (an attack after a spell). The item's effect, which the data never places,
+  // is not used.
+  "tce-song-of-victory": {
+    triggers: [{ on: "preDamageRoll", if: { "activity.isWeapon": true, "activity.isMelee": true, "source.hasEffect": "tce-bladesong" },
+      do: [{ type: "damage", formula: "max(@abilities.int.mod, 1)", damageType: "weapon" }] }]
+  },
+
   /* Data fixes: spells */
 
   // Duration: 6 hours (10 minutes is the casting time).

@@ -1,6 +1,7 @@
 /**
  * §258 : fins génériques d'un sort ou d'un effet (`endsWhen`, audit CAT / CPR du 2026-10-28) — ce qui décide, sans Foundry :
- *  - `armor` : le porteur enfile une armure (« any » : Armure du mage) ou une armure lourde (« heavy » : Rage) ;
+ *  - `armor` : le porteur enfile une armure (« any » : Armure du mage), une armure lourde (« heavy » : Rage) ou une armure de l'un
+ *    des poids listés (`["medium", "heavy"]`: the 2014 Bladesong) ;
  *  - `apart` : le porteur et le lanceur sont séparés de plus de la distance (Lien de garde : 18 m ; Duel forcé : 9 m à la fin du tour
  *    du lanceur) ;
  *  - `zeroHp` : the bearer and/or the caster drops to 0 HP (`true` = either; `"caster"`: Warding Bond, issue #150) ;
@@ -18,10 +19,14 @@ import { isMagicalUse } from "../spells/antimagic.mjs";
 /** Les poids d'armure de dnd5e (`system.type.value` d'un équipement), du plus léger au plus lourd. */
 export const ARMOR_WEIGHTS = Object.freeze(["light", "medium", "heavy"]);
 
-/** Une armure de ce poids, qu'on vient d'enfiler, met-elle fin à l'effet ? `rule` : "any" ou "heavy". */
+/**
+ * Une armure de ce poids, qu'on vient d'enfiler, met-elle fin à l'effet ? `rule` : "any", "heavy", or a list of weights
+ * (`["medium", "heavy"]`: the 2014 Bladesong, which light armor does not end; issue #472).
+ */
 export function armorEnds(rule, weight) {
   if ( !ARMOR_WEIGHTS.includes(weight) ) return false;
   if ( rule === "any" ) return true;
+  if ( Array.isArray(rule) ) return rule.includes(weight);
   return (rule === "heavy") && (weight === "heavy");
 }
 
