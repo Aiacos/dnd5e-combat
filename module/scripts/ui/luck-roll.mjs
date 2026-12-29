@@ -57,7 +57,10 @@ function onRender(app, element) {
   // After dnd5e's own listener, which has just built the rolls for the button clicked: a roll of another button carries no mark.
   app.form.addEventListener("submit", event => {
     const now = event.submitter?.classList.contains(BUTTON) ? offerOf(app) : null;
-    if ( now ) chooseLuck(app.rolls, now);
+    if ( !now ) return;
+    chooseLuck(app.rolls, now);
+    // The buttons slide down as the window closes, Normal under the pointer: the second click of a double click made a plain roll.
+    for ( const button of app.form.querySelectorAll("button") ) button.disabled = true;
   });
 }
 
