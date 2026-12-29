@@ -18,10 +18,14 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
-import { makesDeathSaves, damageAtZero, needsDeathSave, deathSaveCounts, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
+import {
+  makesDeathSaves, damageAtZero, needsDeathSave, deathSaveTurn, deathSaveRolledThisTurn, deathSaveCounts, statusAfterDeathSave,
+  downedStatus, deadFollowsWrite, isDead, canStabilize
+} from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { combatantFor, turnKeyAt } from "../turn/turn.mjs";
 import { transformsAtZero, standsAtZero } from "../monsters/coven.mjs";
 import { regenerationOf } from "../monsters/regeneration.mjs";
 import { relentlessAtZero } from "../characters/rage.mjs";
@@ -322,13 +326,35 @@ export function deathSaveVoid(actor) {
   return !deathSaveCounts({ hp: actor?.system?.attributes?.hp?.value ?? 0 });
 }
 
+/** Actor flag: the turn of its last Death Saving Throw (`turnKeyAt`). */
+const DEATH_SAVE_TURN_FLAG = "deathSaveTurn";
+
+/** The key of the turn a Death Saving Throw rolled now belongs to, or null outside a fight. */
+function deathSaveKey(actor) {
+  const combatant = combatantFor(actor);
+  if ( !combatant ) return null;
+  const { round, turn, turns } = game.combat;
+  return turnKeyAt(game.combat, deathSaveTurn({ round, turn, own: turns.findIndex(c => c.id === combatant.id) }));
+}
+
+/** Has the creature already rolled the Death Saving Throw of its turn? */
+export function deathSaveRolled(actor) {
+  return deathSaveRolledThisTurn({ turn: deathSaveKey(actor), last: actor?.getFlag?.(MODULE_ID, DEATH_SAVE_TURN_FLAG) ?? null });
+}
+
+/** `dnd5e.rollDeathSaveV2`: the turn goes out in the same write as the result (`updates`), so no client reads one without the other. */
+export function markDeathSaveTurn(actor, updates) {
+  const key = updates ? deathSaveKey(actor) : null;
+  if ( key ) updates[`flags.${MODULE_ID}.${DEATH_SAVE_TURN_FLAG}`] = key;
+}
+
 /** Must the creature roll a death saving throw? */
 export function deathSaveDue(actor) {
   const hp = actor?.system?.attributes?.hp;
   const death = actor?.system?.attributes?.death;
   if ( !hp || !death ) return false;
   return needsDeathSave({ hp: hp.value, saves: savesOf(actor), statuses: Array.from(actor.statuses),
-    failures: death.failure ?? 0, successes: death.success ?? 0 });
+    failures: death.failure ?? 0, successes: death.success ?? 0, rolled: deathSaveRolled(actor) });
 }
 
 /**

@@ -826,6 +826,7 @@
   "DND5ECOMBAT.Mort.Stabilise": "{name} : trois réussites aux jets de sauvegarde contre la mort, état Stabilisé.",
   "DND5ECOMBAT.Mort.StabiliseSoins": "{name} est stabilisé par {by} ({tool}) : état Stabilisé.",
   "DND5ECOMBAT.Mort.DemandeJoueur": "Début du tour de {name} : jet de sauvegarde contre la mort.",
+  "DND5ECOMBAT.Mort.DejaLance": "{name} a déjà fait son jet de sauvegarde contre la mort ce tour-ci.",
   "DND5ECOMBAT.Furtivite.Effet": "Furtivité (DD {dc} pour vous localiser)",
   "DND5ECOMBAT.Furtivite.Reussie": "{name} se cache ({total}) : invisible pour ses ennemis tant que dure la Furtivité.",
   "DND5ECOMBAT.Furtivite.Rate": "{name} ne parvient pas à se cacher ({total} contre DD 15).",

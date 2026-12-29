@@ -98,11 +98,30 @@ export function isDead({ hp, saves, statuses }) {
  * @param {string[]} state.statuses
  * @param {number} [state.failures]
  * @param {number} [state.successes]
+ * @param {boolean} [state.rolled]  This turn's save is made (`deathSaveRolledThisTurn`).
  */
-export function needsDeathSave({ hp, saves, statuses, failures=0, successes=0 }) {
-  if ( !saves || (hp > 0) ) return false;
+export function needsDeathSave({ hp, saves, statuses, failures=0, successes=0, rolled=false }) {
+  if ( !saves || (hp > 0) || rolled ) return false;
   if ( statuses.includes("dead") || statuses.includes("stable") ) return false;
   return (failures < DEATH_FAILURES) && (successes < DEATH_FAILURES);
+}
+
+/**
+ * The turn a Death Saving Throw belongs to: the creature's own, still being played or the last it had. A roll window answered after
+ * the turn was passed is still that turn's save, not a new one.
+ * @param {{round: number, turn: number, own: number}} state  Where the fight is, and the creature's place in the turn order.
+ * @returns {{round: number, turn: number}}
+ */
+export function deathSaveTurn({ round, turn, own }) {
+  return { round: (own > turn) ? round - 1 : round, turn: own };
+}
+
+/**
+ * Is the Death Saving Throw of this turn already made? One at the start of each turn, no more, whoever rolls it.
+ * @param {{turn: string|null, last: string|null}} state  Key of the creature's turn (null outside a fight), and of its last save.
+ */
+export function deathSaveRolledThisTurn({ turn, last }) {
+  return !!turn && (last === turn);
 }
 
 /**
