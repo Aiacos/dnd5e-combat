@@ -33,7 +33,7 @@ import { sizeAtLeast } from "../../core/content/enums.mjs";
 import { cannotBeStruck } from "../movement/bodies.mjs";
 import { usageMetamagic } from "../characters/metamagic.mjs";
 import { foretellFor } from "../characters/portent.mjs";
-import { foretoldRange } from "../../core/characters/portent.mjs";
+import { saveRollPart } from "../../core/rolls/save-part.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { normalizeTargetModes, saveModeFor } from "../../core/attack/target-modes.mjs";
 import { areEnemies, sideOf, factionOf } from "../table/factions.mjs";
@@ -178,13 +178,11 @@ function saveRollArguments(activity, actor, token, usageMessage, { ability, dc, 
   if ( cover ) bonus = withCoverPart(bonus, cover);
   const rollConfig = { ability, target: dc };
   // §16.25: Fey Ancestry — Advantage against an activity that applies a condition that one of its items designates.
-  if ( saveAdvantageAgainst(actor, activity) || fightingAdvantageFor(activity, token) || sizeAdvantageFor(actor, activity) ) rollConfig.advantage = true;
+  const favoured = saveAdvantageAgainst(actor, activity) || fightingAdvantageFor(activity, token) || sizeAdvantageFor(actor, activity);
   // §32: Heightened Spell (the target chosen by requestSaves); §249: the mode given per target in the use message.
-  if ( advantage ) rollConfig.advantage = true;
-  if ( disadvantage ) rollConfig.disadvantage = true;
   // §36: Portent — the d20 replaced by the recorded roll (bounds of the die, adapter/characters/portent.mjs).
-  if ( Number.isInteger(foretold) ) rollConfig.rolls = [{ ...bonus, options: foretoldRange(foretold) }];
-  else if ( bonus.parts.length ) rollConfig.rolls = [bonus];
+  const part = saveRollPart(bonus, { advantage: advantage || favoured, disadvantage, foretold });
+  if ( part ) rollConfig.rolls = [part];
   return [rollConfig, {
     data: {
       speaker: ChatMessage.getSpeaker({ actor, scene: token.parent, token }),
