@@ -83,7 +83,7 @@ const EN = LANGS.en ?? {};
 const OTHERS = Object.keys(LANGS).filter(l => l !== "en");
 
 describe("fichiers de langue", () => {
-  it("chaque fichier est du JSON valide et cité dans module.json, en et fr compris", () => {
+  it("every file is valid JSON and listed in module.json, en and fr included", () => {
     const problems = [...langErrors];
     for ( const l of ["en", "fr"] ) if ( !declared.some(d => d.lang === l) ) problems.push(`module/module.json languages — « ${l} » n'est pas déclaré → l'ajouter`);
     const paths = new Set(declared.map(d => posix(d.path ?? "")));
@@ -94,7 +94,7 @@ describe("fichiers de langue", () => {
     expect(problems, "fichiers de langue").toEqual([]);
   });
 
-  it("chaque valeur est un texte non vide", () => {
+  it("every value is a non-empty text", () => {
     const problems = [];
     for ( const [l, flat] of Object.entries(LANGS) ) for ( const [k, v] of Object.entries(flat) ) {
       if ( (typeof v === "string") && v.trim() ) continue;
@@ -104,7 +104,7 @@ describe("fichiers de langue", () => {
     expect(problems, "valeurs vides").toEqual([]);
   });
 
-  it("fr a toutes les clés de en ; aucune langue n'a de clé en trop", () => {
+  it("fr has all the keys of en; no language has an extra key", () => {
     const problems = [];
     for ( const l of OTHERS ) for ( const k of Object.keys(LANGS[l]) ) {
       if ( (k in EN) || allowed(LANG_ALLOW, `${l}:${k}`) ) continue;
@@ -117,7 +117,7 @@ describe("fichiers de langue", () => {
     expect(problems, "clés absentes ou en trop").toEqual([]);
   });
 
-  it("les mêmes {variables} que en dans chaque langue", () => {
+  it("the same {variables} as en in every language", () => {
     const vars = s => [...String(s).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(", ");
     const problems = [];
     for ( const l of OTHERS ) for ( const [k, v] of Object.entries(LANGS[l]) ) {
@@ -128,7 +128,7 @@ describe("fichiers de langue", () => {
     expect(problems, "variables différentes").toEqual([]);
   });
 
-  it("aucune clé n'est le préfixe d'une autre", () => {
+  it("no key is the prefix of another", () => {
     const problems = [];
     for ( const [l, flat] of Object.entries(LANGS) ) {
       const keys = Object.keys(flat).sort();
@@ -287,7 +287,7 @@ const run = SETTINGS ? it : it.skip;
 const prefixAllowed = key => Object.keys(ALLOW).find(a => (a === key) || (a.endsWith(".") && key.startsWith(a)));
 const isAllowed = key => { const a = prefixAllowed(key); if ( a ) used.add(a); return Boolean(a); };
 
-describe("clés demandées par le code" + (SETTINGS ? "" : " (sauté : pas de section i18n dans tests/das-tests.json)"), () => {
+describe("keys requested by the code" + (SETTINGS ? "" : " (sauté : pas de section i18n dans tests/das-tests.json)"), () => {
   run("chaque clé écrite en dur existe dans en.json", () => {
     const { keys } = relevé();
     expect(keys.size, `le relevé n'a trouvé que ${keys.size} clés : un motif de das-tests.json (i18n) ne marche plus ?`).toBeGreaterThanOrEqual(SETTINGS.minKeys ?? 1);

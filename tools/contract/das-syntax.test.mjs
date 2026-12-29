@@ -123,8 +123,8 @@ function clean(src, { strings = true } = {}) {
 /** Code without comments, strings kept (to read the import paths). */
 const CODE = Object.fromEntries(FILES.map(f => [f, clean(readFileSync(f, "utf8"))]));
 
-describe("syntaxe des scripts du module", () => {
-  it("chaque fichier .mjs s'analyse sans erreur", () => {
+describe("syntax of the module's scripts", () => {
+  it("every .mjs file parses without error", () => {
     expect(FILES.length, "aucun fichier dans module/scripts/").toBeGreaterThan(0);
     // A single process for all the files (vm.SourceTextModule parses without executing); `node --check` afterwards,
     // on the faulty files only, for the line.
@@ -175,7 +175,7 @@ function exportsOf(file, seen = new Set()) {
 }
 
 describe("imports relatifs du module", () => {
-  it("chaque import relatif vise un fichier qui existe", () => {
+  it("every relative import targets a file that exists", () => {
     const missing = [];
     for ( const file of FILES ) {
       const code = CODE[file];
@@ -195,7 +195,7 @@ describe("imports relatifs du module", () => {
     expect(missing, "imports vers des fichiers absents").toEqual([]);
   });
 
-  it("chaque nom importé est exporté par le fichier d'où on l'importe", () => {
+  it("every imported name is exported by the file it is imported from", () => {
     const missing = [];
     for ( const file of FILES ) {
       const code = CODE[file];
@@ -229,7 +229,7 @@ describe("manifeste module/module.json", () => {
   const manifestFile = join(MODULE, "module.json");
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
 
-  it("chaque fichier cité existe", () => {
+  it("every cited file exists", () => {
     const missing = [];
     const check = (field, path, why = "") => {
       if ( !path ) return;
@@ -257,7 +257,7 @@ describe("manifeste module/module.json", () => {
     expect(missing, "fichiers cités par module.json introuvables").toEqual([]);
   });
 
-  it("id, version, compatibilité, système et adresses cohérents", () => {
+  it("id, version, compatibility, system and addresses consistent", () => {
     const problems = [];
     const say = (key, text) => { if ( !excepted(`manifest:${key}`) ) problems.push(`module/module.json « ${key} » — ${text} (exception : "manifest:${key}")`); };
     const pkgFile = join(ROOT, "package.json");
@@ -282,8 +282,8 @@ describe("manifeste module/module.json", () => {
   });
 });
 
-describe("réglage tests/das-tests.json", () => {
-  it("chaque exception de la section manifest sert encore", async () => {
+describe("setting tests/das-tests.json", () => {
+  it("every exception of the manifest section is still used", async () => {
     // The other tests of this file ran before: an exception never met is stale.
     const stale = Object.keys(EXCEPT).filter(k => !used.has(k));
     expect(stale, "exceptions qui ne servent plus → les retirer de tests/das-tests.json (manifest.except)").toEqual([]);

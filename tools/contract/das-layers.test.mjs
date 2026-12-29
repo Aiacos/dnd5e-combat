@@ -221,7 +221,7 @@ describe("couches du module", () => {
     expect(problems, "motifs interdits").toEqual([]);
   });
 
-  it("chaque exception de la section layers sert encore", () => {
+  it("every exception of the layers section is still used", () => {
     const stale = Object.keys(EXCEPT).filter(k => !used.has(k));
     expect(stale, "exceptions qui ne servent plus → les retirer de tests/das-tests.json (layers.except)").toEqual([]);
   });
