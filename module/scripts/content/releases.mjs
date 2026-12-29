@@ -25,6 +25,48 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // DRAFT (2026-12-29): `module.json` still says 0.309.0. `tested`: the last full bench pass, of 2026-12-29 on 65cd3862, split over
+    // benches 1 and 2 (resume-2026-12-29-00-17-deux-bancs.md), without the arcana-* scenarios: 914 played, 902 held at first try, 10 at the
+    // second, 2 failed twice. Those two, diagnostic-window and pousser-jusqu-a, come from other modules (journal §860); fixed in the
+    // scenarios only, both held on 94428060 the same morning.
+    // NOT in that pass, merged after 65cd3862 and played with their own scenarios only: #478 (Ravenloft), #480 (Monster Manual), the
+    // corrections of the second lots (d95fb874), the area of Dispel Magic (0e938e73), Heroic Inspiration before the verdict (b8e801c3).
+    // The neighbours ran at the code this wave releases (Combat UI 96c897f, Loot & Trade 00c7428, Animations 0b9f0ec), whose module.json
+    // still said 0.45.0, 0.29.0 and 0.20.0. No API of this Core is required by them: lower these three if one is not released with it.
+    // Screenshots missing: sauvegardesPnj, contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted
+    // (map: Forgotten Adventures, credit line to add by hand at the end of the GitHub body, as for 0.309.0).
+    version: "0.310.0",
+    features: [
+      { id: "dissipationZone", refs: ["#511"], image: "docs/releases/0.310.0/dispel-magic-area.webp" },
+      { id: "sauvegardesPnj", refs: ["#363", "#504"] },
+      { id: "contenuPremium", refs: ["#478", "#480", "#483", "#484", "#485", "#486"] }
+    ],
+    fixes: [
+      { id: "vueBords", refs: ["#493"] }, { id: "premierSort", refs: ["#507"] }, { id: "inspirationVerdict", refs: ["#512"] },
+      "reactionAttente", { id: "reactionAllonge", refs: ["#475"] }, { id: "finEffetTexte", refs: ["#492"] },
+      { id: "agrippementMembres", refs: ["#471"] }, "rayonsLegendaires", "magieEnvoutante", "aideAnnulee", "ciblesMain",
+      { id: "mortSoigne", refs: ["#363"] }, "lumiereObjet", "clicDeplacement"
+    ],
+    changes: ["approcheInterrompue", "apiContenu"],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.46.0", "darsh-loot": "0.29.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.21.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "lumiereObjet" }, { id: "clicDeselection" }, { id: "reactionAttenteLongue" }],
+    checks: [
+      { id: "data-fixes", when: { module: PHB } }, { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
+      { id: "data-fixes", when: { module: "dnd-ravenloft-horrors-within" } }
+    ]
+  },
+  {
     // `tested`: full bench pass of 2026-12-28 on 6c00425b, split over benches 1 and 2 (resume-2026-12-28-01-41-deux-bancs.md), without
     // the 49 arcana-* scenarios (played on demand only): 884 played, 866 held at first try, 16 at the second, 2 failed twice. Those two,
     // faerun-f8-c-bloodied and heroique-beaucoup-de-des, are put down to weaknesses of the scenarios, not of the module; both held when
