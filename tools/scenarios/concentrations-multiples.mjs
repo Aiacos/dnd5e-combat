@@ -27,10 +27,10 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
-    if ( !tok.actorLink ) { ctx.log("Magicien non lié : non applicable (le trait prêté irait à l'acteur de base)"); return; }
+    if ( !tok.actorLink ) { ctx.log("Magicien not linked: not applicable (the lent trait would go to the base actor)"); return; }
     const actorId = tok.actorId;
     const stats = () => ctx.engine("stats", { tokenId: mage.id });
 
@@ -62,7 +62,7 @@ export default {
       return s.concentration?.limit ?? null;
     };
     const limit = await limitIs(3);
-    if ( !ctx.expect(limit === 3, `le trait porte la limite de concentration à 3 (préparée : ${limit})`) ) return;
+    if ( !ctx.expect(limit === 3, `the trait raises the concentration limit to 3 (prepared: ${limit})`) ) return;
 
     /** The three spells held (whatever is missing is reopened). */
     const holdAll = async () => {
@@ -75,11 +75,11 @@ export default {
 
     // 1. Three at once; a spell that ends does not bring down the others.
     let held = await holdAll();
-    if ( !ctx.expect(held.length === 3, `trois concentrations tenues ensemble (${held.length})`) ) return;
+    if ( !ctx.expect(held.length === 3, `three concentrations held together (${held.length})`) ) return;
     await ctx.call("remove-embedded-effect", { documentType: "Actor", id: actorId, effectId: held[0] });
     await pause(800);
     held = (await stats()).concentration?.held ?? [];
-    ctx.expect(held.length === 2, `un sort qui cesse (effet retiré) laisse les deux autres (${held.length})`);
+    ctx.expect(held.length === 2, `a spell that ends (effect removed) leaves the other two (${held.length})`);
 
     // 2. Concentration save: on a success, everything stays; on a failure, everything ends — never just part.
     const max = (await stats()).hp?.max ?? hp0;
@@ -87,7 +87,7 @@ export default {
     for ( let i = 0; (i < 16) && !(seen.kept && seen.lost); i++ ) {
       await ctx.setHp(mage, max);
       held = await holdAll();
-      if ( held.length !== 3 ) { ctx.expect(false, `trois concentrations rouvertes avant le jet (${held.length})`); return; }
+      if ( held.length !== 3 ) { ctx.expect(false, `three concentrations reopened before the roll (${held.length})`); return; }
       const since = await ctx.lastMessageId();
       await ctx.engine("hurt", { tokenId: mage.id, amount: 1 });
       // The engine's save (card marked `concentrationPrompt`), then the possible end.
@@ -96,7 +96,7 @@ export default {
         await pause(300);
         save = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.concentrationPrompt) ?? null;
       }
-      if ( !ctx.expect(!!save, `essai ${i + 1} : le moteur fait le jet de concentration (DD 10)`) ) return;
+      if ( !ctx.expect(!!save, `try ${i + 1}: the engine makes the concentration roll (DC 10)`) ) return;
       // The ends follow one another (dnd5e removes them one by one): we wait for a stable state, all or nothing (5 s at most).
       let after = [];
       for ( let w = 0; w < 10; w++ ) {
@@ -108,24 +108,24 @@ export default {
       else if ( after.length === 0 ) {
         if ( !seen.lost ) {
           const said = (await ctx.engineLog()).some(l => /all 3 concentrations lost/.test(l));
-          ctx.expect(said, `jet raté : le moteur annonce les trois sorts perdus ensemble (journal « all 3 concentrations lost »)`);
+          ctx.expect(said, `roll failed: the engine announces the three spells lost together (log « all 3 concentrations lost »)`);
         }
         seen.lost = true;
       }
       else seen.partial.push(after.length);
     }
-    ctx.expect(seen.kept, "jet réussi : les trois concentrations restent");
-    ctx.expect(seen.lost, "jet raté : les trois concentrations tombent ensemble");
-    ctx.expect(!seen.partial.length, `jamais une partie seulement (${seen.partial.length ? seen.partial.join(", ") : "aucune"})`);
+    ctx.expect(seen.kept, "roll succeeded: the three concentrations remain");
+    ctx.expect(seen.lost, "roll failed: the three concentrations drop together");
+    ctx.expect(!seen.partial.length, `never only a part (${seen.partial.length ? seen.partial.join(", ") : "none"})`);
 
     // 3. Incapacitated: concentration ends without a roll — all three.
     await ctx.setHp(mage, max);
     held = await holdAll();
-    if ( ctx.expect(held.length === 3, `trois concentrations rouvertes (${held.length})`) ) {
+    if ( ctx.expect(held.length === 3, `three concentrations reopened (${held.length})`) ) {
       await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: true });
       let after = held;
       for ( let w = 0; (w < 20) && after.length; w++ ) { await pause(300); after = (await stats()).concentration?.held ?? []; }
-      ctx.expect(after.length === 0, `Neutralisé : les trois tombent (${after.length} restante(s))`);
+      ctx.expect(after.length === 0, `Neutralisé: all three drop (${after.length} left)`);
       await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false }).catch(() => {});
     }
 
@@ -133,6 +133,6 @@ export default {
     await clear();
     await removeTrait();
     const back = await limitIs(1);
-    ctx.expect(back === 1, `trait retiré : la limite revient à 1 (${back})`);
+    ctx.expect(back === 1, `trait removed: the limit goes back to 1 (${back})`);
   }
 };
