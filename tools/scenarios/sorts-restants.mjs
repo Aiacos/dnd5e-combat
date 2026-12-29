@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const needed = ["Clerc", "Magicien", "Zombi"];
-    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")} : l'un manque, non applicable`); return; }
+    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, non applicable`); return; }
     const [cleric, mage, zombi] = await Promise.all(needed.map(n => ctx.token(n)));
     const all = [cleric, mage, zombi];
     const grid = await ctx.gridSize();
@@ -62,7 +62,7 @@ export default {
     ctx.restore(reset);
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await reset(); }
     };
 
@@ -88,35 +88,35 @@ export default {
         if ( !r?.targets?.find(t => t.name === "Clerc")?.hit ) continue;
         await pause(4000);
         const reaction = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.id !== used.usageMessageId) && /^Clerc/.test(m.alias ?? ""));
-        if ( !ctx.expect(!!reaction, "le Zombi touche le Clerc : Représailles infernales part en réaction") ) return;
+        if ( !ctx.expect(!!reaction, "the Zombi hits the Clerc: Représailles infernales goes off as a reaction") ) return;
         rebuke = { reaction, res: await ctx.settle(reaction.id, { timeoutMs: 45000 }).catch(() => null) };
       }
-      if ( !ctx.expect(!!rebuke, "le Zombi touche le Clerc (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!rebuke, "the Zombi hits the Clerc (20 tries at most)") ) return;
       const t = rebuke.res?.targets?.find(x => x.name === "Zombi");
-      if ( !ctx.expect(!!t?.save, `la réaction vise le Zombi, qui sauvegarde (${t?.save?.total ?? "aucune"} contre DD ${rebuke.res?.plan?.save?.dc})`) ) return;
+      if ( !ctx.expect(!!t?.save, `the reaction targets the Zombi, which saves (${t?.save?.total ?? "none"} against DC ${rebuke.res?.plan?.save?.dc})`) ) return;
       const rolled = total((await ctx.messagesSince(rebuke.reaction.id)).find(m => m.type === "damage"));
       const expected = t.save.success ? Math.floor(rolled / 2) : rolled;
-      ctx.expect((rolled > 0) && (t.damage?.applied === expected), `dégâts de feu ${t.save.success ? "moitié" : "entiers"} : ${t.damage?.applied} pour ${rolled}`);
+      ctx.expect((rolled > 0) && (t.damage?.applied === expected), `fire damage ${t.save.success ? "half" : "full"}: ${t.damage?.applied} out of ${rolled}`);
     });
 
     // 2. Arcane Vigor.
     await part("Vigueur arcanique", async () => {
-      if ( !ctx.expect(!!mageClass, "le Magicien a une classe (dés de vie)") ) return;
+      if ( !ctx.expect(!!mageClass, "the Magicien has a class (Hit Dice)") ) return;
       await ctx.setHp(mage, 1);
       const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       const used = await ctx.use({ tokenId: mage.id, identifier: "arcane-vigor", activityId: "5paXkJ6hEw07yl8g", consume: false, targetTokenIds: [mage.id] });
       let dialog = null;
       for ( let n = 0; (n < 3) && !dialog; n++ ) dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 6000 })).windows[0] ?? null;
       const buttons = dialog?.buttons ?? [];
-      if ( !ctx.expect(!!dialog && buttons.length > 0, `la fenêtre des dés de vie s'ouvre (${dialog?.title ?? "aucune"} : ${buttons.map(b => b.label).join(", ")})`) ) return;
+      if ( !ctx.expect(!!dialog && buttons.length > 0, `the Hit Dice window opens (${dialog?.title ?? "none"}: ${buttons.map(b => b.label).join(", ")})`) ) return;
       const since = used.usageMessageId;
       await ctx.call("answer-dialog", { id: dialog.id, button: buttons[0].action ?? buttons[0].label });
       await pause(3000);
       const heal = total((await ctx.messagesSince(since)).find(m => /Vigueur|Vigor/i.test(m.flavor ?? "")));
       const after = await ctx.hp(mage);
       const cls = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === mageClass._id);
-      ctx.expect((cls?.system?.hd?.spent ?? spent0) === spent0 + 1, `un dé de vie dépensé (${spent0} → ${cls?.system?.hd?.spent})`);
-      ctx.expect((heal > 0) && (after > 1), `les PV remontent du jet : 1 → ${after} (jet ${heal})`);
+      ctx.expect((cls?.system?.hd?.spent ?? spent0) === spent0 + 1, `one Hit Die spent (${spent0} → ${cls?.system?.hd?.spent})`);
+      ctx.expect((heal > 0) && (after > 1), `HP goes up by the roll: 1 → ${after} (roll ${heal})`);
     });
 
     // 3. Misty Step.
@@ -129,19 +129,19 @@ export default {
         const r = await ctx.engine("teleport", { tokenId: mage.id, itemId, x: start.x + (dx * 4 * grid), y: start.y + (dy * 4 * grid) });
         if ( r.accepted ) { near = r; dir = [dx, dy]; break; }
       }
-      if ( !ctx.expect(!!near, `destination à 20 ft acceptée, téléporté en (${near?.position?.x}, ${near?.position?.y})`) ) return;
-      ctx.expect((near.position.x === start.x + (dir[0] * 4 * grid)) && (near.position.y === start.y + (dir[1] * 4 * grid)), "le token est bien à la destination");
+      if ( !ctx.expect(!!near, `destination at 20 ft accepted, teleported to (${near?.position?.x}, ${near?.position?.y})`) ) return;
+      ctx.expect((near.position.x === start.x + (dir[0] * 4 * grid)) && (near.position.y === start.y + (dir[1] * 4 * grid)), "the token is at the destination");
       await ctx.call("move-token", { tokenId: mage.id, x: start.x, y: start.y, elevation: start.elevation });
       await pause(1000);
       const far = await ctx.engine("teleport", { tokenId: mage.id, itemId, x: start.x + (dir[0] * 9 * grid), y: start.y + (dir[1] * 9 * grid) });
-      ctx.expect(!far.accepted && (far.position.x === start.x) && (far.position.y === start.y), `destination à 45 ft refusée, le token ne bouge pas`);
+      ctx.expect(!far.accepted && (far.position.x === start.x) && (far.position.y === start.y), `destination at 45 ft refused, the token does not move`);
       // The Zombie placed at 10 ft, in the accepted direction: only the occupied cell can refuse.
       const zx = start.x + (dir[0] * 2 * grid);
       const zy = start.y + (dir[1] * 2 * grid);
       await ctx.call("move-token", { tokenId: zombi.id, x: zx, y: zy, elevation: start.elevation });
       await pause(1000);
       const onZombi = await ctx.engine("teleport", { tokenId: mage.id, itemId, x: zx, y: zy });
-      ctx.expect(!onZombi.accepted, "destination sur la case du Zombi (occupée, à 10 ft) refusée");
+      ctx.expect(!onZombi.accepted, "destination on the Zombi's square (occupied, 10 ft away) refused");
     });
   }
 };

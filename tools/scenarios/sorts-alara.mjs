@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Alara", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Bramo ou le Zombi absent : non applicable"); return; }
+    if ( !["Alara", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Bramo or the Zombi missing: non applicable"); return; }
     const alara = await ctx.token("Alara");
     const bramo = await ctx.token("Bramo");
     const zombi = await ctx.token("Zombi");
@@ -38,18 +38,18 @@ export default {
     // 1. Invisibility broken by a spell.
     await ctx.use({ tokenId: alara.id, identifier: "invisibility", targetTokenIds: [alara.id] });
     await pause(1500);
-    ctx.expect((await statuses(alara)).includes("invisible"), "Invisibilité sur Alara");
+    ctx.expect((await statuses(alara)).includes("invisible"), "Invisibilité on Alara");
     const flame = await ctx.use({ tokenId: alara.id, identifier: "sacred-flame", targetTokenIds: [zombi.id] });
     await ctx.settle(flame.usageMessageId).catch(() => null);
     await pause(1500);
-    ctx.expect(!(await statuses(alara)).includes("invisible"), "Flamme sacrée lancée : l'invisibilité cesse");
+    ctx.expect(!(await statuses(alara)).includes("invisible"), "Flamme sacrée cast: the invisibility ends");
     await dropConcentration();
 
     // 2. Guidance: a single profile.
     await ctx.use({ tokenId: alara.id, identifier: "guidance", targetTokenIds: [bramo.id], usageConfig: { [MODULE_ID]: { choice: PERCEPTION } } });
     await pause(1500);
     const guided = (await names(bramo)).filter(n => /Assistance|Guidance/.test(n));
-    ctx.expect(guided.length === 1, `Assistance : un seul effet (${guided.join(", ")})`);
+    ctx.expect(guided.length === 1, `Assistance: a single effect (${guided.join(", ")})`);
     await dropConcentration();
     await ctx.removeEffectsNamed(bramo, /Assistance|Guidance/);
 
@@ -61,14 +61,14 @@ export default {
       await pause(800);
     };
     await spare();
-    ctx.expect(!(await statuses(bramo)).includes("stable"), "Stabilisation sur Bramo debout : rien");
+    ctx.expect(!(await statuses(bramo)).includes("stable"), "Stabilisation on Bramo standing: nothing");
     await ctx.setHp(bramo, 0);
     await pause(1500);
     await spare();
-    ctx.expect((await statuses(bramo)).includes("stable"), "Stabilisation sur Bramo à 0 PV : Stabilisé");
+    ctx.expect((await statuses(bramo)).includes("stable"), "Stabilisation on Bramo at 0 HP: Stabilisé");
     await ctx.setHp(bramo, hpBramo);
     await pause(1500);
-    ctx.expect(!(await statuses(bramo)).includes("stable"), "Bramo soigné : Stabilisé retiré");
+    ctx.expect(!(await statuses(bramo)).includes("stable"), "Bramo healed: Stabilisé removed");
     for ( const s of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(bramo, s);
 
     // 4. Partial recovery.
@@ -76,7 +76,7 @@ export default {
     await pause(800);
     await ctx.use({ tokenId: alara.id, identifier: "lesser-restoration", targetTokenIds: [bramo.id] });
     await pause(2000);
-    ctx.expect(!(await statuses(bramo)).includes("poisoned"), "Restauration partielle : Empoisonné cesse");
+    ctx.expect(!(await statuses(bramo)).includes("poisoned"), "Restauration partielle: Empoisonné ends");
 
     // 5. Pass without Trace (in combat: the "auras in combat only" setting may be active). Bramo near Alara (two cells): these
     //    two are not repositioned by the caster (outside the arena's layout), Bramo may have been left at 50 ft (seen 2026-10-20).
@@ -90,10 +90,10 @@ export default {
     await ctx.use({ tokenId: alara.id, identifier: "pass-without-trace", targetTokenIds: [alara.id] });
     await pause(2500);
     const copy = (await ctx.effects(bramo)).find(e => e.flags?.[MODULE_ID]?.aura);
-    ctx.expect(!!copy, `Bramo dans l'aura : ${copy?.name ?? "aucune copie"}`);
+    ctx.expect(!!copy, `Bramo in the aura: ${copy?.name ?? "no copy"}`);
     await dropConcentration();
     await pause(1500);
-    ctx.expect(!(await ctx.effects(bramo)).some(e => e.flags?.[MODULE_ID]?.aura), "concentration retirée : la copie part");
+    ctx.expect(!(await ctx.effects(bramo)).some(e => e.flags?.[MODULE_ID]?.aura), "concentration removed: the copy goes away");
     for ( const l of (await ctx.engineLog()).filter(l => /cesse|ends|aura|Assistance|Aid|Stabilis|Stabiliz/.test(l)).slice(-8) ) ctx.log(l);
   }
 };

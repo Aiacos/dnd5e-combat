@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: non applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -55,7 +55,7 @@ export default {
       if ( roll ) {
         await pause(1200);
         const r = await ctx.engine("rollCard", { messageId: used.usageMessageId }).catch(err => ({ error: err.message }));
-        if ( !r?.rolled ) ctx.log(`jet de la carte (${identifier}) : ${JSON.stringify(r)}`);
+        if ( !r?.rolled ) ctx.log(`card roll (${identifier}): ${JSON.stringify(r)}`);
       }
       await ctx.settle(used.usageMessageId).catch(() => null);
       await pause(1200);
@@ -65,7 +65,7 @@ export default {
     // 1. Aid at level 2: the single "Level 2" profile.
     await cast("aid", { roll: true });
     const aid = await from(fighter, "aid");
-    ctx.expect(aid.length === 1, `Aide : un seul effet posé (${aid.map(e => e.name).join(", ") || "aucun"})`);
+    ctx.expect(aid.length === 1, `Aide: a single effect placed (${aid.map(e => e.name).join(", ") || "none"})`);
     await cleanup();
 
     // 2. Effects to choose from.
@@ -77,7 +77,7 @@ export default {
       const wanted = await profileName(identifier, choice);
       await cast(identifier, { usageConfig: { [MODULE_ID]: { choice } } });
       const posed = await from(fighter, identifier);
-      ctx.expect((posed.length === 1) && (posed[0].name === wanted), `${label} : un seul effet, le choisi « ${wanted} » (${posed.map(e => e.name).join(", ") || "aucun"})`);
+      ctx.expect((posed.length === 1) && (posed[0].name === wanted), `${label}: a single effect, the chosen one « ${wanted} » (${posed.map(e => e.name).join(", ") || "none"})`);
       await cleanup();
     }
     // Enlarge: Con saving throw (the Fighter can succeed); we replay until a failure.
@@ -88,7 +88,7 @@ export default {
       const posed = await from(fighter, "enlarge-reduce");
       if ( posed.length ) enlarged = posed;
     }
-    ctx.expect(enlarged?.length === 1 && (enlarged[0].name === enlargeName), `Agrandissement/rapetissement : un seul effet, « ${enlargeName} » (${enlarged?.map(e => e.name).join(", ") ?? "aucune sauvegarde ratée"})`);
+    ctx.expect(enlarged?.length === 1 && (enlarged[0].name === enlargeName), `Agrandissement/rapetissement: a single effect, « ${enlargeName} » (${enlarged?.map(e => e.name).join(", ") ?? "no failed save"})`);
     await cleanup();
 
     // 3. Protection from Poison.
@@ -96,8 +96,8 @@ export default {
     await pause(800);
     await cast("protection-from-poison");
     const statuses = async token => (await ctx.effects(token)).flatMap(e => e.statuses ?? []);
-    ctx.expect(!(await statuses(fighter)).includes("poisoned"), "Protection contre le poison : l'état Empoisonné cesse");
-    ctx.expect((await from(fighter, "protection-from-poison")).length === 1, "Protection contre le poison : l'effet est posé");
+    ctx.expect(!(await statuses(fighter)).includes("poisoned"), "Protection contre le poison: the Empoisonné condition ends");
+    ctx.expect((await from(fighter, "protection-from-poison")).length === 1, "Protection contre le poison: the effect is placed");
     const saveMode = async target => {
       const used = await ctx.use({ tokenId: zombi.id, identifier: "stinking-cloud", activityType: "save", consume: false, targetTokenIds: [target.id] });
       await ctx.settle(used.usageMessageId).catch(() => null);
@@ -107,13 +107,13 @@ export default {
       return { found: !!save, mode: roll?.options?.advantageMode ?? null, formula: roll?.formula ?? "" };
     };
     const protectedSave = await saveMode(fighter);
-    ctx.expect(protectedSave.found && (protectedSave.mode === 1), `le Guerrier protégé sauvegarde contre le poison avec l'avantage (${protectedSave.formula}, mode ${protectedSave.mode})`);
+    ctx.expect(protectedSave.found && (protectedSave.mode === 1), `the protected Guerrier saves against poison with Advantage (${protectedSave.formula}, mode ${protectedSave.mode})`);
     // The `dnd-6` Cleric is a dwarf: Dwarven Resilience (§31) rightly gives him Advantage against Poisoned — the check "the spell
     // does not apply to its caster" is then not done on him.
     const dwarf = ((await ctx.call("get-actor", { actorId: cleric.actorId })).items ?? []).some(i => i.system?.identifier === "dwarven-resilience");
     const casterSave = await saveMode(cleric);
-    if ( dwarf ) ctx.log(`le Clerc est nain (Résistance naine) : avantage attendu de son espèce (${casterSave.formula})`);
-    else ctx.expect(casterSave.found && (casterSave.mode !== 1), `le Clerc, qui a le sort mais pas l'effet, sans avantage (${casterSave.formula}, mode ${casterSave.mode})`);
+    if ( dwarf ) ctx.log(`the Clerc is a dwarf (Résistance naine): Advantage expected from its species (${casterSave.formula})`);
+    else ctx.expect(casterSave.found && (casterSave.mode !== 1), `the Clerc, who has the spell but not the effect, without Advantage (${casterSave.formula}, mode ${casterSave.mode})`);
     await cleanup();
 
     // 4. Raise Dead.
@@ -123,7 +123,7 @@ export default {
     await cast("revivify", { roll: true });
     await pause(800);
     const hp = await ctx.hp(fighter);
-    ctx.expect(hp >= 1, `Retour à la vie : le Guerrier revient à ${hp} PV`);
-    ctx.expect(!(await statuses(fighter)).includes("dead"), "Retour à la vie : l'état Mort est retiré");
+    ctx.expect(hp >= 1, `Retour à la vie: the Guerrier comes back at ${hp} HP`);
+    ctx.expect(!(await statuses(fighter)).includes("dead"), "Retour à la vie: the Mort condition is removed");
   }
 };
