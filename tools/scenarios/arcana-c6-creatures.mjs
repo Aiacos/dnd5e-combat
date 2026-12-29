@@ -1,20 +1,22 @@
 /**
  * Arcana Unleashed, bench campaign C6: the module's creatures — family 6c (Brain Drain, Spell Mimicry), the Baelnorn's Frightening
  * Glance lock, summary G check 46 (Frightening Appearance).
- *  Taisus, Brain Drain (`failedSave` of the save activity → `drainSlot`): Bramo fails the Constitution save → his highest unexpended
+ *  Taisus, Brain Drain (`failedSave` of the save activity → `drainSlot`): Bramo fails the Constitution save → his highest
+ *  unexpended
  *   slot (level 3) is expended.
  *  Living Vitriolic Sphere, Spell Mimicry (data fixes: the "Lingering Acid" effect added to the save; `endOfTurn` via that effect):
  *   the Bandit fails → the effect; at the end of his next turn, 5d4 acid, then the effect goes.
- *  Baelnorn, Frightening Glance (legendary, casts Fear; "can't take this action again until the start of its next turn"): used after
+ *  Baelnorn, Frightening Glance (legendary, casts Fear; "can't take this action again until the start of its next turn"): used
+ *  after
  *   the Guerrier's turn starts → used again during the Bandit's turn: the refusal window names the lock.
  *  46. Frightening Appearance (the dragon Bramo's Illusory Dragon summons, `failedSave` → `disarm`; `endOfTurn` → `resave`
  *   `unlessSeesOrigin`): the Bandit fails the Wisdom save (Bramo's DC: the summon matches the caster's saves) → Frightened and his
  *   scimitar dropped (unequipped); at the end of his turn, the dragon in sight → no resave (the save forced to succeed, he stays
  *   Frightened); Blinded (the dragon out of sight) → the resave, made → the Frightened ends. A dragon placed on its own (no caster)
  *   has a save without DC (data: `dc.calculation` empty) — every save succeeds: noted, not a fix (it is a summon).
- * Arène de test: Bramo, Guerrier, Bandit; Taisus, Living Vitriolic Sphere, Baelnorn posés pour le scénario, le dragon invoqué. Needs
- * the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : créatures posées, effets, emplacements, équipement, positions, PV, combat.
+ * Arène de test: Bramo, Guerrier, Bandit; Taisus, Living Vitriolic Sphere, Baelnorn placed for the scenario, the dragon summoned.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: placed creatures, effects, slots, equipment, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -26,10 +28,10 @@ export default {
   name: "Arcana Unleashed C6 — créatures : Brain Drain, Spell Mimicry, regard du Baelnorn, Frightening Appearance",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Guerrier", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const bramo = await ctx.token("Bramo");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -65,7 +67,7 @@ export default {
     const cast = await ctx.cast({ "Taisus": ACTORS + "aunTaisus0000000", "Living Vitriolic Sphere": ACTORS + "aunLivingVitriol",
       "Baelnorn": ACTORS + "aunBaelnorn00000" }, { near: "Bramo", disposition: -1 });
     const taisus = cast["Taisus"], sphere = cast["Living Vitriolic Sphere"], baelnorn = cast["Baelnorn"];
-    ctx.expect(!!(taisus && sphere && baelnorn), "Taisus, la sphère et le Baelnorn posés (hostiles)");
+    ctx.expect(!!(taisus && sphere && baelnorn), "Taisus, the sphere and the Baelnorn placed (hostile)");
     if ( taisus ) await at(taisus, 22, 38);
     if ( sphere ) await at(sphere, 28, 40);
     if ( baelnorn ) await at(baelnorn, 30, 36);
@@ -99,9 +101,9 @@ export default {
       await unrig();
       await pause(2500);
       const s1 = await slots();
-      ctx.log(`Brain Drain : ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, before: s0, after: s1 })}`);
-      ctx.expect(r?.targets?.[0]?.save?.success === false, "Bramo rate sa sauvegarde de Constitution");
-      ctx.expect((s1.spell3 === s0.spell3 - 1) && (s1.spell2 === s0.spell2) && (s1.spell1 === s0.spell1), `son emplacement le plus haut est dépensé (niveau 3 : ${s0.spell3} → ${s1.spell3})`);
+      ctx.log(`Brain Drain: ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, before: s0, after: s1 })}`);
+      ctx.expect(r?.targets?.[0]?.save?.success === false, "Bramo fails their Constitution save");
+      ctx.expect((s1.spell3 === s0.spell3 - 1) && (s1.spell2 === s0.spell2) && (s1.spell1 === s0.spell1), `their highest slot is spent (level 3: ${s0.spell3} → ${s1.spell3})`);
     }
 
     // --- Living Vitriolic Sphere, Spell Mimicry -----------------------------------------------------------------------------------------------
@@ -118,9 +120,9 @@ export default {
       const acid = async () => (await ctx.effectsFrom(bandit, "spell-mimicry", "spell-mimicry-vitriolic-sphere")).filter(e => !e.disabled);
       const a0 = await acid();
       const hp1 = await ctx.hp(bandit);
-      ctx.log(`Spell Mimicry : ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, hp: hp1, acid: a0.map(e => e.effect) })}`);
-      ctx.expect((r?.targets?.[0]?.save?.success === false) && (hp1 < 300), `le Bandit rate sa sauvegarde et prend l'acide (${hp1})`);
-      ctx.expect(a0.length === 1, `l'acide persistant reste sur lui (${a0.map(e => e.effect).join(", ")})`);
+      ctx.log(`Spell Mimicry: ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, hp: hp1, acid: a0.map(e => e.effect) })}`);
+      ctx.expect((r?.targets?.[0]?.save?.success === false) && (hp1 < 300), `the Bandit fails their save and takes the acid (${hp1})`);
+      ctx.expect(a0.length === 1, `the lingering acid stays on them (${a0.map(e => e.effect).join(", ")})`);
       if ( a0.length ) {
         await fight([[bandit, 20], [sphere, 5]]);
         await turnOf(bandit);
@@ -130,9 +132,9 @@ export default {
         for ( let i = 0; (i < 12) && (after === before); i++ ) { await pause(1000); after = await ctx.hp(bandit); }
         await pause(1500);
         const a1 = await acid();
-        ctx.log(`fin du tour suivant du Bandit : ${JSON.stringify({ before, after, acid: a1.map(e => e.effect) })}`);
-        ctx.expect((before - after >= 5) && (before - after <= 20), `fin de son tour : 5d4 d'acide (${before} → ${after})`);
-        ctx.expect(!a1.length, "puis l'effet s'en va");
+        ctx.log(`end of the Bandit's next turn: ${JSON.stringify({ before, after, acid: a1.map(e => e.effect) })}`);
+        ctx.expect((before - after >= 5) && (before - after <= 20), `end of their turn: 5d4 acid (${before} → ${after})`);
+        ctx.expect(!a1.length, "then the effect goes away");
         await endFight();
       }
       await ctx.setHp(bandit, 300);
@@ -152,7 +154,7 @@ export default {
       await pause(2500);
       const flags = await script(`const a = canvas.tokens.get(args.t)?.actor; return { locked: a?.getFlag(args.m, "legendaryLocked") ?? null, legact: a?.system.resources.legact ?? null,
         glance: a?.items.find(i => i.system.identifier === "frightening-glance")?.id ?? null };`, { t: baelnorn.id, m: MODULE_ID });
-      ctx.log(`Frightening Glance, 1re fois : ${JSON.stringify({ error: once?.error ?? null, flags })}`);
+      ctx.log(`Frightening Glance, 1st time: ${JSON.stringify({ error: once?.error ?? null, flags })}`);
       await ctx.removeStatusEffects(fighter, "frightened").catch(() => {});
       await script(`for ( const e of canvas.tokens.get(args.t)?.actor?.effects.filter(e => e.statuses.has("concentrating")) ?? [] ) await e.delete(); return 1;`, { t: baelnorn.id });
       await turnOf(bandit);
@@ -162,9 +164,9 @@ export default {
       const refused = await answerChoice(ctx, /./, () => null, { ms: 12000, known });
       const second = await again;
       if ( second?.regionId ) regions.push(second.regionId);
-      ctx.log(`Frightening Glance, 2e fois : ${JSON.stringify({ refused: refused && { title: refused.title, text: refused.text.slice(0, 400) } })}`);
-      ctx.expect(!!flags?.locked && Object.keys(flags.locked).includes(flags.glance), `le verrou est posé sur Frightening Glance (${JSON.stringify(flags?.locked)})`);
-      ctx.expect(/until the start of its next turn|avant le début de son prochain tour/i.test(refused?.text ?? ""), "pendant le tour du Bandit : refusé, « pas avant le début de son prochain tour »");
+      ctx.log(`Frightening Glance, 2nd time: ${JSON.stringify({ refused: refused && { title: refused.title, text: refused.text.slice(0, 400) } })}`);
+      ctx.expect(!!flags?.locked && Object.keys(flags.locked).includes(flags.glance), `the lock is placed on Frightening Glance (${JSON.stringify(flags?.locked)})`);
+      ctx.expect(/until the start of its next turn|avant le début de son prochain tour/i.test(refused?.text ?? ""), "during the Bandit's turn: refused, « pas avant le début de son prochain tour »");
       await endFight();
       await ctx.removeStatusEffects(fighter, "frightened").catch(() => {});
     }
@@ -185,7 +187,7 @@ export default {
         x: rect.x + (29 * grid), y: rect.y + (40 * grid) }).catch(err => ({ error: err.message }));
       await pause(3000);
       const summoned = s?.tokens?.[0] ?? null;
-      if ( ctx.expect(!!summoned, `Bramo invoque le dragon illusoire (${summoned?.name ?? s?.error ?? "rien"})`) ) {
+      if ( ctx.expect(!!summoned, `Bramo summons the illusory dragon (${summoned?.name ?? s?.error ?? "nothing"})`) ) {
         const scimitar = await ctx.itemId(bandit.id, "scimitar");
         const held = () => script(`return canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.system.equipped ?? null;`, { t: bandit.id, i: scimitar });
         const held0 = await held();
@@ -202,9 +204,9 @@ export default {
         const frightened = async () => (await ctx.effectsFrom(bandit, "frightening-appearance")).some(e => !e.disabled);
         const f0 = await frightened();
         const after = await held();
-        ctx.log(`Frightening Appearance : ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, frightened: f0, scimitarEquipped: after })}`);
-        ctx.expect((r?.targets?.[0]?.save?.success === false) && f0, "le Bandit rate sa sauvegarde de Sagesse (DD de Bramo) : Effrayé");
-        ctx.expect(after === false, "46 — et il lâche son cimeterre (déséquipé)");
+        ctx.log(`Frightening Appearance: ${JSON.stringify({ error: u?.error ?? null, save: r?.targets?.[0]?.save ?? null, frightened: f0, scimitarEquipped: after })}`);
+        ctx.expect((r?.targets?.[0]?.save?.success === false) && f0, "the Bandit fails their Wisdom save (Bramo's DC): Effrayé");
+        ctx.expect(after === false, "46 — and drops their scimitar (unequipped)");
         if ( f0 ) {
           await fight([[bandit, 20], [summoned, 5]]);
           /** The end of the Bandit's turn, any resave forced to succeed: still Frightened? */
@@ -217,14 +219,14 @@ export default {
             return frightened();
           };
           const seen = await endTurn();
-          ctx.expect(seen, "fin de son tour, le dragon en vue : pas de nouvelle sauvegarde, toujours Effrayé");
-          await ctx.call("set-status", { tokenId: bandit.id, statusId: "blinded", active: true }).catch(err => ctx.log(`set-status : ${err.message}`));
+          ctx.expect(seen, "end of their turn, the dragon in sight: no new save, still Effrayé");
+          await ctx.call("set-status", { tokenId: bandit.id, statusId: "blinded", active: true }).catch(err => ctx.log(`set-status: ${err.message}`));
           await pause(1000);
           const blind = await script(`return canvas.tokens.get(args.t)?.actor?.statuses.has("blinded") ?? null;`, { t: bandit.id });
           await ctx.engineLog();
           const unseen = await endTurn();
-          ctx.log(`Aveuglé : ${JSON.stringify({ blind, log: (await ctx.engineLog()).filter(l => /Frightening|sees|saving throw|Bandit/i.test(l)).slice(-6) })}`);
-          ctx.expect(!unseen, "Aveuglé (le dragon hors de vue) : la sauvegarde, réussie, met fin à l'effroi");
+          ctx.log(`Aveuglé: ${JSON.stringify({ blind, log: (await ctx.engineLog()).filter(l => /Frightening|sees|saving throw|Bandit/i.test(l)).slice(-6) })}`);
+          ctx.expect(!unseen, "Aveuglé (the dragon out of sight): the save, succeeded, ends the fright");
           await ctx.removeStatusEffects(bandit, "blinded").catch(() => {});
           await endFight();
         }
@@ -233,6 +235,6 @@ export default {
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

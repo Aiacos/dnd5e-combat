@@ -1,11 +1,12 @@
 /**
- * §210 : assommer (coups non létaux) et surprise — Paladin de `dnd-6` contre le Bandit (CA 5, 1 PV le temps du test).
- *  1. Coups non létaux activés : un coup d'épée longue qui ferait tomber le Bandit à 0 PV le laisse à 1 PV, Inconscient, « assommé ».
- *  2. Des PV regagnés le réveillent : plus Inconscient, plus « assommé ».
- *  3. Coups non létaux coupés : le même coup le fait tomber à 0 PV.
- *  4. Surprise : le Paladin caché (Furtivité du moteur), l'initiative du Bandit se lance avec le Désavantage ; l'état « Surpris » posé
- *     sur le Bandit disparaît une fois son initiative lancée.
- * Remet drapeau, CA, PV, états, positions, Furtivité.
+ * §210: knocking out (non-lethal blows) and surprise — `dnd-6` Paladin against the Bandit (AC 5, 1 HP for the test).
+ *  1. Non-lethal blows enabled: a longsword hit that would drop the Bandit to 0 HP leaves him at 1 HP, Unconscious,
+ *     "knocked out".
+ *  2. HP regained wake him: no longer Unconscious, no longer "knocked out".
+ *  3. Non-lethal blows off: the same hit drops him to 0 HP.
+ *  4. Surprise: the Paladin Hidden (the engine's Stealth), the Bandit's Initiative is rolled with Disadvantage;
+ *     the "Surprised" condition placed on the Bandit disappears once his Initiative is rolled.
+ * Resets flag, AC, HP, conditions, positions, Stealth.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin et Bandit requis : non applicable"); return; }
+    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin and Bandit required: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -52,12 +53,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -73,7 +74,7 @@ export default {
       await ctx.setHp(bandit, 1);
     };
     const sword = await ctx.itemId(pal.id, "longsword");
-    /** Frappe le Bandit jusqu'à toucher (10 essais au plus, en passant le tour pour retrouver l'action). */
+    /** Strikes the Bandit until a hit lands (10 tries at most, passing the turn to regain the action). */
     const hit = async () => {
       for ( let n = 0; n < 10; n++ ) {
         const u = await ctx.use({ tokenId: pal.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
@@ -85,33 +86,33 @@ export default {
     };
     const place = async () => { await ctx.call("move-token", { tokenId: bandit.id, x: g.x + grid, y: g.y, elevation: 0 }); await pause(700); };
 
-    await part("Assommer puis réveiller", async () => {
+    await part("Knock out then wake up", async () => {
       await setNonLethal(true); await place(); await weak();
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
-      if ( !ctx.expect(await hit(), "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
+      if ( !ctx.expect(await hit(), "the longsword hits the Bandit (10 tries at most)") ) return;
       const hp = await ctx.hp(bandit);
       const s = await statuses();
-      ctx.expect(hp === 1, `coup non létal : le Bandit reste à 1 PV (${hp})`);
-      ctx.expect(s.has("unconscious") && !s.has("dead"), `Inconscient, pas mort (${[...s].join(", ")})`);
-      ctx.expect(await knockedOut(), "drapeau « assommé » posé");
-      // Un vrai soin (applyDamage → mise à jour de la fiche) : écrire les PV dans le token ne passe pas par `updateActor`.
+      ctx.expect(hp === 1, `non-lethal blow: the Bandit stays at 1 HP (${hp})`);
+      ctx.expect(s.has("unconscious") && !s.has("dead"), `Inconscient, not dead (${[...s].join(", ")})`);
+      ctx.expect(await knockedOut(), "« assommé » flag set");
+      // A real heal (applyDamage → sheet update): writing the HP into the token does not go through `updateActor`.
       await ctx.engine("heal", { tokenId: bandit.id, amount: 4 });
       await pause(2500);
       const after = await statuses();
-      ctx.expect(!after.has("unconscious"), `PV regagnés : réveillé (${[...after].join(", ") || "aucun état"})`);
-      ctx.expect(!(await knockedOut()), "drapeau « assommé » retiré");
+      ctx.expect(!after.has("unconscious"), `HP regained: awake (${[...after].join(", ") || "no status"})`);
+      ctx.expect(!(await knockedOut()), "« assommé » flag removed");
     });
 
-    await part("Coups létaux", async () => {
+    await part("Lethal blows", async () => {
       await setNonLethal(false); await place(); await weak();
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
-      if ( !ctx.expect(await hit(), "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
+      if ( !ctx.expect(await hit(), "the longsword hits the Bandit (10 tries at most)") ) return;
       const hp = await ctx.hp(bandit);
-      ctx.expect(hp === 0, `coup létal : le Bandit tombe à 0 PV (${hp})`);
-      ctx.expect(!(await knockedOut()), "pas de drapeau « assommé »");
+      ctx.expect(hp === 0, `lethal blow: the Bandit drops to 0 HP (${hp})`);
+      ctx.expect(!(await knockedOut()), "no « assommé » flag");
     });
 
-    /** L'initiative du Bandit dans un combat neuf : rend la formule du jet. */
+    /** The Bandit's Initiative in a fresh combat: returns the roll formula. */
     const banditInitiative = async () => {
       await ctx.startCombat([pal, bandit]);
       const cid = (await state()).combatants.find(x => x.tokenId === bandit.id).id;
@@ -122,29 +123,29 @@ export default {
     };
     const disadvantage = formula => /kl|dis/.test(formula);
 
-    await part("Surprise par la Furtivité", async () => {
+    await part("Surprise through Stealth", async () => {
       await setNonLethal(false); await place();
       await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: pal.actorId, effectData: {
         name: "Furtivité (scénario assommer)", img: "icons/svg/cowled.svg", transfer: false, disabled: false, changes: [],
         flags: { [MODULE_ID]: { hidden: { dc: 20 } } } } });
       await pause(500);
       const st = await ctx.engine("stealth", { tokenId: pal.id });
-      if ( !ctx.expect(st.hidden, "Paladin caché") ) return;
+      if ( !ctx.expect(st.hidden, "Paladin hidden") ) return;
       const formula = await banditInitiative();
-      ctx.expect(disadvantage(formula), `Paladin caché : initiative du Bandit avec le Désavantage (${formula})`);
+      ctx.expect(disadvantage(formula), `Paladin hidden: Bandit's initiative with Disadvantage (${formula})`);
       await ctx.removeEffectsNamed(pal, /Furtivité \(scénario assommer\)/);
     });
 
-    await part("État Surpris", async () => {
+    await part("Surpris status", async () => {
       await place();
       await ctx.call("set-status", { tokenId: bandit.id, statusId: "surprised", active: true });
       const formula = await banditInitiative();
-      ctx.expect(disadvantage(formula), `Surpris : initiative avec le Désavantage (${formula})`);
+      ctx.expect(disadvantage(formula), `Surpris: initiative with Disadvantage (${formula})`);
       const s = await statuses();
-      ctx.expect(!s.has("surprised"), `« Surpris » retiré après l'initiative (${[...s].join(", ") || "aucun état"})`);
+      ctx.expect(!s.has("surprised"), `« Surpris » removed after initiative (${[...s].join(", ") || "no status"})`);
       await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null;
       const plain = await banditInitiative();
-      ctx.expect(!disadvantage(plain), `sans surprise : initiative normale (${plain})`);
+      ctx.expect(!disadvantage(plain), `without surprise: normal initiative (${plain})`);
     });
   }
 };

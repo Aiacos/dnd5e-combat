@@ -1,12 +1,13 @@
 /**
- * L'Ensorceleur du Manuel des joueurs 2024 (SPEC §32), monde `dnd-6`. L'Ensorceleur passe un temps niveau 5 et reçoit, prêtés
- * depuis le compendium du Manuel des joueurs, la Réserve arcanique et les options de Métamagie ; le Bandit reçoit 300 PV. Vérifie :
- *  - Sorcellerie innée : active, l'Éclair de feu a l'Avantage ;
- *  - Sort accéléré : deux points dépensés, l'Éclair de feu (une action) se paie de l'action Bonus, l'action reste ; l'option oubliée ;
- *  - Sort intensifié : Mains brûlantes sur le Bandit — sa sauvegarde a le Désavantage ;
- *  - Sort prévenant : Mains brûlantes sur le Guerrier et le Bandit — le Guerrier réussit d'office et ne perd rien ;
- *  - Sort subtil : un Mage hostile à portée, pas de fenêtre de Contresort.
- * Remet niveau, positions, PV, points, états ; retire les items prêtés.
+ * The 2024 Player's Handbook Sorcerer (SPEC §32), world `dnd-6`. The Sorcerer is level 5 for a while and receives, lent
+ * from the Player's Handbook compendium, the Arcane Reserve and the Metamagic options; the Bandit receives 300 HP.
+ * Checks:
+ *  - Innate Sorcery: active, Fire Bolt has Advantage;
+ *  - Quickened Spell: two points spent, Fire Bolt (an action) is paid with the Bonus Action, the action remains; option forgotten;
+ *  - Heightened Spell: Burning Hands on the Bandit — its save has Disadvantage;
+ *  - Careful Spell: Burning Hands on the Fighter and the Bandit — the Fighter succeeds automatically and loses nothing;
+ *  - Subtle Spell: a hostile Mage in range, no Counterspell window.
+ * Restores level, positions, HP, points, conditions; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -25,16 +26,16 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Ensorceleur", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const sorc = await ctx.token("Ensorceleur");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
     const grid = await ctx.gridSize();
     const homes = new Map();
     for ( const t of [sorc, bandit, fighter] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t) });
-    // Restored Keep, 3080 × 4900 : loin de tout hostile (sa case d'origine touche l'Âme-en-peine : Désavantage à distance).
+    // Restored Keep, 3080 × 4900: far from any hostile (its cell of origin touches the Wraith: ranged Disadvantage).
     const g = { x: 3080, y: 4900 };
 
     const { data: bdata } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
@@ -82,12 +83,12 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -107,7 +108,7 @@ export default {
       await pause(1000);
       return (await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.formula ?? "";
     };
-    /** Mains brûlantes : zone posée sur `boxes` ; rend la résolution et les messages. */
+    /** Burning Hands: area placed on `boxes`; returns the resolution and the messages. */
     const burn = async (...targets) => {
       const boxes = [];
       for ( const t of targets ) boxes.push(await ctx.box(t));
@@ -124,22 +125,22 @@ export default {
     await part("Sorcellerie innée", async () => {
       await tough(); await place(sorc, g.x, g.y); await place(bandit, g.x, g.y + 2 * grid);
       const before = await boltFormula();
-      ctx.expect(!/adv|kh/.test(before), `sans : ${before}`);
+      ctx.expect(!/adv|kh/.test(before), `without: ${before}`);
       await ctx.use({ tokenId: sorc.id, itemId: innate, usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await pause(2000);
       const after = await boltFormula();
-      ctx.expect(/adv|kh/.test(after), `Sorcellerie innée active : ${after}`);
+      ctx.expect(/adv|kh/.test(after), `Sorcellerie innée active: ${after}`);
     });
 
     await part("Sort accéléré", async () => {
       await tough(); await place(sorc, g.x, g.y); await place(bandit, g.x, g.y + 2 * grid);
-      if ( !ctx.expect(await fight(), "combat : au tour de l'Ensorceleur") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Ensorceleur's turn") ) return;
       await metamagic(quick);
-      ctx.expect((await spentPoints()) === 2 && (await pending()).includes("quickened"), `option retenue (${(await pending()).join(", ")}), ${await spentPoints()} points dépensés`);
+      ctx.expect((await spentPoints()) === 2 && (await pending()).includes("quickened"), `option kept (${(await pending()).join(", ")}), ${await spentPoints()} points spent`);
       await boltFormula({});
       const b = await budget();
-      ctx.expect(b?.bonus === 0 && b?.action === 1, `Éclair de feu : action Bonus ${b?.bonus}, action ${b?.action}`);
-      ctx.expect(!(await pending()).length, `option oubliée après le sort (${(await pending()).join(", ") || "rien"})`);
+      ctx.expect(b?.bonus === 0 && b?.action === 1, `Éclair de feu: Bonus Action ${b?.bonus}, action ${b?.action}`);
+      ctx.expect(!(await pending()).length, `option forgotten after the spell (${(await pending()).join(", ") || "nothing"})`);
     });
 
     await part("Sort intensifié", async () => {
@@ -148,7 +149,7 @@ export default {
       const { r, msgs } = await burn(bandit);
       const save = msgs.find(m => (m.type === "save") && (m.alias === "Bandit"));
       const formula = save?.rolls?.[0]?.formula ?? "";
-      ctx.expect(!!r?.targets?.find(t => t.name === "Bandit")?.save && /dis|kl/.test(formula), `sauvegarde du Bandit : ${formula}`);
+      ctx.expect(!!r?.targets?.find(t => t.name === "Bandit")?.save && /dis|kl/.test(formula), `Bandit's save: ${formula}`);
     });
 
     await part("Sort prévenant", async () => {
@@ -159,13 +160,13 @@ export default {
       await metamagic(careful);
       const { r } = await burn(fighter, bandit);
       const tf = r?.targets?.find(t => t.name === "Guerrier");
-      ctx.expect(tf?.save?.auto === "sculpted" && ((await ctx.hp(fighter)) === f0), `Guerrier épargné : ${JSON.stringify(tf?.save)}, PV ${f0} → ${await ctx.hp(fighter)}`);
-      ctx.expect(!!r?.targets?.find(t => t.name === "Bandit")?.save?.total, "le Bandit fait sa sauvegarde");
+      ctx.expect(tf?.save?.auto === "sculpted" && ((await ctx.hp(fighter)) === f0), `Guerrier spared: ${JSON.stringify(tf?.save)}, HP ${f0} → ${await ctx.hp(fighter)}`);
+      ctx.expect(!!r?.targets?.find(t => t.name === "Bandit")?.save?.total, "the Bandit makes its save");
     });
 
     await part("Sort subtil", async () => {
       const mage = tokens.find(t => t.name === "Mage");
-      if ( !mage ) { ctx.log("pas de Mage hostile : partie non applicable"); return; }
+      if ( !mage ) { ctx.log("no hostile Mage: part not applicable"); return; }
       await tough(); await place(sorc, g.x, g.y); await place(bandit, g.x, g.y + 2 * grid);
       await metamagic(subtle);
       const ids = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
@@ -173,7 +174,7 @@ export default {
       const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: ids, waitMs: 3000, details: true }).catch(() => null);
       const counter = (r?.windows ?? []).filter(d => /Contresort|Counterspell|réag/i.test(`${d.title} ${d.content ?? d.text ?? ""}`));
       for ( const d of r?.windows ?? [] ) await ctx.call("answer-dialog", { id: d.id, button: (d.buttons ?? []).at(-1)?.action ?? "none" }).catch(() => {});
-      ctx.expect(!counter.length, `Sort subtil : pas de fenêtre de Contresort (${counter.length})`);
+      ctx.expect(!counter.length, `Sort subtil: no Contresort window (${counter.length})`);
     });
   }
 };

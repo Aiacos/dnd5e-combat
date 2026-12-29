@@ -1,20 +1,21 @@
 /**
- * Arcana Unleashed, bench campaign C6: Exhaustion — family 3 (Vision of Elapsing Eons), 6c (Waves of Exhaustion), summary G checks 40
- * (Blood Amulet) and 42 (Iron Body).
- *  Vision of Elapsing Eons (`resave.exhaustion: 1`), cast by Bramo on the Guerrier (Intelligence save failed: Paralyzed). In combat, at the
- *  end of the Guerrier's turns: save failed → +1 Exhaustion level (sheet), the effect stays; at level 6, failed → stays 6; save made →
- *  the effect ends, no Exhaustion.
- *  Waves of Exhaustion (`temporaryExhaustion.max 4`; data fixes: "Cast Spell" a Bonus Action with the concentration, "Emit Wave" an action
- *  without slot or concentration): Bramo casts it → concentrating; the Guerrier at Exhaustion 3, a wave failed → 4; again → stays 4;
- *  the concentration ends → back to 3 (the level the spell gave taken back).
+ * Arcana Unleashed, bench campaign C6: Exhaustion — family 3 (Vision of Elapsing Eons), 6c (Waves of Exhaustion), summary G checks
+ * 40 (Blood Amulet) and 42 (Iron Body).
+ *  Vision of Elapsing Eons (`resave.exhaustion: 1`), cast by Bramo on the Guerrier (Intelligence save failed: Paralyzed). In
+ *  combat, at the end of the Guerrier's turns: save failed → +1 Exhaustion level (sheet), the effect stays; at level 6, failed →
+ *  stays 6; save made → the effect ends, no Exhaustion.
+ *  Waves of Exhaustion (`temporaryExhaustion.max 4`; data fixes: "Cast Spell" a Bonus Action with the concentration, "Emit Wave" an
+ *  action without slot or concentration): Bramo casts it → concentrating; the Guerrier at Exhaustion 3, a wave failed → 4; again →
+ *  stays 4; the concentration ends → back to 3 (the level the spell gave taken back).
  *  42. Iron Body (`locksExhaustion`): the Guerrier under it (cast by himself: a concentration spell), a wave failed → no Exhaustion
- *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/effects/cure.mjs), which the
- *      active GM turns into an update of `system.attributes.exhaustion`: the lock (preUpdateActor) catches it there.
- *  40. Blood Amulet (`dealsDamage`, the charge offered to the wearer when it deals damage): the Guerrier hits the Bandit (Exhaustion 1) →
- *  the question; yes → a charge spent, the Bandit's Con save (DC 15) failed → Exhaustion 2 (added to the existing level); the amulet
- *  neither equipped nor attuned: is it still offered? (logged as found).
+ *      gained. The wave's level goes through an ActiveEffect carrying the `exhaustion` status (K12, runtime/effects/cure.mjs),
+ *      which the active GM turns into an update of `system.attributes.exhaustion`: the lock (preUpdateActor) catches it there.
+ *  40. Blood Amulet (`dealsDamage`, the charge offered to the wearer when it deals damage): the Guerrier hits the Bandit
+ *      (Exhaustion 1) →
+ *  the question; yes → a charge spent, the Bandit's Con save (DC 15) failed → Exhaustion 2 (added to the existing level); the
+ *  amulet neither equipped nor attuned: is it still offered? (logged as found).
  * Arène de test: Bramo, Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets, concentration, Épuisement, positions, PV, combat.
+ * Restored: lent items, effects, concentration, Exhaustion, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 
@@ -29,10 +30,10 @@ export default {
   name: "Arcana Unleashed C6 — Épuisement : Vision of Elapsing Eons (+1 par échec), Waves of Exhaustion (plafond 4, rendu), Iron Body, Blood Amulet",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Guerrier", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const bramo = await ctx.token("Bramo");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -81,8 +82,8 @@ export default {
     if ( v?.usageMessageId ) await ctx.settle(v.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await unrig();
     const hit = await until(paralyzed);
-    ctx.log(`Vision of Elapsing Eons : ${JSON.stringify({ error: v?.error ?? null, paralyzed: hit, hp: await ctx.hp(fighter) })}`);
-    ctx.expect(hit, "sauvegarde d'Intelligence ratée : le Guerrier est Paralysé");
+    ctx.log(`Vision of Elapsing Eons: ${JSON.stringify({ error: v?.error ?? null, paralyzed: hit, hp: await ctx.hp(fighter) })}`);
+    ctx.expect(hit, "Intelligence save failed: the Guerrier is Paralysé");
     await ctx.setHp(fighter, 13);
     await ctx.startCombat([fighter, bandit]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -110,19 +111,19 @@ export default {
     };
     if ( hit ) {
       const f1 = await endTurn(1);
-      ctx.log(`fin de tour, échec : ${JSON.stringify(f1)}`);
-      ctx.expect((f1.after === f1.before + 1) && f1.paralyzed, `sauvegarde ratée : +1 niveau d'Épuisement (${f1.before} → ${f1.after}), toujours Paralysé`);
+      ctx.log(`end of turn, failure: ${JSON.stringify(f1)}`);
+      ctx.expect((f1.after === f1.before + 1) && f1.paralyzed, `save failed: +1 Exhaustion level (${f1.before} → ${f1.after}), still Paralysé`);
       await setExhaustion(fighter, 6);
       await ctx.setHp(fighter, 13);
       const f2 = await endTurn(1);
-      ctx.log(`fin de tour, échec à 6 : ${JSON.stringify(f2)}`);
-      ctx.expect(f2.after === 6, `à 6, un échec : reste 6 (${f2.after})`);
+      ctx.log(`end of turn, failure at 6: ${JSON.stringify(f2)}`);
+      ctx.expect(f2.after === 6, `at 6, a failure: stays 6 (${f2.after})`);
       await setExhaustion(fighter, 1);
       await ctx.removeStatusEffects(fighter, "dead").catch(() => {});
       await ctx.setHp(fighter, 13);
       const f3 = await endTurn(20);
-      ctx.log(`fin de tour, réussite : ${JSON.stringify(f3)}`);
-      ctx.expect(!f3.paralyzed && (f3.after === 1), `sauvegarde réussie : l'effet finit, pas d'Épuisement (${f3.before} → ${f3.after})`);
+      ctx.log(`end of turn, success: ${JSON.stringify(f3)}`);
+      ctx.expect(!f3.paralyzed && (f3.after === 1), `save succeeded: the effect ends, no Exhaustion (${f3.before} → ${f3.after})`);
     }
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
@@ -134,14 +135,14 @@ export default {
     await pause(800);
     const activities = await script(`const i = canvas.tokens.get(args.t)?.actor?.items.get(args.i);
       return i ? [...i.system.activities].map(a => ({ id: a.id, name: a.name, activation: a.activation?.type, slot: a.consumption?.spellSlot, concentration: a.duration?.concentration ?? null })) : null;`, { t: bramo.id, i: waves });
-    ctx.log(`Waves of Exhaustion, activités : ${JSON.stringify(activities)}`);
+    ctx.log(`Waves of Exhaustion, activities: ${JSON.stringify(activities)}`);
     const cast = activities?.find(a => a.id === WAVES_CAST), wave = activities?.find(a => a.id === WAVE);
-    ctx.expect(cast?.activation === "bonus" && cast?.slot === true, "« Cast Spell » ajoutée : action bonus, avec emplacement");
-    ctx.expect(wave?.activation === "action" && wave?.slot === false, "« Emit Wave » : une action, sans emplacement");
+    ctx.expect(cast?.activation === "bonus" && cast?.slot === true, "« Cast Spell » added: bonus action, with a slot");
+    ctx.expect(wave?.activation === "action" && wave?.slot === false, "« Emit Wave »: an action, without a slot");
     const c = await ctx.use({ tokenId: bramo.id, itemId: waves, activityId: WAVES_CAST, consume: false }).catch(err => ({ error: err.message }));
     await pause(2500);
     const concentrating = await script(`return !!canvas.tokens.get(args.t)?.actor?.effects.find(e => e.statuses.has("concentrating"));`, { t: bramo.id });
-    ctx.expect(concentrating, `lancé : Bramo se concentre (${c?.error ?? "ok"})`);
+    ctx.expect(concentrating, `cast: Bramo concentrates (${c?.error ?? "ok"})`);
     /** A wave on the Guerrier alone (his square), the save forced to `face`: his Exhaustion after it. */
     const emit = async face => {
       const box = await ctx.box(fighter);
@@ -158,12 +159,12 @@ export default {
       await setExhaustion(fighter, 3);
       const w1 = await emit(1);
       const w2 = await emit(1);
-      ctx.log(`vagues : ${JSON.stringify({ w1, w2 })}`);
-      ctx.expect((w1.save === false) && (w1.after === 4), `Épuisement 3, vague ratée → 4 (${w1.before} → ${w1.after})`);
-      ctx.expect((w2.save === false) && (w2.after === 4), `à 4, vague ratée : reste 4 (${w2.after})`);
+      ctx.log(`waves: ${JSON.stringify({ w1, w2 })}`);
+      ctx.expect((w1.save === false) && (w1.after === 4), `Exhaustion 3, wave failed → 4 (${w1.before} → ${w1.after})`);
+      ctx.expect((w2.save === false) && (w2.after === 4), `at 4, wave failed: stays 4 (${w2.after})`);
       await endConcentration();
       const back = await until(async () => { const n = await exhaustionOf(fighter); return (n === 3) ? 3 : false; }, 10000) || await exhaustionOf(fighter);
-      ctx.expect(back === 3, `fin de la concentration : le niveau donné par le sort est retiré (${back})`);
+      ctx.expect(back === 3, `end of concentration: the level given by the spell is removed (${back})`);
 
       // 42. Iron Body: the Guerrier under it, a wave failed → no Exhaustion gained.
       // Iron Body is a concentration spell: cast by the Guerrier on himself, so that Bramo's Waves keep his own concentration.
@@ -177,13 +178,13 @@ export default {
       await setExhaustion(fighter, 1);
       const w3 = await emit(1);
       const still = (await ctx.effectsFrom(fighter, "iron-body")).some(e => !e.disabled);
-      ctx.log(`Iron Body + vague : ${JSON.stringify({ armored, still, w3 })}`);
-      ctx.expect(armored, "Iron Body sur le Guerrier");
-      ctx.expect((w3.save === false) && (w3.after === 1), `42 — sous Iron Body, vague ratée : pas d'Épuisement (${w3.before} → ${w3.after})`);
+      ctx.log(`Iron Body + wave: ${JSON.stringify({ armored, still, w3 })}`);
+      ctx.expect(armored, "Iron Body on the Guerrier");
+      ctx.expect((w3.save === false) && (w3.after === 1), `42 — under Iron Body, wave failed: no Exhaustion (${w3.before} → ${w3.after})`);
       await endConcentration();
       await pause(3000);
       const released = await exhaustionOf(fighter);
-      ctx.expect(released === 1, `fin de la concentration : le niveau qu'Iron Body a refusé n'est pas repris (${released})`);
+      ctx.expect(released === 1, `end of concentration: the level Iron Body refused is not taken back (${released})`);
       await ctx.removeEffectsFrom(fighter, "iron-body").catch(() => {});
       await script(`for ( const e of canvas.tokens.get(args.t)?.actor?.effects.filter(e => e.statuses.has("concentrating")) ?? [] ) await e.delete(); return true;`, { t: fighter.id });
     }
@@ -211,17 +212,17 @@ export default {
     };
     await setExhaustion(bandit, 1);
     const b1 = await strike(true);
-    ctx.log(`Blood Amulet, portée : ${JSON.stringify(b1)}`);
-    ctx.expect(!!b1.asked, "le Guerrier blesse le Bandit : la question Blood Amulet");
-    ctx.expect(b1.charges[1] === b1.charges[0] - 1, `une charge dépensée (${b1.charges.join(" → ")})`);
-    ctx.expect(b1.exhaustion[1] === b1.exhaustion[0] + 1, `sauvegarde ratée : l'Épuisement s'ajoute au niveau existant (${b1.exhaustion.join(" → ")})`);
+    ctx.log(`Blood Amulet, worn: ${JSON.stringify(b1)}`);
+    ctx.expect(!!b1.asked, "the Guerrier wounds the Bandit: the Blood Amulet question");
+    ctx.expect(b1.charges[1] === b1.charges[0] - 1, `one charge spent (${b1.charges.join(" → ")})`);
+    ctx.expect(b1.exhaustion[1] === b1.exhaustion[0] + 1, `save failed: the Exhaustion adds to the existing level (${b1.exhaustion.join(" → ")})`);
     await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.equipped": false, "system.attuned": false });`, { t: fighter.id, i: amuletItem });
     await pause(800);
     const b2 = await strike(false);
-    ctx.log(`Blood Amulet, ni portée ni harmonisée : ${JSON.stringify(b2)}`);
-    ctx.expect(true, `amulette ni portée ni harmonisée : ${b2.asked ? "la question vient quand même" : "pas de question"} (relevé)`);
+    ctx.log(`Blood Amulet, neither worn nor attuned: ${JSON.stringify(b2)}`);
+    ctx.expect(true, `amulet neither worn nor attuned: ${b2.asked ? "the question comes anyway" : "no question"} (noted)`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -2,9 +2,9 @@
  * Issue #257: the release note of one version (module/scripts/content/releases.mjs, §439) rendered as Markdown for the body of
  * its GitHub release. Pure: the caller hands the note, the English lang table and the display names; nothing is read here.
  * Sections, always in this order, empty ones left out (template: prive/NOTES-DE-VERSION.md): New features (title, paragraph,
- * screenshot), Fixes, Changes, Compatibility, Risks and recommended checks.
+ * screenshot), Fixes, Changes, Spells and features by name (folded), Compatibility, Risks and recommended checks, map credits.
  */
-import { imageUrl, noteSections } from "../../module/scripts/core/support/release-notes.mjs";
+import { countsText, creditsText, imageUrl, nameCounts, NAME_KINDS, noteSections } from "../../module/scripts/core/support/release-notes.mjs";
 
 /** Display names of the ids a note's `tested` block lists. An id missing here is shown as is. */
 export const DISPLAY_NAMES = Object.freeze({
@@ -76,6 +76,37 @@ function features(out, note, entries, lang) {
   }
 }
 
+/** How many names each kind of a list holds: `{ spells: 3, … }`. Creatures: their features are counted, not the creatures. */
+export function countNames(list) {
+  const size = value => (Array.isArray(value) ? value.length : Object.values(value).reduce((n, v) => n + size(v), 0));
+  return Object.fromEntries(Object.entries(list ?? {}).map(([kind, sources]) => [kind, size(sources)]).filter(([, n]) => n));
+}
+
+/**
+ * The spells and features of the version by name, one folded block per list, one paragraph per kind and premium content.
+ * `byName`: docs/releases/<version>/names.json, `{ added, fixed }` → kind → module id → names, or for creatures
+ * `{ creature: [features] }`. Throws when a note that counts names has no list, or when the two disagree.
+ */
+function namesSection(out, note, byName, lang, names) {
+  const lists = nameCounts(note);
+  if ( !lists.length ) return;
+  const label = kind => text(lang, `Nouveautes.Noms.${kind}`);
+  out.push(`## ${text(lang, "Nouveautes.Noms.Titre")}`, "");
+  for ( const l of lists ) {
+    const counted = countNames(byName?.[l.list]);
+    if ( NAME_KINDS.some(k => (counted[k] ?? 0) !== (note.names[l.list][k] ?? 0)) ) {
+      throw new Error(`names.${l.list} of the note does not match docs/releases/${note.version}/names.json: ${JSON.stringify(counted)}`);
+    }
+    const detail = countsText(l.kinds, label);
+    out.push(`<details><summary>${text(lang, `Nouveautes.Noms.${l.list}`, { total: l.total, detail })}</summary>`, "");
+    for ( const { kind } of l.kinds ) for ( const [source, value] of Object.entries(byName[l.list][kind]) ) {
+      const list = Array.isArray(value) ? value.join(", ") : Object.entries(value).map(([who, what]) => `${who}: ${what.join(", ")}`).join("; ");
+      out.push(`**${label(kind).replace(/\s*:$/, "")}, ${names[source] ?? source}** — ${list}.`, "");
+    }
+    out.push("</details>", "");
+  }
+}
+
 function compatibility(out, note, names) {
   const tested = note.tested ?? {};
   const name = id => names[id] ?? id;
@@ -110,9 +141,10 @@ function risksAndChecks(out, note, lang, names) {
  * @param {object} note     one entry of RELEASES
  * @param {object} lang     module/lang/en.json, parsed
  * @param {object} [names]  display names of module ids
+ * @param {object|null} [byName]  docs/releases/<version>/names.json, parsed (required when the note has `names`)
  * @returns {string}
  */
-export function releaseMarkdown(note, lang, names = DISPLAY_NAMES) {
+export function releaseMarkdown(note, lang, names = DISPLAY_NAMES, byName = null) {
   if ( !note ) throw new Error("no release note");
   const s = noteSections(note);
   const out = [];
@@ -120,7 +152,10 @@ export function releaseMarkdown(note, lang, names = DISPLAY_NAMES) {
   listSection(out, "Nouveautes.Section.corrections", s.fixes, lang);
   listSection(out, "Nouveautes.Section.changements", s.changes, lang);
   listSection(out, "Nouveautes.NouveautesTitre", s.legacy, lang);
+  namesSection(out, note, byName, lang, names);
   compatibility(out, note, names);
   risksAndChecks(out, note, lang, names);
+  const credits = creditsText(note);
+  if ( credits ) out.push(text(lang, "Nouveautes.Credits", { list: credits }), "");
   return out.join("\n");
 }

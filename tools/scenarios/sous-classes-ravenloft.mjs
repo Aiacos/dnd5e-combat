@@ -1,13 +1,17 @@
 /**
- * §95 — Sous-classes de Ravenloft (module premium `dnd-ravenloft-horrors-within`, pack `options`), aptitudes prêtées aux personnages de
- * l'arène :
- *  - Patron Mort-vivant (Occultiste) : Forme d'effroi, puis un coup — l'Avatar terrifiant proposé, Sagesse, Effrayé ⇔ ratée ;
- *    Cosse nécrotique : à 0 PV, la question, l'émanation (Constitution des ennemis), PV = 2 × niveau d'Occultiste, 1 Épuisement.
- *  - Sorcellerie de l'ombre (Ensorceleur) : à 0 PV, Force du tombeau — Charisme contre DD 5 + dégâts ; réussie : PV = Charisme + niveau.
- *  - Fantôme (Roublard) : une Attaque sournoise sur le Bandit — les Lamentations proposées, le Zombi choisi, dégâts nécrotiques ;
- *    Marche fantôme : l'attaque du Bandit contre lui au Désavantage.
- *  - Gardien creux (Rôdeur) : Courroux sauvage ; au début de son tour, l'Aura troublante sur le Bandit ; Courroux persistant à 0 PV.
- *  - §441 : Effroi supérieur choisi au niveau 14 (donnée corrigée), Résistance nécrotique de la Cosse, Immunité à l'Épuisement de la Puissance ancestrale.
+ * §95 — Ravenloft subclasses (premium module `dnd-ravenloft-horrors-within`, pack `options`), abilities lent to the arena
+ * characters:
+ *  - "Undead Patron" (Warlock): Form of Dread, then a hit — "Frightful Avatar" offered, Wisdom, Frightened ⇔ failed;
+ *    Necrotic Husk: at 0 HP, the question, the Emanation (Constitution of the enemies), HP = 2 × Warlock level, 1
+ *    Exhaustion.
+ *  - "Shadow Sorcery" (Sorcerer): at 0 HP, Strength of the Grave — Charisma against DC 5 + damage; succeeded: HP =
+ *    Charisma + level.
+ *  - "Phantom" (Rogue): a Sneak Attack on the Bandit — Wails from the Grave offered, the Zombie chosen, necrotic damage;
+ *    Ghost Walk: the Bandit's attack against him at Disadvantage.
+ *  - "Hollow Warden" (Ranger): "Wrath of the Wild"; at the start of his turn, the "Unnerving Aura" on the Bandit;
+ *    "Persistent Wrath" at 0 HP.
+ *  - §441: "Superior Dread" chosen at level 14 (data corrected), Necrotic Resistance of the Husk, Exhaustion Immunity of
+ *    "Ancestral Power".
  */
 const MODULE_ID = "dnd5e-combat";
 const RHW = "dnd-ravenloft-horrors-within.options";
@@ -21,9 +25,9 @@ export default {
     { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Ensorceleur", "Roublard", "Rôdeur", "Bandit", "Zombi", "Guerrier"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module missing: not applicable"); return; }
     const T = {};
     for ( const n of need ) T[n] = await ctx.token(n);
     const grid = await ctx.gridSize();
@@ -56,7 +60,7 @@ export default {
         for ( const d of r?.windows ?? [] ) {
           const b = (d.buttons ?? []).find(x => re.test(x.label ?? ""));
           if ( b ) { await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }); return { labels: (d.buttons ?? []).map(x => x.label) }; }
-          // Beaucoup d'options : une liste déroulante (adapter/engine/choices.mjs, §113) et un bouton « Valider ».
+          // Many options: a drop-down list (adapter/engine/choices.mjs, §113) and a "Validate" button.
           for ( const f of (d.fields ?? []).filter(x => x.type === "select") ) {
             const o = (f.options ?? []).find(x => re.test(x.label ?? ""));
             if ( !o ) continue;
@@ -67,7 +71,7 @@ export default {
       }
       return null;
     };
-    /** §441 : un changement porté par l'effet que le moteur tient pour les items sans effet (runtime/movement/speed-grants.mjs). */
+    /** §441: a change carried by the effect the engine keeps for items without an effect (runtime/movement/speed-grants.mjs). */
     const granted = async (t, key, value) => {
       for ( let w = 0; w < 12; w++ ) {
         const found = (await ctx.effects(t)).some(e => e.flags?.[MODULE_ID]?.speedGrant
@@ -81,37 +85,38 @@ export default {
     const actorOf = t => ctx.call("get-actor", { actorId: t.actorId });
     const clear = async t => { for ( const s of ["frightened", "unconscious", "prone", "incapacitated", "dead"] ) await ctx.removeStatusEffects(t, s); };
     const place = async (t, dx, dy, ref) => { const p = await ctx.position(ref); await ctx.call("move-token", { tokenId: t.id, x: p.x + dx * grid, y: p.y + dy * grid, elevation: 0 }); };
-    /** Tombe à 0 PV ; répond à la question (« Oui ») ; rend ce qu'on lit ensuite. */
+    /** Drops to 0 HP; answers the question ("Yes"); returns what is read afterwards. */
     const drop = async t => {
       await ctx.setHp(t, 6);
-      await ctx.call("update-actor", { actorId: t.actorId, actorData: { "system.attributes.hp.temp": 0 } }).catch(() => {});   // des PV temporaires absorberaient la chute
+      await ctx.call("update-actor", { actorId: t.actorId, actorData: { "system.attributes.hp.temp": 0 } }).catch(() => {});   // Temporary Hit Points would absorb the drop
       await clear(t);
       const ids = await known();
       const since = await ctx.lastMessageId();
-      await ctx.engine("hurt", { tokenId: t.id, amount: 6 });   // pile à 0 : pas de mort sur le coup (excédent ≥ PV max)
+      await ctx.engine("hurt", { tokenId: t.id, amount: 6 });   // exactly 0: no death on the spot (excess ≥ max HP)
       const asked = await answer(ids, /^Oui|^Yes/i, 9000);
       await pause(6000);
       return { asked, since, hp: await ctx.hp(t), st: await statuses(t) };
     };
 
-    // 1. Patron Mort-vivant.
+    // 1. Undead Patron.
     const warlock = T.Occultiste;
     await place(bandit, 1, 0, warlock);
     await place(zombie, 0, 1, warlock);
     await pause(800);
     const dread = await lend(warlock, "rhwUPFormofDreOJ");
-    // §441 : la donnée corrigée à la création — l'activité « prendre la forme » a sa tranche du niveau 14 (Effroi supérieur).
+    // §441: the data corrected at creation — the "take the form" activity has its level 14 tier ("Superior Dread").
     const avatarEffects = ((await actorOf(warlock)).items ?? []).find(i => i._id === dread)?.system?.activities?.sjAc47PXRIIRKS0u?.effects ?? [];
-    ctx.expect(avatarEffects.some(e => (e._id === "1oBMDR1fQh6rCruX") && (e.level?.min === 14)), "Forme d'effroi : l'effet d'Effroi supérieur choisi à partir du niveau 14 (§441)");
+    ctx.expect(avatarEffects.some(e => (e._id === "1oBMDR1fQh6rCruX") && (e.level?.min === 14)), "Forme d'effroi: the Effroi supérieur effect chosen from level 14 on (§441)");
     const fu =await ctx.use({ tokenId: warlock.id, itemId: dread, activityId: "sjAc47PXRIIRKS0u", targetTokenIds: [warlock.id] });
     await pause(800);
-    // Le connecteur coupe l'enchaînement de dnd5e : le jet de PV temporaires se lance par la carte.
+    // The connector cuts dnd5e's chaining: the Temporary Hit Points roll is made through the card.
     if ( fu.usageMessageId ) await ctx.engine("rollCard", { messageId: fu.usageMessageId }).catch(() => null);
-    // L'effet suit le jet de PV temporaires, posé après la fin des dés 3D (8 s au plus) : on l'attend (vu le 2026-10-29 : ~3,5 s).
+    // The effect follows the Temporary Hit Points roll, placed after the end of the 3D dice (8 s at most): we wait for it
+    // (seen on 2026-10-29: ~3.5 s).
     const dreadOn = async () => (await ctx.effects(warlock)).some(e => !e.disabled && /Dread|effroi/i.test(e.name ?? ""));
     let dreading = false;
     for ( let w = 0; (w < 24) && !dreading; w++ ) { await pause(500); dreading = await dreadOn(); }
-    ctx.expect(dreading, "Forme d'effroi : l'effet sur l'Occultiste");
+    ctx.expect(dreading, "Forme d'effroi: the effect on the Occultiste");
     let frightful = null;
     for ( let n = 0; (n < 12) && !frightful; n++ ) {
       await tough(); await clear(bandit);
@@ -125,39 +130,39 @@ export default {
       const save = (await ctx.messagesSince(u.usageMessageId)).find(m => (m.type === "usage") && (m.id !== u.usageMessageId) && m.flags?.[MODULE_ID]?.resolution);
       frightful = save ? await ctx.settle(save.id, { timeoutMs: 45000 }).catch(() => null) : null;
     }
-    if ( ctx.expect(!!frightful, "Avatar terrifiant : proposé au coup qui touche, sa sauvegarde jouée") ) {
+    if ( ctx.expect(!!frightful, "Avatar terrifiant: offered on the hit that lands, its save played") ) {
       const t = frightful.targets?.find(x => x.name === "Bandit");
       await pause(1200);
-      ctx.expect(frightful.plan?.save?.ability === "wis" && ((await statuses(bandit)).includes("frightened") === (t?.save?.success === false)), `Sagesse du Bandit (${t?.save?.total}), Effrayé ⇔ ratée`);
+      ctx.expect(frightful.plan?.save?.ability === "wis" && ((await statuses(bandit)).includes("frightened") === (t?.save?.success === false)), `Bandit's Wisdom (${t?.save?.total}), Effrayé ⇔ failed`);
     }
     await clear(bandit);
     await ctx.removeEffectsNamed(warlock, /Dread|effroi/i);
     await lend(warlock, "rhwUPNecroticHYI");
-    ctx.expect(await granted(warlock, "system.traits.dr.value", "necrotic"), "Cosse nécrotique : Résistance nécrotique hors de la Forme (§441)");
+    ctx.expect(await granted(warlock, "system.traits.dr.value", "necrotic"), "Cosse nécrotique: necrotic Resistance outside the Form (§441)");
     const exh0 = (await actorOf(warlock)).system?.attributes?.exhaustion ?? 0;
     ctx.restore(() => ctx.call("update-actor", { actorId: warlock.actorId, actorData: { "system.attributes.exhaustion": exh0 } }).catch(() => {}));
     const lvl = ((await actorOf(warlock)).items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "warlock"))?.system?.levels ?? 1;
     const husk = await drop(warlock);
-    ctx.expect(!!husk.asked, "Cosse nécrotique : la question à 0 PV");
-    ctx.expect(husk.hp === 2 * lvl, `PV = 2 × niveau d'Occultiste (${husk.hp}, niveau ${lvl})`);
-    ctx.expect(((await actorOf(warlock)).system?.attributes?.exhaustion ?? 0) === exh0 + 1, "un niveau d'Épuisement");
+    ctx.expect(!!husk.asked, "Cosse nécrotique: the question at 0 HP");
+    ctx.expect(husk.hp === 2 * lvl, `HP = 2 × Occultiste level (${husk.hp}, level ${lvl})`);
+    ctx.expect(((await actorOf(warlock)).system?.attributes?.exhaustion ?? 0) === exh0 + 1, "one level of Épuisement");
     const burst = (await ctx.messagesSince(husk.since)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.resolution);
     const br = burst ? await ctx.settle(burst.id, { timeoutMs: 45000 }).catch(() => null) : null;
     const names = (br?.targets ?? []).map(t => t.name);
-    ctx.expect(br?.plan?.save?.ability === "con" && names.includes("Bandit") && !names.includes("Occultiste"), `l'émanation : Constitution de ${names.join(", ")}`);
+    ctx.expect(br?.plan?.save?.ability === "con" && names.includes("Bandit") && !names.includes("Occultiste"), `the emanation: Constitution of ${names.join(", ")}`);
 
-    // 2. Sorcellerie de l'ombre : Force du tombeau.
+    // 2. Shadow Sorcery: Strength of the Grave.
     const sorcerer = T.Ensorceleur;
     await lend(sorcerer, "rhwSSPowerofShNG");
     const grave = await drop(sorcerer);
-    ctx.expect(!!grave.asked, "Force du tombeau : la question à 0 PV");
+    ctx.expect(!!grave.asked, "Force du tombeau: the question at 0 HP");
     const saveMsg = (await ctx.messagesSince(grave.since)).find(m => m.type === "save");
     const total = saveMsg?.rolls?.[0]?.total;
     const dc = Number(/DD (\d+)|DC (\d+)/.exec(saveMsg?.flavor ?? "")?.slice(1).find(Boolean));
-    ctx.expect(Number.isFinite(total) && (dc === 11), `Charisme contre DD 5 + 6 dégâts (${total} contre ${dc})`);
-    ctx.expect((total >= dc) ? (grave.hp > 0) : ((grave.hp === 0) && grave.st.includes("unconscious")), `${total >= dc ? "relevé" : "tombé"} (${grave.hp} PV, ${grave.st.join(", ") || "aucun état"})`);
+    ctx.expect(Number.isFinite(total) && (dc === 11), `Charisma against DC 5 + 6 damage (${total} against ${dc})`);
+    ctx.expect((total >= dc) ? (grave.hp > 0) : ((grave.hp === 0) && grave.st.includes("unconscious")), `${total >= dc ? "back up" : "down"} (${grave.hp} HP, ${grave.st.join(", ") || "no status"})`);
 
-    // 3. Fantôme.
+    // 3. Phantom.
     const rogue = T.Roublard;
     await place(bandit, 1, 0, rogue);
     await place(T.Guerrier, 2, 0, rogue);
@@ -177,9 +182,9 @@ export default {
       await pause(5000);
       if ( asked ) wailed = { z0, z1: await ctx.hp(zombie), since: u.usageMessageId };
     }
-    if ( ctx.expect(!!wailed, "Lamentations d'outre-tombe : proposées après l'Attaque sournoise, le Zombi choisi") ) {
+    if ( ctx.expect(!!wailed, "Lamentations d'outre-tombe: offered after the Attaque sournoise, the Zombi chosen") ) {
       const dmg = (await ctx.messagesSince(wailed.since)).filter(m => m.type === "damage").at(-1);
-      ctx.expect(wailed.z1 < wailed.z0, `le Zombi subit des dégâts nécrotiques (${wailed.z0} → ${wailed.z1}, ${(dmg?.rolls ?? []).map(x => x.formula).join(" | ")})`);
+      ctx.expect(wailed.z1 < wailed.z0, `the Zombi takes necrotic damage (${wailed.z0} → ${wailed.z1}, ${(dmg?.rolls ?? []).map(x => x.formula).join(" | ")})`);
     }
     const ghost = await lend(rogue, "rhwPRGhostWalkKY");
     await ctx.use({ tokenId: rogue.id, itemId: ghost, activityId: "8LWWIsoryEczdfnd", targetTokenIds: [rogue.id] });
@@ -189,39 +194,40 @@ export default {
     await ctx.use({ tokenId: bandit.id, identifier: "scimitar", activityType: "attack", targetTokenIds: [rogue.id] });
     await pause(4000);
     const atk = (await ctx.messagesSince(since3)).find(m => m.type === "attack");
-    ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === -1, `Marche fantôme : l'attaque contre le Roublard au Désavantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
+    ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === -1, `Marche fantôme: the attack against the Roublard with Disadvantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
 
-    // 4. Gardien creux.
+    // 4. Hollow Warden.
     const ranger = T["Rôdeur"];
     await place(bandit, 1, 0, ranger);
     await pause(800);
     const wrath = await lend(ranger, "rhwHWWrathofth3C");
     await lend(ranger, "rhwHWAncientMibA");
-    ctx.expect(await granted(ranger, "system.traits.ci.value", "exhaustion"), "Puissance ancestrale : Immunité contre l'état Épuisé (§441)");
-    // `api.mcp.use` : l'enchantement « sur soi » se pose dans les actions enchaînées de dnd5e, que le connecteur coupe.
-    await ctx.engine("use", { tokenId: ranger.id, itemId: wrath, activityType: "enchant" }).catch(err => ctx.log(`transformation : ${err.message}`));
+    ctx.expect(await granted(ranger, "system.traits.ci.value", "exhaustion"), "Puissance ancestrale: Immunity to the Épuisé condition (§441)");
+    // `api.mcp.use`: the "on self" enchantment is placed in dnd5e's chained actions, which the connector cuts.
+    await ctx.engine("use", { tokenId: ranger.id, itemId: wrath, activityType: "enchant" }).catch(err => ctx.log(`transformation: ${err.message}`));
     await pause(2500);
     const transformed = ((await actorOf(ranger)).items ?? []).find(i => i._id === wrath)?.effects?.some(e => (e.type === "enchantment") && !e.disabled);
-    ctx.log(`Courroux sauvage : enchantement ${transformed ? "actif" : "absent"}`);
+    ctx.log(`Courroux sauvage: enchantment ${transformed ? "active" : "absent"}`);
     await ctx.startCombat([ranger, bandit]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const combat = await state();
     for ( const [t, v] of [[bandit, 20], [ranger, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 3) && ((await current()) !== bandit.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    // §447 : l'Aura troublante agit aussi à la transformation (`atStart`) ; son Effrayé est retiré pour juger celle du début de tour seule.
+    // §447: the "Unnerving Aura" also acts at transformation (`atStart`); its Frightened is removed to judge the
+    // start-of-turn one alone.
     await ctx.removeEffectsNamed(bandit, /Frightened|Effrayé/i);
     const since4 = await ctx.lastMessageId();
-    await ctx.nextTurn(); await pause(4500);   // début du tour du Rôdeur
+    await ctx.nextTurn(); await pause(4500);   // start of the Ranger's turn
     const aura = (await ctx.messagesSince(since4)).find(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.areaTick?.moment === "ownTurnStart"));
-    if ( ctx.expect(!!aura, "Aura troublante : au début du tour du Rôdeur") ) {
+    if ( ctx.expect(!!aura, "Aura troublante: at the start of the Rôdeur's turn") ) {
       const r = await ctx.settle(aura.id, { timeoutMs: 45000 }).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Bandit");
       await pause(1200);
-      ctx.expect(r?.plan?.save?.ability === "wis" && ((await statuses(bandit)).includes("frightened") === (t?.save?.success === false)), `Sagesse du Bandit (${t?.save?.total}), Effrayé ⇔ ratée`);
+      ctx.expect(r?.plan?.save?.ability === "wis" && ((await statuses(bandit)).includes("frightened") === (t?.save?.success === false)), `Bandit's Wisdom (${t?.save?.total}), Effrayé ⇔ failed`);
     }
     const rl = ((await actorOf(ranger)).items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "ranger"))?.system?.levels ?? 1;
     const persist = await drop(ranger);
-    ctx.expect(!!persist.asked && (persist.hp === 2 * rl), `Courroux persistant : la question à 0 PV, PV = 2 × niveau de Rôdeur (${persist.hp})`);
+    ctx.expect(!!persist.asked && (persist.hp === 2 * rl), `Courroux persistant: the question at 0 HP, HP = 2 × Rôdeur level (${persist.hp})`);
   }
 };

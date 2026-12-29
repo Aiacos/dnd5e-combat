@@ -1,11 +1,11 @@
 /**
- * §381 (issue #35) : qui la table attend — Arène, le Zombi. Le client du MJ ouvre une vraie fenêtre du moteur (`timedWait`, celle des
- * réactions et des choix), marquée pour le Zombi.
- *  1. Ouverte : une attente « reaction » au nom du MJ, sur le token du Zombi, avec son délai, sans rien de ce qu'elle demande ;
- *     répondue (`answer-dialog`) : l'attente tombe.
- *  2. Laissée sans réponse (délai court) : elle se résout seule et l'attente tombe.
- *  3. Annulée (fenêtre fermée sans choisir) : l'attente tombe.
- * Le dessin du sablier et ce qu'en voit un joueur se vérifient au navigateur (un seul client ici).
+ * §381 (issue #35): who the table is waiting for — Arena, the Zombie. The GM's client opens a real engine window
+ * (`timedWait`, the one used for Reactions and choices), marked for the Zombie.
+ *  1. Open: a "reaction" wait in the GM's name, on the Zombie's token, with its timeout, without anything of what it asks;
+ *     answered (`answer-dialog`): the wait ends.
+ *  2. Left unanswered (short timeout): it resolves by itself and the wait ends.
+ *  3. Cancelled (window closed without choosing): the wait ends.
+ * The hourglass drawing and what a player sees of it are checked in the browser (only one client here).
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Zombi") ) { ctx.log("Zombi requis : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Zombi") ) { ctx.log("Zombi required: not applicable"); return; }
     const zombie = await ctx.token("Zombi");
     const list = async () => (await ctx.engine("awaiting", { action: "list" })) ?? [];
     const ours = async () => (await list()).filter(e => e.token?.endsWith(`Token.${zombie.id}`));
@@ -39,38 +39,38 @@ export default {
       if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "no" }).catch(() => {});
     });
 
-    // 1. Répondue.
+    // 1. Answered.
     await ctx.engine("awaiting", { action: "open", tokenId: zombie.id, kind: "reaction", seconds: 30 });
     const open = await ours();
-    ctx.expect(open.length === 1, `une attente publiée pour le Zombi (${open.length})`);
+    ctx.expect(open.length === 1, `one pending wait published for the Zombi (${open.length})`);
     const e = open[0] ?? {};
-    ctx.expect(e.kind === "reaction" && e.gm === true && e.seconds === 30, `sorte « reaction », fenêtre du MJ, délai 30 s (${e.kind}, ${e.gm}, ${e.seconds})`);
+    ctx.expect(e.kind === "reaction" && e.gm === true && e.seconds === 30, `kind « reaction », GM's window, 30 s delay (${e.kind}, ${e.gm}, ${e.seconds})`);
     const keys = Object.keys(e).sort().join(",");
-    ctx.expect(keys === "actor,gm,id,kind,player,refreshed,seconds,since,token,userId,userName", `rien d'autre que la forme publique (${keys})`);
-    ctx.expect(!JSON.stringify(e).includes("probe"), "rien de ce que la fenêtre demande");
+    ctx.expect(keys === "actor,gm,id,kind,player,refreshed,seconds,since,token,userId,userName", `nothing but the public shape (${keys})`);
+    ctx.expect(!JSON.stringify(e).includes("probe"), "nothing of what the window asks");
     const d1 = await probeDialog();
-    if ( ctx.expect(!!d1, "la fenêtre est ouverte chez le MJ") ) await ctx.call("answer-dialog", { id: d1.id, button: "yes" });
+    if ( ctx.expect(!!d1, "the window is open at the GM's") ) await ctx.call("answer-dialog", { id: d1.id, button: "yes" });
     const r1 = await settled();
-    ctx.expect(r1.value === "yes", `la réponse revient (${r1.value})`);
-    ctx.expect(!(await ours()).length, "répondue : l'attente est retirée");
+    ctx.expect(r1.value === "yes", `the answer comes back (${r1.value})`);
+    ctx.expect(!(await ours()).length, "answered: the wait is removed");
 
-    // 2. Délai.
+    // 2. Timeout.
     await ctx.engine("awaiting", { action: "open", tokenId: zombie.id, kind: "choice", seconds: 3 });
-    ctx.expect((await ours()).length === 1, "délai : une attente publiée");
+    ctx.expect((await ours()).length === 1, "delay: a wait published");
     const r2 = await settled(12000);
-    ctx.expect(r2.value === "timeout", `au bout du délai, la réponse par défaut (${r2.value})`);
-    ctx.expect(!(await ours()).length, "délai : l'attente est retirée");
+    ctx.expect(r2.value === "timeout", `at the end of the delay, the default answer (${r2.value})`);
+    ctx.expect(!(await ours()).length, "delay: the wait is removed");
 
-    // 3. Annulée.
+    // 3. Cancelled.
     await ctx.engine("awaiting", { action: "open", tokenId: zombie.id, kind: "roll", seconds: 30 });
     const d3 = await probeDialog();
-    if ( ctx.expect(!!d3, "annulation : la fenêtre est ouverte") ) await ctx.call("answer-dialog", { id: d3.id, close: true }).catch(async () => {
+    if ( ctx.expect(!!d3, "cancellation: the window is open") ) await ctx.call("answer-dialog", { id: d3.id, close: true }).catch(async () => {
       await ctx.call("answer-dialog", { id: d3.id, button: "no" });
     });
     await settled();
-    ctx.expect(!(await ours()).length, "annulée : l'attente est retirée");
+    ctx.expect(!(await ours()).length, "cancelled: the wait is removed");
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -1,8 +1,8 @@
 /**
- * O1 (SPEC §335) : un objet premium dont la donnée est fausse (coût d'une activité, charges, DD, dégâts, effet porté) est corrigé dès sa
- * création par le MJ actif, à `createItem` / `createActor` (pour un acteur : ses objets, créés avec lui sans `createItem`), et quand un
- * effet est posé sur un objet existant (`createActiveEffect`, `updateItem` avec `effects` : avancement ModifyItem). Ce qui existe
- * déjà se corrige par le diagnostic (« Données premium corrigées »). Réglage de monde `dataFixes`.
+ * O1 (SPEC §335): a premium item whose data is wrong (cost of an activity, charges, DC, damage, effect carried) is fixed as soon as
+ * it is created by the active GM, at `createItem` / `createActor` (for an actor: its items, created with it without `createItem`),
+ * and when an effect is placed on an existing item (`createActiveEffect`, `updateItem` with `effects`: ModifyItem advancement).
+ * What already exists is fixed by the diagnostic ("Premium data fixed"). World setting `dataFixes`.
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";

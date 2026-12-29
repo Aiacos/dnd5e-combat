@@ -1,15 +1,16 @@
 /**
- * Aptitudes passives du relevé des trous, niveaux 9 à 20 (SPEC §236), dans l'Arène des sorts : le Lanceur (PNJ), le Héros (Barbare
- * pré-tiré : classe, armes, budget de PJ), les Cibles. Chaque partie prête ses items et remet tout.
- *  - Auto-restauration : Charmé et Empoisonné, fin du tour du Héros → un seul des deux retiré (Charmé, le premier de la règle) ;
- *  - Inspiration supérieure : le Lanceur barde sans inspiration, jet d'initiative → deux utilisations ;
- *  - Avatar de la bataille : 20 dégâts tranchants → 10 PV perdus ; 20 de feu → 20 ;
- *  - Puissance indomptable : six sauvegardes de Force du Héros → jamais sous sa valeur de Force ;
- *  - Fureur élémentaire améliorée : Flammes (18 m) d'un druide à Incantation puissante → 108 m ; sans l'option → 18 m ;
- *  - Pas véloce : à son tour, la Rage (action Bonus) puis Pas du vent → gratuit, l'action Bonus reste dépensée une fois ;
- *  - Faufilement suprême : le Héros roublard 9 caché, Attaque sournoise + Attaque furtive → reste caché ; fin du tour à découvert → plus caché ;
- *  - Réflexes du voleur : initiative 20 → un second combattant à 10, retiré au round 2 ;
- *  - Âme de la vengeance : la Cible sous le Vœu d'inimitié du Héros attaque le Lanceur → le Héros riposte (Réaction, `autoReact: "first"`).
+ * Passive features from the gaps survey, levels 9 to 20 (SPEC §236), in the Spell Arena: the Caster (NPC), the Hero (pre-made
+ * Barbarian: class, weapons, PC budget), the Targets. Each part lends its items and restores everything.
+ *  - Self-Restoration: Charmed and Poisoned, end of the Hero's turn → only one of the two removed (Charmed, the first in the rule);
+ *  - Superior Inspiration: the Caster bard without inspiration, Initiative roll → two uses;
+ *  - Avatar of Battle: 20 slashing damage → 10 HP lost; 20 fire → 20;
+ *  - Indomitable Might: six Strength saving throws of the Hero → never below their Strength score;
+ *  - Improved Elemental Fury: Flames (18 m) of a druid with Potent Spellcasting → 108 m; without the option → 18 m;
+ *  - Fleet Step: on their turn, Rage (Bonus Action) then Step of the Wind → free, the Bonus Action stays spent once;
+ *  - Supreme Sneak: level 9 rogue Hero hidden, Sneak Attack + stealth attack → stayshidden; turn ends in the open → not hidden;
+ *  - Thief's Reflexes: Initiative 20 → a second combatant at 10, removed at round 2;
+ *  - Soul of Vengeance: the Target under the Hero's Vow of Enmity attacks the Caster → the Hero ripostes (Reaction,
+ *    `autoReact: "first"`).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -28,7 +29,7 @@ export default {
     { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const names = ["Lanceur", "Héros", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, hero, target, other] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, hero, target, other];
     const grid = ARENE_SORTS.grid;
@@ -53,7 +54,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const settled = async used => (used?.usageMessageId ? ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null);
@@ -78,14 +79,14 @@ export default {
       await lend(hero, `${CLASSES}phbmnkSelfrestor`);
       await ctx.call("set-status", { tokenId: hero.id, statusId: "charmed", active: true });
       await ctx.call("set-status", { tokenId: hero.id, statusId: "poisoned", active: true });
-      if ( !ctx.expect(await fight([hero, target]), "Auto-restauration : tour du Héros") ) return;
+      if ( !ctx.expect(await fight([hero, target]), "Auto-restauration: the Héros's turn") ) return;
       await next();
       const left = await statuses(hero);
-      ctx.expect(!left.includes("charmed") && left.includes("poisoned"), `Auto-restauration : fin de tour → Charmé retiré, Empoisonné gardé (${left.join(", ")})`);
+      ctx.expect(!left.includes("charmed") && left.includes("poisoned"), `Auto-restauration: end of turn → Charmé removed, Empoisonné kept (${left.join(", ")})`);
     });
 
     await part("Inspiration supérieure", async () => {
-      // Toutes les inspirations dépensées dès le prêt (Charisme 20 : 5 utilisations).
+      // All inspirations spent as soon as lent (Charisma 20: 5 uses).
       const { data } = await ctx.call("get-compendium-entry", { uuid: `${CLASSES}phbbrdBardicInsp` });
       const bi = await lend(caster, `${CLASSES}phbbrdBardicInsp`, { uses: { ...(data.system?.uses ?? {}), spent: 5 } });
       await lend(caster, `${CLASSES}phbbrdSuperiorIn`);
@@ -94,7 +95,7 @@ export default {
       await fight([caster, target]);
       await pause(1500);
       const left = max - (Number((await item()).system?.uses?.spent) || 0);
-      ctx.expect(left === Math.min(2, max), `Inspiration supérieure : à l'initiative, ${left} utilisation(s) (2 attendues)`);
+      ctx.expect(left === Math.min(2, max), `Inspiration supérieure: at initiative, ${left} use(s) (2 expected)`);
     });
 
     await part("Avatar de la bataille", async () => {
@@ -105,7 +106,7 @@ export default {
       await ctx.setHp(caster, 999);
       await ctx.engine("hurt", { tokenId: caster.id, amount: 20, type: "fire" });
       const burned = 999 - await ctx.hp(caster);
-      ctx.expect((slashed === 10) && (burned === 20), `Avatar de la bataille : 20 tranchants → ${slashed} PV, 20 de feu → ${burned} PV`);
+      ctx.expect((slashed === 10) && (burned === 20), `Avatar de la bataille: 20 slashing → ${slashed} HP, 20 fire → ${burned} HP`);
     });
 
     await part("Puissance indomptable", async () => {
@@ -113,7 +114,7 @@ export default {
       const score = Number((await heroActor()).system?.abilities?.str?.value);
       const totals = [];
       for ( let n = 0; n < 6; n++ ) totals.push((await ctx.engine("rollSave", { tokenId: hero.id, ability: "str" }))?.total);
-      ctx.expect(totals.every(t => t >= score), `Puissance indomptable : Force ${score}, sauvegardes ${totals.join(", ")}`);
+      ctx.expect(totals.every(t => t >= score), `Puissance indomptable: Strength ${score}, saves ${totals.join(", ")}`);
     });
 
     await part("Fureur élémentaire améliorée", async () => {
@@ -124,23 +125,23 @@ export default {
       await pause(500);
       const far = await ctx.engine("range", { tokenId: caster.id, itemId: flame, activityType: "attack" });
       ctx.expect((far?.value === (plain?.value ?? 0) + 300) && (plain?.value === 60),
-        `Fureur élémentaire améliorée : Flammes ${plain?.value} ft sans l'option, ${far?.value} ft avec Incantation puissante`);
+        `Fureur élémentaire améliorée: Flammes ${plain?.value} ft without the option, ${far?.value} ft with Incantation puissante`);
     });
 
     await part("Pas véloce", async () => {
       await lend(hero, `${CLASSES}phbmnkMonksFocus`);
       await lend(hero, `${CLASSES}phbmnkFleetStep0`);
-      if ( !ctx.expect(await fight([hero, target]), "Pas véloce : tour du Héros") ) return;
+      if ( !ctx.expect(await fight([hero, target]), "Pas véloce: the Héros's turn") ) return;
       const rage = await ctx.itemId(hero.id, "rage");
       await settled(await ctx.use({ tokenId: hero.id, itemId: rage, targetTokenIds: [hero.id], consume: false }));
       await pause(1000);
       const after = await ctx.engine("budget", { tokenId: hero.id });
-      ctx.expect((after?.bonus === 0) && (after?.fleetStep === true), `Pas véloce : la Rage (action Bonus) ouvre Pas du vent (bonus ${after?.bonus}, offert ${after?.fleetStep})`);
+      ctx.expect((after?.bonus === 0) && (after?.fleetStep === true), `Pas véloce: Rage (Bonus action) opens Pas du vent (bonus ${after?.bonus}, offered ${after?.fleetStep})`);
       const focus = await ctx.itemId(hero.id, "monks-focus");
       await settled(await ctx.use({ tokenId: hero.id, itemId: focus, activityId: "0MuRZ0Ur95xQTKFq", targetTokenIds: [hero.id], consume: false }));
       await pause(1000);
       const step = await ctx.engine("budget", { tokenId: hero.id });
-      ctx.expect((step?.fleetStep === false) && (step?.dashed === true), `Pas véloce : Pas du vent gratuit, pris (Foncer : ${step?.dashed}, offert ${step?.fleetStep})`);
+      ctx.expect((step?.fleetStep === false) && (step?.dashed === true), `Pas véloce: free Pas du vent, taken (Foncer: ${step?.dashed}, offered ${step?.fleetStep})`);
     });
 
     await part("Faufilement suprême", async () => {
@@ -151,7 +152,7 @@ export default {
       const dagger = await ctx.itemId(hero.id, "dagger");
       await adjacent(other, hero);
       await ctx.call("set-status", { tokenId: other.id, statusId: "paralyzed", active: true });
-      if ( !ctx.expect(await fight([hero, other]), "Faufilement suprême : tour du Héros") ) return;
+      if ( !ctx.expect(await fight([hero, other]), "Faufilement suprême: the Héros's turn") ) return;
       const hidden = async () => (await ctx.engine("stealth", { tokenId: hero.id }))?.hidden === true;
       const hide = () => ctx.call("upsert-embedded-effect", { documentType: "Actor", id: hero.actorId,
         effectData: { name: "Caché (scénario)", img: "icons/svg/cowled.svg", flags: { [MODULE_ID]: { hidden: { dc: 15 } } } } });
@@ -171,9 +172,9 @@ export default {
         await pause(1500);
         if ( answered && r?.targets?.[0]?.hit ) kept = await hidden();
       }
-      ctx.expect(kept === true, `Faufilement suprême : Attaque furtive → toujours caché après l'attaque (${kept})`);
+      ctx.expect(kept === true, `Faufilement suprême: Attaque furtive → still hidden after the attack (${kept})`);
       await next();
-      ctx.expect(!(await hidden()), "Faufilement suprême : fin du tour à découvert → plus caché");
+      ctx.expect(!(await hidden()), "Faufilement suprême: end of turn in the open → no longer hidden");
     });
 
     await part("Réflexes du voleur", async () => {
@@ -182,9 +183,9 @@ export default {
       await pause(1500);
       const twice = async () => (await state()).combatants?.filter(c => c.tokenId === hero.id) ?? [];
       const turns = await twice();
-      ctx.expect((turns.length === 2) && turns.some(c => c.initiative === 10), `Réflexes du voleur : deux tours au round 1 (initiatives ${turns.map(c => c.initiative).join(", ")})`);
+      ctx.expect((turns.length === 2) && turns.some(c => c.initiative === 10), `Réflexes du voleur: two turns in round 1 (initiatives ${turns.map(c => c.initiative).join(", ")})`);
       for ( let i = 0; (i < 6) && (((await state()).round ?? 1) < 2); i++ ) await next();
-      ctx.expect((await twice()).length === 1, `Réflexes du voleur : au round 2, un seul tour (${(await twice()).length})`);
+      ctx.expect((await twice()).length === 1, `Réflexes du voleur: in round 2, a single turn (${(await twice()).length})`);
     });
 
     await part("Âme de la vengeance", async () => {
@@ -193,15 +194,15 @@ export default {
       await adjacent(target, hero);
       await settled(await ctx.use({ tokenId: hero.id, itemId: vow, targetTokenIds: [target.id], consume: false }));
       await pause(1000);
-      ctx.expect((await ctx.effectsFrom(target, "vow-of-enmity")).length > 0, "Âme de la vengeance : la Cible porte le Vœu d'inimitié");
+      ctx.expect((await ctx.effectsFrom(target, "vow-of-enmity")).length > 0, "Âme de la vengeance: the Cible carries the Vœu d'inimitié");
       const dagger = await lend(target, DAGGER, { equipped: true });
       await ctx.engineLog();
       await settled(await ctx.use({ tokenId: target.id, itemId: dagger, activityType: "attack", targetTokenIds: [caster.id],
         usageConfig: { [MODULE_ID]: { confirmed: true, autoReact: "first" } } }));
       await pause(6000);
       const log = await ctx.engineLog();
-      ctx.expect(log.some(l => /Héros is seeing an enemy attack: reaction window/.test(l)), `Âme de la vengeance : fenêtre de Réaction du Héros (${log.filter(l => /Héros/.test(l)).slice(-2).join(" | ") || "rien"})`);
-      ctx.expect(log.some(l => /attack \d+ → Cible/.test(l)), "Âme de la vengeance : le Héros attaque la Cible");
+      ctx.expect(log.some(l => /Héros is seeing an enemy attack: reaction window/.test(l)), `Âme de la vengeance: the Héros's Reaction window (${log.filter(l => /Héros/.test(l)).slice(-2).join(" | ") || "nothing"})`);
+      ctx.expect(log.some(l => /attack \d+ → Cible/.test(l)), "Âme de la vengeance: the Héros attacks the Cible");
     });
   }
 };

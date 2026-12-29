@@ -1,15 +1,16 @@
 /**
  * Great Weapon Fighting raises every die written on the weapon's own sheet, and only those (§654, reported on Discord by Ceddy:
- * a greataxe with an extra 1d4 lightning and 1d4 thunder). Monde `dnd-6`, Arène de test: Guerrier, Bandit (300 HP).
+ * a greataxe with an extra 1d4 lightning and 1d4 thunder). World `dnd-6`, Arène de test: Guerrier, Bandit (300 HP).
  * The Fighter is lent the Great Weapon Fighting feat and a copy of his greatsword whose attack activity carries two extra damage
  * parts (1d4 lightning, 1d4 thunder). Checks:
  *  1. a hit: the base roll reads `2d6min3`, and both extra parts of the weapon read `1d4min3`;
- *  2. contrary — the same hit with Hunter's Mark on the Bandit: the spell's 1d6 force stays plain (no `min3`), the weapon's dice are
- *     still raised;
+ *  2. contrary — the same hit with Hunter's Mark on the Bandit: the spell's 1d6 force stays plain (no `min3`), the weapon's dice
+ *     are still raised;
  *  3. an enchantment the weapon applies to itself (its own "ignite" enchant activity, 1d4 fire): that die is the weapon's, `min3`;
- *  4. contrary — an enchantment applied by a spell (a test spell's enchant activity, 1d4 cold) on a plain copy: that die stays plain;
+ *  4. contrary — an enchantment applied by a spell (a test spell's enchant activity, 1d4 cold) on a plain copy: that die stays
+ *     plain;
  *  5. contrary — without the feat: no `min3` anywhere.
- * Remis en état : items prêtés, la marque, positions, PV.
+ * Restored: lent items, the mark, positions, HP.
  */
 const FEATS = "dnd-players-handbook.feats";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";

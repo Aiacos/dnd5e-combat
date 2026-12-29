@@ -1,8 +1,8 @@
 /**
- * §105 — partager la case d'une autre créature. Loup et Zombi côte à côte :
- *  1. sans capacité, le Loup ne peut pas finir dans la case du Zombi (le moteur ne trouve pas de chemin qui y arrive) ;
- *  2. Forme d'air (Élémentaire de l'air) prêtée au Loup : il y entre et s'y arrête — chemin du moteur, puis vrai déplacement ;
- *  3. Nuée (Nuée de rats) prêtée au Zombi : « and vice versa », le Loup sans capacité entre dans la case de la nuée.
+ * §105 — sharing another creature's cell. Wolf and Zombie side by side:
+ *  1. without a feature, the Wolf cannot end in the Zombie's cell (the engine finds no path that gets there);
+ *  2. Air Form (Air Elemental) lent to the Wolf: it enters and stops there — engine path, then real movement;
+ *  3. Swarm (Swarm of Rats) lent to the Zombie: "and vice versa", the Wolf without a feature enters the swarm's cell.
  */
 const AIR = "Compendium.dnd-monster-manual.actors.Actor.mmAirElemental00";
 const RATS = "Compendium.dnd-monster-manual.actors.Actor.mmSwarmOfRats000";
@@ -11,10 +11,10 @@ export default {
   name: "partage de case — Forme d'air, Nuée",
 
   async run(ctx) {
-    // Absents de `dnd-6` : posés le temps du scénario depuis leur fiche (Monster Manual 2024, sinon SRD 2024 de dnd5e).
+    // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise dnd5e's 2024 SRD).
     await ctx.cast({ "Loup": "mmWolf0000000000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup ou Zombi absent : non applicable"); return; }
+    if ( !["Loup", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup or Zombi absent: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -44,24 +44,24 @@ export default {
       return !!w && (Math.round(w.x / grid) === cell.j) && (Math.round(w.y / grid) === cell.i);
     };
 
-    // 1. Sans capacité.
+    // 1. Without a feature.
     const blocked = await planTo(cellOfZombi);
-    ctx.expect(!(blocked.found && blocked.arrives && endsAt(blocked, cellOfZombi)), "sans capacité : pas d'arrivée dans la case du Zombi");
+    ctx.expect(!(blocked.found && blocked.arrives && endsAt(blocked, cellOfZombi)), "without the feature: no arrival in the Zombi's square");
 
-    // 2. Forme d'air au Loup.
+    // 2. Air Form for the Loup.
     const removeAir = await lend(AIR, "air-form", wolf);
     const air = await planTo(cellOfZombi);
-    ctx.expect(air.found && air.arrives && endsAt(air, cellOfZombi), "Forme d'air : le chemin du moteur finit dans la case du Zombi");
+    ctx.expect(air.found && air.arrives && endsAt(air, cellOfZombi), "Forme d'air: the engine's path ends in the Zombi's square");
     const walked = await ctx.engine("move", { tokenId: wolf.id, cell: cellOfZombi });
     ctx.expect((walked.after.cell?.i === cellOfZombi.i) && (walked.after.cell?.j === cellOfZombi.j),
-      `Forme d'air : le Loup s'arrête dans la case du Zombi (${JSON.stringify(walked.after.cell)})`);
+      `Forme d'air: the Loup stops in the Zombi's square (${JSON.stringify(walked.after.cell)})`);
     await removeAir();
     const back = walked.before;
     await ctx.call("move-token", { tokenId: wolf.id, x: back.x, y: back.y, elevation: back.elevation });
 
-    // 3. Nuée au Zombi : l'inverse.
+    // 3. Swarm on the Zombie: the reverse.
     await lend(RATS, "swarm", zombi);
     const swarm = await planTo(cellOfZombi);
-    ctx.expect(swarm.found && swarm.arrives && endsAt(swarm, cellOfZombi), "Nuée : le Loup peut finir dans la case de la nuée");
+    ctx.expect(swarm.found && swarm.arrives && endsAt(swarm, cellOfZombi), "Nuée: the Loup can end in the swarm's square");
   }
 };

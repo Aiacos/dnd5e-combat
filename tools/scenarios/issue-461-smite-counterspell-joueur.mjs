@@ -37,9 +37,9 @@ export default {
 
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
-    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: non applicable"); return; }
+    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook absent: non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook absent: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();

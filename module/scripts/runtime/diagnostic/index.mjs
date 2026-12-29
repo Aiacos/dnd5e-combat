@@ -1,7 +1,7 @@
 /**
- * Le diagnostic du monde (SPEC §177) : analyser (rien n'est écrit), puis réparer ce que le MJ a coché — après une sauvegarde
- * vérifiée de chaque document touché. Si la sauvegarde échoue ou est incomplète, rien n'est modifié. Chaque tâche est réparée
- * seule : une erreur n'arrête pas les suivantes et se lit dans le compte rendu. Une sauvegarde se restaure (backup.mjs).
+ * The world diagnostic (SPEC §177): analyze (nothing is written), then repair what the GM ticked — after a verified backup
+ * of each touched document. If the backup fails or is incomplete, nothing is modified. Each task is repaired
+ * alone: an error does not stop the following ones and is read in the report. A backup can be restored (backup.mjs).
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { uniqueRoots } from "../../core/diagnostic/backup.mjs";
@@ -12,7 +12,7 @@ import { loc, log } from "../shared.mjs";
 
 let busy = false;
 
-/** Analyse : `{ [checkId]: tâches }`. Chaque tâche reçoit un id stable pour cette analyse. N'écrit rien. */
+/** Analysis: `{ [checkId]: tâches }`. Each task gets an id stable for this analysis. Writes nothing. */
 export async function scanWorld(ids=null) {
   if ( !game.user.isGM ) throw new Error("only a GM can run the diagnostic");
   const out = {};
@@ -51,7 +51,7 @@ export async function repairTasks(tasks, options={}, { guard=true }={}) {
   }
 }
 
-/** Restaure une sauvegarde (après en avoir fait une de l'état actuel). */
+/** Restores a backup (after making one of the current state). */
 export async function restore(uuid) {
   if ( busy ) throw new Error(loc("Diagnostic.Occupe"));
   busy = true;

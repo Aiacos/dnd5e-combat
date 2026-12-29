@@ -1,9 +1,9 @@
 /**
- * §328, lot K7 de la repasse des créatures : ce qu'une capacité de monstre inflige tour après tour, les soins qu'elle bloque, l'absorption
- * d'un type de dégâts (`monsterRecurring`). Arène des sorts : le Lanceur (PNJ) et l'« Ennemi au contact ».
- *  - Spores du Vrock : l'Ennemi Empoisonné subit les dégâts de l'activité « Damage While Poisoned » au début de son tour ;
- *  - Poing putréfié de la Momie : l'Ennemi maudit ne regagne pas de PV ;
- *  - Absorption de l'acide du Golem d'argile (prêtée au Lanceur) : l'acide le soigne au lieu de le blesser.
+ * §328, batch K7 of the creature pass: what a monster ability inflicts turn after turn, the healing it blocks, the absorption
+ * of a damage type (`monsterRecurring`). Spell arena: the Caster (NPC) and the "Enemy in contact".
+ *  - Vrock's Spores: the Poisoned Enemy takes the damage of the "Damage While Poisoned" activity at the start of its turn;
+ *  - Mummy's Rotting Fist: the cursed Enemy does not regain HP;
+ *  - Clay Golem's Acid Absorption (lent to the Caster): acid heals it instead of hurting it.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const casterHp = await ctx.hp(caster);
     const lent = [];
@@ -52,7 +52,7 @@ export default {
       for ( const id of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: id }).catch(() => {});
     });
 
-    // Spores : Empoisonné, puis dégâts au début du tour de l'Ennemi.
+    // Spores: Poisoned, then damage at the start of the Enemy's turn.
     const spores = await lend(`${MM}.mmVrock000000000.Item.mmSpores00000000`);
     await ctx.startCombat([caster, enemy]);
     const s = await ctx.combat();
@@ -70,18 +70,18 @@ export default {
       await pause(1500);
       poisoned = (await ctx.effectsFrom(enemy, "spores")).some(e => e.statuses.includes("poisoned"));
     }
-    if ( ctx.expect(poisoned, "l'Ennemi est Empoisonné par les spores (20 essais au plus)") ) {
+    if ( ctx.expect(poisoned, "the Ennemi is Empoisonné by the spores (20 tries at most)") ) {
       await ctx.setHp(enemy, 999);
       await pause(800);
       await ctx.nextTurn();
       await pause(4000);
       const hp = await ctx.hp(enemy);
-      ctx.expect(hp < 999, `début de son tour, Empoisonné : il subit les dégâts des spores (999 → ${hp})`);
+      ctx.expect(hp < 999, `start of its turn, Empoisonné: it takes the spores' damage (999 → ${hp})`);
     }
     if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
     await clear();
 
-    // Poing putréfié : la cible maudite ne regagne pas de PV.
+    // Rotting Fist: the cursed target does not regain HP.
     const fist = await lend(`${MM}.mmMummy000000000.Item.mmRottingFist000`);
     let cursed = false;
     for ( let i = 0; (i < 20) && !cursed; i++ ) {
@@ -91,18 +91,18 @@ export default {
       await pause(1500);
       cursed = (await ctx.effectsFrom(enemy, "rotting-fist")).length > 0;
     }
-    if ( ctx.expect(cursed, "le Poing maudit l'Ennemi (20 essais au plus)") ) {
+    if ( ctx.expect(cursed, "the Poing curses the Ennemi (20 tries at most)") ) {
       await ctx.setHp(enemy, 900);
       await pause(600);
       const r = await ctx.engine("heal", { tokenId: enemy.id, amount: 20 });
-      ctx.expect(r.after === r.before, `maudit : le soin ne rend rien (${r.before} → ${r.after})`);
+      ctx.expect(r.after === r.before, `cursed: healing restores nothing (${r.before} → ${r.after})`);
     }
 
-    // Absorption de l'acide.
+    // Acid Absorption.
     await lend(`${MM}.mmClayGolem00000.Item.mmAcidAbsorption`);
     await ctx.setHp(caster, Math.max(1, (casterHp ?? 20) - 10));
     await pause(600);
     const r = await ctx.engine("hurt", { tokenId: caster.id, amount: 6, type: "acid" });
-    ctx.expect(r.after > r.before, `6 dégâts d'acide : le Lanceur regagne des PV (${r.before} → ${r.after})`);
+    ctx.expect(r.after > r.before, `6 acid damage: the Lanceur regains HP (${r.before} → ${r.after})`);
   }
 };

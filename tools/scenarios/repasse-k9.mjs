@@ -1,8 +1,8 @@
 /**
- * §330, lot K9 de la repasse des créatures : portes de taille (sur une sauvegarde) et de type. Arène des sorts : le Lanceur (PNJ), la
- * Cible (taille M), la Grande cible (G), le Mort-vivant.
- *  - Coup de bouclier du Gladiateur (« si la cible est de taille M ou inférieure, À terre ») : la Cible tombe, la Grande cible non ;
- *  - Regard soporifique du Chacal-garou (« les Artificiels et Morts-vivants réussissent d'office ») : le Mort-vivant n'est pas affecté.
+ * §330, batch K9 of the creature pass: size gates (on a saving throw) and type gates. Spell arena: the Caster (NPC), the
+ * Target (size M), the Large Target (L), the Undead.
+ *  - Gladiator's Shield Bash ("if the target is Medium or smaller, Prone"): the Target falls, the Large Target does not;
+ *  - Jackalwere's Sleep Gaze ("Constructs and Undead succeed automatically"): the Undead is not affected.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Grande cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, large, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -69,9 +69,9 @@ export default {
 
     const bash = await lend(`${MM}.mmGladiator00000.Item.mmShieldBash0000`);
     let r = await besideAndFail(target, bash, "eIErvLccVVCXiCSl", "shield-bash");
-    if ( ctx.expect(r.failed, "la Cible rate la sauvegarde du Coup de bouclier (20 essais au plus)") ) ctx.expect((await statuses(target)).includes("prone"), "taille M : À terre");
+    if ( ctx.expect(r.failed, "the Cible fails the Coup de bouclier save (20 tries at most)") ) ctx.expect((await statuses(target)).includes("prone"), "size M: À terre");
     r = await besideAndFail(large, bash, "eIErvLccVVCXiCSl", "shield-bash");
-    if ( ctx.expect(r.failed, "la Grande cible rate la sauvegarde (20 essais au plus)") ) ctx.expect(!(await statuses(large)).includes("prone"), `taille G : pas À terre (${(await statuses(large)).join(", ") || "aucun état"})`);
+    if ( ctx.expect(r.failed, "the Grande cible fails the save (20 tries at most)") ) ctx.expect(!(await statuses(large)).includes("prone"), `size L: not À terre (${(await statuses(large)).join(", ") || "no status"})`);
 
     const gaze = await lend(`${MM}.mmJackalwere0000.Item.mmSleepGaze00000`);
     const p = await ctx.position(undead);
@@ -84,6 +84,6 @@ export default {
       await pause(1500);
       if ( (await statuses(undead)).includes("unconscious") ) slept = true;
     }
-    ctx.expect(!slept, "Mort-vivant : jamais endormi par le Regard (6 essais)");
+    ctx.expect(!slept, "Undead: never put to sleep by the Regard (6 tries)");
   }
 };

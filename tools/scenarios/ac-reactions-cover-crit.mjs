@@ -17,7 +17,7 @@ const CREATURES = {
   "Mummy Lord 452": { id: "mmMummyLord00000", n: 2, label: "whirlwind of sand", item: "whirlwind-of-sand" },
   "Pirate Captain 452": { id: "mmPirateCaptain0", n: 3, label: "riposte", item: "mm-riposte" },
   "Pirate Admiral 452": { id: "mmPirateAdmiral0", n: 4, label: "defensive stance", item: "defensive-stance" },
-  "Warrior Commander 452": { id: "mmWarriorCommand", n: 4, label: "counterattack", item: "counterattack" }
+  "Warrior Commander 452": { id: "mmWarriorCommand", n: 4, label: "counterattack", item: "xmm-warrior-commander-counterattack" }
 };
 const STAFF = { n: 5, label: "quarterstaff|acrobat" };
 

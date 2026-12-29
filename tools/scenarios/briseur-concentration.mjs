@@ -1,18 +1,18 @@
 /**
- * Briseur de concentration (§133, DF #244 du 2026-11-23, §521) : la créature concentrée que l'auteur vient de blesser a le Désavantage
- * à son jet de concentration. La marque n'était jamais posée (l'acteur blessé arrivait par son uuid) : Tueur de mages ne faisait rien.
- * Arène de test, Guerrier et Zombi au contact. Le Zombi se concentre sur un Rayon de lune prêté (`concentrate`), le Guerrier frappe jusqu'à toucher ; le moteur lance
- * la sauvegarde de concentration du Zombi (runtime/spells/concentration.mjs) : on lit son jet.
- *  1. témoin, sans rien : sauvegarde sans Désavantage ;
- *  2. un don `mage-slayer` (item d'essai minimal : c'est l'identifiant que lit le moteur) : Désavantage, quelle que soit l'arme ;
- *  Une marque restée d'un coup précédent est effacée avant chaque coup : celle d'un coup doit valoir pour SA sauvegarde (§523).
- *  3. sans le don, `concentrationBreaker: "item"` sur l'épée à deux mains (surcouche du monde, #240) : Désavantage avec l'épée,
- *     pas avec une dague.
- * Remis en état : PV, concentration du Zombi, don, dague prêtée, surcouche, position du Zombi.
+ * Concentration breaker (§133, DF #244 of 2026-11-23, §521): the concentrating creature the author has just hurt has Disadvantage
+ * on its concentration roll. The mark was never set (the hurt actor came in by its uuid): Mage Slayer did nothing.
+ * Arène de test, Guerrier and Zombi in contact. The Zombi concentrates on a lent Moonbeam (`concentrate`), the Guerrier strikes
+ * until he hits; the engine rolls the Zombi's concentration save (runtime/spells/concentration.mjs): its roll is read.
+ *  1. control, with nothing: save without Disadvantage;
+ *  2. a `mage-slayer` feat (minimal test item: this is the identifier the engine reads): Disadvantage, whatever the weapon;
+ *  A mark left by an earlier blow is cleared before each blow: the mark of a blow must hold for ITS save (§523).
+ *  3. without the feat, `concentrationBreaker: "item"` on the greatsword (world overlay, #240): Disadvantage with the sword,
+ *     not with a dagger.
+ * Restored: HP, the Zombi's concentration, feat, lent dagger, overlay, the Zombi's position.
  */
 const MODULE_ID = "dnd5e-combat";
 const DAGGER = "Compendium.dnd-players-handbook.equipment.Item.phbwepDagger0000";
-// Un sort à concentration prêté au Zombi : dnd5e refuse `beginConcentrating` sur un objet qui n'en demande pas.
+// A Concentration spell lent to the Zombie: dnd5e refuses `beginConcentrating` on an item that does not ask for it.
 const MOONBEAM = "Compendium.dnd-players-handbook.spells.Item.phbsplMoonbeam00";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -21,7 +21,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     const warrior = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -38,20 +38,20 @@ export default {
     await pause(800);
 
     const zItem = { _id: await ctx.ensureItem(zombi, MOONBEAM, { system: { method: "atwill" } }) };
-    if ( !ctx.expect(!!zItem._id, "le Zombi a un sort à concentration (Rayon de lune)") ) return;
+    if ( !ctx.expect(!!zItem._id, "the Zombi has a concentration spell (Rayon de lune)") ) return;
     const { data: wTok } = await ctx.call("get-scene-object", { type: "Token", objectId: warrior.id });
     const dagger = await ctx.ensureItem(warrior, DAGGER, { ready: true });
 
     /**
-     * Le Zombi concentré, le Guerrier frappe avec `identifier` jusqu'à toucher (20 essais) ; rend le jet de la sauvegarde de
-     * concentration qui suit : `{ mode, formula }` (`mode` : -1 Désavantage), ou null.
+     * The Zombie concentrating, the Fighter strikes with `identifier` until a hit (20 tries); returns the roll of the
+     * Concentration saving throw that follows: `{ mode, formula }` (`mode`: -1 Disadvantage), or null.
      */
     const strike = async (identifier, label) => {
       for ( let i = 0; i < 20; i++ ) {
         await ctx.setHp(zombi, 200);
         await unconcentrate();
         const c = await ctx.engine("concentrate", { tokenId: zombi.id, itemId: zItem._id });
-        if ( !c?.effectId ) { ctx.expect(false, `${label} : le Zombi ne se concentre pas`); return null; }
+        if ( !c?.effectId ) { ctx.expect(false, `${label}: the Zombi does not concentrate`); return null; }
         await pause(500);
         const since = await ctx.lastMessageId();
         const used = await ctx.use({ tokenId: warrior.id, identifier, activityType: "attack", targetTokenIds: [zombi.id] });
@@ -64,40 +64,40 @@ export default {
             .find(({ roll }) => /d20/.test(roll.formula ?? "") && (roll.options?.advantageMode !== undefined));
           if ( save ) {
             const out = { mode: save.roll.options.advantageMode, formula: save.roll.formula, type: save.m.type };
-            ctx.log(`${label} : sauvegarde de concentration ${JSON.stringify(out)}`);
+            ctx.log(`${label}: concentration save ${JSON.stringify(out)}`);
             return out;
           }
         }
-        ctx.log(`${label} : touché, mais aucune sauvegarde de concentration lue`);
+        ctx.log(`${label}: hit, but no concentration save read`);
         return null;
       }
-      ctx.expect(false, `${label} : aucun toucher en 20 essais`);
+      ctx.expect(false, `${label}: no hit in 20 tries`);
       return null;
     };
     const disadvantaged = s => !!s && ((s.mode === -1) || /kl/.test(s.formula));
 
-    // 1. Témoin.
-    const plain = await strike("greatsword", "témoin");
-    ctx.expect(!!plain && !disadvantaged(plain), `sans briseur : sauvegarde de concentration normale (${plain?.formula})`);
+    // 1. Control.
+    const plain = await strike("greatsword", "control");
+    ctx.expect(!!plain && !disadvantaged(plain), `without a breaker: normal concentration save (${plain?.formula})`);
 
-    // 2. Tueur de mages (item d'essai).
+    // 2. Mage Slayer (test item).
     const feat = { name: "Tueur de mages (essai)", type: "feat", img: "icons/svg/aura.svg", system: { identifier: "mage-slayer" } };
     const up = await ctx.call("upsert-actor-item", { actorId: wTok.actorId, itemData: feat, match: { path: "system.identifier", value: "mage-slayer" } });
     const featId = up.itemId ?? up.id ?? up.item?._id ?? await ctx.itemId(warrior.id, "mage-slayer");
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: wTok.actorId, itemId: featId }).catch(() => {}));
-    const slayer = await strike("greatsword", "Tueur de mages, épée");
-    ctx.expect(disadvantaged(slayer), `Tueur de mages : Désavantage à la sauvegarde de concentration (${slayer?.formula})`);
-    const slayerDagger = await strike("dagger", "Tueur de mages, dague");
-    ctx.expect(disadvantaged(slayerDagger), `Tueur de mages : aussi avec une autre arme (${slayerDagger?.formula})`);
+    const slayer = await strike("greatsword", "Tueur de mages, sword");
+    ctx.expect(disadvantaged(slayer), `Tueur de mages: Disadvantage on the concentration save (${slayer?.formula})`);
+    const slayerDagger = await strike("dagger", "Tueur de mages, dagger");
+    ctx.expect(disadvantaged(slayerDagger), `Tueur de mages: also with another weapon (${slayerDagger?.formula})`);
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: wTok.actorId, itemId: featId }).catch(() => {});
 
-    // 3. Limité à l'arme : l'épée à deux mains seulement.
+    // 3. Limited to the weapon: the greatsword only.
     const { before } = await ctx.engine("overrideContent", { identifier: "greatsword", entry: { concentrationBreaker: "item" } });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: "greatsword", entry: before }).catch(() => {}));
-    const sword = await strike("greatsword", "forme « item », épée");
-    ctx.expect(disadvantaged(sword), `forme « item » : Désavantage quand l'épée blesse (${sword?.formula})`);
-    const other = await strike("dagger", "forme « item », dague");
-    ctx.expect(!!other && !disadvantaged(other), `forme « item » : rien quand la dague blesse (${other?.formula})`);
-    ctx.log(`dague prêtée : ${dagger}`);
+    const sword = await strike("greatsword", "« item » form, sword");
+    ctx.expect(disadvantaged(sword), `« item » form: Disadvantage when the sword wounds (${sword?.formula})`);
+    const other = await strike("dagger", "« item » form, dagger");
+    ctx.expect(!!other && !disadvantaged(other), `« item » form: nothing when the dagger wounds (${other?.formula})`);
+    ctx.log(`dagger lent: ${dagger}`);
   }
 };

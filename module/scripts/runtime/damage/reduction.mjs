@@ -1,8 +1,8 @@
 /**
- * Réduction et absorption de dégâts (SPEC §16.11, B14) : la réserve (Égide arcanique) sur `dnd5e.preApplyDamage`,
- * AVANT les 0 PV (runtime/health/death.mjs : ce qui est absorbé n'atteint pas la créature) — l'ordre des `register…()` de
- * dnd5e-combat.mjs le tient. L'Esquive instinctive (moitié des dégâts d'une attaque) est une réaction (core/engine/action.mjs,
- * `halved`) ; le Lien protecteur, un partage sur `isDamaged` (runtime/engine/triggers.mjs).
+ * Damage reduction and absorption (SPEC §16.11, B14): the pool (Arcane Ward) on `dnd5e.preApplyDamage`,
+ * BEFORE the 0 HP (runtime/health/death.mjs: what is absorbed does not reach the creature) — the order of the `register…()` of
+ * dnd5e-combat.mjs holds it. Uncanny Dodge (half the damage of an attack) is a reaction (core/engine/action.mjs,
+ * `halved`); Warding Bond, a sharing on `isDamaged` (runtime/engine/triggers.mjs).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -26,7 +26,7 @@ export function registerReduction() {
   route("dnd5e.postUseActivity", (activity, usageConfig, results) => {
     offerPoolCreation(activity, results).catch(err => console.error(`${MODULE_ID} | ward creation`, err));
   }, { label: "pool: creation not offered" });
-  // §474 : l'égide de DDB Importer absorbait une seconde fois ce qui passait celle du moteur — ses automatismes coupés, le MJ prévenu.
+  // §474: DDB Importer's aegis absorbed a second time what got past the engine's — its automations cut off, the GM warned.
   route("ready", async () => {
     const keys = await disarmForeignEnhancers();
     if ( !keys.length ) return;

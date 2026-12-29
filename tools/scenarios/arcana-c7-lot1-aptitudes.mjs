@@ -1,13 +1,13 @@
 /**
  * Arcana Unleashed, bench campaign C7 — lot 1 played (subclass features): what only shows in play. Lot 1's bench list:
- *  4. Bursting Shot (lent to the Rôdeur, range fixed to "any"): its 10-foot area laid by hand on the Bandit, away from the archer — the
- *     Bandit and the Zombi next to it take the force damage, the archer (out of the area) nothing.
- *  6. Focused Strike (lent to the Moine; its effect created by the data fix, `spellSaveDisadvantage`, `effectEnds casterTurnStart`), in
- *     combat: on the Moine's turn the feature on the Bandit → the effect on the Bandit; the Moine's Sleep → the Bandit's save has
- *     Disadvantage (engine log "Focused Strike"); the Magicien's Sleep on the Bandit → no Disadvantage; the effect ends at the start of
- *     the Moine's next turn.
+ *  4. Bursting Shot (lent to the Rôdeur, range fixed to "any"): its 10-foot area laid by hand on the Bandit, away from the archer —
+ *     the Bandit and the Zombi next to it take the force damage, the archer (out of the area) nothing.
+ *  6. Focused Strike (lent to the Moine; its effect created by the data fix, `spellSaveDisadvantage`,
+ *     `effectEnds casterTurnStart`), in combat: on the Moine's turn the feature on the Bandit → the effect on the Bandit; the
+ *     Moine's Sleep → the Bandit's save has Disadvantage (engine log "Focused Strike"); the Magicien's Sleep on the Bandit → no
+ *     Disadvantage; the effect ends at the start of the Moine's next turn.
  * Arène de test: Rôdeur, Moine, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, effets, positions, PV, combat.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, effects, positions, HP, combat.
  */
 import { aun, available, captureConsole, lend } from "../lib/arcana.mjs";
 
@@ -22,10 +22,10 @@ export default {
   name: "Arcana Unleashed C7 — lot 1 en jeu : Bursting Shot (gabarit posé sur la cible), Focused Strike (Désavantage aux sauvegardes)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Rôdeur", "Moine", "Magicien", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const ranger = await ctx.token("Rôdeur");
     const monk = await ctx.token("Moine");
     const wizard = await ctx.token("Magicien");
@@ -68,13 +68,13 @@ export default {
     if ( u?.regionId ) await ctx.call("delete-scene-object", { type: "Region", objectId: u.regionId }).catch(() => {});
     await pause(1500);
     const lost = { ranger: hp0.ranger - (await ctx.hp(ranger)), bandit: hp0.bandit - (await ctx.hp(bandit)), zombi: hp0.zombi - (await ctx.hp(zombi)) };
-    ctx.log(`Bursting Shot : ${JSON.stringify({ error: u?.error ?? null, region: u?.regionId ?? null, targets: (res?.targets ?? []).map(x => ({ name: x.name, applied: x.damage?.applied ?? null })), lost })}`);
-    if ( !res?.targets?.length ) ctx.log(`console : ${JSON.stringify(await log.lines(25))}`);
-    ctx.expect(!u?.error && !!u?.usageMessageId, "4 — Bursting Shot : la zone se pose sur la cible, loin de l'archer (portée « any »)");
+    ctx.log(`Bursting Shot: ${JSON.stringify({ error: u?.error ?? null, region: u?.regionId ?? null, targets: (res?.targets ?? []).map(x => ({ name: x.name, applied: x.damage?.applied ?? null })), lost })}`);
+    if ( !res?.targets?.length ) ctx.log(`console: ${JSON.stringify(await log.lines(25))}`);
+    ctx.expect(!u?.error && !!u?.usageMessageId, "4 — Bursting Shot: the zone is placed on the target, far from the archer (range « any »)");
     const applied = n => (res?.targets ?? []).find(x => x.name === n)?.damage?.applied ?? 0;
     ctx.expect((applied(bandit.name) > 0) && (applied(zombi.name) > 0) && (lost.bandit > 0) && (lost.zombi > 0),
-      `la cible et la créature voisine subissent les dégâts de force (${applied(bandit.name)} / ${applied(zombi.name)})`);
-    ctx.expect(lost.ranger === 0, "l'archer, hors de la zone, rien");
+      `the target and the neighbouring creature take the force damage (${applied(bandit.name)} / ${applied(zombi.name)})`);
+    ctx.expect(lost.ranger === 0, "the archer, outside the zone, nothing");
 
     // --- 6. Focused Strike ------------------------------------------------------------------------------------------------------------------
     const focused = (await lend(ctx, monk, FOCUSED)).itemId;
@@ -113,29 +113,29 @@ export default {
       return { error: r?.error ?? null, save: line?.save ?? null, roll, focused: (await log.lines(40)).filter(l => /Focused Strike/i.test(l)) };
     };
     const disadvantaged = s => (s.roll?.mode === -1) || /kl/.test(s.roll?.formula ?? "") || s.focused.length > 0;
-    if ( ctx.expect(await turnOf(monk), "le tour du Moine") ) {
+    if ( ctx.expect(await turnOf(monk), "the Moine's turn") ) {
       const f = await ctx.use({ tokenId: monk.id, itemId: focused, activityId: FOCUSED_USE, consume: false, targetTokenIds: [bandit.id] }).catch(err => ({ error: err.message }));
       if ( f?.usageMessageId ) await ctx.settle(f.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
       await pause(2000);
       const marked = (await ctx.effectsFrom(bandit, "focused-strike")).filter(e => !e.disabled);
-      ctx.log(`Focused Strike : ${JSON.stringify({ error: f?.error ?? null, marked })}`);
-      ctx.expect(marked.length === 1, "6 — Focused Strike : l'effet est posé sur le Bandit");
+      ctx.log(`Focused Strike: ${JSON.stringify({ error: f?.error ?? null, marked })}`);
+      ctx.expect(marked.length === 1, "6 — Focused Strike: the effect is placed on the Bandit");
       const own = await sleepOn(monk, monkSleep);
-      ctx.log(`Sommeil du Moine : ${JSON.stringify(own)}`);
-      ctx.expect(disadvantaged(own), "un sort à sauvegarde du Moine : le Bandit a le Désavantage");
+      ctx.log(`the Moine's Sommeil: ${JSON.stringify(own)}`);
+      ctx.expect(disadvantaged(own), "a save spell from the Moine: the Bandit has Disadvantage");
       const other = await sleepOn(wizard, wizardSleep);
-      ctx.log(`Sommeil du Magicien : ${JSON.stringify(other)}`);
-      ctx.expect(!!other.save && !disadvantaged(other), "le sort d'un autre lanceur : pas de Désavantage");
+      ctx.log(`the Magicien's Sommeil: ${JSON.stringify(other)}`);
+      ctx.expect(!!other.save && !disadvantaged(other), "another caster's spell: no Disadvantage");
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500);
       const still = (await ctx.effectsFrom(bandit, "focused-strike")).filter(e => !e.disabled).length;
-      ctx.expect(still === 1, "l'effet tient pendant le tour suivant (Magicien)");
+      ctx.expect(still === 1, "the effect holds during the next turn (Magicien)");
       await turnOf(monk);
       let gone = false;
       for ( let i = 0; !gone && (i < 10); i++ ) { await pause(800); gone = !(await ctx.effectsFrom(bandit, "focused-strike")).some(e => !e.disabled); }
-      ctx.expect(gone, "l'effet tombe au début du tour suivant du Moine");
+      ctx.expect(gone, "the effect drops at the start of the Moine's next turn");
     }
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

@@ -9,7 +9,7 @@
  * Not played: sacrificing an attack for the Vestige's Strike, acting freely while the warlock is Incapacitated (the player's, by
  * decision).
  * Arène de test: Kaalisti (warlock 5), Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : item prêté, vestige (token et acteur), combat.
+ * Restored: lent item, vestige (token and actor), combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -20,9 +20,9 @@ export default {
   name: "Arcana Unleashed C1 — Vestige Companion : « Command » ajouté, le vestige agit après l'occultiste et seulement sur ordre",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Kaalisti", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Kaalisti ou Bandit absent : non applicable"); return; }
+    if ( !["Kaalisti", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Kaalisti or Bandit missing: not applicable"); return; }
     const warlock = await ctx.token("Kaalisti");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -44,9 +44,9 @@ export default {
         return [...(i?.system.activities ?? [])].map(a => ({ id: a.id, name: a.name, type: a.type, activation: a.activation?.type }));`,
       args: { t: warlock.id, i: feat.itemId } }))?.result ?? [];
     }
-    ctx.log(`activités : ${JSON.stringify(acts)}`);
+    ctx.log(`activities: ${JSON.stringify(acts)}`);
     const command = acts.find(a => a.id === COMMAND);
-    ctx.expect(!!command && (command.activation === "bonus"), `l'aptitude montre « Command », action Bonus (${JSON.stringify(command)})`);
+    ctx.expect(!!command && (command.activation === "bonus"), `the feature shows « Command », Bonus action (${JSON.stringify(command)})`);
 
     // 2. Summoned in combat.
     await ctx.startCombat([warlock, bandit]);
@@ -60,36 +60,36 @@ export default {
       .catch(err => ({ error: err.message }));
     await pause(3000);
     const vestige = s?.tokens?.[0];
-    if ( !ctx.expect(!!vestige, `le vestige est invoqué (${vestige?.name ?? s?.error ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!vestige, `the vestige is summoned (${vestige?.name ?? s?.error ?? "nothing"})`) ) return;
     const combat = await state();
     const order = [...(combat.combatants ?? [])].sort((a, b) => (b.initiative ?? -99) - (a.initiative ?? -99)).map(c => ({ token: c.tokenId, init: c.initiative }));
-    ctx.log(`ordre : ${JSON.stringify(order)}`);
+    ctx.log(`order: ${JSON.stringify(order)}`);
     const iW = order.findIndex(c => c.token === warlock.id);
     const iV = order.findIndex(c => c.token === vestige.id);
-    ctx.expect((iV >= 0) && (iV === iW + 1), `le vestige agit juste après l'occultiste (rangs ${iW} et ${iV})`);
+    ctx.expect((iV >= 0) && (iV === iW + 1), `the vestige acts right after the warlock (ranks ${iW} and ${iV})`);
 
     // 3–5. Orders.
     const attackOf = async () => (await ctx.call("run-script", { code: `const a = canvas.tokens.get(args.t)?.actor;
       const i = a?.items.find(i => [...(i.system.activities ?? [])].some(x => x.type === "attack"));
       return i ? i.id : null;`, args: { t: vestige.id } }))?.result ?? null;
     const strike = await attackOf();
-    if ( !ctx.expect(!!strike, "le vestige a une attaque") ) return;
+    if ( !ctx.expect(!!strike, "the vestige has an attack") ) return;
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== warlock.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     const issues = () => ctx.engine("issues", { tokenId: vestige.id, itemId: strike, activityType: "attack" });
     const before = await issues();
-    ctx.expect(before.some(l => /ordre|command/i.test(l)), `sans ordre : l'attaque du vestige est refusée, forçable (${before.join(" | ") || "rien"})`);
+    ctx.expect(before.some(l => /ordre|command/i.test(l)), `without an order: the vestige's attack is refused, forceable (${before.join(" | ") || "nothing"})`);
     await ctx.use({ tokenId: warlock.id, itemId: feat.itemId, activityId: COMMAND, targetTokenIds: [vestige.id], consume: false });
     await pause(2500);
     const after = await issues();
-    ctx.expect(!after.some(l => /ordre|command/i.test(l)), `« Command » utilisé : plus de refus ce round (${after.join(" | ") || "rien"})`);
+    ctx.expect(!after.some(l => /ordre|command/i.test(l)), `« Command » used: no more refusal this round (${after.join(" | ") || "nothing"})`);
     const round = (await state()).round;
     for ( let i = 0; (i < 6) && ((await state()).round === round); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     for ( let i = 0; (i < 4) && ((await current()) !== warlock.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     const later = await issues();
-    ctx.expect(later.some(l => /ordre|command/i.test(l)), `round suivant : de nouveau sur ordre seulement (${later.join(" | ") || "rien"})`);
+    ctx.expect(later.some(l => /ordre|command/i.test(l)), `next round: again only on order (${later.join(" | ") || "nothing"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -1,8 +1,8 @@
 /**
- * Lame assoiffée (SPEC §16.25) : l'action Attaquer de l'occultiste ouvre deux attaques. Monde `ravenloft` : Kaalisti, au
- * contact de Rahadin, à son tour de combat — la première attaque à l'épée à deux mains dépense l'action et en ouvre deux
- * (`attacks.granted`), la seconde est prise sans nouvelle action. Dans `dnd-6` (Kaalisti posée dans l'Arène de test), le Zombi
- * à défaut de Rahadin (audit de Kaalisti, 2026-10-29 : le scénario s'y déclarait non applicable).
+ * Thirsting Blade (SPEC §16.25): the warlock's Attack action opens two attacks. World `ravenloft`: Kaalisti, in
+ * contact with Rahadin, on their combat turn — the first greatsword attack spends the action and opens two
+ * (`attacks.granted`), the second is taken without a new action. In `dnd-6` (Kaalisti placed in the Arène de test), the Zombi
+ * in the absence of Rahadin (Kaalisti audit, 2026-10-29: the scenario declared itself not applicable there).
  */
 const MODULE_ID = "dnd5e-combat";
 const VICTIM = "Rahadin, chambellan du château";
@@ -14,7 +14,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const victimName = [VICTIM, "Zombi"].find(n => tokens.some(t => t.name === n));
-    if ( !tokens.some(t => t.name === "Kaalisti") || !victimName ) { ctx.log("Kaalisti, ou Rahadin et le Zombi, absents : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") || !victimName ) { ctx.log("Kaalisti, or Rahadin and the Zombi, absent: not applicable"); return; }
     const kaalisti = await ctx.token("Kaalisti");
     const victim = await ctx.token(victimName);
     const grid = await ctx.gridSize();
@@ -46,9 +46,9 @@ export default {
     };
     const first = await swing();
     ctx.expect(first?.after?.action === 0 && first?.after?.attacks?.granted === 2 && first?.after?.attacks?.used === 1,
-      `1re attaque : action ${first?.before?.action} → ${first?.after?.action}, attaques ${first?.after?.attacks?.used}/${first?.after?.attacks?.granted}`);
+      `1st attack: action ${first?.before?.action} → ${first?.after?.action}, attacks ${first?.after?.attacks?.used}/${first?.after?.attacks?.granted}`);
     const second = await swing();
     ctx.expect(second?.after?.attacks?.used === 2 && second?.before?.action === 0,
-      `2e attaque dans la même action : attaques ${second?.after?.attacks?.used}/${second?.after?.attacks?.granted}`);
+      `2nd attack within the same action: attacks ${second?.after?.attacks?.used}/${second?.after?.attacks?.granted}`);
   }
 };

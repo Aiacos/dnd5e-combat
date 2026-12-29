@@ -1,16 +1,15 @@
 /**
- * Bottes d'arme (SPEC §21), monde `dnd-6`. Le Guerrier maîtrise l'épée à deux mains (Écorchure), le fléau (Sape) et la javeline
- * (Ralentissement) ; l'épée change de botte le temps d'une partie (Enchaînement, Poussée, Renversement, Ouverture). Le Bandit reçoit
- * 300 PV. Vérifie :
- *  - Écorchure : sur un raté, le Bandit perd le modificateur de Force du Guerrier ;
- *  - Sape : touché, le Bandit porte la marque ; sa prochaine attaque a le Désavantage, et la marque tombe ;
- *  - Ouverture : touché et blessé, la prochaine attaque du Guerrier contre lui a l'Avantage, et la marque tombe ;
- *  - Ralentissement : la question s'ouvre (§655) ; la Vitesse du Bandit baisse de 10 ft, une seule fois ;
- *  - Renversement : la question s'ouvre (§655) ; la sauvegarde de Constitution du Bandit (DD 8 + For + maîtrise), À terre ⇔ ratée ;
- *  - Poussée : la question de distance s'ouvre (§714) ; « 10 ft » l'éloigne de 10 ft ;
- *  - Enchaînement : la seconde attaque (drapeau `cleave`, sans coût) lance ses dégâts sans le modificateur de Force ;
- *  - en combat : Sape tombe au début du tour suivant du Guerrier, Ouverture à la fin de son tour suivant.
- * Remet l'épée, positions, PV, états.
+ * Weapon mastery properties (SPEC §21), world `dnd-6`. The Guerrier has mastery of the greatsword (Graze), the flail (Sap) and the
+ * javelin (Slow); the sword changes its mastery property for one part (Cleave, Push, Topple, Vex). The Bandit gets 300 HP. Checks:
+ *  - Graze: on a miss, the Bandit loses the Guerrier's Strength modifier;
+ *  - Sap: hit, the Bandit carries the mark; its next attack has Disadvantage, and the mark drops;
+ *  - Vex: hit and wounded, the Guerrier's next attack against it has Advantage, and the mark drops;
+ *  - Slow: the question opens (§655); the Bandit's Speed drops by 10 ft, once only;
+ *  - Topple: the question opens (§655); the Bandit's Constitution save (DC 8 + Str + proficiency), Prone ⇔ failed;
+ *  - Push: the distance question opens (§714); "10 ft" pushes it 10 ft away;
+ *  - Cleave: the second attack (flag `cleave`, no cost) rolls its damage without the Strength modifier;
+ *  - in combat: Sap drops at the start of the Guerrier's next turn, Vex at the end of his next turn.
+ * Puts back the sword, positions, HP, conditions.
  */
 import { askTheGm } from "../lib/push-question.mjs";
 
@@ -24,7 +23,7 @@ export default {
     await askTheGm(ctx);   // the bench's characters have no player owner (§715): the Push question goes to the GM
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const zombi = tokens.find(t => (t.name === "Zombi") && (t.level === fighter.level) && !t.hidden) ?? null;
@@ -45,7 +44,7 @@ export default {
       data: max0 === null ? { "delta.system.attributes.hp.-=max": null } : { "delta.system.attributes.hp.max": max0 } }).catch(() => {}));
     const tough = () => ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.attributes.hp.max": 300, "delta.system.attributes.hp.value": 300 } });
 
-    // `move-token` (déplacement « displace ») : un update de x/y est contraint par les murs de la scène.
+    // `move-token` ("displace" move): an update of x/y is constrained by the scene's walls.
     const place = async (t, x, y) => { await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 }); await pause(700); };
     const remettre = async () => {
       for ( const [id, h] of homes ) {
@@ -58,16 +57,16 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 
-    // §516 : la fenêtre « Au toucher » de la Sauvagerie martiale du Guerrier (cochée d'avance) s'ouvre avant toute autre question ;
-    // validée telle quelle, elle ne compte pas comme une réponse du scénario.
+    // §516: the Fighter's "Savage Attacker" window "On hit" (checked in advance) opens before any other question;
+    // validated as is, it does not count as an answer from the scenario.
     const savageDialog = d => /Savage Attacker|Sauvagerie martiale/i.test(`${d.title ?? ""} ${d.content ?? d.text ?? ""}`);
     const confirmSavage = async d => {
       const b = (d.buttons ?? []).find(x => /Confirm|Frapper|Valider/i.test(x.label ?? ""));
@@ -76,7 +75,7 @@ export default {
 
     const masteryDialog = d => /Topple|Renversement|Slow|Ralentissement/i.test(`${d.content ?? d.text ?? ""}`);
 
-    /** Une attaque ; rend la résolution, les messages, le mode et le verdict. */
+    /** An attack; returns the resolution, the messages, the mode and the verdict. */
     const attack = async (attacker, itemId, target, usage={}) => {
       const since = await ctx.lastMessageId();
       const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
@@ -114,60 +113,60 @@ export default {
       const str = (await stats(fighter))?.mods?.str ?? 0;
       let before = 300;
       const a = await until(false, async () => { await tough(); before = 300; return attack(fighter, sword, bandit); });
-      if ( !ctx.expect(!!a, "épée à deux mains : raté (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!a, "two-handed sword: miss (20 tries at most)") ) return;
       const card = a.msgs.find(m => m.flags?.[MODULE_ID]?.mastery?.kind === "graze");
-      ctx.expect(!!card, "carte d'Écorchure");
+      ctx.expect(!!card, "Écorchure card");
       const after = await ctx.hp(bandit);
-      ctx.expect(before - after === Math.max(0, str), `raté : le Bandit perd ${before - after} PV (For ${str})`);
+      ctx.expect(before - after === Math.max(0, str), `miss: the Bandit loses ${before - after} HP (Str ${str})`);
     });
 
     await part("Sape", async () => {
       await tough(); await right();
       const a = await until(true, () => attack(fighter, flail, bandit));
-      if ( !ctx.expect(!!a, "fléau : touché (20 essais au plus)") ) return;
-      ctx.expect((await effects(bandit)).some(e => e.flags[MODULE_ID].mastery.kind === "sap"), "le Bandit porte la Sape");
+      if ( !ctx.expect(!!a, "flail: hit (20 tries at most)") ) return;
+      ctx.expect((await effects(bandit)).some(e => e.flags[MODULE_ID].mastery.kind === "sap"), "the Bandit carries the Sape");
       const b = await attack(bandit, await ctx.itemId(bandit.id, "scimitar"), fighter);
-      ctx.expect(b.mode === -1, `l'attaque suivante du Bandit a le Désavantage (mode ${b.mode})`);
-      ctx.expect(!(await effects(bandit)).some(e => e.flags[MODULE_ID].mastery.kind === "sap"), "la Sape tombe à ce jet");
+      ctx.expect(b.mode === -1, `the Bandit's next attack has Disadvantage (mode ${b.mode})`);
+      ctx.expect(!(await effects(bandit)).some(e => e.flags[MODULE_ID].mastery.kind === "sap"), "the Sape drops on that roll");
     });
 
     await part("Ouverture", async () => {
       await tough(); await right(); await setMastery("vex");
       const a = await until(true, () => attack(fighter, sword, bandit));
-      if ( !ctx.expect(!!a, "épée (Ouverture) : touché (20 essais au plus)") ) return;
-      ctx.expect((await effects(fighter)).some(e => e.flags[MODULE_ID].mastery.kind === "vex"), "le Guerrier porte l'Ouverture contre le Bandit");
+      if ( !ctx.expect(!!a, "sword (Ouverture): hit (20 tries at most)") ) return;
+      ctx.expect((await effects(fighter)).some(e => e.flags[MODULE_ID].mastery.kind === "vex"), "the Guerrier carries the Ouverture against the Bandit");
       const b = await attack(fighter, sword, bandit);
-      ctx.expect(b.mode === 1, `sa prochaine attaque contre lui a l'Avantage (mode ${b.mode})`);
+      ctx.expect(b.mode === 1, `its next attack against it has Advantage (mode ${b.mode})`);
       const left = (await effects(fighter)).filter(e => e.flags[MODULE_ID].mastery.kind === "vex");
-      ctx.expect(!left.length || (b.hit === true), `l'Ouverture consommée tombe (${left.length} restante${b.hit ? ", reposée par ce nouveau coup" : ""})`);
+      ctx.expect(!left.length || (b.hit === true), `the consumed Ouverture drops (${left.length} left${b.hit ? ", placed again by this new hit" : ""})`);
     });
 
     await part("Ralentissement", async () => {
       await tough(); await right();
       const speed0 = (await stats(bandit))?.speed?.walk ?? null;
       const a = await until(true, () => attack(fighter, javelin, bandit));
-      if ( !ctx.expect(!!a, "javeline : touché (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!a, "javelin: hit (20 tries at most)") ) return;
       const speed1 = (await stats(bandit))?.speed?.walk ?? null;
-      ctx.expect(speed1 === speed0 - 10, `Vitesse du Bandit ${speed0} → ${speed1}`);
+      ctx.expect(speed1 === speed0 - 10, `Bandit's Speed ${speed0} → ${speed1}`);
       await until(true, () => attack(fighter, javelin, bandit));
       const speed2 = (await stats(bandit))?.speed?.walk ?? null;
-      ctx.expect(speed2 === speed0 - 10, `touché deux fois : toujours −10 (${speed2})`);
+      ctx.expect(speed2 === speed0 - 10, `hit twice: still −10 (${speed2})`);
     });
 
     await part("Renversement", async () => {
       await tough(); await right(); await setMastery("topple");
       const a = await until(true, () => attack(fighter, sword, bandit));
-      if ( !ctx.expect(!!a, "épée (Renversement) : touché (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!a, "sword (Renversement): hit (20 tries at most)") ) return;
       const save = (await ctx.messagesSince(a.since)).find(m => m.flags?.[MODULE_ID]?.mastery?.kind === "topple");
-      if ( !ctx.expect(!!save, "la sauvegarde de Constitution du Bandit est lancée") ) return;
+      if ( !ctx.expect(!!save, "the Bandit's Constitution save is rolled") ) return;
       const dc = save.flags[MODULE_ID].mastery.dc;
       const total = save.rolls?.[0]?.total;
       const prone = (await stats(bandit))?.statuses?.includes("prone");
-      ctx.expect(prone === (total < dc), `À terre ⇔ ratée (${total} contre DD ${dc}, à terre : ${prone})`);
+      ctx.expect(prone === (total < dc), `À terre ⇔ failed (${total} against DC ${dc}, à terre: ${prone})`);
     });
 
     await part("Poussée", async () => {
-      // Vers le bas : à droite du Guerrier, un mur arrête la poussée dans Restored Keep.
+      // Downward: to the right of the Fighter, a wall stops the push in Restored Keep.
       await tough(); await place(bandit, g.x, g.y + grid); await setMastery("push");
       const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       const since = await ctx.lastMessageId();
@@ -188,10 +187,10 @@ export default {
         }
         await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       }
-      if ( !ctx.expect(answered, "touché : la question de Poussée s'ouvre et on repousse") ) return;
+      if ( !ctx.expect(answered, "hit: the Poussée question opens and it pushes back") ) return;
       await pause(3000);
       const p = await ctx.position(bandit);
-      ctx.expect(p.y === g.y + 3 * grid, `le Bandit recule de 10 ft (${(p.y - g.y) / grid} cases du Guerrier)`);
+      ctx.expect(p.y === g.y + 3 * grid, `the Bandit moves back 10 ft (${(p.y - g.y) / grid} squares from the Guerrier)`);
       void since;
     });
 
@@ -201,13 +200,13 @@ export default {
       const str = (await stats(fighter))?.mods?.str ?? 0;
       const first = `Scene.${(await ctx.scene()).sceneId}.Token.${bandit.id}`;
       const a = await until(true, () => attack(fighter, sword, zombi, { cost: "free", cleave: first }));
-      if ( !ctx.expect(!!a, "seconde attaque d'Enchaînement : touché (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!a, "second Enchaînement attack: hit (20 tries at most)") ) return;
       const dmg = a.msgs.find(m => m.type === "damage");
       const formula = (dmg?.rolls ?? []).map(r => r.formula).join(" | ");
-      ctx.expect(!new RegExp(`\\+ ${str}(\\D|$)`).test(formula) && (str > 0), `dégâts sans le modificateur de Force (+${str}) : « ${formula} »`);
+      ctx.expect(!new RegExp(`\\+ ${str}(\\D|$)`).test(formula) && (str > 0), `damage without the Strength modifier (+${str}): « ${formula} »`);
     });
 
-    await part("marques en combat", async () => {
+    await part("marks in combat", async () => {
       await tough(); await right(); await setMastery("vex");
       await ctx.startCombat([fighter, bandit]);
       const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -217,15 +216,15 @@ export default {
       for ( let i = 0; (i < 3) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
       const s = await until(true, () => attack(fighter, flail, bandit));
       const v = await until(true, () => attack(fighter, sword, bandit));
-      if ( !ctx.expect(!!s && !!v, "fléau et épée (Ouverture) : touché") ) return;
+      if ( !ctx.expect(!!s && !!v, "flail and sword (Ouverture): hit") ) return;
       const kinds = async () => [...(await effects(bandit)), ...(await effects(fighter))].map(e => e.flags[MODULE_ID].mastery.kind).sort().join(",");
-      ctx.expect((await kinds()) === "sap,vex", `marques posées : ${await kinds()}`);
-      await ctx.nextTurn(); await pause(2500);   // fin du tour du Guerrier (celui de la pose), tour du Bandit
-      ctx.expect((await kinds()) === "sap,vex", `tour du Bandit : toujours ${await kinds()}`);
-      await ctx.nextTurn(); await pause(2500);   // début du tour suivant du Guerrier
-      ctx.expect((await kinds()) === "vex", `début du tour suivant du Guerrier : la Sape tombe (${await kinds() || "rien"})`);
-      await ctx.nextTurn(); await pause(2500);   // fin du tour suivant du Guerrier
-      ctx.expect((await kinds()) === "", `fin de son tour suivant : l'Ouverture tombe (${await kinds() || "rien"})`);
+      ctx.expect((await kinds()) === "sap,vex", `marks placed: ${await kinds()}`);
+      await ctx.nextTurn(); await pause(2500);   // end of the Fighter's turn (the one of the placing), the Bandit's turn
+      ctx.expect((await kinds()) === "sap,vex", `Bandit's turn: still ${await kinds()}`);
+      await ctx.nextTurn(); await pause(2500);   // start of the Fighter's next turn
+      ctx.expect((await kinds()) === "vex", `start of the Guerrier's next turn: the Sape drops (${await kinds() || "nothing"})`);
+      await ctx.nextTurn(); await pause(2500);   // end of the Guerrier's next turn
+      ctx.expect((await kinds()) === "", `end of its next turn: the Ouverture drops (${await kinds() || "nothing"})`);
     });
   }
 };

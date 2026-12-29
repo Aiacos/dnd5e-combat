@@ -23,10 +23,11 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
     ]
   },
   // Dance 6, Tandem Footwork: When the bard first gets an Initiative value, the engine offers the item's activity: it spends a Bardic Inspiration
-  // use, rolls the die and adds it to the bard's Initiative.
+  // use, rolls the die and adds it to the bard's Initiative. Partial: the allies' own bonus is left to the table.
   "tandem-footwork": { rollBonus: { activity: "dnd5eactivity000", on: ["initiative"] } },
   // Glamour 14, Unbreakable Majesty: While the presence is on the bard, a hit on the bard offers the Recoil Save to the attacker at no Reaction cost;
-  // a failed save turns the hit into a miss; Incapacitated ends the presence.
+  // a failed save turns the hit into a miss; Incapacitated ends the presence. Partial: the save is asked on every hit, not only on a creature's first
+  // one of a turn, and it is offered to the bard as a choice.
   "unbreakable-majesty": {
     endsWhen: { incapacitated: "bearer" },
     triggers: [
@@ -47,7 +48,7 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
   // Light 3, Radiance of the Dawn: The flash dispels the magical darkness its area covers.
   "radiance-of-the-dawn": { light: { on: "area", dim: 30, units: "ft", dispels: 9 } },
   // Trickery 17, Improved Duplicity: The cleric's attacks get Advantage against a foe standing next to the Invoke Duplicity illusion, wherever the
-  // cleric is.
+  // cleric is. Partial: the allies' attacks do not get it.
   "improved-duplicity": {
     triggers: [
       { on: "preAttackRoll", if: { "source.summonNearTarget": { item: "invoke-duplicity", distance: 5, units: "ft" } }, do: [{ type: "advantage" }] }
@@ -64,7 +65,15 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
   // Shadow 6, Shadow Step: The teleport is only allowed from and to a space in Dim Light or Darkness, up to 60 feet away.
   "shadow-step": { teleport: { distance: 60, units: "ft", activity: "Q1ZC1so4EDE9EyV7", maxLight: "dim" } },
   // Ancients 15, Undying Sentinel: At 0 Hit Points the paladin is asked whether to rise; the feature then spends its use and heals them.
-  "undying-sentinel": { atZero: { activity: "bRIROEIDYNYI8XFQ" } },
+  // The healing starts from 0 where the feature first leaves the paladin at 1 Hit Point: that point is added to the formula.
+  "undying-sentinel": {
+    atZero: { activity: "bRIROEIDYNYI8XFQ" },
+    dataFixes: [{
+      path: "system.activities.bRIROEIDYNYI8XFQ.healing.custom.formula",
+      from: "3 * @classes.paladin.levels",
+      value: "1 + 3 * @classes.paladin.levels"
+    }]
+  },
   // Glory 15, Glorious Defense: The paladin is offered this reaction on a hit against itself or a seen creature within 10 feet; the attack loses its
   // Charisma modifier.
   "glorious-defense": {
@@ -77,10 +86,11 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
       }
     ]
   },
-  // Vengeance 7, Relentless Avenger: An Opportunity Attack of the paladin that hits puts the feature's Speed 0 effect on the creature hit.
+  // Vengeance 7, Relentless Avenger: An Opportunity Attack of the paladin that hits puts the feature's Speed 0 effect on the creature hit. Partial: it is not
+  // asked, and the paladin's own move of half its Speed is left to the table.
   "relentless-avenger": { haltOnReaction: { effect: "RZNe5HYKKOHYjJ3w" } },
   // Arcane Trickster 17, Spell Thief: When a spell attack hits the rogue, its reaction is offered: the caster rolls the feature's Intelligence save,
-  // and a failure turns the hit into a miss.
+  // and a failure turns the hit into a miss. Partial: spells with an attack roll only, and the spell is not stolen.
   "spell-thief": {
     triggers: [
       {
@@ -91,7 +101,7 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
     ]
   },
   // Aberrant 18, Warping Implosion: Using Implode teleports the sorcerer up to 120 ft, its area stays on the vacated space, foes failing the save are
-  // pulled toward it; it costs the action and the use.
+  // pulled toward it; it costs the action and the use. Implode is used alone: the item's Warp activity would spend the only use before it.
   "warping-implosion": {
     teleport: { activity: "vzZYiRx2QTrcZ2gY", distance: 120, units: "ft", area: "left" },
     usageLimits: { vzZYiRx2QTrcZ2gY: { cost: "action" } },
@@ -105,7 +115,7 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
     dataFixes: [{ path: "system.activities.vzZYiRx2QTrcZ2gY.consumption.targets", from: [], value: [{ type: "itemUses", value: "1" }] }]
   },
   // Wild Magic 3, Tides of Chaos: Before each of its own attack rolls the holder is offered the feature's use, costing no Reaction, for Advantage; a
-  // leveled spell cast with a slot then gives the spent use back.
+  // leveled spell cast with a slot then gives the spent use back. Partial: attack rolls only, not checks and saves, and no surge roll.
   "tides-of-chaos": {
     triggers: [{ on: "attacks", free: true, do: [{ type: "use", activity: "VwxyNnyFJvpQKxmx", target: "self", free: true }, { type: "advantage" }] }],
     afterCast: { regain: true, slot: true }
@@ -128,11 +138,9 @@ export const PLAYERS_HANDBOOK_SECOND_LOT = Object.freeze({
     triggers: [{ on: "isDamaged", via: "effect", if: { "damage.hasType": "psychic" }, do: [{ type: "damage", to: "source", same: "resisted" }] }]
   },
   // Diviner 6, Expert Divination: After a Divination spell cast from a slot of level 2 or higher, the engine offers the item's slot-refund activity.
-  "expert-divination": { afterCast: { activity: "HZIR8HHHfIskUV5P", school: "div", slot: true, minLevel: 2 } },
+  // "spent": a cast that took no slot (a free cast) gives nothing back. Partial: the slot given back is always a level 1 slot.
+  "expert-divination": { afterCast: { activity: "HZIR8HHHfIskUV5P", school: "div", slot: "spent", minLevel: 2 } },
   // ---- Spells ----
-  // Leomund's Tiny Hut: Casting leaves a timed mark on the caster; while it lasts, spells of level 3 or lower cast from outside 10 feet of the caster
-  // cannot affect anyone within that radius.
-  "leomunds-tiny-hut": { trace: true, globe: { radius: 10, units: "ft", maxLevel: 3 } },
   // Magic Jar: The casting activity puts the Catatonic effect on the caster with no target picked; while it lasts the caster has Speed 0 and cannot
   // react.
   "magic-jar": {

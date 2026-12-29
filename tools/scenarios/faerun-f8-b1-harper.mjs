@@ -1,14 +1,15 @@
 /**
- * Heroes of Faerun F8, lot B1, Harper Teamwork (`harper-teamwork`, premium module `dnd-heroes-faerun` 2.1.1), « Arène des sorts ».
- * Term (Withering Wordplay): when the character takes the Help action to assist an ally's attack roll against an enemy, that enemy also has
- * Disadvantage on the first saving throw it makes before the start of the character's next turn.
+ * Heroes of Faerun F8, lot B1, Harper Teamwork (`harper-teamwork`, premium module `dnd-heroes-faerun` 2.1.1), "Arène des sorts".
+ * Term (Withering Wordplay): when the character takes the Help action to assist an ally's attack roll against an enemy, that enemy
+ * also has Disadvantage on the first saving throw it makes before the start of the character's next turn.
  *  - before the Help action: the Ennemi carries no such effect;
  *  - the Help action on the Ennemi: it carries the effect (Disadvantage on saves);
  *  - its first saving throw has Disadvantage and uses the effect up; the second has none (the opposite case);
  *  - a second Help, then the character's next turn begins: the effect is gone without any save.
- * Inspiring Willpower (a save that ends Frightened / Paralyzed on the bearer offers to end it on a seen ally): the offer function the
- * repeated save calls (runtime/effects/share-end.mjs) is called directly, the repeated save's own play is not covered:
- *  - the Héros and the Allié both Frightened: the window opens, "the Allié" picked, the Allié is free and the Héros keeps its own state;
+ * Inspiring Willpower (a save that ends Frightened / Paralyzed on the bearer offers to end it on a seen ally): the offer function
+ * the repeated save calls (runtime/effects/share-end.mjs) is called directly, the repeated save's own play is not covered:
+ *  - the Héros and the Allié both Frightened: the window opens, "the Allié" picked, the Allié is free and the Héros keeps its
+ *    own state;
  *  - the Allié not Frightened (the opposite case): no window.
  * Restores: lent items, effects, combat, dice.
  */

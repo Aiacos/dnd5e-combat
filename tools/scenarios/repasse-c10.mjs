@@ -1,10 +1,10 @@
 /**
- * §305, lot C10 de la repasse terme par terme : invocations, compagnons, familiers. Arène des sorts (Lanceur).
- * Chaque partie prête ses items depuis le Manuel des joueurs (avec leur source) et remet tout.
- *  - Appel de destrier : le Lanceur meurt, le destrier disparaît ;
- *  - Compagnon sauvage : le familier reste au-delà de la durée de 2014 (heures), et part au Repos long du Lanceur. §438 : le Compagnon
- *    sauvage du Manuel 3.0.0 n'a plus d'activité d'invocation ; son activité « cast » lance Appel de familier, dont dnd5e pose une copie
- *    sur la fiche (`flags.dnd5e.cachedFor`) : l'invocation part de cette copie, et la règle du Compagnon doit encore s'appliquer.
+ * §305, batch C10 of the term-by-term review: summons, companions, familiars. Spells Arena (Caster).
+ * Each part lends its items from the Player's Handbook (with their source) and restores everything.
+ *  - Find Steed: the Caster dies, the steed disappears;
+ *  - Wild Companion: the familiar stays beyond the 2014 duration (hours), and leaves at the Caster's Long Rest. §438: Handbook
+ *    3.0.0's Wild Companion no longer has a summoning activity; its "cast" activity casts Find Familiar, of which dnd5e places
+ *    a copy on the sheet (`flags.dnd5e.cachedFor`): the summoning comes from that copy, and the Companion's rule must still apply.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,7 +24,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur requis (tools/arene-sorts.mjs) : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur required (tools/arene-sorts.mjs): not applicable"); return; }
     const caster = await ctx.token("Lanceur");
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -55,46 +55,46 @@ export default {
     const present = async id => !!(await ctx.call("get-scene-object", { type: "Token", objectId: id }).catch(() => null))?.data;
     const until = async test => { for ( let i = 0; i < 20; i++ ) { if ( await test() ) return true; await pause(500); } return false; };
 
-    // 1. Appel de destrier, puis la mort du Lanceur.
+    // 1. Find Steed, then the Caster's death.
     const steed = await lend(`${PHB}.spells.Item.phbsplFindSteed0`, { "system.method": "atwill" });
     const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: steed, x: home.x + 2 * grid, y: home.y });
     const st = s.tokens?.[0];
-    if ( ctx.expect(!!st, "le destrier est invoqué") ) {
+    if ( ctx.expect(!!st, "the steed is summoned") ) {
       summoned.push(st.id);
       await pause(1500);
       await ctx.engine("hurt", { tokenId: caster.id, amount: 5000 });
-      ctx.expect(await until(async () => !(await present(st.id))), "le Lanceur mort, le destrier disparaît");
+      ctx.expect(await until(async () => !(await present(st.id))), "the Lanceur dead, the steed disappears");
     }
     await revive();
     await pause(1000);
 
-    // 2. Compagnon sauvage, puis un Repos long.
+    // 2. Wild Companion, then a Long Rest.
     await lend(`${PHB}.classes.Item.phbdrdDruid00000`, { "system.levels": 2 });
     await lend(`${PHB}.classes.Item.phbdrdWildShape0`, { "system.uses.spent": 0 });
     const companion = await lend(`${PHB}.classes.Item.phbdrdWildCompan`);
-    // La créature que le scénario `familier` fournit à l'invocation (un acteur du monde), sans le navigateur de compendium.
+    // The creature that the `familier` scenario supplies to the summoning (a world actor), without the compendium browser.
     const owl = "Actor.mmStirge00000000";
-    // §438 : forme 3.0.0, la copie d'Appel de familier que dnd5e a posée pour l'activité « cast » du Compagnon (créée avec l'item).
+    // §438: 3.0.0 form, the Find Familiar copy that dnd5e placed for the Companion's "cast" activity (created with the item).
     let from = companion;
     for ( let i = 0; i < 10; i++ ) {
       const items = (await ctx.call("get-actor", { actorId: caster.actorId })).items ?? [];
       const own = items.find(x => x._id === companion);
       if ( Object.values(own?.system?.activities ?? {}).some(a => a.type === "summon") ) break;
       const copy = items.find(x => String(x.flags?.dnd5e?.cachedFor ?? "").includes(`Item.${companion}.`));
-      if ( copy ) { from = copy._id; lent.push(copy._id); ctx.log(`forme 3.0.0 : invocation depuis la copie « ${copy.name} »`); break; }
+      if ( copy ) { from = copy._id; lent.push(copy._id); ctx.log(`3.0.0 form: summoned from the copy « ${copy.name} »`); break; }
       await pause(500);
     }
     const c = await ctx.engine("summonAt", { tokenId: caster.id, itemId: from, x: home.x, y: home.y + 2 * grid, ...(owl ? { actorUuid: owl } : {}) }).catch(err => ({ error: err.message }));
     const ct = c?.tokens?.[0];
-    if ( ctx.expect(!!ct, `le familier du Compagnon sauvage est invoqué${c?.error ? ` (${c.error})` : ""}`) ) {
+    if ( ctx.expect(!!ct, `the familiar of Compagnon sauvage is summoned${c?.error ? ` (${c.error})` : ""}`) ) {
       summoned.push(ct.id);
       await pause(1500);
       await ctx.engine("advanceTime", { seconds: 2 * 3600 });
 
       await pause(2500);
-      ctx.expect(await present(ct.id), "deux heures plus tard, il est toujours là (règle 2024 : jusqu'au Repos long)");
+      ctx.expect(await present(ct.id), "two hours later, it is still there (2024 rule: until the Long Rest)");
       await ctx.engine("longRest", { tokenId: caster.id });
-      ctx.expect(await until(async () => !(await present(ct.id))), "au Repos long du Lanceur, il part");
+      ctx.expect(await until(async () => !(await present(ct.id))), "on the Lanceur's Long Rest, it leaves");
     }
   }
 };

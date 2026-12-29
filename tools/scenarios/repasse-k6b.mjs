@@ -1,9 +1,9 @@
 /**
- * §334, restes du lot K6 de la repasse des créatures : la fenêtre d'une Réaction de monstre lue dans son déclencheur. Arène des sorts :
- * le Lanceur (PNJ) et l'« Ennemi au contact » (Massue).
- *  - Bouclier collant du Kuo-toa (« A creature misses the kuo-toa with a melee attack roll ») : l'Ennemi rate le Lanceur au contact, la
- *    Réaction est prise (`autoReact: "first"`) — sa carte d'utilisation paraît ;
- *  - Sang démoniaque du Baron sahuagin (« takes Piercing or Slashing damage ») : touché par une Massue (contondant), rien n'est proposé.
+ * §334, leftovers of batch K6 of the creature pass: the window of a monster Reaction read in its trigger. Spell arena:
+ * the Caster (NPC) and the "Enemy in contact" (Club).
+ *  - Kuo-toa's Sticky Shield ("A creature misses the kuo-toa with a melee attack roll"): the Enemy misses the Caster in melee, the
+ *    Reaction is taken (`autoReact: "first"`) — its use card appears;
+ *  - Sahuagin Baron's Demonic Blood ("takes Piercing or Slashing damage"): hit by a Club (bludgeoning), nothing is offered.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -26,8 +26,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const casterHp = await ctx.hp(caster);
     const lent = [];
@@ -45,7 +45,7 @@ export default {
       for ( const [actorId, id] of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: actorId, itemId: id }).catch(() => {});
     });
     const club = await lend(enemy, `${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
-    /** Une utilisation de la Réaction parue après ce message : une carte du moteur liée à l'item (son nom ou son uuid). */
+    /** A use of the Reaction that appeared after this message: an engine card linked to the item (its name or its uuid). */
     const reactedSince = async (messageId, name) => {
       const found = m => JSON.stringify(m).includes(name);
       const engine = await ctx.messagesSince(messageId).catch(() => []);
@@ -66,10 +66,10 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       if ( r?.targets?.find(t => t.name === "Lanceur")?.hit !== false ) continue;
       await pause(2500);
-      ctx.expect(await reactedSince(u.usageMessageId, "A8a55LxaAvNmIUnj"), `raté au contact : le Bouclier collant est pris (${shield.name})`);
+      ctx.expect(await reactedSince(u.usageMessageId, "A8a55LxaAvNmIUnj"), `miss in melee: the Bouclier collant is taken (${shield.name})`);
       checked = true;
     }
-    ctx.expect(checked, "l'Ennemi rate le Lanceur (30 essais au plus)");
+    ctx.expect(checked, "the Ennemi misses the Lanceur (30 tries at most)");
 
     const blood = await lend(caster, `${MM}.mmSahuaginBaron0.Item.mmFiendishBlood0`);
     checked = false;
@@ -81,12 +81,12 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       if ( r?.targets?.find(t => t.name === "Lanceur")?.hit !== true ) continue;
       await pause(2500);
-      ctx.expect(!(await reactedSince(u.usageMessageId, "9JNSVEpH1x9MUvsZ")), "touché par la Massue (contondant) : le Sang démoniaque n'est pas proposé");
+      ctx.expect(!(await reactedSince(u.usageMessageId, "9JNSVEpH1x9MUvsZ")), "hit by the Massue (bludgeoning): the Sang démoniaque is not offered");
       checked = true;
     }
-    ctx.expect(checked, "l'Ennemi touche le Lanceur (20 essais au plus)");
+    ctx.expect(checked, "the Ennemi hits the Lanceur (20 tries at most)");
 
-    // Fuite toxique (Yochlol, contenu) : touché, la Réaction est prise.
+    // Toxic Leak (Yochlol, content): on a hit, the Reaction is taken.
     await lend(caster, `${MM}.mmYochlol0000000.Item.mmToxicEscape000`);
     checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -98,9 +98,9 @@ export default {
       const entry = r?.targets?.find(t => t.name === "Lanceur");
       if ( entry?.hit !== true ) continue;
       await pause(2500);
-      ctx.expect((entry.halved === true) && /Toxic|toxique/i.test(entry.reaction ?? ""), `touché : la Fuite toxique est prise, dégâts divisés par deux (${entry.reaction ?? "aucune"}, moitié : ${entry.halved})`);
+      ctx.expect((entry.halved === true) && /Toxic|toxique/i.test(entry.reaction ?? ""), `hit: the Fuite toxique is taken, damage halved (${entry.reaction ?? "none"}, half: ${entry.halved})`);
       checked = true;
     }
-    ctx.expect(checked, "l'Ennemi touche le Lanceur pour la Fuite toxique (20 essais au plus)");
+    ctx.expect(checked, "the Ennemi hits the Lanceur for the Fuite toxique (20 tries at most)");
   }
 };

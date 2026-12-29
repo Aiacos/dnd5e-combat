@@ -1,11 +1,13 @@
 /**
- * §309, sous-lot C12-b de la repasse terme par terme : zones, émanations, auras. Arène des sorts (Lanceur, Allié, Cible, Héros).
- * Chaque partie prête ses items depuis le Manuel des joueurs (ou Ravenloft) et remet tout.
- *  - Invocation de céleste : l'Allié à 1 PV, déjà dans le Cylindre quand il apparaît, est soigné sans attendre sa fin de tour ;
- *  - Métal brûlant : la Cible tient une massue ; ratée, elle la lâche (pas de Désavantage) ; réussie, elle la garde avec « Heated Metal » ;
- *  - Choc de vie (Ravenloft) : le soin donné au Héros à 0 PV (un PJ : un PNJ à 0 PV est mort, §403) fait jaillir la foudre de lui, sur la Cible (ennemie) à côté, pas sur le Lanceur ;
- *  - Aura de protection contre la magie : l'Allié dans l'aura du Lanceur reçoit les résistances ;
- *  - Rage : le Héros en armure lourde ne peut pas entrer en Rage (souci de légalité).
+ * §309, sub-batch C12-b of the term-by-term review: areas, Emanations, auras. Spells Arena (Caster, Ally, Target, Hero).
+ * Each part lends its items from the Player's Handbook (or Ravenloft) and restores everything.
+ *  - Conjure Celestial: the Ally at 1 HP, already in the Cylinder when it appears, is healed without waiting for the end of
+ *    his turn;
+ *  - Heat Metal: the Target holds a club; failed, it drops it (no Disadvantage); succeeded, it keeps it with "Heated Metal";
+ *  - "Jolt to Life" (Ravenloft): the healing given to the Hero at 0 HP (a PC: an NPC at 0 HP is dead, §403) makes lightning
+ *    leap from him, onto the (enemy) Target next to him, not onto the Caster;
+ *  - Aura of protection against magic: the Ally in the Caster's aura receives the Resistances;
+ *  - Rage: the Hero in heavy armor cannot enter a Rage (legality concern).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -28,7 +30,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Cible", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, target, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, target, hero];
     const grid = ARENE_SORTS.grid;
@@ -61,7 +63,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -74,7 +76,7 @@ export default {
       return (await current()) === first.id;
     };
     const tiny = async t => { const b = await ctx.box(t); return { shape: "circle", x: b.x + b.width / 2, y: b.y + b.height / 2, radius: b.width * 0.6 }; };
-    /** Utilise, clique les dés laissés au système (dégâts, soin), attend la résolution. */
+    /** Uses, clicks the dice left to the system (damage, healing), waits for the resolution. */
     const cast = async params => {
       const used = await ctx.use(params);
       await pause(1500);
@@ -85,26 +87,27 @@ export default {
 
     await part("Invocation de céleste", async () => {
       const id = await lend(caster, `${PHB}.spells.Item.phbsplConjureCel`, { "system.method": "atwill" });
-      if ( !ctx.expect(await fight(caster, ally, target), "combat : au tour du Lanceur") ) return;
+      if ( !ctx.expect(await fight(caster, ally, target), "combat: on the Lanceur's turn") ) return;
       await ctx.setHp(ally, 1);
       await pause(800);
       const used = await ctx.use({ tokenId: caster.id, itemId: id, activityId: "VjKltnyiWXZ0xDGZ", consume: false, area: await tiny(ally) });
       if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
-      ctx.expect(await until(async () => (await ctx.hp(ally)) > 1), `l'Allié, déjà dans le Cylindre, est soigné à son apparition (${await ctx.hp(ally)} PV)`);
+      ctx.expect(await until(async () => (await ctx.hp(ally)) > 1), `the Allié, already in the Cylinder, is healed when it appears (${await ctx.hp(ally)} HP)`);
     });
 
     await part("Métal brûlant", async () => {
       const heat = await lend(caster, `${PHB}.spells.Item.phbsplHeatMetal0`, { "system.method": "atwill" });
       const club = await lend(target, `${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
       let seen = { failed: false, saved: false };
-      // Cible : Constitution +0 contre DD 17 — 20 % de réussite par essai ; 8 essais ratés de suite arrivaient une passe sur six (banc du 2026-11-19), 20 : une sur cent.
+      // Target: Constitution +0 against DC 17 — 20% chance of success per try; 8 failed tries in a row happened one pass in six
+      // (bench of 2026-11-19), 20: one in a hundred.
       for ( let i = 0; (i < 20) && !(seen.failed && seen.saved); i++ ) {
         await ctx.call("upsert-actor-item", { actorId: target.actorId, itemData: { "system.equipped": true }, match: { path: "_id", value: club } });
         for ( const e of await ctx.effects(target) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: target.actorId, effectId: e._id ?? e.id }).catch(() => {});
         await pause(600);
         const since = await ctx.lastMessageId();
         await cast({ tokenId: caster.id, itemId: heat, activityId: "2jWlvr2titPfBMEm", targetTokenIds: [target.id], consume: false });
-        // L'éclat (la sauvegarde de Constitution) suit les dégâts : sa propre résolution, attendue jusqu'au bout.
+        // The burst (the Constitution save) follows the damage: its own resolution, awaited to the end.
         let burst = null;
         for ( let n = 0; (n < 30) && !burst; n++ ) { await pause(500); burst = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "burst"); }
         const r = burst ? await ctx.settle(burst.id, { timeoutMs: 30000 }).catch(() => null) : null;
@@ -112,16 +115,16 @@ export default {
         const saved = r?.targets?.find(t => t.name === "Cible")?.save?.success ?? null;
         const equipped = ((await ctx.call("get-actor", { actorId: target.actorId })).items ?? []).find(i => i._id === club)?.system?.equipped;
         const heated = (await ctx.effects(target)).some(e => /Heated|brûlant/i.test(e.name));
-        ctx.log(`essai ${i + 1} : sauvegarde ${saved === null ? "?" : (saved ? "réussie" : "ratée")}, massue ${equipped ? "gardée" : "lâchée"}, « Heated Metal » ${heated ? "posé" : "absent"}`);
-        if ( saved === false ) { seen.failed = true; ctx.expect(!equipped && !heated, `ratée : la massue tombe, pas de Désavantage (essai ${i + 1})`); }
-        else if ( saved === true ) { seen.saved = true; ctx.expect(equipped && heated, `réussie : la massue gardée, « Heated Metal » posé (essai ${i + 1})`); }
+        ctx.log(`try ${i + 1}: save ${saved === null ? "?" : (saved ? "succeeded" : "failed")}, club ${equipped ? "kept" : "dropped"}, « Heated Metal » ${heated ? "placed" : "missing"}`);
+        if ( saved === false ) { seen.failed = true; ctx.expect(!equipped && !heated, `failed: the club drops, no Disadvantage (try ${i + 1})`); }
+        else if ( saved === true ) { seen.saved = true; ctx.expect(equipped && heated, `succeeded: the club kept, « Heated Metal » placed (try ${i + 1})`); }
       }
-      ctx.expect(seen.failed && seen.saved, `les deux issues vues (ratée ${seen.failed}, réussie ${seen.saved})`);
+      ctx.expect(seen.failed && seen.saved, `both outcomes seen (failed ${seen.failed}, succeeded ${seen.saved})`);
     });
 
     await part("Choc de vie", async () => {
       const packs = JSON.stringify(await ctx.call("list-compendiums", {}).catch(() => ""));
-      if ( !packs.includes("dnd-ravenloft-horrors-within") ) { ctx.log("Ravenloft absent : non applicable"); return; }
+      if ( !packs.includes("dnd-ravenloft-horrors-within") ) { ctx.log("Ravenloft missing: not applicable"); return; }
       const jolt = await lend(caster, `${RAVENLOFT}.options.Item.AVoqeXk2ZFHWZzQB`, { "system.uses.spent": 0 });
       const a = homes.get(hero.id);
       await ctx.call("move-token", { tokenId: target.id, x: a.x + grid, y: a.y, elevation: 0 });
@@ -132,29 +135,29 @@ export default {
       await cast({ tokenId: caster.id, itemId: jolt, activityId: "xg84KvaBJVjFZQpV", targetTokenIds: [hero.id], consume: false });
       let burst = null;
       for ( let n = 0; (n < 24) && !burst; n++ ) { await pause(500); burst = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "burst"); }
-      if ( !ctx.expect(!!burst, "la foudre jaillit après le soin") ) return;
+      if ( !ctx.expect(!!burst, "the lightning bursts out after the healing") ) return;
       const r = await ctx.settle(burst.id, { timeoutMs: 30000 }).catch(() => null);
       const hit = (r?.targets ?? []).map(t => t.name);
-      ctx.expect(hit.includes("Cible") && !hit.includes("Lanceur") && !hit.includes("Héros"), `elle frappe la Cible, ni le Lanceur ni le Héros (${hit.join(", ")})`);
-      ctx.expect(burst.flags?.[MODULE_ID]?.areaTick?.token?.includes(hero.id), "centrée sur le Héros ranimé");
+      ctx.expect(hit.includes("Cible") && !hit.includes("Lanceur") && !hit.includes("Héros"), `it strikes the Cible, neither the Lanceur nor the Héros (${hit.join(", ")})`);
+      ctx.expect(burst.flags?.[MODULE_ID]?.areaTick?.token?.includes(hero.id), "centred on the revived Héros");
     });
 
     await part("Aura de protection contre la magie", async () => {
       await lend(caster, `${PHB}.classes.Item.phbpdnWardingAur`);
       await pause(3000);
       const warded = async () => (await ctx.effects(ally)).some(e => (e.system?.changes ?? e.changes ?? []).some(c => (c.key === "system.traits.dr.value") && (c.value === "necrotic")));
-      ctx.expect(await until(warded), "l'Allié à côté du Lanceur a la Résistance aux dégâts nécrotiques (et psychiques, radiants)");
-      ctx.expect(!(await ctx.effects(target)).some(e => /Warding|magie/i.test(e.name)), "la Cible (ennemie) ne l'a pas");
+      ctx.expect(await until(warded), "the Allié beside the Lanceur has Resistance to necrotic damage (and psychic, radiant)");
+      ctx.expect(!(await ctx.effects(target)).some(e => /Warding|magie/i.test(e.name)), "the Cible (enemy) does not have it");
     });
 
-    await part("Rage en armure lourde", async () => {
+    await part("Rage in heavy armor", async () => {
       const rage = await ctx.itemId(hero.id, "rage").catch(() => null) ?? await lend(hero, `${PHB}.classes.Item.phbbrbRage000000`);
       const free = await ctx.engine("issues", { tokenId: hero.id, itemId: rage });
       await lend(hero, `${PHB}.equipment.Item.phbarmPlateArmor`, { "system.equipped": true });
       await pause(800);
       const heavy = await ctx.engine("issues", { tokenId: hero.id, itemId: rage });
-      ctx.expect(!free.some(l => /armure lourde|Heavy armor/i.test(l)), `sans armure lourde : pas de souci (${free.join(" | ") || "rien"})`);
-      ctx.expect(heavy.some(l => /armure lourde|Heavy armor/i.test(l)), `en armure de plates : « pas de Rage en armure lourde » (${heavy.join(" | ")})`);
+      ctx.expect(!free.some(l => /armure lourde|Heavy armor/i.test(l)), `without heavy armor: no problem (${free.join(" | ") || "nothing"})`);
+      ctx.expect(heavy.some(l => /armure lourde|Heavy armor/i.test(l)), `in plate armor: « pas de Rage en armure lourde » (${heavy.join(" | ")})`);
     });
   }
 };

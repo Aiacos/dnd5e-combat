@@ -1,19 +1,20 @@
 /**
- * Arcana Unleashed, bench campaign C5 (family 4): reactions that move or turn an attack — Masterful Shots, Instinctive Charm. In combat,
- * the Bandit's turn; the reactions are taken by the engine's first option (`autoReact: "first"`, as a player answering yes).
+ * Arcana Unleashed, bench campaign C5 (family 4): reactions that move or turn an attack — Masterful Shots, Instinctive Charm. In
+ * combat, the Bandit's turn; the reactions are taken by the engine's first option (`autoReact: "first"`, as a player answering
+ * yes).
  *  Masterful Shots (`isMissed`, `target.seesSource`; `use`, `withdraw` 0.5, `strike` ranged), lent to the Guerrier (shortbow held):
- *  - the Bandit, next to him, misses him with his scimitar (d20 forced to 2) → the Reaction; the Guerrier moves away from the Bandit,
- *    at most half his Speed (15 feet), no Opportunity Attack from the Bandit; then a shortbow attack against the Bandit;
+ *  - the Bandit, next to him, misses him with his scimitar (d20 forced to 2) → the Reaction; the Guerrier moves away from the
+ *    Bandit, at most half his Speed (15 feet), no Opportunity Attack from the Bandit; then a shortbow attack against the Bandit;
  *  - Grappled (Speed 0): no withdrawal, the shot all the same;
  *  - his shortbow put away (no ranged weapon held): no shot.
  *  Instinctive Charm (`isHit`, within 30 feet and seen; `use` target source, `miss.ifSourceFails`, `deflect`), lent to the Magicien
  *  (spell save DC 14), the Bandit's scimitar next to him:
- *  - d20 forced to 12 (15 against AC 12: hit; the Bandit's Wisdom save 12 against 14: failed) → the attack misses the Magicien and goes
- *    on to the Zombi, the only other creature in reach, with the same natural d20 (12); the use spent;
+ *  - d20 forced to 12 (15 against AC 12: hit; the Bandit's Wisdom save 12 against 14: failed) → the attack misses the Magicien and
+ *    goes on to the Zombi, the only other creature in reach, with the same natural d20 (12); the use spent;
  *  - d20 forced to 19 (save made) → the hit lands on the Magicien;
  *  - nobody else in reach, save failed → the attack is lost (no second attack).
- * Arène de test: Guerrier, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitudes prêtées, arc rééquipé, états, positions, PV, combat.
+ * Arène de test: Guerrier, Magicien, Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent features, bow re-equipped, conditions, positions, HP, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -24,10 +25,10 @@ export default {
   name: "Arcana Unleashed C5 — réactions de mouvement : Masterful Shots (recul puis tir), Instinctive Charm (attaque détournée)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Magicien", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
@@ -99,12 +100,12 @@ export default {
       const s1 = await strike(fighter, 2);
       const p1 = await at(fighter);
       const fromBandit = s1.by("Bandit"), fromFighter = s1.by("Guerrier");
-      ctx.log(`Masterful Shots : ${JSON.stringify({ reaction: s1.used("Guerrier", /Masterful/i), hit: s1.first?.hit, at: p1, bandit: fromBandit.length, guerrier: fromFighter.map(m => m.flavor ?? m.id) })}`);
-      ctx.expect(s1.used("Guerrier", /Masterful/i) && (s1.first?.hit === false), "le Bandit rate le Guerrier : Masterful Shots en réaction (sa carte)");
+      ctx.log(`Masterful Shots: ${JSON.stringify({ reaction: s1.used("Guerrier", /Masterful/i), hit: s1.first?.hit, at: p1, bandit: fromBandit.length, guerrier: fromFighter.map(m => m.flavor ?? m.id) })}`);
+      ctx.expect(s1.used("Guerrier", /Masterful/i) && (s1.first?.hit === false), "the Bandit misses the Guerrier: Masterful Shots as a reaction (its card)");
       const gap = Math.max(Math.abs(p1.col), Math.abs(p1.row));
-      ctx.expect((gap > 1) && (gap <= 4), `le Guerrier s'éloigne du Bandit, au plus la moitié de sa Vitesse (${gap} case(s) du Bandit)`);
-      ctx.expect(fromBandit.length === 1, `aucune attaque d'opportunité du Bandit (${fromBandit.length} attaque(s) du Bandit)`);
-      ctx.expect(fromFighter.length >= 1, `puis un tir d'arc court contre le Bandit (${fromFighter.length})`);
+      ctx.expect((gap > 1) && (gap <= 4), `the Guerrier moves away from the Bandit, at most half their Speed (${gap} square(s) from the Bandit)`);
+      ctx.expect(fromBandit.length === 1, `no opportunity attack from the Bandit (${fromBandit.length} attack(s) from the Bandit)`);
+      ctx.expect(fromFighter.length >= 1, `then a shortbow shot against the Bandit (${fromFighter.length})`);
 
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1200);
     }
@@ -116,10 +117,10 @@ export default {
       await pause(1000);
       const s2 = await strike(fighter, 2);
       const p2 = await at(fighter);
-      ctx.log(`Agrippé : ${JSON.stringify({ reaction: s2.used("Guerrier", /Masterful/i), at: p2, guerrier: s2.by("Guerrier").length })}`);
-      ctx.expect(s2.used("Guerrier", /Masterful/i), "agrippé : la réaction est prise");
-      ctx.expect((p2.col === 1) && (p2.row === 0), `agrippé (Vitesse 0) : pas de recul (${p2.col}, ${p2.row})`);
-      ctx.expect(s2.by("Guerrier").length >= 1, "le tir part quand même");
+      ctx.log(`Agrippé: ${JSON.stringify({ reaction: s2.used("Guerrier", /Masterful/i), at: p2, guerrier: s2.by("Guerrier").length })}`);
+      ctx.expect(s2.used("Guerrier", /Masterful/i), "grappled: the reaction is taken");
+      ctx.expect((p2.col === 1) && (p2.row === 0), `grappled (Speed 0): no step back (${p2.col}, ${p2.row})`);
+      ctx.expect(s2.by("Guerrier").length >= 1, "the shot goes off anyway");
       await ctx.call("set-status", { tokenId: fighter.id, statusId: "grappled", active: false });
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1200);
     }
@@ -130,9 +131,9 @@ export default {
       await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.equipped": false });`, { t: fighter.id, i: bow });
       await pause(800);
       const s3 = await strike(fighter, 2);
-      ctx.log(`sans arc : ${JSON.stringify({ reaction: s3.used("Guerrier", /Masterful/i), at: await at(fighter), guerrier: s3.by("Guerrier").length })}`);
-      ctx.expect(!s3.by("Guerrier").length, "aucune arme à distance tenue : pas de tir");
-      ctx.expect(!s3.msgs.some(m => /Masterful/i.test(String(m.flags?.["dnd5e-combat"]?.reactionStrike ?? ""))), "aucune carte de tir portée par la réaction");
+      ctx.log(`without a bow: ${JSON.stringify({ reaction: s3.used("Guerrier", /Masterful/i), at: await at(fighter), guerrier: s3.by("Guerrier").length })}`);
+      ctx.expect(!s3.by("Guerrier").length, "no ranged weapon held: no shot");
+      ctx.expect(!s3.msgs.some(m => /Masterful/i.test(String(m.flags?.["dnd5e-combat"]?.reactionStrike ?? ""))), "no shot card carried by the reaction");
       await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.equipped": args.e });`, { t: fighter.id, i: bow, e: bowEquipped });
     }
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: fighter.actorId, itemId: masterful }).catch(() => {});
@@ -150,23 +151,23 @@ export default {
       const u0 = await charmUses();
       const c1 = await strike(mage, 12);
       const lines = c1.by("Bandit").map(m => ({ flavor: (m.flavor ?? "").slice(0, 60), d20: naturals(m), rolls: JSON.stringify(m.rolls ?? []).slice(0, 200) }));
-      ctx.log(`Instinctive Charm, sauvegarde ratée : ${JSON.stringify({ reaction: c1.first?.reaction, hit: c1.first?.hit, attacks: lines, uses: [u0, await charmUses()] })}`);
-      ctx.expect(/Instinctive/i.test(String(c1.first?.reaction ?? "")), `le Bandit touche le Magicien : Instinctive Charm en réaction (${c1.first?.reaction ?? "aucune"})`);
-      ctx.expect(c1.first?.hit === false, "sauvegarde de Sagesse ratée : l'attaque rate le Magicien");
+      ctx.log(`Instinctive Charm, save failed: ${JSON.stringify({ reaction: c1.first?.reaction, hit: c1.first?.hit, attacks: lines, uses: [u0, await charmUses()] })}`);
+      ctx.expect(/Instinctive/i.test(String(c1.first?.reaction ?? "")), `the Bandit hits the Magicien: Instinctive Charm as a reaction (${c1.first?.reaction ?? "none"})`);
+      ctx.expect(c1.first?.hit === false, "Wisdom save failed: the attack misses the Magicien");
       const deflected = c1.by("Bandit")[1]?.targets?.map(t => t.name) ?? [];
-      ctx.expect((c1.by("Bandit").length >= 2) && deflected.includes("Zombi"), `elle repart contre le Zombi, seule autre créature à portée (${c1.by("Bandit").length} jet(s) du Bandit, cible ${deflected.join(",") || "aucune"})`);
+      ctx.expect((c1.by("Bandit").length >= 2) && deflected.includes("Zombi"), `it goes again against the Zombi, the only other creature in range (${c1.by("Bandit").length} roll(s) by the Bandit, target ${deflected.join(",") || "none"})`);
       const d1 = naturals(c1.by("Bandit")[0]), d2 = naturals(c1.by("Bandit")[1]);
-      ctx.expect(d2.includes(12) && d1.includes(12), `le même d20 naturel (${d1.join(",")} puis ${d2.join(",")})`);
-      ctx.expect((await charmUses()) === u0 - 1, "une utilisation dépensée");
+      ctx.expect(d2.includes(12) && d1.includes(12), `the same natural d20 (${d1.join(",")} then ${d2.join(",")})`);
+      ctx.expect((await charmUses()) === u0 - 1, "one use spent");
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1200);
     }
     if ( await turnOf(bandit) ) {
       await ctx.refill(mage, charm);
       await resetReaction(mage);
       const c2 = await strike(mage, 19);
-      ctx.log(`Instinctive Charm, sauvegarde réussie : ${JSON.stringify({ reaction: c2.first?.reaction, hit: c2.first?.hit, applied: c2.first?.damage?.applied ?? null, attacks: c2.by("Bandit").length })}`);
-      ctx.expect(/Instinctive/i.test(String(c2.first?.reaction ?? "")), "réaction prise de nouveau");
-      ctx.expect((c2.first?.hit === true) && (c2.by("Bandit").length === 1), "sauvegarde réussie : le coup porte sur le Magicien, pas de second jet");
+      ctx.log(`Instinctive Charm, save succeeded: ${JSON.stringify({ reaction: c2.first?.reaction, hit: c2.first?.hit, applied: c2.first?.damage?.applied ?? null, attacks: c2.by("Bandit").length })}`);
+      ctx.expect(/Instinctive/i.test(String(c2.first?.reaction ?? "")), "reaction taken again");
+      ctx.expect((c2.first?.hit === true) && (c2.by("Bandit").length === 1), "save succeeded: the hit lands on the Magicien, no second roll");
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1200);
     }
     await place(zombi, 6, 6);
@@ -175,12 +176,12 @@ export default {
       await ctx.refill(mage, charm);
       await resetReaction(mage);
       const c3 = await strike(mage, 12);
-      ctx.log(`Instinctive Charm, personne à portée : ${JSON.stringify({ reaction: c3.first?.reaction, hit: c3.first?.hit, attacks: c3.by("Bandit").length })}`);
-      ctx.expect(/Instinctive/i.test(String(c3.first?.reaction ?? "")) && (c3.first?.hit === false), "sauvegarde ratée : le coup rate le Magicien");
-      ctx.expect(c3.by("Bandit").length === 1, `personne d'autre à portée : l'attaque est perdue (${c3.by("Bandit").length} jet(s))`);
+      ctx.log(`Instinctive Charm, nobody in range: ${JSON.stringify({ reaction: c3.first?.reaction, hit: c3.first?.hit, attacks: c3.by("Bandit").length })}`);
+      ctx.expect(/Instinctive/i.test(String(c3.first?.reaction ?? "")) && (c3.first?.hit === false), "save failed: the hit misses the Magicien");
+      ctx.expect(c3.by("Bandit").length === 1, `nobody else in range: the attack is lost (${c3.by("Bandit").length} roll(s))`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

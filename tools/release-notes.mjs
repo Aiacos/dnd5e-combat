@@ -4,11 +4,12 @@
  *   node tools/release-notes.mjs [version] [--out file]
  *
  * `version` defaults to the one in module/module.json (a leading "v" is accepted, so the tag name works). Exits with code 1 when
- * that version has no note in module/scripts/content/releases.mjs or one of its English texts is missing.
+ * that version has no note in module/scripts/content/releases.mjs, one of its English texts is missing, or its counts of names do not
+ * match docs/releases/<version>/names.json.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { RELEASES } from "../module/scripts/content/releases.mjs";
-import { findRelease, releaseMarkdown } from "./lib/release-markdown.mjs";
+import { DISPLAY_NAMES, findRelease, releaseMarkdown } from "./lib/release-markdown.mjs";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
@@ -26,7 +27,8 @@ if ( !note ) {
 
 let markdown;
 try {
-  markdown = releaseMarkdown(note, JSON.parse(read("module/lang/en.json")));
+  const byName = note.names ? JSON.parse(read(`docs/releases/${version}/names.json`)) : null;
+  markdown = releaseMarkdown(note, JSON.parse(read("module/lang/en.json")), DISPLAY_NAMES, byName);
 } catch ( err ) {
   console.error(`Release note ${version}: ${err.message}`);
   process.exit(1);

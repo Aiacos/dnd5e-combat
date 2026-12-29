@@ -1,15 +1,15 @@
 /**
  * Arcana Unleashed, bench campaign C7: a bastion facility and a potion whose effect outlives its item.
- *  51. Heist Planning Chamber (`effectDurations`, lot 9 § 4): the facility, lent to Bramo, used on the Guerrier ("Heist Preparations",
- *      six remote effects of dnd5e's effects compendium, all six placed together by the activity) — each effect placed on the Guerrier
- *      carries `_stats.compendiumSource` (one of the six `dnd5e.effects` ids the rule names, read by `comesFromItemEffect`), its origin
- *      leads back to the facility, and it lasts 7 days (604 800 s) where the data says nothing.
- *  Potion of Tirelessness (lot 9, `target.hasEffect` by the kept identifier): the Guerrier drinks his only potion — the potion is gone,
- *  the "Tireless" effect stays and carries `flags.dnd5e-combat.originIdentifier` ("potion-of-tirelessness"); the Mage's Sleep (lent, a
- *  hostile caster: the spell spares the caster's allies) then leaves him unaffected (no save) while the Paladin, in the same sphere,
- *  saves as usual; the effect removed, Sleep reaches him again.
+ *  51. Heist Planning Chamber (`effectDurations`, lot 9 § 4): the facility, lent to Bramo, used on the Guerrier ("Heist
+ *      Preparations", six remote effects of dnd5e's effects compendium, all six placed together by the activity) — each effect
+ *      placed on the Guerrier carries `_stats.compendiumSource` (one of the six `dnd5e.effects` ids the rule names, read by
+ *      `comesFromItemEffect`), its origin leads back to the facility, and it lasts 7 days (604 800 s) where the data says nothing.
+ *  Potion of Tirelessness (lot 9, `target.hasEffect` by the kept identifier): the Guerrier drinks his only potion — the potion is
+ *  gone, the "Tireless" effect stays and carries `flags.dnd5e-combat.originIdentifier` ("potion-of-tirelessness"); the Mage's Sleep
+ *  (lent, a hostile caster: the spell spares the caster's allies) then leaves him unaffected (no save) while the Paladin, in the
+ *  same sphere, saves as usual; the effect removed, Sleep reaches him again.
  * Arène de test: Bramo, Guerrier, Mage, Paladin. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets posés, positions, PV, emplacements.
+ * Restored: lent items, placed effects, positions, HP, slots.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 
@@ -24,10 +24,10 @@ export default {
   name: "Arcana Unleashed C7 — bastion et potion : Heist Planning Chamber (7 jours), Potion of Tirelessness (Sommeil sans effet)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Guerrier", "Mage", "Paladin"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const bramo = await ctx.token("Bramo");
     const fighter = await ctx.token("Guerrier");
     const mage = await ctx.token("Mage");
@@ -76,16 +76,16 @@ export default {
     if ( u?.usageMessageId ) await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     const now = (await effectsOf(fighter)).filter(e => !before.has(e.id));
     for ( const e of now ) placed.add(`${fighter.id}|${e.id}`);
-    ctx.log(`Heist Preparations : ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons, options: asked.options }, effects: now })}`);
+    ctx.log(`Heist Preparations: ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons, options: asked.options }, effects: now })}`);
     const heist = now.filter(e => HEIST_EFFECTS.some(id => String(e.source ?? e.duplicate ?? "").endsWith(`.ActiveEffect.${id}`)));
-    ctx.expect(heist.length === 6, `51 — les six effets posés viennent de dnd5e.effects (${now.map(e => e.source ?? e.duplicate).join(", ") || "aucun"})`);
-    ctx.expect(heist.length && heist.every(e => String(e.origin ?? "").includes(facility.itemId)), `leur origine renvoie à l'installation (${heist[0]?.origin})`);
+    ctx.expect(heist.length === 6, `51 — the six placed effects come from dnd5e.effects (${now.map(e => e.source ?? e.duplicate).join(", ") || "none"})`);
+    ctx.expect(heist.length && heist.every(e => String(e.origin ?? "").includes(facility.itemId)), `their origin points to the facility (${heist[0]?.origin})`);
     const seconds = e => e.duration.seconds ?? ((e.duration.units === "seconds") ? e.duration.value : null);
-    ctx.expect(heist.length && heist.every(e => seconds(e) === 604800), `chacun dure 7 jours (${JSON.stringify(heist.map(e => e.duration))})`);
+    ctx.expect(heist.length && heist.every(e => seconds(e) === 604800), `each lasts 7 days (${JSON.stringify(heist.map(e => e.duration))})`);
 
     // --- Potion of Tirelessness --------------------------------------------------------------------------------------------------------------
     const potion = await lend(ctx, fighter, aun("items", "aunPotionofTiraT"), { system: { quantity: 1 } });
-    ctx.log(`potion : ${JSON.stringify(potion)}`);
+    ctx.log(`potion: ${JSON.stringify(potion)}`);
     const before2 = new Set((await effectsOf(fighter)).map(e => e.id));
     const drunk = await ctx.use({ tokenId: fighter.id, itemId: potion.itemId, activityId: DRINK, consume: true }).catch(err => ({ error: err.message }));
     if ( drunk?.usageMessageId ) await ctx.settle(drunk.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
@@ -93,10 +93,10 @@ export default {
     const gone = await script(`return !canvas.tokens.get(args.t)?.actor?.items.get(args.i);`, { t: fighter.id, i: potion.itemId });
     const tireless = (await effectsOf(fighter)).filter(e => !before2.has(e.id));
     for ( const e of tireless ) placed.add(`${fighter.id}|${e.id}`);
-    ctx.log(`Potion bue : ${JSON.stringify({ error: drunk?.error ?? null, gone, effects: tireless })}`);
-    ctx.expect(gone, "la dernière potion bue disparaît de la fiche");
+    ctx.log(`Potion drunk: ${JSON.stringify({ error: drunk?.error ?? null, gone, effects: tireless })}`);
+    ctx.expect(gone, "the last potion drunk disappears from the sheet");
     const kept = tireless.find(e => /Tireless/i.test(e.name));
-    ctx.expect(kept?.kept?.id === "potion-of-tirelessness", `l'effet « Tireless » garde l'identifiant de la potion (${JSON.stringify(kept?.kept ?? null)})`);
+    ctx.expect(kept?.kept?.id === "potion-of-tirelessness", `the « Tireless » effect keeps the potion's identifier (${JSON.stringify(kept?.kept ?? null)})`);
 
     // Sleep (lent to the Mage) on the Guerrier and the Paladin.
     const sleep = (await lend(ctx, mage, SLEEP)).itemId;
@@ -116,16 +116,16 @@ export default {
       return out;
     };
     const s1 = await sleepOn();
-    ctx.log(`Sommeil, potion bue : ${JSON.stringify({ error: s1.error, fighter: s1.fighter && { save: s1.fighter.save, unaffected: s1.fighter.unaffected },
+    ctx.log(`Sommeil, potion drunk: ${JSON.stringify({ error: s1.error, fighter: s1.fighter && { save: s1.fighter.save, unaffected: s1.fighter.unaffected },
       bandit: s1.bandit && { save: s1.bandit.save, unaffected: s1.bandit.unaffected } })}`);
-    ctx.expect(!!s1.fighter?.unaffected, `le Guerrier (potion bue, potion disparue) n'est pas affecté par Sommeil (${JSON.stringify(s1.fighter?.unaffected ?? null)})`);
-    ctx.expect(!s1.bandit?.unaffected && (s1.bandit?.save?.success === false), `le Paladin, dans la même sphère, rate sa sauvegarde (${JSON.stringify(s1.bandit?.save ?? null)})`);
+    ctx.expect(!!s1.fighter?.unaffected, `the Guerrier (potion drunk, potion gone) is not affected by Sommeil (${JSON.stringify(s1.fighter?.unaffected ?? null)})`);
+    ctx.expect(!s1.bandit?.unaffected && (s1.bandit?.save?.success === false), `the Paladin, in the same sphere, fails their save (${JSON.stringify(s1.bandit?.save ?? null)})`);
     if ( kept ) await script(`await canvas.tokens.get(args.t)?.actor?.effects.get(args.e)?.delete();`, { t: fighter.id, e: kept.id });
     await pause(800);
     const s2 = await sleepOn();
-    ctx.expect(!s2.fighter?.unaffected && (s2.fighter?.save?.success === false), `l'effet retiré : Sommeil l'atteint de nouveau (${JSON.stringify(s2.fighter?.save ?? null)})`);
+    ctx.expect(!s2.fighter?.unaffected && (s2.fighter?.save?.success === false), `the effect removed: Sommeil reaches them again (${JSON.stringify(s2.fighter?.save ?? null)})`);
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

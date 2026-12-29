@@ -1,19 +1,19 @@
 /**
- * §438 : deux règles du Core avec les items du Manuel des joueurs 3.0.0 (prêtés depuis `dnd-players-handbook`). Arène des sorts (Lanceur,
- * Cible, Héros). Vérifie :
- *  - Coup brutal : l'échelle `@scale.barbarian.brutal-strike` n'existe plus (elle est sur l'aptitude, `@scale.brutal-strike.damage`) ;
- *    les dégâts du moteur restent 1d10 au niveau 9 et 2d10 au niveau 17, lus sur le niveau de Barbare ;
- *  - Affinité élémentaire : avec l'aptitude seule (forme 2.2.0, sans effet), le moteur ajoute le Charisme aux dégâts de feu d'un sort ;
- *    avec l'aptitude 3.0.0 du type (`elemental-affinity-fire`, dont l'effet ajoute déjà le Charisme), il ne l'ajoute plus.
- * Ne joue rien sans le Manuel 3.0.0 (l'aptitude `phbscrElemAffFir` n'existe pas avant). Remet niveaux, positions, PV, résistances,
- * effets ; retire les items prêtés.
+ * §438: two Core rules with the Player's Handbook 3.0.0 items (lent from `dnd-players-handbook`). Spell Arena (Caster,
+ * Target, Hero). Checks:
+ *  - Brutal Strike: the `@scale.barbarian.brutal-strike` scale no longer exists (it is on the feature,
+ *    `@scale.brutal-strike.damage`); the engine's damage stays 1d10 at level 9 and 2d10 at level 17, read on the Barbarian level;
+ *  - Elemental Affinity: with the feature alone (2.2.0 form, no effect), the engine adds Charisma to a spell's fire damage;
+ *    with the type's 3.0.0 feature (`elemental-affinity-fire`, whose effect already adds Charisma), it no longer adds it.
+ * Plays nothing without Manual 3.0.0 (the `phbscrElemAffFir` feature does not exist before). Restores levels, positions, HP,
+ * Resistances, effects; removes the lent items.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-/** Les d10 d'une formule, nombre évalué (`(1 + floor(9 / 17))d10` → « 1d10 ») ; null sans d10. */
+/** The d10s of a formula, number evaluated (`(1 + floor(9 / 17))d10` → "1d10"); null without a d10. */
 function brutalDice(formula) {
   const m = String(formula).replace(/\s/g, "").match(/(\d+|\((?:[^()]|\([^()]*\))*\))d10/);
   if ( !m ) return null;
@@ -36,9 +36,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const probe = await ctx.call("get-compendium-entry", { uuid: `${PHB}.classes.Item.phbscrElemAffFir` }).catch(() => null);
-    if ( !probe?.data ) { ctx.log("Manuel des joueurs 3.0.0 absent (pas d'aptitude « Elemental Affinity: Fire ») : non applicable"); return; }
+    if ( !probe?.data ) { ctx.log("Player's Handbook 3.0.0 absent (no « Elemental Affinity: Fire » feature): not applicable"); return; }
     const [caster, target, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -82,14 +82,14 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
-    /** Combat, au tour de `first` (20), puis les deux autres. */
+    /** Combat, on the turn of `first` (20), then the two others. */
     const fight = async first => {
       const order = [[first, 20], ...[hero, caster, target].filter(t => t !== first).map((t, i) => [t, 15 - 5 * i])];
       await ctx.startCombat(order.map(([t]) => t));
@@ -111,7 +111,7 @@ export default {
     };
     const untilHit = async (fn, tries=12) => { let a = null; for ( let i = 0; i < tries; i++ ) { a = await fn(); if ( a.hit ) return a; } return null; };
 
-    await part("Coup brutal du Manuel 3.0.0 : 1d10 au niveau 9, 2d10 au niveau 17", async () => {
+    await part("Coup brutal of the 3.0.0 Handbook: 1d10 at level 9, 2d10 at level 17", async () => {
       for ( const [level, dice] of [[9, "1d10"], [17, "2d10"]] ) {
         await setLevel(level);
         await lend(hero, `${PHB}.classes.Item.phbbrbRecklessAt`);
@@ -120,37 +120,37 @@ export default {
         const axe = await ctx.itemId(hero.id, "greataxe");
         await ctx.call("move-token", { tokenId: hero.id, x: tc.x - grid, y: tc.y, elevation: 0 });
         await pause(800);
-        if ( !ctx.expect(await fight(hero), `niveau ${level} : combat au tour du Héros`) ) return;
+        if ( !ctx.expect(await fight(hero), `level ${level}: combat on the Héros's turn`) ) return;
         const a = await untilHit(async () => {
           await ctx.call("update-actor", { actorId: hero.actorId, actorData: { "flags.dnd5e-combat.brutalTurn": null } });
           return attack(hero, axe, target, { reckless: true, brutal: ["hamstring"] });
         });
-        if ( !ctx.expect(!!a, `niveau ${level} : le Coup brutal touche (12 essais)`) ) return;
-        ctx.log(`niveau ${level} : dégâts « ${a.damage} »`);
+        if ( !ctx.expect(!!a, `level ${level}: the Coup brutal hits (12 tries)`) ) return;
+        ctx.log(`level ${level}: damage « ${a.damage} »`);
         ctx.expect(a.damage.split(" | ").some(f => brutalDice(f) === dice) && !/@scale/.test(a.damage),
-          `niveau ${level} : les dégâts portent ${dice} du Coup brutal (« ${a.damage} »)`);
+          `level ${level}: the damage carries ${dice} of the Coup brutal (« ${a.damage} »)`);
         await reset();
       }
     });
 
-    await part("Affinité élémentaire : le Charisme une seule fois avec l'aptitude 3.0.0", async () => {
+    await part("Affinité élémentaire: Charisma only once with the 3.0.0 feature", async () => {
       await setDr([...new Set([...dr0, "fire"])]);
       const bolt = await lend(caster, `${PHB}.spells.Item.phbsplFireBolt00`, { "system.method": "atwill" });
       await lend(caster, `${PHB}.classes.Item.phbscrElementalA`);
       await ctx.call("move-token", { tokenId: caster.id, x: tc.x - 3 * grid, y: tc.y, elevation: 0 });
       await pause(800);
-      if ( !ctx.expect(await fight(caster), "combat : au tour du Lanceur") ) return;
+      if ( !ctx.expect(await fight(caster), "combat: the Lanceur's turn") ) return;
       const named = list => list.some(n => /Elemental Affinity|Affinité/i.test(n));
       const plain = await untilHit(() => attack(caster, bolt, target));
-      if ( !ctx.expect(!!plain, "témoin : le Trait de feu touche (12 essais)") ) return;
-      ctx.log(`témoin : « ${plain.damage} », parts du moteur : ${plain.bonuses.join(", ") || "aucune"}`);
-      ctx.expect(named(plain.bonuses), `aptitude seule (forme 2.2.0) : le moteur ajoute le Charisme (${plain.bonuses.join(", ") || "aucune part"})`);
+      if ( !ctx.expect(!!plain, "witness: the Trait de feu hits (12 tries)") ) return;
+      ctx.log(`witness: « ${plain.damage} », engine parts: ${plain.bonuses.join(", ") || "none"}`);
+      ctx.expect(named(plain.bonuses), `feature alone (2.2.0 form): the engine adds Charisma (${plain.bonuses.join(", ") || "no part"})`);
       await lend(caster, `${PHB}.classes.Item.phbscrElemAffFir`);
       await pause(800);
       const both = await untilHit(() => attack(caster, bolt, target));
-      if ( !ctx.expect(!!both, "le Trait de feu touche (12 essais)") ) return;
-      ctx.log(`avec l'aptitude 3.0.0 : « ${both.damage} », parts du moteur : ${both.bonuses.join(", ") || "aucune"}`);
-      ctx.expect(!named(both.bonuses), `avec « Elemental Affinity: Fire » : le moteur n'ajoute plus rien (${both.bonuses.join(", ") || "aucune part"})`);
+      if ( !ctx.expect(!!both, "the Trait de feu hits (12 tries)") ) return;
+      ctx.log(`with the 3.0.0 feature: « ${both.damage} », engine parts: ${both.bonuses.join(", ") || "none"}`);
+      ctx.expect(!named(both.bonuses), `with « Elemental Affinity: Fire »: the engine adds nothing more (${both.bonuses.join(", ") || "no part"})`);
     });
   }
 };

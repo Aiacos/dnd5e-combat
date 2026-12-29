@@ -1,9 +1,9 @@
 /**
- * B01 (§483) — Attaques multiples : plan déclaré (`multiattackPlan`, posé en flag sur l'item) et groupe à exclusion. L'Ours brun
- * du Monster Manual reçoit le plan de « makes two melee attacks, only one of which can be a Bite attack » : deux attaques de
- * mêlée, une seule Morsure (`kind:melee`, `except: ["identifier:bite"]`). À son tour : la Morsure ouvre les Attaques
- * multiples (1/2) ; une seconde Morsure ne tient pas dans le plan (la légalité la signale, le scénario la confirme d'office, le
- * plan reste à 1 utilisation) ; la Griffe y tient (2/2).
+ * B01 (§483) — Multiattack: declared plan (`multiattackPlan`, set as a flag on the item) and exclusion group. The Brown
+ * Bear from the Monster Manual receives the plan of "makes two melee attacks, only one of which can be a Bite attack":
+ * two melee attacks, a single Bite (`kind:melee`, `except: ["identifier:bite"]`). On its turn: the Bite opens Multiattack
+ * (1/2); a second Bite does not fit in the plan (legality flags it, the scenario confirms it automatically, the plan
+ * stays at 1 use); the Claw fits (2/2).
  */
 const MODULE_ID = "dnd5e-combat";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -15,7 +15,7 @@ export default {
   async run(ctx) {
     await ctx.cast({ "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Ours brun", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun ou Zombi absent : non applicable"); return; }
+    if ( !["Ours brun", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun or Zombi missing: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -27,12 +27,12 @@ export default {
     const at = await ctx.position(bear);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 2 * grid, y: at.y, elevation: at.elevation });
 
-    // Le plan déclaré, sur l'item Attaques multiples de l'ours posé (flag de l'item : la couche la plus haute de `contentOf`).
+    // The declared plan, on the Multiattack item of the placed bear (item flag: the highest layer of `contentOf`).
     const flagged = await ctx.call("run-script", { code: `const item = canvas.tokens.get("${bear.id}").actor.items.find(i => i.system.identifier === "multiattack");
       if ( !item ) return null; await item.setFlag("${MODULE_ID}", "multiattackPlan", ${JSON.stringify(PLAN)}); return item.id;` });
     ctx.restore(() => ctx.call("run-script", { code: `const item = canvas.tokens.get("${bear.id}")?.actor?.items.find(i => i.system.identifier === "multiattack");
       await item?.unsetFlag("${MODULE_ID}", "multiattackPlan");` }).catch(() => {}));
-    ctx.expect(!!(flagged?.result ?? flagged), `plan posé sur l'item Attaques multiples (${JSON.stringify(flagged)})`);
+    ctx.expect(!!(flagged?.result ?? flagged), `plan set on the Multiattack item (${JSON.stringify(flagged)})`);
 
     await ctx.startCombat([bear, zombi]);
     for ( let i = 0; i < 3; i++ ) {
@@ -59,14 +59,14 @@ export default {
 
     const bite = await strike("bite");
     const options = bite?.after?.multi?.plan?.options ?? null;
-    ctx.expect(!!bite?.after?.multi, `Morsure : Attaques multiples ouvertes (${JSON.stringify(options)})`);
-    ctx.expect(JSON.stringify(options ?? []).includes("except"), "le plan ouvert est le plan déclaré (groupe à exclusion), pas la lecture du texte");
-    ctx.expect((bite?.after?.attacks?.used === 1) && (bite?.after?.attacks?.granted === 2), `attaques ${bite?.after?.attacks?.used}/${bite?.after?.attacks?.granted}`);
+    ctx.expect(!!bite?.after?.multi, `Morsure: Multiattack open (${JSON.stringify(options)})`);
+    ctx.expect(JSON.stringify(options ?? []).includes("except"), "the open plan is the declared plan (exclusive group), not the reading of the text");
+    ctx.expect((bite?.after?.attacks?.used === 1) && (bite?.after?.attacks?.granted === 2), `attacks ${bite?.after?.attacks?.used}/${bite?.after?.attacks?.granted}`);
 
     const second = await strike("bite");
-    ctx.expect(second?.after?.multi?.used?.length === 1, `seconde Morsure : hors du plan, qui reste à 1 utilisation (${second?.after?.multi?.used?.length})`);
+    ctx.expect(second?.after?.multi?.used?.length === 1, `second Morsure: outside the plan, which stays at 1 use (${second?.after?.multi?.used?.length})`);
 
     const claw = await strike("claw");
-    ctx.expect(claw?.after?.multi?.used?.length === 2, `Griffe : tient dans le plan (${claw?.after?.multi?.used?.length} utilisation(s))`);
+    ctx.expect(claw?.after?.multi?.used?.length === 2, `Griffe: fits in the plan (${claw?.after?.multi?.used?.length} use(s))`);
   }
 };

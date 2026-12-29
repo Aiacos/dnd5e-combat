@@ -1,11 +1,11 @@
 /**
- * §465 (tri « déplacement » de l'ATLAS) : téléportations de soi à destination contrainte, lues dans le texte des créatures
- * (`teleport.destination`). Arène des sorts : le Lanceur (PNJ) reçoit les capacités prêtées depuis le Monster Manual.
- *  - Poursuite du Nalfeshnee (« sa destination doit être à 3 m de la créature qui l'a déclenchée », portée de l'activité 120 ft) : une case
- *    au contact de la Cible, acceptée ; une case loin de toute créature, refusée (et le Lanceur reste) ;
- *  - Marche des arbres de la Dryade (« à 1,50 m d'un second arbre, lui-même à 18 m du premier ») : 70 ft au plus — 13 cases (65 ft)
- *    acceptées, 15 cases (75 ft) refusées. Les arbres ne sont pas des objets de la scène : le MJ en juge (rien n'est vérifié ici).
- * Le chemin est celui du clic du joueur (`teleportTo` : validation `dnd5e.teleport`, puis « blink »).
+ * §465 (ATLAS "movement" triage): self-teleports with a constrained destination, read from the creature text
+ * (`teleport.destination`). Spell arena: the Caster (NPC) receives the abilities lent from the Monster Manual.
+ *  - Nalfeshnee pursuit ("its destination must be 3 m from the creature that triggered it", activity range 120 ft): a cell
+ *    in contact with the Target, accepted; a cell far from any creature, refused (and the Caster stays);
+ *  - Dryad's Tree Stride ("1.50 m from a second tree, itself 18 m from the first"): 70 ft at most — 13 cells (65 ft)
+ *    accepted, 15 cells (75 ft) refused. Trees are not scene objects: the GM judges them (nothing is checked here).
+ * The path is the player's click (`teleportTo`: `dnd5e.teleport` validation, then "blink").
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -48,27 +48,27 @@ export default {
       return { accepted: !!r?.accepted, arrived: (at.x === to.x) && (at.y === to.y), still: (at.x === from.x) && (at.y === from.y), error: r?.error ?? null };
     };
 
-    // Poursuite : près de la Cible, puis loin de tout le monde.
+    // Pursuit: near the Target, then far from everyone.
     const pursuit = await lend(PURSUIT);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
     const t = await ctx.position(target);
     const near = await jumpTo(pursuit, { x: t.x, y: t.y - grid });
-    ctx.expect(!near.error, `la Poursuite est reconnue comme téléportation de soi${near.error ? ` (${near.error})` : ""}`);
-    ctx.expect(near.accepted && near.arrived, "au contact de la Cible : téléporté");
-    // Une case à l'écart (rangée 18, colonne 20 de l'arène) : à plus de 3 m de toute créature, à moins de 120 ft.
+    ctx.expect(!near.error, `the Poursuite is recognised as self teleport${near.error ? ` (${near.error})` : ""}`);
+    ctx.expect(near.accepted && near.arrived, "next to the Cible: teleported");
+    // A cell set apart (row 18, column 20 of the arena): more than 3 m from any creature, within 120 ft.
     const lonely = await jumpTo(pursuit, { x: 20 * grid, y: 18 * grid });
-    ctx.expect(!lonely.accepted && lonely.still, "loin de toute créature : refusé, reste sur place");
+    ctx.expect(!lonely.accepted && lonely.still, "far from any creature: refused, stays in place");
 
-    // Marche des arbres : 70 ft au plus.
+    // Tree Stride: 70 ft at most.
     const tree = await lend(TREE);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
     const ok = await jumpTo(tree, { x: start.x + 13 * grid, y: start.y });
-    ctx.expect(!ok.error, `la Marche des arbres est reconnue${ok.error ? ` (${ok.error})` : ""}`);
-    ctx.expect(ok.accepted && ok.arrived, "13 cases (65 ft, limite 70 ft) : téléporté");
+    ctx.expect(!ok.error, `the Marche des arbres is recognised${ok.error ? ` (${ok.error})` : ""}`);
+    ctx.expect(ok.accepted && ok.arrived, "13 squares (65 ft, limit 70 ft): teleported");
     const from = await ctx.position(caster);
     const tooFar = await jumpTo(tree, { x: from.x + 15 * grid, y: from.y });
-    ctx.expect(!tooFar.accepted && tooFar.still, "15 cases (75 ft) : refusé, reste sur place");
+    ctx.expect(!tooFar.accepted && tooFar.still, "15 squares (75 ft): refused, stays in place");
   }
 };

@@ -1,13 +1,13 @@
 /**
- * Le Clerc du Manuel des joueurs 2024 (SPEC §27), monde `dnd-6`. Le Clerc (niveau 1) reçoit, prêtés depuis le compendium du Manuel
- * des joueurs, Impacts bénis (et leur version améliorée), Prêtre de guerre, Disciple de la Vie, Guérisseur béni, Guérison suprême et
- * Soins ; le Bandit reçoit 300 PV. Vérifie :
- *  - Impact divin : +1d8 radiants au premier coup d'arme du tour, pas au second ; 2d8 avec Impacts bénis améliorés ;
- *  - Incantation puissante (déclarations de l'item remplacées par son flag) : Flamme sacrée + le modificateur de Sagesse ;
- *  - Prêtre de guerre : l'activité (action Bonus) ouvre une attaque d'arme gratuite, l'action reste ;
- *  - Soins (niveau 1) sur le Guerrier : maximum des dés (Guérison suprême) + 3 (Disciple de la Vie) ; le Clerc regagne 3 PV
- *    (Guérisseur béni).
- * Remet positions, PV, états ; retire les items prêtés.
+ * The Player's Handbook 2024 Cleric (SPEC §27), world `dnd-6`. The Cleric (level 1) receives, lent from the Player's Handbook
+ * compendium, Blessed Strikes (and their improved version), War Priest, Disciple of Life, Blessed Healer, Supreme Healing and
+ * Cure Wounds; the Bandit receives 300 HP. Checks:
+ *  - Divine Strike: +1d8 radiant on the first weapon hit of the turn, not on the second; 2d8 with improved Blessed Strikes;
+ *  - Potent Spellcasting (item declarations replaced by its flag): Sacred Flame + the Wisdom modifier;
+ *  - War Priest: the activity (Bonus Action) opens a free weapon attack, the action remains;
+ *  - Cure Wounds (level 1) on the Fighter: maximum of the dice (Supreme Healing) + 3 (Disciple of Life); the Cleric regains 3 HP
+ *    (Blessed Healer).
+ * Resets positions, HP, conditions; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -27,9 +27,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Clerc", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
@@ -66,12 +66,12 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -84,7 +84,7 @@ export default {
     };
     const budget = () => ctx.engine("budget", { tokenId: cleric.id });
     const mace = await ctx.itemId(cleric.id, "mace");
-    /** Attaque à la masse jusqu'à toucher (10 essais) ; rend les dégâts bonus du jet. */
+    /** Mace attack until a hit (10 tries); returns the roll's bonus damage. */
     const hit = async () => {
       for ( let n = 0; n < 10; n++ ) {
         const since = await ctx.lastMessageId();
@@ -101,16 +101,16 @@ export default {
     await part("Impact divin", async () => {
       const strikes = await lend(CLASSES, "phbclcBlessedStr");
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Clerc") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Clerc's turn") ) return;
       const first = await hit();
-      ctx.expect(!!first && first.includes("1d8 radiant"), `premier coup : ${first?.join(", ")}`);
+      ctx.expect(!!first && first.includes("1d8 radiant"), `first hit: ${first?.join(", ")}`);
       const second = await hit();
-      ctx.expect(!!second && !second.includes("1d8 radiant"), `second coup du tour : ${second?.join(", ") || "rien"}`);
+      ctx.expect(!!second && !second.includes("1d8 radiant"), `second hit of the turn: ${second?.join(", ") || "nothing"}`);
       await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null;
       const improved = await lend(CLASSES, "phbclcImprovedBl");
-      if ( !ctx.expect(await fight(), "combat : au tour du Clerc") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Clerc's turn") ) return;
       const third = await hit();
-      ctx.expect(!!third && third.includes("2d8 radiant") && !third.includes("1d8 radiant"), `Impacts bénis améliorés : ${third?.join(", ")}`);
+      ctx.expect(!!third && third.includes("2d8 radiant") && !third.includes("1d8 radiant"), `Impacts bénis améliorés: ${third?.join(", ")}`);
       await unlend(improved); await unlend(strikes);
     });
 
@@ -128,26 +128,26 @@ export default {
       const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
       const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.chosenType ?? b.damageType}`);
       const rolls = (damage?.rolls ?? []).map(r => r.formula);
-      // §438 : la part bonus est écrite avec les données de l'acteur (1e2c134 : « @abilities.wis.mod » → « 3 ») — la valeur attendue est
-      // lue sur la créature, et doit aussi être un jet de la carte (le moteur y ajoute sa part).
+      // §438: the bonus part is written with the actor's data (1e2c134: "@abilities.wis.mod" → "3") — the expected value is
+      // read from the creature, and must also be a roll on the card (the engine adds its part to it).
       const wis = String((await ctx.engine("stats", { tokenId: cleric.id }))?.mods?.wis);
-      ctx.expect([`@abilities.wis.mod radiant`, `${wis} radiant`].some(x => bonuses.includes(x)) && rolls.includes(wis), `Flamme sacrée : ${bonuses.join(", ")} ; jets ${rolls.join(" + ")} (Sagesse ${wis})`);
+      ctx.expect([`@abilities.wis.mod radiant`, `${wis} radiant`].some(x => bonuses.includes(x)) && rolls.includes(wis), `Flamme sacrée: ${bonuses.join(", ")}; rolls ${rolls.join(" + ")} (Wisdom ${wis})`);
       await unlend(strikes);
     });
 
     await part("Prêtre de guerre", async () => {
       const priest = await lend(CLASSES, "phbclcWarPriest0");
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Clerc") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Clerc's turn") ) return;
       await ctx.use({ tokenId: cleric.id, itemId: priest, activityId: "dnd5eactivity000", consume: true });
       await pause(2500);
       const b = await budget();
-      ctx.expect(b?.flurry === 1 && b?.flurryAny === true && b?.bonus === 0, `activité : ${b?.flurry} attaque ouverte (arme : ${b?.flurryAny}), action Bonus ${b?.bonus}`);
+      ctx.expect(b?.flurry === 1 && b?.flurryAny === true && b?.bonus === 0, `activity: ${b?.flurry} attack opened (weapon: ${b?.flurryAny}), Bonus Action ${b?.bonus}`);
       const u = await ctx.use({ tokenId: cleric.id, itemId: mace, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: {} } });
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(1500);
       const c = await budget();
-      ctx.expect(c?.flurry === 0 && c?.action === 1, `après l'attaque à la masse : ${c?.flurry} restante, l'action intacte (${c?.action})`);
+      ctx.expect(c?.flurry === 0 && c?.action === 1, `after the mace attack: ${c?.flurry} left, the action intact (${c?.action})`);
       await unlend(priest);
     });
 
@@ -157,7 +157,7 @@ export default {
       await lend(CLASSES, "phbclcSupremeHea");
       const cure = await lend(SPELLS, "phbsplCureWounds");
       await place(fighter, g.x + grid, g.y);
-      // Assez de PV max pour voir le montant entier (le Guerrier n'en a que 13).
+      // Enough max HP to see the whole amount (the Fighter only has 13).
       await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { "system.attributes.hp.bonuses.overall": "30" } });
       ctx.restore(() => ctx.call("update-actor", { actorId: fighter.actorId, actorData: { "system.attributes.hp.bonuses.overall": "" } }).catch(() => {}));
       await pause(500);
@@ -168,18 +168,18 @@ export default {
       const wis = (await ctx.engine("stats", { tokenId: cleric.id }))?.mods?.wis ?? 0;
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: cleric.id, itemId: cure, activityType: "heal", targetTokenIds: [fighter.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
-      // Le soin attend le clic « Soins » de la carte (api.mcp.rollCard), comme au scénario ravenloft-options.
+      // The heal waits for the "Cure Wounds" click on the card (api.mcp.rollCard), as in the ravenloft-options scenario.
       await pause(1500);
       await ctx.engine("rollCard", { messageId: u.usageMessageId });
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       const heal = (await ctx.messagesSince(since)).find(m => m.rolls?.length && (m.type !== "usage"));
-      ctx.log(`jet de soin : ${(heal?.rolls ?? []).map(x => `${x.formula} = ${x.total}`).join(" + ")}`);
+      ctx.log(`healing roll: ${(heal?.rolls ?? []).map(x => `${x.formula} = ${x.total}`).join(" + ")}`);
       await pause(2000);
       const fhp = await ctx.hp(fighter);
       const chp = await ctx.hp(cleric);
-      const expected = Math.min(fmax, 1 + 16 + wis + 3);   // 2d8 au maximum (16) + Sagesse, + 2 + niveau 1
-      ctx.expect(fhp === expected, `Guerrier : 1 → ${fhp} PV (attendu ${expected} = 1 + 16 + ${wis} + 3, maximum ${fmax})`);
-      ctx.expect(chp === Math.min(cmax, 1 + 3), `Clerc : 1 → ${chp} PV (Guérisseur béni : +3)`);
+      const expected = Math.min(fmax, 1 + 16 + wis + 3);   // 2d8 at maximum (16) + Wisdom, + 2 + level 1
+      ctx.expect(fhp === expected, `Guerrier: 1 → ${fhp} HP (expected ${expected} = 1 + 16 + ${wis} + 3, maximum ${fmax})`);
+      ctx.expect(chp === Math.min(cmax, 1 + 3), `Clerc: 1 → ${chp} HP (Guérisseur béni: +3)`);
     });
   }
 };

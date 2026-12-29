@@ -1,7 +1,7 @@
 /**
- * §334, restes de la repasse des créatures. Arène des sorts : le Lanceur (PNJ) et l'« Ennemi au contact ».
- *  - Esquive de la Bête éclipsante (`avoidance`) prêtée au Lanceur : l'Ennemi lui lance le Rocher du Singe géant (sauvegarde de
- *    Dextérité, moitié des dégâts) ; une réussite n'inflige rien, un échec la moitié.
+ * §334, leftovers of the creature pass. Spell arena: the Caster (NPC) and the "Enemy in contact".
+ *  - Displacer Beast's Avoidance (`avoidance`) lent to the Caster: the Enemy throws the Giant Ape's Rock at it (Dexterity
+ *    saving throw, half damage); a success inflicts nothing, a failure half.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -22,8 +22,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const casterHp = await ctx.hp(caster);
     const lent = [];
@@ -53,9 +53,9 @@ export default {
       if ( r?.targets?.find(x => x.name === "Lanceur")?.save?.success !== true ) continue;
       await pause(1500);
       const hp = await ctx.hp(caster);
-      ctx.expect(hp === casterHp, `Esquive, réussite : aucun dégât (${casterHp} → ${hp})`);
+      ctx.expect(hp === casterHp, `Esquive, success: no damage (${casterHp} → ${hp})`);
       saved = true;
     }
-    ctx.expect(saved, "le Lanceur réussit la sauvegarde du Rocher (20 essais au plus)");
+    ctx.expect(saved, "the Lanceur succeeds on the Rocher save (20 tries at most)");
   }
 };

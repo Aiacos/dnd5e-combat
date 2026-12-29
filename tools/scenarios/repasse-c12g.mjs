@@ -1,10 +1,10 @@
 /**
- * §313, sous-lot C12-g de la repasse terme par terme : états, durées, fins d'effet. Arène des sorts (Lanceur, Allié, Cible).
- * Chaque partie prête ses items depuis le Manuel des joueurs et remet tout.
- *  - Double illusoire : le double invoqué, c'est le Lanceur qui devient Invisible (et non le double) ;
- *  - Main de l'ultime miséricorde : l'Allié Mort et Empoisonné revient à la vie, sans l'état ;
- *  - Toucher restaurateur : l'Allié Effrayé ne l'est plus ;
- *  - Concentration parfaite : le Lanceur (Moine 15) à 1 point de concentration remonte à 4 au jet d'initiative.
+ * §313, sub-batch C12-g of the term-by-term pass: conditions, durations, effect ends. Spell arena (Caster, Ally, Target).
+ * Each part borrows its items from the Player's Handbook and puts everything back.
+ *  - Illusory Double: the summoned double, it is the Caster who becomes Invisible (not the double);
+ *  - Hand of Ultimate Mercy: the Dead and Poisoned Ally comes back to life, without the condition;
+ *  - Restoring Touch: the Frightened Ally no longer is;
+ *  - Perfect Focus: the Caster (Monk 15) at 1 focus point goes back up to 4 on the Initiative roll.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -25,7 +25,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, target] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, target];
     const grid = ARENE_SORTS.grid;
@@ -54,7 +54,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const statuses = async t => (await ctx.engine("stats", { tokenId: t.id }))?.statuses ?? [];
@@ -69,13 +69,13 @@ export default {
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplMislead000`, { "system.method": "atwill" });
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: spell, x: home.x + 2 * grid, y: home.y }).catch(err => ({ error: err.message }));
       const double = s?.tokens?.[0];
-      if ( !ctx.expect(!!double, `le double apparaît${s?.error ? ` (${s.error})` : ""}`) ) return;
+      if ( !ctx.expect(!!double, `the double appears${s?.error ? ` (${s.error})` : ""}`) ) return;
       summoned.push(double.id);
       let invisible = false;
       for ( let n = 0; (n < 20) && !invisible; n++ ) { await pause(500); invisible = (await statuses(caster)).includes("invisible"); }
-      ctx.expect(invisible, "le Lanceur est Invisible");
+      ctx.expect(invisible, "the Lanceur is Invisible");
       const doubleStatuses = (await ctx.engine("stats", { tokenId: double.id }).catch(() => null))?.statuses ?? [];
-      ctx.expect(!doubleStatuses.includes("invisible"), `le double ne l'est pas (${doubleStatuses.join(", ") || "aucun état"})`);
+      ctx.expect(!doubleStatuses.includes("invisible"), `the double is not (${doubleStatuses.join(", ") || "no status"})`);
       // SUM-19: does the Invisible condition end with the caster's concentration?
       const concentrating = (await ctx.call("run-script", { code: `const a = canvas.scene.tokens.get(args.id)?.actor;
         const n = a?.concentration?.effects?.size ?? 0; if ( n ) await a.endConcentration(); return n;`, args: { id: caster.id } }))?.result ?? 0;
@@ -88,7 +88,7 @@ export default {
     await part("Main de l'ultime miséricorde", async () => {
       const mercy = await lend(caster, `${PHB}.classes.Item.phbmnkHandOfUlti`, { "system.uses.spent": 0 });
       await ctx.setHp(ally, 0);
-      // À 0 PV, le moteur pose lui-même Mort sur un PNJ : ne le poser que s'il manque.
+      // At 0 HP, the engine itself places Dead on an NPC: only place it if it is missing.
       await pause(1200);
       if ( !(await statuses(ally)).includes("dead") ) await ctx.call("set-status", { tokenId: ally.id, statusId: "dead", active: true });
       await ctx.call("set-status", { tokenId: ally.id, statusId: "poisoned", active: true });
@@ -96,7 +96,7 @@ export default {
       await cast({ tokenId: caster.id, itemId: mercy, activityId: "XtgmW9115BzcLiFr", targetTokenIds: [ally.id], consume: false });
       await pause(2500);
       const st = await statuses(ally);
-      ctx.expect(!st.includes("dead") && !st.includes("poisoned") && ((await ctx.hp(ally)) > 0), `l'Allié revient : ${await ctx.hp(ally)} PV, ${st.join(", ") || "aucun état"}`);
+      ctx.expect(!st.includes("dead") && !st.includes("poisoned") && ((await ctx.hp(ally)) > 0), `the Allié comes back: ${await ctx.hp(ally)} HP, ${st.join(", ") || "no status"}`);
     });
 
     await part("Toucher restaurateur", async () => {
@@ -106,7 +106,7 @@ export default {
       await cast({ tokenId: caster.id, itemId: touch, activityId: "PgTPWedvQHDlQ7LQ", targetTokenIds: [ally.id], consume: false });
       await pause(2500);
       const st = await statuses(ally);
-      ctx.expect(!st.includes("frightened"), `l'Allié n'est plus Effrayé (${st.join(", ") || "aucun état"})`);
+      ctx.expect(!st.includes("frightened"), `the Allié is no longer Effrayé (${st.join(", ") || "no status"})`);
     });
 
     await part("Concentration parfaite", async () => {
@@ -124,8 +124,8 @@ export default {
       await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === caster.id).id, value: 15, combatId: ctx.ownCombat });
       await pause(2500);
       const spent = Number((await item())?.system?.uses?.spent) || 0;
-      ctx.log(`points dépensés : ${max - 1} → ${spent} (sur ${max})`);
-      ctx.expect(max - spent >= 4, `au jet d'initiative, 4 points au moins (${max - spent} restants)`);
+      ctx.log(`points spent: ${max - 1} → ${spent} (out of ${max})`);
+      ctx.expect(max - spent >= 4, `on the initiative roll, at least 4 points (${max - spent} left)`);
     });
   }
 };

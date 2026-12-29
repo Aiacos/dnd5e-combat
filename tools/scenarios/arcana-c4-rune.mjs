@@ -1,15 +1,17 @@
 /**
- * Arcana Unleashed, bench campaign C4 (theme E, check 25; lot 9 § 4): Prismatic Rune — does the conversion really change the spell's
- * damage type? Its five enchantments (`Prismatic Conversion`, remote profiles `…REMOTE`) override `system.damage.types` on the spell, a
- * field dnd5e 6 spells no longer have (the damage is in the activities).
+ * Arcana Unleashed, bench campaign C4 (theme E, check 25; lot 9 § 4): Prismatic Rune — does the conversion really change the
+ * spell's damage type? Its five enchantments (`Prismatic Conversion`, remote profiles `…REMOTE`) override `system.damage.types` on
+ * the spell, a field dnd5e 6 spells no longer have (the damage is in the activities).
  *  25a. The rune's activity is used: one charge spent.
- *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment carries its
+ *  25b. Its Cold profile is put on Burning Hands (as dnd5e does when the enchantment is dropped on the spell): the enchantment
+ *  carries its
  *       profile, the spell's damage parts read cold.
  *  25c. Burning Hands cast on the Bandit: the damage roll on the card is cold, not fire.
- *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/items/spent-enchantments.mjs — the data's
+ *  25d. After the casting, the enchantment is removed from the spell (`enchantmentSpent`, runtime/items/spent-enchantments.mjs —
+ *  the data's
  *       note says so; user's decision 2026-12-05).
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, PV du Bandit.
+ * Restored: lent items, the Bandit's HP.
  */
 import { aun, available, lend, readItem } from "../lib/arcana.mjs";
 
@@ -22,9 +24,9 @@ export default {
   name: "Arcana Unleashed C4 — Prismatic Rune : la conversion change le type des dégâts du sort",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const hp0 = await ctx.hp(bandit);
@@ -38,17 +40,17 @@ export default {
     const used = await ctx.use({ tokenId: mage.id, itemId: rune, activityId: CONVERSION, consume: true }).catch(err => ({ error: err.message }));
     await pause(1500);
     const spent1 = (await readItem(ctx, mage, rune))?.uses?.spent ?? 0;
-    ctx.log(`Prismatic Conversion utilisée : ${JSON.stringify({ card: used?.usageMessageId ?? null, error: used?.error, charges: [spent0, spent1] })}`);
-    ctx.expect(spent1 === spent0 + 1, `une charge de la rune dépensée (${spent0} → ${spent1})`);
+    ctx.log(`Prismatic Conversion used: ${JSON.stringify({ card: used?.usageMessageId ?? null, error: used?.error, charges: [spent0, spent1] })}`);
+    ctx.expect(spent1 === spent0 + 1, `one charge of the rune spent (${spent0} → ${spent1})`);
     // 25b. The Cold profile on the spell.
     const put = await ctx.engine("enchant", { tokenId: mage.id, itemId: rune, activityId: CONVERSION, targetItemId: burning, profile: COLD });
     await pause(1000);
     const spell = await script(`const s = canvas.tokens.get(args.t)?.actor?.items.get(args.i);
       return { name: s?.name, enchant: s?.effects.map(e => ({ id: e.id, profile: e.getFlag("dnd5e", "enchantmentProfile"), active: e.active })),
         parts: [...(s?.system.activities ?? [])].map(a => (a.damage?.parts ?? []).map(p => [...p.types])) };`, { t: mage.id, i: burning });
-    ctx.log(`Burning Hands enchanté : ${JSON.stringify(spell)}`);
-    ctx.expect(spell?.enchant?.some(e => (e.id === put?.effectId) && (e.profile === COLD)), "l'enchantement Cold est posé sur le sort, avec son profil distant");
-    ctx.expect((spell?.parts ?? []).flat(2).length > 0 && (spell.parts ?? []).flat(2).every(t => t === "cold"), `les dégâts du sort lisent « cold » (${JSON.stringify(spell?.parts)})`);
+    ctx.log(`Burning Hands enchanted: ${JSON.stringify(spell)}`);
+    ctx.expect(spell?.enchant?.some(e => (e.id === put?.effectId) && (e.profile === COLD)), "the Cold enchantment is placed on the spell, with its remote profile");
+    ctx.expect((spell?.parts ?? []).flat(2).length > 0 && (spell.parts ?? []).flat(2).every(t => t === "cold"), `the spell's damage reads « cold » (${JSON.stringify(spell?.parts)})`);
 
     // 25c. Cast on the Bandit.
     await ctx.setHp(bandit, 200);
@@ -62,10 +64,10 @@ export default {
     const msgs = await ctx.messagesSince(since);
     const damage = msgs.flatMap(m => (m.rolls ?? []).map(r => ({ type: m.type, flavor: m.flavor, formula: r.formula, dtype: r.options?.type ?? null, dtypes: r.options?.types ?? null })))
       .filter(r => r.dtype || r.dtypes);
-    ctx.log(`lancer : ${JSON.stringify({ card: cast?.usageMessageId ?? null, error: cast?.error, damage })}`);
-    ctx.expect(damage.length > 0 && damage.every(r => (r.dtype ?? r.dtypes?.[0]) === "cold"), "Burning Hands lancé : les dégâts roulés sont de froid");
+    ctx.log(`cast: ${JSON.stringify({ card: cast?.usageMessageId ?? null, error: cast?.error, damage })}`);
+    ctx.expect(damage.length > 0 && damage.every(r => (r.dtype ?? r.dtypes?.[0]) === "cold"), "Burning Hands cast: the damage rolled is cold");
     const hp1 = await ctx.hp(bandit);
-    ctx.expect((hp1?.value ?? hp1) < 200, `le Bandit a pris les dégâts (${hp1?.value ?? hp1} / 200)`);
+    ctx.expect((hp1?.value ?? hp1) < 200, `the Bandit took the damage (${hp1?.value ?? hp1} / 200)`);
 
     // 25d. After the casting: the conversion is spent.
     let after = true;
@@ -74,9 +76,9 @@ export default {
       after = await script(`return canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.effects.some(e => e.id === args.e) ?? null;`,
         { t: mage.id, i: burning, e: put?.effectId });
     }
-    ctx.expect(after === false, `après le lancer, l'enchantement est retiré du sort (${after === null ? "sort introuvable" : after ? "toujours là" : "retiré"})`);
+    ctx.expect(after === false, `after the cast, the enchantment is removed from the spell (${after === null ? "spell not found" : after ? "still there" : "removed"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
