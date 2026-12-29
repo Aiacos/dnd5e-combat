@@ -20,11 +20,11 @@ export default {
     const level = (await ctx.engine("setting", { key: "automationLevel" }))?.now ?? "full";
     const resolves = level !== "essentials";
     const full = ["full", "cinematic"].includes(level);   // #423: Cinematic runs what Full runs
-    ctx.log(`niveau du monde : ${level}`);
+    ctx.log(`world level: ${level}`);
     const state = (await ctx.call("run-script", { waitMs: 8000, code: `
       const a = game.modules.get("${MODULE_ID}").api; return { level: a.level(), skipped: a.skippedRoutes().length };` })).result;
-    ctx.expect(state.level === level, `le client du MJ tourne au niveau du réglage (${state.level})`);
-    ctx.expect(full ? (state.skipped === 0) : (state.skipped > 0), `écoutes non branchées : ${state.skipped} (${full ? "aucune attendue" : "il en faut"})`);
+    ctx.expect(state.level === level, `the GM client runs at the level of the setting (${state.level})`);
+    ctx.expect(full ? (state.skipped === 0) : (state.skipped > 0), `listeners not wired: ${state.skipped} (${full ? "none expected" : "some are required"})`);
 
     const sorc = await ctx.token("Ensorceleur");
     const zombi = await ctx.token("Zombi");
@@ -41,15 +41,15 @@ export default {
       if ( !resolves ) {
         await pause(5000);
         const msgs = await ctx.messagesSince(since);
-        ctx.expect(used.used && msgs.some(m => m.type === "attack"), `attaque : le jet d'attaque de dnd5e est lancé (${types(msgs)})`);
-        ctx.expect(!msgs.some(m => m.flags?.[MODULE_ID]?.resolution) && !msgs.some(m => m.type === "damage"), "attaque : rien n'est résolu, aucun jet de dégâts enchaîné");
-        ctx.expect((await ctx.hp(zombi)) === before, "attaque : PV intacts");
+        ctx.expect(used.used && msgs.some(m => m.type === "attack"), `attack: the dnd5e attack roll is made (${types(msgs)})`);
+        ctx.expect(!msgs.some(m => m.flags?.[MODULE_ID]?.resolution) && !msgs.some(m => m.type === "damage"), "attack: nothing is resolved, no damage roll chained");
+        ctx.expect((await ctx.hp(zombi)) === before, "attack: HP intact");
         break;
       }
       const r = await ctx.settle(used.usageMessageId);
-      if ( !r.targets[0]?.hit ) { if ( shot === 6 ) ctx.expect(false, "attaque : touche en six essais"); continue; }
-      ctx.expect(r.step === "done", `attaque : résolue (étape « ${r.step} »)`);
-      ctx.expect(before - (await ctx.hp(zombi)) === r.targets[0].damage?.applied, `attaque : dégâts appliqués (${r.targets[0].damage?.applied} PV)`);
+      if ( !r.targets[0]?.hit ) { if ( shot === 6 ) ctx.expect(false, "attack: a hit within six tries"); continue; }
+      ctx.expect(r.step === "done", `attack: resolved (step « ${r.step} »)`);
+      ctx.expect(before - (await ctx.hp(zombi)) === r.targets[0].damage?.applied, `attack: damage applied (${r.targets[0].damage?.applied} HP)`);
       break;
     }
 
@@ -64,13 +64,13 @@ export default {
       if ( resolves ) {
         const r = await ctx.settle(zone.usageMessageId);
         const msgs = await ctx.messagesSince(since);
-        ctx.expect(r.step === "done" && msgs.some(m => m.type === "save"), `sauvegarde : demandée et résolue (${types(msgs)})`);
-        ctx.expect((await ctx.hp(zombi)) < hp0, `sauvegarde : dégâts appliqués (${hp0} → ${await ctx.hp(zombi)})`);
+        ctx.expect(r.step === "done" && msgs.some(m => m.type === "save"), `save: requested and resolved (${types(msgs)})`);
+        ctx.expect((await ctx.hp(zombi)) < hp0, `save: damage applied (${hp0} → ${await ctx.hp(zombi)})`);
       }
       else {
         const msgs = await ctx.messagesSince(since);
-        ctx.expect(zone.used && !msgs.some(m => (m.type === "save") || (m.type === "damage")), `sauvegarde : ni jet ni dégâts lancés par le moteur (${types(msgs)})`);
-        ctx.expect((await ctx.hp(zombi)) === hp0, "sauvegarde : PV intacts");
+        ctx.expect(zone.used && !msgs.some(m => (m.type === "save") || (m.type === "damage")), `save: neither roll nor damage made by the engine (${types(msgs)})`);
+        ctx.expect((await ctx.hp(zombi)) === hp0, "save: HP intact");
       }
     }
 
@@ -85,8 +85,8 @@ export default {
       await ctx.startCombat([zombi, fighter]);
       await pause(800);
       const names = await ctx.engine("threats", { tokenId: zombi.id, point: { x: at.x + 5 * grid + grid / 2, y: at.y + grid / 2 } });
-      if ( resolves ) ctx.expect(names.includes("Guerrier"), `attaque d'opportunité : le Guerrier menace le départ du Zombi (${names.join(", ") || "personne"})`);
-      else ctx.expect(names.length === 0, `attaque d'opportunité : jamais jugée à ce niveau (${names.join(", ") || "personne"})`);
+      if ( resolves ) ctx.expect(names.includes("Guerrier"), `opportunity attack: the Guerrier threatens the Zombi's departure (${names.join(", ") || "nobody"})`);
+      else ctx.expect(names.length === 0, `opportunity attack: never judged at this level (${names.join(", ") || "nobody"})`);
     }
 
     // 4 and 5. Per-item content, basic action.
@@ -98,8 +98,8 @@ export default {
         else if ( c?.entry ) open++;
       }
       return { open, unarmed };` })).result;
-    ctx.expect(full ? (content.open > 0) : (content.open === 0), `contenu par objet : ${content.open} entrée(s) lue(s) (${full ? "ouvert" : "fermé"} à ce niveau)`);
-    if ( content.unarmed === null && !full ) ctx.log("aucune Attaque à mains nues sur la scène : choix exclusif non vérifié");
-    else ctx.expect(content.unarmed === "one", `Attaque à mains nues : choix exclusif connu (Lutte ou Bousculade), à tous les niveaux (${content.unarmed})`);
+    ctx.expect(full ? (content.open > 0) : (content.open === 0), `per-item content: ${content.open} entry(ies) read (${full ? "open" : "closed"} at this level)`);
+    if ( content.unarmed === null && !full ) ctx.log("no Attaque à mains nues on the scene: exclusive choice not checked");
+    else ctx.expect(content.unarmed === "one", `Attaque à mains nues: known exclusive choice (Lutte or Bousculade), at every level (${content.unarmed})`);
   }
 };

@@ -24,18 +24,18 @@ export default {
 
     const to = { x: m.x + 8 * grid, y: m.y };
     const r = await ctx.engine("teleport", { tokenId: mage.id, itemId: door, ...to, passengers: [guerrier.id] });
-    ctx.expect(r?.accepted, "le Magicien se téléporte");
+    ctx.expect(r?.accepted, "the Magicien teleports");
     await pause(2500);
     const g = await ctx.position(guerrier);
     const dx = Math.abs(g.x - to.x) / grid, dy = Math.abs(g.y - to.y) / grid;
-    ctx.expect((Math.max(dx, dy) === 1), `le Guerrier arrive au contact du Magicien (écart ${dx} × ${dy} cases)`);
-    ctx.expect((g.x === to.x - grid) && (g.y === to.y), "à la même place relative (à gauche)");
+    ctx.expect((Math.max(dx, dy) === 1), `the Guerrier arrives next to the Magicien (gap ${dx} × ${dy} squares)`);
+    ctx.expect((g.x === to.x - grid) && (g.y === to.y), "in the same relative place (on the left)");
 
     const before = await ctx.position(guerrier);
     const r2 = await ctx.engine("teleport", { tokenId: mage.id, itemId: door, x: to.x, y: to.y + 4 * grid });
-    ctx.expect(r2?.accepted, "second saut, sans passager désigné");
+    ctx.expect(r2?.accepted, "second jump, with no passenger designated");
     await pause(2000);
     const after = await ctx.position(guerrier);
-    ctx.expect((after.x === before.x) && (after.y === before.y), "le Guerrier reste sur place");
+    ctx.expect((after.x === before.x) && (after.y === before.y), "the Guerrier stays where it is");
   }
 };

@@ -37,7 +37,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const fighter = await ctx.token("Guerrier");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result ?? null;
@@ -48,13 +48,13 @@ export default {
     ctx.restore(clear);
     const lent = await script(LEND, { tokenId: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME });
     ctx.restore(() => script(LEND, { tokenId: zombie.id, identifier: IDENTIFIER, remove: true }).catch(() => {}));
-    if ( !ctx.expect(!!lent?.itemId, "trait prêté au Zombi") ) return;
+    if ( !ctx.expect(!!lent?.itemId, "trait lent to the Zombi") ) return;
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     await pause(500);
 
     const combat = await ctx.startCombat([zombie, fighter]);
-    if ( !ctx.expect(!!ctx.ownCombat, `combat du scénario lancé (${JSON.stringify(combat)?.slice(0, 120)})`) ) return;
+    if ( !ctx.expect(!!ctx.ownCombat, `scenario combat started (${JSON.stringify(combat)?.slice(0, 120)})`) ) return;
     await pause(1000);
 
     const state = async () => {
@@ -71,27 +71,27 @@ export default {
 
     try {
       const s0 = await state();
-      ctx.expect((s0.budget ?? 3) === 3 && s0.canReact && s0.available, `début du combat : 3 réactions, peut réagir (${JSON.stringify(s0)})`);
+      ctx.expect((s0.budget ?? 3) === 3 && s0.canReact && s0.available, `start of combat: 3 reactions, can react (${JSON.stringify(s0)})`);
 
       const s1 = await pose("incapacitated");
-      ctx.expect(s1.statuses.includes("incapacitated"), "Neutralisé posé");
-      ctx.expect(s1.budget === 2, `Neutralisé : une réaction de moins (${s1.budget})`);
-      ctx.expect(s1.canReact && s1.available, `il peut encore réagir (${JSON.stringify(s1)})`);
+      ctx.expect(s1.statuses.includes("incapacitated"), "Neutralisé set");
+      ctx.expect(s1.budget === 2, `Neutralisé: one reaction fewer (${s1.budget})`);
+      ctx.expect(s1.canReact && s1.available, `it can still react (${JSON.stringify(s1)})`);
       ctx.log((await ctx.engineLog().catch(() => [])).filter(l => /Reaction/.test(l)).slice(-2).join(" | "));
 
       const s2 = await pose("stunned");
-      ctx.expect(s2.budget === 1, `Étourdi : une de moins (${s2.budget})`);
-      ctx.expect(s2.canReact, "il peut encore réagir");
+      ctx.expect(s2.budget === 1, `Étourdi: one fewer (${s2.budget})`);
+      ctx.expect(s2.canReact, "it can still react");
 
       await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: { reactions: { perRound: 3 } } });
       await pause(800);
       const s3 = await state();
-      ctx.expect(!s3.canReact, `sans « loseOne », Neutralisé : il ne peut plus réagir (${JSON.stringify(s3)})`);
-      ctx.expect(s3.budget === s2.budget, `et le budget ne bouge pas (${s3.budget})`);
+      ctx.expect(!s3.canReact, `without « loseOne », Neutralisé: it can no longer react (${JSON.stringify(s3)})`);
+      ctx.expect(s3.budget === s2.budget, `and the budget does not move (${s3.budget})`);
     } finally {
       await clear();
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

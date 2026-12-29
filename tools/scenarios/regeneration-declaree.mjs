@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     await ctx.cast({ "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens, sceneId } = await ctx.scene();
-    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun ou Kaalisti absent : non applicable"); return; }
+    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun or Kaalisti absent: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const warlock = await ctx.token("Kaalisti");
     const hp0 = await ctx.hp(bear);
@@ -52,36 +52,36 @@ export default {
       for ( let i = 0; (i < 3) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await sleep(1500); }
       return (await current()) === token.id;
     };
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
 
     // 1. The declared amount.
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === 17, `début du tour de l'Ours : +7 PV déclarés (10 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === 17, `start of the Ours's turn: +7 HP declared (10 → ${await ctx.hp(bear)} HP)`);
 
     // 2. Fire is no longer what stops it.
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 12);   // the Ours has only 22 max HP: 12 - fire + 7 stays below
     let hit = false;
     for ( let i = 0; (i < 20) && !hit; i++ ) {
       const bolt = await ctx.use({ tokenId: warlock.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [bear.id] });
       hit = !!(await ctx.settle(bolt.usageMessageId).catch(() => null))?.targets?.[0]?.hit;
     }
-    if ( !ctx.expect(hit, "Trait de feu : touché") ) return;
+    if ( !ctx.expect(hit, "Trait de feu: hit") ) return;
     await sleep(1000);
     const burnt = await ctx.hp(bear);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === burnt + 7, `brûlé, mais seuls les dégâts radiants sont déclarés : régénère (${burnt} → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === burnt + 7, `burnt, but only radiant damage is declared: regenerates (${burnt} → ${await ctx.hp(bear)} HP)`);
 
     // 3. In sunlight: the trait does not work.
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.call("update-scene", { sceneId, sceneData: { "environment.globalLight.enabled": true, "environment.globalLight.bright": true, "environment.darknessLevel": 0 } });
     await sleep(2000);
     await ctx.setHp(bear, 20);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === 20, `au soleil : pas de régénération (20 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === 20, `in sunlight: no regeneration (20 → ${await ctx.hp(bear)} HP)`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

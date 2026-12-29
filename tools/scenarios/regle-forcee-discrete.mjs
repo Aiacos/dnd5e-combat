@@ -27,7 +27,7 @@ export default {
     const ray = await ctx.itemId(mage.id, "ray-of-frost");
 
     const who = await ctx.asPlayer(`return { id: game.user.id, gm: game.user.isGM, activeGM: !!game.users.activeGM };`);
-    if ( !ctx.expect(!who.gm && who.activeGM, `un client joueur avec un MJ actif (${JSON.stringify(who)})`) ) return;
+    if ( !ctx.expect(!who.gm && who.activeGM, `a player client with an active GM (${JSON.stringify(who)})`) ) return;
 
     const setMode = value => ctx.call("set-setting", { namespace: MODULE_ID, key: "overrideVisibility", value });
     ctx.restore(() => setMode("all").catch(() => {}));
@@ -83,11 +83,11 @@ export default {
     for ( const [mode, open] of [["all", true], ["hideGM", false], ["gmOnly", false]] ) {
       await setMode(mode);
       const r = await force();
-      if ( !ctx.expect(!!r?.card, `${mode} : le MJ force, la carte d'utilisation est marquée`) ) continue;
+      if ( !ctx.expect(!!r?.card, `${mode}: the GM forces, the usage card is marked`) ) continue;
       const id = r.card.id ?? r.card._id;
-      ctx.expect((r.notices > 0) === open, `${mode} : texte « Forcé » ${open ? "reçu" : "pas reçu"} par le joueur (${r.notices})`);
-      ctx.expect((await playerSees(id)) === open, `${mode} : bandeau ${open ? "montré" : "caché"} au joueur`);
-      ctx.expect((await gmSees(id)) === true, `${mode} : bandeau toujours montré au MJ`);
+      ctx.expect((r.notices > 0) === open, `${mode}: text « Forcé » ${open ? "received" : "not received"} by the player (${r.notices})`);
+      ctx.expect((await playerSees(id)) === open, `${mode}: banner ${open ? "shown" : "hidden"} to the player`);
+      ctx.expect((await gmSees(id)) === true, `${mode}: banner always shown to the GM`);
     }
 
     // Marked cards whose author is a player.
@@ -102,20 +102,20 @@ export default {
     if ( other ) {
       const id = await markedBy(other);
       await setMode("hideGM");
-      ctx.expect((await playerSees(id)) === true, "hideGM : la dérogation d'un autre joueur reste montrée");
+      ctx.expect((await playerSees(id)) === true, "hideGM: another player's override stays shown");
       await setMode("gmOnly");
-      ctx.expect((await playerSees(id)) === false, "gmOnly : la dérogation d'un autre joueur est cachée");
+      ctx.expect((await playerSees(id)) === false, "gmOnly: another player's override is hidden");
     }
-    else ctx.log("aucun autre joueur dans le monde : la carte d'un autre joueur n'est pas vérifiée");
+    else ctx.log("no other player in the world: another player's card is not checked");
     const own = await ctx.asPlayer(`const m = await ChatMessage.create({ content: "<p>Test #178 (joueur)</p>",
       flags: { "${MODULE_ID}": { overridden: ["Test #178"] } } }); return m.id;`);
     if ( own ) created.push(own);
     await setMode("gmOnly");
-    ctx.expect((await playerSees(own)) === true, "gmOnly : le joueur voit sa propre marque");
-    ctx.expect((await gmSees(own)) === true, "gmOnly : le MJ voit la marque du joueur");
+    ctx.expect((await playerSees(own)) === true, "gmOnly: the player sees their own mark");
+    ctx.expect((await gmSees(own)) === true, "gmOnly: the GM sees the player's mark");
     await setMode("all");
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

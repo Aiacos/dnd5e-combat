@@ -12,9 +12,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier et Zombi requis : non applicable"); return; }
+    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Zombi required: not applicable"); return; }
     const packs = JSON.stringify(await ctx.call("list-compendiums", {}).catch(() => null) ?? "");
-    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Guide du maître absent : non applicable"); return; }
+    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Dungeon Master's Guide missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const g = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -39,7 +39,7 @@ export default {
       if ( only.length && !only.some(o => name.toLowerCase().includes(o)) ) return;
       await reset();
       await pause(500);
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
     };
     /** Drinks the Guide's potion `id` (activity `type`): lent, consumed. Returns the id of the lent item. */
     const drink = async (id, type="utility") => {
@@ -58,12 +58,12 @@ export default {
 
     await part("invisibilité", async () => {
       await drink("dmgPotionOfInvis");
-      ctx.expect(await has("invisible"), `Potion d'invisibilité : Invisible (${(await names()).join(", ")})`);
+      ctx.expect(await has("invisible"), `Potion d'invisibilité: Invisible (${(await names()).join(", ")})`);
       if ( process.env.DETAIL ) ctx.log(JSON.stringify((await ctx.engine("effectOrigins", { tokenId: g.id })).filter(e => /invis/i.test(e.effect))));
       const sword = (await actor()).items.find(i => i.type === "weapon" && Object.values(i.system.activities ?? {}).some(x => x.type === "attack"));
       await ctx.use({ tokenId: g.id, itemId: sword._id, activityType: "attack", targetTokenIds: [zombi.id], rollAttack: true });
       await pause(3000);
-      ctx.expect(!(await has("invisible")), "elle cesse à la première attaque");
+      ctx.expect(!(await has("invisible")), "it ends at the first attack");
     });
 
     await part("invisibilité supérieure", async () => {
@@ -71,49 +71,49 @@ export default {
       const sword = (await actor()).items.find(i => i.type === "weapon" && Object.values(i.system.activities ?? {}).some(x => x.type === "attack"));
       await ctx.use({ tokenId: g.id, itemId: sword._id, activityType: "attack", targetTokenIds: [zombi.id], rollAttack: true });
       await pause(3000);
-      ctx.expect(await has("invisible"), "Invisibilité supérieure : elle reste après une attaque");
+      ctx.expect(await has("invisible"), "Invisibilité supérieure: it stays after an attack");
     });
 
     await part("rapidité", async () => {
       await drink("dmgPotionOfSpeed", "cast");
       const fx = await names();
-      ctx.expect(fx.some(n => /h[aâ]t|hast/i.test(n)) && !(await has("concentrating")), `Potion de rapidité : Hâte, sans concentration (${fx.join(", ")})`);
+      ctx.expect(fx.some(n => /h[aâ]t|hast/i.test(n)) && !(await has("concentrating")), `Potion de rapidité: Hâte, without concentration (${fx.join(", ")})`);
       for ( const e of await newEffects() ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: actorId, effectId: e._id }).catch(() => {});
       await pause(3000);
-      ctx.expect(!(await has("incapacitated")), `fin de l'effet : pas de léthargie (${(await names()).join(", ") || "rien"})`);
+      ctx.expect(!(await has("incapacitated")), `end of the effect: no lethargy (${(await names()).join(", ") || "nothing"})`);
     });
 
     await part("croissance", async () => {
       await drink("dmgPotionOfGrowt", "cast");
       const fx = await names();
-      ctx.expect((fx.length === 1) && !(await has("concentrating")), `Potion de croissance : un seul effet, sans concentration (${fx.join(", ")})`);
-      ctx.log(`taille : ${(await ctx.engine("stats", { tokenId: g.id }))?.size}`);
+      ctx.expect((fx.length === 1) && !(await has("concentrating")), `Potion de croissance: a single effect, without concentration (${fx.join(", ")})`);
+      ctx.log(`size: ${(await ctx.engine("stats", { tokenId: g.id }))?.size}`);
     });
 
     await part("rapetissement", async () => {
       await drink("dmgPotionOfDimin", "cast");
       const fx = await names();
-      ctx.expect((fx.length === 1) && !(await has("concentrating")), `Potion de rapetissement : un seul effet, sans concentration (${fx.join(", ")})`);
-      ctx.log(`taille : ${(await ctx.engine("stats", { tokenId: g.id }))?.size}`);
+      ctx.expect((fx.length === 1) && !(await has("concentrating")), `Potion de rapetissement: a single effect, without concentration (${fx.join(", ")})`);
+      ctx.log(`size: ${(await ctx.engine("stats", { tokenId: g.id }))?.size}`);
     });
 
     await part("résistance", async () => {
       await drink("dmgPotionOfResis");
       const fx = await names();
-      ctx.expect(fx.length === 1, `Potion de résistance : une seule résistance (${fx.join(", ")})`);
+      ctx.expect(fx.length === 1, `Potion de résistance: a single resistance (${fx.join(", ")})`);
     });
 
     await part("force de géant", async () => {
       await drink("dmgHillPotionOfG");
       const str = (await ctx.engine("stats", { tokenId: g.id }))?.mods?.str;
-      ctx.expect(str === 5, `Force des collines : modificateur de Force ${str} (+5, Force 21)`);
+      ctx.expect(str === 5, `Force des collines: Strength modifier ${str} (+5, Strength 21)`);
     });
 
     await part("poison", async () => {
       const before = (await actor()).system.attributes.hp.value;
       await drink("dmgPotionOfPoiso", "save");
       const after = (await actor()).system.attributes.hp.value;
-      ctx.expect(after < before, `Potion de poison : le buveur subit ${before - after} dégâts de poison`);
+      ctx.expect(after < before, `Potion de poison: the drinker takes ${before - after} poison damage`);
     });
 
     await part("vitalité", async () => {
@@ -123,7 +123,7 @@ export default {
       await drink("dmgPotionOfVital");
       const a = await actor();
       ctx.expect((a.system.attributes.exhaustion === 0) && !(await has("poisoned")) && !(a.statuses ?? []).includes("poisoned"),
-        `Potion de vitalité : Épuisement ${a.system.attributes.exhaustion}, Empoisonné retiré`);
+        `Potion de vitalité: Exhaustion ${a.system.attributes.exhaustion}, Empoisonné removed`);
     });
 
     await part("héroïsme", async () => {
@@ -131,21 +131,21 @@ export default {
       const a = await actor();
       const fx = await names();
       ctx.expect(((a.system.attributes.hp.temp ?? 0) === 10) && fx.some(n => /bless|béni/i.test(n)),
-        `Potion d'héroïsme : 10 PV temporaires (${a.system.attributes.hp.temp}) et la Bénédiction (${fx.join(", ")})`);
+        `Potion d'héroïsme: 10 temporary HP (${a.system.attributes.hp.temp}) and the Bénédiction (${fx.join(", ")})`);
     });
 
     await part("vol", async () => {
       const walk = (await ctx.engine("stats", { tokenId: g.id }))?.speed?.walk;
       await drink("dmgPotionOfFlyin");
       const speed = (await ctx.engine("stats", { tokenId: g.id }))?.speed ?? {};
-      ctx.expect((speed.fly === walk) && (walk > 0), `Potion de vol : vitesse de vol ${speed.fly} = vitesse au sol ${walk}`);
+      ctx.expect((speed.fly === walk) && (walk > 0), `Potion de vol: fly speed ${speed.fly} = walk speed ${walk}`);
     });
 
     await part("escalade", async () => {
       const walk = (await ctx.engine("stats", { tokenId: g.id }))?.speed?.walk;
       await drink("dmgPotionOfClimb");
       const speed = (await ctx.engine("stats", { tokenId: g.id }))?.speed ?? {};
-      ctx.expect((speed.climb === walk) && (walk > 0), `Potion d'escalade : vitesse d'escalade ${speed.climb} = vitesse au sol ${walk}`);
+      ctx.expect((speed.climb === walk) && (walk > 0), `Potion d'escalade: climb speed ${speed.climb} = walk speed ${walk}`);
     });
 
     await part("élixir", async () => {
@@ -153,10 +153,10 @@ export default {
       await pause(1000);
       await drink("dmgElixirOfHealt");
       const st = (await actor()).statuses ?? [];
-      ctx.expect(!st.includes("blinded") && !st.includes("poisoned"), `Élixir de santé : Aveuglé et Empoisonné retirés (états : ${st.join(", ")})`);
+      ctx.expect(!st.includes("blinded") && !st.includes("poisoned"), `Élixir de santé: Aveuglé and Empoisonné removed (statuses: ${st.join(", ")})`);
     });
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
