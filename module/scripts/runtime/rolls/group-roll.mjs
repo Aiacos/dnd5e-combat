@@ -26,19 +26,21 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { normalizeRequest, visibleTo } from "../../core/rolls/group-roll.mjs";
+import { luckDue, rollLost } from "../../core/rolls/luck-before.mjs";
 import {
   GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
   CLOSED_FLAG, isClosed
 } from "../../adapter/rolls/group-roll.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { closeRollDialogAfter, inLine } from "../../adapter/table/dialogs.mjs";
+import { giveLuckBack } from "../../adapter/rolls/luck-before.mjs";
 import { aidsFor, isGuided } from "../../adapter/rolls/skill-aid.mjs";
 import { inspirationOf, offerInspiration, offerRollBonus, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { offerHeroicD20 } from "./heroic.mjs";
 import { requestSkillAid } from "./skill-aid.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { route } from "../router.mjs";
-import { log, loc, sleep, isExecutor } from "../shared.mjs";
+import { log, loc, locEsc, say, sleep, isExecutor } from "../shared.mjs";
 import { markAwaiting } from "../../adapter/table/awaiting.mjs";
 import { tokenArt } from "../../adapter/support/token-art.mjs";
 
@@ -460,6 +462,39 @@ function link(result) {
   }).catch(err => console.error(`${MODULE_ID} | group roll: result not linked`, err));
 }
 
+/** How far back `returnLuck` reads the chat: enough for a GM's page that reloads, not the whole history. */
+const LUCK_LINES = 20;
+
+/** #468: did the roll made with this Luck Point come to a request where it does not count? Also false while its message is not there. */
+function luckLost(id) {
+  const roll = game.messages.contents.findLast(m => m.rolls?.[0]?.options?.[MODULE_ID]?.luck?.id === id);
+  const card = game.messages.get(roll?.getFlag(MODULE_ID, "groupRollResult"));
+  if ( !card ) return false;
+  // The stored line, as `link` reads it: the prepared one gives the message, not its id.
+  const line = card.system.toObject().targets?.find(t => t.actor === roll.getFlag(MODULE_ID, "groupRollActor"));
+  return rollLost(roll.id, { closed: isClosed(card), result: line?.result, exists: game.messages.has(line?.result) });
+}
+
+/**
+ * #468: active GM — a Luck Point paid in the window of a requested roll that is not the one that counts (the GM rolled for the character,
+ * or closed the request, at the same moment) comes back, and a line says so. The roll and its payment are two writes of the player's page,
+ * in no fixed order: both must be in the chat, so this is read again at each of them. In the queue of `link`, after its decision; the
+ * line that says the point came back keeps it from coming back twice.
+ */
+function returnLuck() {
+  linking = linking.then(async () => {
+    for ( const { roll, activity: uuid } of luckDue(game.messages.contents.slice(-LUCK_LINES).map(m => m.flags?.[MODULE_ID]), luckLost) ) {
+      const activity = await fromUuid(uuid);
+      if ( !activity?.actor ) { log("Luck Point not given back: the feat is no longer on the sheet"); continue; }
+      const { actor, item } = activity;
+      const given = await giveLuckBack(activity);
+      await say({ actor }, locEsc(given ? "Chance.CarteRendu" : "Chance.CarteRienARendre", { item: item.name, name: actor.name }),
+        { luckReturned: roll });
+      log(`${actor.name}: ${given ? "Luck Point given back" : "no Luck Point to give back"}, the roll made with it does not count`);
+    }
+  }).catch(err => console.error(`${MODULE_ID} | group roll: Luck Point not given back`, err));
+}
+
 /**
  * §397: an initiative request — the total becomes the initiative of this actor's combatants in the request's combat (the active
  * combat otherwise), then dnd5e recharges what comes back on Initiative (`Combat5e#_recoverUses`, combat.mjs:86, like its own
@@ -604,6 +639,14 @@ export function registerGroupRoll() {
     }
     if ( requestOf(message) ) announce(message);
   }, { always: true, label: "group roll: result not processed" });
+  // #468: after the route above, whose `link` decides first; at a request that closes, for a roll no GM was there to link; and when the
+  // GM's page comes back.
+  const luck = { executor: true, always: true, label: "group roll: Luck Point not given back" };
+  route("createChatMessage", message => {
+    if ( message.getFlag(MODULE_ID, "groupRollResult") || message.getFlag(MODULE_ID, "luckSpent") ) returnLuck();
+  }, luck);
+  route("updateChatMessage", message => { if ( isClosed(message) ) returnLuck(); }, luck);
+  route("ready", returnLuck, luck);
   route("updateChatMessage", message => {
     // A character's roll changed (Bardic Inspiration die decided, added): its card is redrawn and the point restarts.
     const cardId = message.getFlag(MODULE_ID, "groupRollResult");

@@ -1,7 +1,8 @@
 /**
  * #468: Lucky before the die — "when you roll a d20 for a D20 Test, you can spend 1 Luck Point to give yourself Advantage on the roll". A
  * choice of its own in dnd5e's roll window (ui/luck-roll.mjs), next to Advantage / Normal / Disadvantage. Here, the pure rules: which
- * windows, which button of dnd5e the choice stands for, and the offer after the roll left out for a roll that already has the point.
+ * windows, which button of dnd5e the choice stands for, the offer after the roll left out for a roll that already has the point, and the
+ * point given back when a requested roll turns out not to be the one that counts.
  *
  * Pure: no dependency on Foundry.
  */
@@ -66,3 +67,26 @@ export const luckOffered = (rule, kind, left) => (rule?.luck === true) && !rule.
  * @param {{lucky?: boolean, helping?: boolean}} roll
  */
 export const luckAlreadySpent = (rule, { lucky=false, helping=false }={}) => lucky && !helping && (rule?.luck === true);
+
+/**
+ * Is this requested roll not the one that counts? The GM closed the request before it came, or another roll that still exists holds its
+ * line. A line still empty on an open request is not decided; a roll the card holds counts, even when the request is closed afterwards.
+ * @param {string} id   The message of the roll.
+ * @param {{closed?: boolean, result?: string|null, exists?: boolean}} line  Is the request closed; the roll its line holds; is it in the chat?
+ */
+export const rollLost = (id, { closed=false, result=null, exists=false }={}) => (result !== id) && (closed || (!!result && exists));
+
+/**
+ * The Luck Points to give back, read from the chat, which is the only record: a point is due when the line that says it was paid is there,
+ * its roll does not count, and no line says it came back.
+ * @param {object[]} flags                    The engine's flags of the chat messages.
+ * @param {(roll: string) => boolean} lost    Is the roll with this mark not the one that counts?
+ * @returns {{roll: string, activity: string}[]}
+ */
+export function luckDue(flags, lost) {
+  const returned = new Set(flags.map(f => f?.luckReturned).filter(Boolean));
+  return flags.map(f => f?.luckSpent).filter(paid => paid && !returned.has(paid.roll) && lost(paid.roll));
+}
+
+/** The uses spent once `cost` of them came back, or null when none is spent (a rest since, the GM's edit). */
+export const spentAfterReturn = (spent, cost) => (Number(spent) > 0) ? Math.max(0, Number(spent) - (Number(cost) || 1)) : null;

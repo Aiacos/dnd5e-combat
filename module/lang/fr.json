@@ -1658,6 +1658,8 @@
   "DND5ECOMBAT.Chance.AideAnnule": "Dépenser un point de chance pour annuler le Désavantage : un seul d20 ({item}, {left} restant(s))",
   "DND5ECOMBAT.Chance.CarteAvant": "{item} : {name} dépense un point de chance — {what} avec l’Avantage",
   "DND5ECOMBAT.Chance.CarteAnnule": "{item} : {name} dépense un point de chance — {what}, le Désavantage est annulé",
+  "DND5ECOMBAT.Chance.CarteRendu": "{item} : le jet de {name} avec un point de chance n’est pas celui qui compte — le point de chance est rendu",
+  "DND5ECOMBAT.Chance.CarteRienARendre": "{item} : le jet de {name} avec un point de chance n’est pas celui qui compte — aucun point de chance n’est dépensé, rien à rendre",
   "DND5ECOMBAT.Chance.NonDepense": "{name} a lancé avec un point de chance qui n’a pas pu être dépensé : retirez-le à la main sur la fiche.",
   "DND5ECOMBAT.Relever.Question": "{name} tombe à 0 PV : utiliser {item} pour se relever ?",
   "DND5ECOMBAT.Relever.Oui": "Oui ({item})",

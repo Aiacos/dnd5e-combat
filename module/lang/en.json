@@ -1658,6 +1658,8 @@
   "DND5ECOMBAT.Chance.AideAnnule": "Spend a Luck Point to cancel the Disadvantage: one d20 ({item}, {left} left)",
   "DND5ECOMBAT.Chance.CarteAvant": "{item}: {name} spends a Luck Point — {what} with Advantage",
   "DND5ECOMBAT.Chance.CarteAnnule": "{item}: {name} spends a Luck Point — {what}, the Disadvantage is cancelled",
+  "DND5ECOMBAT.Chance.CarteRendu": "{item}: {name}’s roll with a Luck Point is not the one that counts — the Luck Point is given back",
+  "DND5ECOMBAT.Chance.CarteRienARendre": "{item}: {name}’s roll with a Luck Point is not the one that counts — no Luck Point is spent, none to give back",
   "DND5ECOMBAT.Chance.NonDepense": "{name} rolled with a Luck Point that could not be spent: take it off the sheet by hand.",
   "DND5ECOMBAT.Relever.Question": "{name} drops to 0 HP: use {item} to get back up?",
   "DND5ECOMBAT.Relever.Oui": "Yes ({item})",

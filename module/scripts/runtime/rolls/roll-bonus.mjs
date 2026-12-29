@@ -92,14 +92,16 @@ async function offerAfterCheck(rolls, { skill=null, tool=null, ability=null, sub
  * @param {{kind: string, cancels: boolean}} choice
  */
 export function chooseLuck(rolls, { kind, cancels }) {
+  const id = foundry.utils.randomID();   // ties the roll's message to the line that says the point was paid (runtime/rolls/group-roll.mjs)
   for ( const roll of rolls ) {
-    Object.assign(roll.options, { advantage: true, [MODULE_ID]: { ...(roll.options[MODULE_ID] ?? {}), luck: { kind, cancels } } });
+    Object.assign(roll.options, { advantage: true, [MODULE_ID]: { ...(roll.options[MODULE_ID] ?? {}), luck: { kind, cancels, id } } });
   }
 }
 
 /**
  * #468: the window is validated, its rolls leave (none when it was closed): the point goes now, and the roll waits for nothing. So no
- * point is spent for a roll that is not made, and there is none to give back.
+ * point is spent for a roll that is not made. A requested roll may still turn out not to be the one that counts: the active GM gives the
+ * point back (runtime/rolls/group-roll.mjs, `returnLuck`), from the `luckSpent` of this line — written once the payment has landed.
  */
 async function onRollLeaving(rolls, { subject, skill=null, tool=null, ability=null }={}) {
   const luck = rolls?.[0]?.options?.[MODULE_ID]?.luck;
@@ -113,7 +115,8 @@ async function onRollLeaving(rolls, { subject, skill=null, tool=null, ability=nu
   }
   const what = (luck.kind === "attack") ? loc("Inspiration.Attaque") : (luck.kind === "save") ? loc("Inspiration.Sauvegarde")
     : checkName({ skill, tool, ability });
-  await say({ actor }, locEsc(luck.cancels ? "Chance.CarteAnnule" : "Chance.CarteAvant", { item: found.item.name, name: actor.name, what }));
+  await say({ actor }, locEsc(luck.cancels ? "Chance.CarteAnnule" : "Chance.CarteAvant", { item: found.item.name, name: actor.name, what }),
+    { luckSpent: { roll: luck.id, activity: found.activity.uuid } });
   log(`${actor.name}: Luck Point spent before the roll (${luck.kind}${luck.cancels ? ", Disadvantage cancelled" : ""})`);
 }
 

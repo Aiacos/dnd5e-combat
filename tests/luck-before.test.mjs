@@ -1,9 +1,11 @@
 /**
  * #468: Lucky before the die — which roll windows offer the Luck Point, which button of dnd5e it stands for, and the offer after the
- * roll left out for a roll that already has the point.
+ * roll left out for a roll that already has the point. And the point given back when a requested roll is not the one that counts.
  */
 import { describe, it, expect } from "vitest";
-import { luckKindOf, luckChoice, luckOffered, luckAlreadySpent } from "../module/scripts/core/rolls/luck-before.mjs";
+import {
+  luckKindOf, luckChoice, luckOffered, luckAlreadySpent, rollLost, luckDue, spentAfterReturn
+} from "../module/scripts/core/rolls/luck-before.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const LUCKY = CONTENT.lucky.rollBonus;
@@ -91,5 +93,55 @@ describe("luckAlreadySpent (#468)", () => {
   it("any other roll leaves out nothing", () => {
     expect(luckAlreadySpent(LUCKY)).toBe(false);
     expect(luckAlreadySpent(LUCKY, { lucky: false })).toBe(false);
+  });
+});
+
+describe("rollLost (#468)", () => {
+  it("another roll that still exists holds the line: lost", () => {
+    expect(rollLost("lucky", { result: "gm", exists: true })).toBe(true);
+  });
+  it("the request was closed before the roll came: lost", () => {
+    expect(rollLost("lucky", { closed: true })).toBe(true);
+    expect(rollLost("lucky", { closed: true, result: "gm", exists: true })).toBe(true);
+  });
+  it("the roll the line holds counts, even when the request is closed afterwards", () => {
+    expect(rollLost("lucky", { result: "lucky", exists: true })).toBe(false);
+    expect(rollLost("lucky", { closed: true, result: "lucky", exists: true })).toBe(false);
+  });
+  it("an open request whose line waits is not decided: nothing on it, or a roll deleted from the chat", () => {
+    expect(rollLost("lucky")).toBe(false);
+    expect(rollLost("lucky", { result: "gone", exists: false })).toBe(false);
+  });
+});
+
+describe("luckDue (#468)", () => {
+  const paid = { luckSpent: { roll: "a", activity: "Actor.x.Item.y.Activity.z" } };
+  it("a point paid for a lost roll is due", () => {
+    expect(luckDue([undefined, {}, paid], () => true)).toEqual([paid.luckSpent]);
+  });
+  it("not while the payment is not in the chat, nor for a roll that counts", () => {
+    expect(luckDue([undefined, {}], () => true)).toEqual([]);
+    expect(luckDue([paid], () => false)).toEqual([]);
+  });
+  it("not twice: the line that says it came back settles that roll, and no other", () => {
+    const other = { luckSpent: { roll: "b", activity: "Actor.x.Item.y.Activity.z" } };
+    expect(luckDue([paid, { luckReturned: "a" }], () => true)).toEqual([]);
+    expect(luckDue([paid, other, { luckReturned: "a" }], () => true)).toEqual([other.luckSpent]);
+  });
+  it("two characters on one request: only the one whose roll does not count", () => {
+    const other = { luckSpent: { roll: "b", activity: "Actor.w.Item.y.Activity.z" } };
+    expect(luckDue([paid, other], roll => roll === "b")).toEqual([other.luckSpent]);
+  });
+});
+
+describe("spentAfterReturn (#468)", () => {
+  it("one use comes back, or what the activity cost, never below 0", () => {
+    expect(spentAfterReturn(2, "1")).toBe(1);
+    expect(spentAfterReturn(2, "")).toBe(1);
+    expect(spentAfterReturn(1, "2")).toBe(0);
+  });
+  it("nothing spent, nothing to give back", () => {
+    expect(spentAfterReturn(0, "1")).toBe(null);
+    expect(spentAfterReturn(undefined, "1")).toBe(null);
   });
 });
