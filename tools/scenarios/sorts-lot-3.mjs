@@ -21,7 +21,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Zombi required: non applicable"); return; }
+    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Zombi required: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();

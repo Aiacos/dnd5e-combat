@@ -15,9 +15,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Clerc", "Guerrier"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc et Guerrier requis : non applicable"); return; }
+    if ( ["Clerc", "Guerrier"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Guerrier required: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.equipment") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.equipment") ) { ctx.log("Player's Handbook absent: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const clerc = await ctx.token("Clerc");
     const guerrier = await ctx.token("Guerrier");
@@ -48,21 +48,21 @@ export default {
     // 1. At 0 HP: stabilized.
     await ctx.setHp(guerrier, 0);
     await pause(2500);
-    ctx.expect((await statuses()).includes("unconscious") && !(await statuses()).includes("stable"), "le Guerrier à 0 PV est Inconscient, pas Stabilisé");
+    ctx.expect((await statuses()).includes("unconscious") && !(await statuses()).includes("stable"), "the Guerrier at 0 HP is Inconscient, not Stabilisé");
     const spentBefore = await uses();
     const since = await ctx.lastMessageId();
     await ctx.use({ tokenId: clerc.id, itemId: kit, activityType: "utility", targetTokenIds: [guerrier.id], consume: true });
     await pause(3000);
-    ctx.expect((await statuses()).includes("stable"), `trousse : le Guerrier est Stabilisé (états : ${(await statuses()).join(", ")})`);
+    ctx.expect((await statuses()).includes("stable"), `kit: the Guerrier is Stabilisé (statuses: ${(await statuses()).join(", ")})`);
     const told = (await ctx.messagesSince(since)).some(m => m.flags?.["dnd5e-combat"]?.death?.kind === "stable");
-    ctx.expect(told, "la stabilisation est annoncée au chat");
-    ctx.expect((await uses()) === (spentBefore ?? 0) + 1, `une utilisation de la trousse dépensée (${spentBefore} → ${await uses()})`);
+    ctx.expect(told, "the stabilization is announced in chat");
+    ctx.expect((await uses()) === (spentBefore ?? 0) + 1, `one use of the kit spent (${spentBefore} → ${await uses()})`);
 
     // 2. Standing: nothing to stabilize.
     await clean();
     await pause(1500);
     await ctx.use({ tokenId: clerc.id, itemId: kit, activityType: "utility", targetTokenIds: [guerrier.id], consume: true });
     await pause(2500);
-    ctx.expect(!(await statuses()).includes("stable"), "le Guerrier debout n'est pas « stabilisé »");
+    ctx.expect(!(await statuses()).includes("stable"), "the standing Guerrier is not « stabilisé »");
   }
 };

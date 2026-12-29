@@ -23,7 +23,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Héros du prix", "Lanceur du prix"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis (node tools/arene-prix.mjs) : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required (node tools/arene-prix.mjs): not applicable`); return; }
     const hero = await ctx.token("Héros du prix");
     const caster = await ctx.token("Lanceur du prix");
     const hp0 = await ctx.hp(hero);
@@ -39,7 +39,7 @@ export default {
     const flame = await ctx.ensureItem(caster, SACRED_FLAME);
     const used = await ctx.use({ tokenId: caster.id, itemId: flame, targetTokenIds: [hero.id] });
     const resolution = await ctx.settle(used.usageMessageId, { timeoutMs: 60000 }).catch(() => null);
-    if ( !ctx.expect(!!resolution, "la Flamme sacrée a sa résolution") ) return;
+    if ( !ctx.expect(!!resolution, "the Flamme sacrée has its resolution") ) return;
 
     /** A request card like the engine's (linked to `requestFor`), then the hero's save rolled from it, missing by 1. */
     const rollFromCard = async requestFor => {
@@ -76,19 +76,19 @@ export default {
     };
 
     const linked = await rollFromCard(used.usageMessageId);
-    ctx.log(`carte liée : ${JSON.stringify(linked)}`);
-    if ( ctx.expect(linked?.total === linked?.dc - 1, `la sauvegarde rate de 1 (${linked?.total} contre DD ${linked?.dc})`) ) {
-      ctx.expect(linked.requestId === linked.card, "le jet porte requestResult vers la carte de demande");
-      ctx.expect(linked.inResolution === true, "saveInResolution suit requestFor jusqu'à la résolution");
-      ctx.expect(linked.buttons === 0, `aucun bouton « réussite à un prix » sur ce jet (${linked.buttons})`);
+    ctx.log(`linked card: ${JSON.stringify(linked)}`);
+    if ( ctx.expect(linked?.total === linked?.dc - 1, `the save fails by 1 (${linked?.total} against DC ${linked?.dc})`) ) {
+      ctx.expect(linked.requestId === linked.card, "the roll carries requestResult to the request card");
+      ctx.expect(linked.inResolution === true, "saveInResolution follows requestFor up to the resolution");
+      ctx.expect(linked.buttons === 0, `no « réussite à un prix » button on this roll (${linked.buttons})`);
     }
 
     const free = await rollFromCard(null);
-    ctx.log(`carte libre : ${JSON.stringify(free)}`);
-    if ( ctx.expect(free?.total === free?.dc - 1, `contrôle : la sauvegarde rate de 1 (${free?.total} contre DD ${free?.dc})`) ) {
-      ctx.expect(free.inResolution === false && free.candidate === true, "contrôle : jet candidat, hors résolution");
+    ctx.log(`free card: ${JSON.stringify(free)}`);
+    if ( ctx.expect(free?.total === free?.dc - 1, `control: the save fails by 1 (${free?.total} against DC ${free?.dc})`) ) {
+      ctx.expect(free.inResolution === false && free.candidate === true, "control: candidate roll, outside a resolution");
       // The card is drawn twice on the GM's screen (chat log and its notification): one button each.
-      ctx.expect(free.buttons >= 1, `contrôle : le bouton est bien dessiné sur un jet libre (${free.buttons})`);
+      ctx.expect(free.buttons >= 1, `control: the button is indeed drawn on a free roll (${free.buttons})`);
     }
   }
 };

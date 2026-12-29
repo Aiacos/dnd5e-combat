@@ -16,14 +16,14 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Paladin", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Paladin et Zombi requis : non applicable"); return; }
+    if ( ["Guerrier", "Paladin", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Paladin and Zombi required: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const paladin = await ctx.token("Paladin");
     const zombie = await ctx.token("Zombi");
     const size = await ctx.gridSize();
     const z = await ctx.position(zombie);
     // The stage first: putting it back comes last.
-    if ( !(await ctx.stage({ tokens: { Guerrier: [z.x - size, z.y], Paladin: [z.x + size, z.y] } })) ) { ctx.log("distribution refusée"); return; }
+    if ( !(await ctx.stage({ tokens: { Guerrier: [z.x - size, z.y], Paladin: [z.x + size, z.y] } })) ) { ctx.log("deal refused"); return; }
     const before = {};
     for ( const key of SETTINGS ) before[key] = (await ctx.engine("setting", { key })).before;
     ctx.restore(async () => { for ( const key of SETTINGS ) await ctx.engine("setting", { key, value: before[key] }).catch(() => {}); });
@@ -35,29 +35,29 @@ export default {
     const weapon = ((await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? []).find(i => (i.type === "weapon")
       && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value !== "ranged"))
       && !i.flags?.["dnd5e-combat"]?.basicAction);
-    if ( !weapon ) { ctx.log("pas d'arme de corps à corps sur le Guerrier : non applicable"); return; }
+    if ( !weapon ) { ctx.log("no melee weapon on the Guerrier: not applicable"); return; }
     const reasons = async () => (await ctx.engine("attackReasons", { attackerId: fighter.id, targetId: zombie.id, itemId: weapon._id })).advantage;
     const flanked = async () => (await reasons()).includes("situation.flanking");
     const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-    ctx.expect(await flanked(), `Guerrier et Paladin de part et d'autre : Avantage « prise en tenaille » (${(await reasons()).join(", ") || "aucun"})`);
+    ctx.expect(await flanked(), `Guerrier and Paladin on opposite sides: Advantage « prise en tenaille » (${(await reasons()).join(", ") || "none"})`);
 
     await ctx.call("move-token", { tokenId: paladin.id, x: z.x, y: z.y - size, elevation: 0 });
     await pause(600);
-    ctx.expect(!(await flanked()), "Paladin au-dessus (côtés voisins) : pas de tenaille");
+    ctx.expect(!(await flanked()), "Paladin above (adjacent sides): no flanking");
 
     await ctx.call("move-token", { tokenId: paladin.id, x: z.x + size, y: z.y, elevation: 0 });
     await pause(600);
     ctx.restore(() => ctx.call("set-status", { tokenId: paladin.id, statusId: "incapacitated", active: false }));
     await ctx.call("set-status", { tokenId: paladin.id, statusId: "incapacitated", active: true });
     await pause(600);
-    ctx.expect(!(await flanked()), "Paladin en face mais Neutralisé : pas de tenaille");
+    ctx.expect(!(await flanked()), "Paladin opposite but Neutralisé: no flanking");
     await ctx.call("set-status", { tokenId: paladin.id, statusId: "incapacitated", active: false });
     await pause(600);
-    ctx.expect(await flanked(), "Paladin remis d'aplomb : la tenaille revient");
+    ctx.expect(await flanked(), "Paladin back on its feet: the flanking returns");
 
     await set("flankingSide", "npc");
-    ctx.expect(!(await flanked()), "« PNJ seulement » : le Guerrier (PJ) n'en profite pas");
+    ctx.expect(!(await flanked()), "« PNJ seulement »: the Guerrier (PC) does not benefit");
     // #279: the flat +2 mode — same conditions, +2 to the roll instead of the Advantage.
     await set("flankingSide", "all");
     await set("flanking", "bonus");
@@ -82,6 +82,6 @@ export default {
     ctx.expect((await modes()).flankingBonus === 0, "Bonus mode, side « NPC only »: the Fighter (PC) gets no +2");
     await set("flankingSide", "all");
     await set("flanking", "off");
-    ctx.expect(!(await flanked()), "règle désactivée : pas de tenaille");
+    ctx.expect(!(await flanked()), "rule disabled: no flanking");
   }
 };

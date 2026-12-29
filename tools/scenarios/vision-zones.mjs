@@ -42,22 +42,22 @@ export default {
     ctx.restore(() => ctx.removeEffectsNamed(caster, /concentr/i));
     const matrix = async (observers, targets) => (await ctx.engine("visionMatrix", { observerIds: observers.map(n => tokens[n].id),
       targetIds: targets.map(n => tokens[n].id) })).rows;
-    const show = rows => { for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target} : règles ${r.rules.sees ? "voit" : "ne voit pas"}${r.rules.hears ? ", entend" : ", n'entend pas"} (${r.rules.distance} ft${r.rules.blocked.length ? `, ${r.rules.blocked.join("+")}` : ""}) ; écran ${r.screen}`); };
+    const show = rows => { for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target}: rules ${r.rules.sees ? "see" : "do not see"}${r.rules.hears ? ", hears" : ", does not hear"} (${r.rules.distance} ft${r.rules.blocked.length ? `, ${r.rules.blocked.join("+")}` : ""}); screen ${r.screen}`); };
     /** One row: expected rules (sight, hearing), and the screen that follows from them. */
     const check = (r, sees, hears, label) => {
-      ctx.expect(r.rules.sees === sees, `${label} : ${r.observer} ${sees ? "voit" : "ne voit pas"} ${r.target} (règles)`);
-      if ( hears !== null ) ctx.expect(r.rules.hears === hears, `${label} : ${r.observer} ${hears ? "entend" : "n'entend pas"} ${r.target}`);
+      ctx.expect(r.rules.sees === sees, `${label}: ${r.observer} ${sees ? "sees" : "does not see"} ${r.target} (rules)`);
+      if ( hears !== null ) ctx.expect(r.rules.hears === hears, `${label}: ${r.observer} ${hears ? "hears" : "does not hear"} ${r.target}`);
       // #118: a target located without being seen (Tremorsense) keeps the outline of its sense on screen.
       const screen = r.rules.sees ? ["seen", "outline"] : (r.rules.locates ? ["outline"] : [r.rules.hears ? "heard" : "hidden"]);
-      if ( r.observer === "Vibrations" && !r.rules.sees ) ctx.expect(r.rules.locates === (label !== "en vol"), `${label} : Vibrations ${label !== "en vol" ? "localise" : "ne localise pas"} ${r.target} (règles)`);
-      ctx.expect(screen.includes(r.screen), `${label} : ${r.observer} → ${r.target} à l'écran ${screen.join(" ou ")} (écran : ${r.screen})`);
+      if ( r.observer === "Vibrations" && !r.rules.sees ) ctx.expect(r.rules.locates === (label !== "en vol"), `${label}: Vibrations ${label !== "en vol" ? "locates" : "does not locate"} ${r.target} (rules)`);
+      ctx.expect(screen.includes(r.screen), `${label}: ${r.observer} → ${r.target} on screen ${screen.join(" ou ")} (screen: ${r.screen})`);
     };
     const box = await ctx.box(tokens["Cible dans les ténèbres"]);
     const centre = { x: box.x + (box.width / 2), y: box.y + (box.height / 2) };
     const zone = async (uuid, identifier) => {
       await ctx.ensureItem(caster, uuid, { system: { method: "atwill" } });
       const used = await ctx.use({ tokenId: caster.id, identifier, area: { shape: "circle", ...centre, radius: 4 * grid } });
-      ctx.expect(used.used && !!used.regionId, `${identifier} posé`);
+      ctx.expect(used.used && !!used.regionId, `${identifier} placed`);
       if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
       await pause(2000);
       return used.regionId;
@@ -73,7 +73,7 @@ export default {
         "Vision véritable": [false, false], "Vision aveugle": [true, false], "Vibrations": [false, false], "Sens tout": [true, true],
         "Voir l'invisible": [false, false] };
       const rows = await matrix(OBSERVERS, [IN, BEHIND, FAR]);
-      ctx.log("Nappe de brouillard :"); show(rows);
+      ctx.log("Nappe de brouillard:"); show(rows);
       for ( const r of rows ) {
         const sees = (r.target === FAR) ? true : FOG_SEES[r.observer][(r.target === IN) ? 0 : 1];
         check(r, sees, true, "brume");
@@ -86,13 +86,13 @@ export default {
     const silence = await zone(SILENCE, "silence");
     if ( silence ) {
       const rows = await matrix(["Humain", "Rôdeur elfe", "Vision aveugle", "Vibrations"], [IN, BEHIND, FAR]);
-      ctx.log("Silence :"); show(rows);
+      ctx.log("Silence:"); show(rows);
       for ( const r of rows ) {
         // Sight does not change (full light); hearing stops at the Sphere — the target inside, or behind it.
         check(r, true, (r.target === FAR) ? true : ((r.target === IN) ? false : null), "Silence");
         if ( r.target === BEHIND ) {
           const crosses = r.rules.blocked.includes("silence");
-          ctx.expect(r.rules.hears === !crosses, `Silence : ${r.observer} ${crosses ? "n'entend pas" : "entend"} ${r.target} (le trait ${crosses ? "traverse" : "évite"} la sphère)`);
+          ctx.expect(r.rules.hears === !crosses, `Silence: ${r.observer} ${crosses ? "does not hear" : "hears"} ${r.target} (the line ${crosses ? "crosses" : "avoids"} the sphere)`);
         }
       }
       await drop(silence);
@@ -109,7 +109,7 @@ export default {
       ctx.restore(async () => { for ( const id of added ) await ctx.call("delete-scene-object", { type: "Wall", objectId: id }).catch(() => {}); });
       await pause(1500);
       const rows = await matrix(LEFT, [FAR]);
-      ctx.log(`${label} :`); show(rows);
+      ctx.log(`${label}:`); show(rows);
       for ( const r of rows ) {
         const always = r.observer === "Sens tout";   // Sense All: no walls, no light
         check(r, always || (sight === WALL.NONE), sound === WALL.NONE, label);
@@ -130,12 +130,12 @@ export default {
     ctx.restore(() => fly(false).catch(() => {}));
     await pause(1500);
     let rows = await matrix(["Vibrations", "Rôdeur elfe"], ["Cible dans le noir"]);
-    ctx.log("dans le noir, au sol :"); show(rows);
+    ctx.log("in the dark, on the ground:"); show(rows);
     for ( const r of rows ) check(r, r.observer === "Rôdeur elfe", true, "au sol");
     await fly(true);
     await pause(1500);
     rows = await matrix(["Vibrations", "Rôdeur elfe"], ["Cible dans le noir"]);
-    ctx.log("dans le noir, en vol :"); show(rows);
+    ctx.log("in the dark, in flight:"); show(rows);
     for ( const r of rows ) check(r, r.observer === "Rôdeur elfe", true, "en vol");
     await fly(false);
     await ctx.call("delete-scene-object", { type: "Region", objectId: nightId }).catch(() => {});
@@ -156,7 +156,7 @@ export default {
     await ctx.engine("placeItemEffect", { tokenId: human.id, casterId: human.id, itemId: seeItem, effectId: "BRwB0T8buWhJAuDx" });
     await pause(1500);
     rowsInv = await matrix(["Humain", "Rôdeur elfe"], [invisible]);
-    ctx.log("Détection de l'invisibilité (Humain) :"); show(rowsInv);
+    ctx.log("Détection de l'invisibilité (Humain):"); show(rowsInv);
     for ( const r of rowsInv ) check(r, r.observer === "Humain", true, "Détection de l'invisibilité");
     await ctx.removeEffectsNamed(human, /see invisib|détection|concentr/i);
     await pause(1000);
@@ -172,11 +172,11 @@ export default {
       lit = (await ctx.effects(tokens[invisible])).some(e => /outlined|silhouette|faerie|lueur/i.test(e.name ?? ""));
       if ( !lit ) { await ctx.removeEffectsNamed(caster, /concentr/i); if ( used.regionId ) await ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}); }
     }
-    ctx.expect(lit, "Lueurs féeriques : la Cible invisible a raté sa sauvegarde");
+    ctx.expect(lit, "Lueurs féeriques: the Cible invisible failed its save");
     if ( lit ) {
       ctx.restore(() => ctx.removeEffectsNamed(tokens[invisible], /outlined|silhouette|faerie|lueur/i));
       rowsInv = await matrix(["Humain", "Rôdeur elfe", "Voir l'invisible"], [invisible]);
-      ctx.log("Lueurs féeriques sur la Cible invisible :"); show(rowsInv);
+      ctx.log("Lueurs féeriques on the Cible invisible:"); show(rowsInv);
       for ( const r of rowsInv ) check(r, true, true, "Lueurs féeriques");
     }
 
@@ -190,14 +190,14 @@ export default {
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: night2Id }).catch(() => {}));
     await pause(1500);
     rows = await matrix(LIGHTS, ["Cible dans le noir"]);
-    ctx.log("obscurité :"); show(rows);
+    ctx.log("darkness:"); show(rows);
     for ( const r of rows ) {
-      ctx.log(`    lumière ${r.rules.light.level} perçue ${r.rules.light.perceived}, Désavantage en Perception : ${r.rules.light.perceptionDisadvantage}`);
+      ctx.log(`    light ${r.rules.light.level} perceived ${r.rules.light.perceived}, Disadvantage on Perception: ${r.rules.light.perceptionDisadvantage}`);
       if ( r.observer === "Humain" ) check(r, false, true, "obscurité");
       if ( r.observer === "Rôdeur elfe" ) {
         check(r, true, true, "obscurité");
         ctx.expect(r.rules.light.perceived === DIM && r.rules.light.perceptionDisadvantage === true,
-          "obscurité : le Rôdeur la perçoit comme en lumière faible, Désavantage en Perception");
+          "darkness: the Rôdeur perceives it as dim light, Disadvantage on Perception");
       }
     }
     const listLights = async () => ((await ctx.call("list-scene-objects", { sceneId, types: ["AmbientLight"] })).objects?.AmbientLight ?? []).map(l => l.id);
@@ -206,17 +206,17 @@ export default {
     await ctx.call("place-light", { sceneId, x: db.x + (db.width / 2), y: db.y + (db.height / 2), bright: 0, dim: 1.5 * grid });
     const addedLights = (await listLights()).filter(id => !beforeLights.has(id));
     ctx.restore(async () => { for ( const id of addedLights ) await ctx.call("delete-scene-object", { type: "AmbientLight", objectId: id }).catch(() => {}); });
-    ctx.expect(addedLights.length === 1, "lumière faible posée");
+    ctx.expect(addedLights.length === 1, "dim light placed");
     await pause(1500);
     rows = await matrix(LIGHTS, ["Cible dans le noir"]);
-    ctx.log("lumière faible :"); show(rows);
+    ctx.log("dim light:"); show(rows);
     for ( const r of rows ) {
-      ctx.log(`    lumière ${r.rules.light.level} perçue ${r.rules.light.perceived}, Désavantage en Perception : ${r.rules.light.perceptionDisadvantage}`);
+      ctx.log(`    light ${r.rules.light.level} perceived ${r.rules.light.perceived}, Disadvantage on Perception: ${r.rules.light.perceptionDisadvantage}`);
       check(r, true, true, "lumière faible");
-      ctx.expect(r.rules.light.level === DIM, `lumière faible : la cible est en lumière faible (${r.observer})`);
+      ctx.expect(r.rules.light.level === DIM, `dim light: the target is in dim light (${r.observer})`);
       const human = r.observer === "Humain";
       ctx.expect(r.rules.light.perceived === (human ? DIM : BRIGHT) && r.rules.light.perceptionDisadvantage === human,
-        `lumière faible : ${r.observer} ${human ? "a" : "n'a pas"} le Désavantage en Perception`);
+        `dim light: ${r.observer} ${human ? "has" : "does not have"} Disadvantage on Perception`);
     }
     for ( const id of addedLights ) await ctx.call("delete-scene-object", { type: "AmbientLight", objectId: id }).catch(() => {});
     await ctx.call("delete-scene-object", { type: "Region", objectId: night2Id }).catch(() => {});
@@ -234,7 +234,7 @@ export default {
       await ctx.call("set-setting", { namespace: "dnd5e-combat", key: "unconsciousSenses", value: rule });
       await pause(1500);
       rows = await matrix(["Rôdeur elfe"], [FAR, "Cible dans le noir"]);
-      ctx.log(`Rôdeur Inconscient, réglage ${rule ? "coché" : "décoché"} :`); show(rows);
+      ctx.log(`Rôdeur Inconscient, setting ${rule ? "checked" : "unchecked"}:`); show(rows);
       for ( const r of rows ) check(r, !rule, !rule, `Inconscient (réglage ${rule ? "coché" : "décoché"})`);
     }
     await asleep(false);

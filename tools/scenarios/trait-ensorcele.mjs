@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Kaalisti", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Kaalisti ou le Zombi absent : non applicable"); return; }
+    if ( !["Kaalisti", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Kaalisti or the Zombi absent: not applicable"); return; }
     const warlock = await ctx.token("Kaalisti");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -37,7 +37,7 @@ export default {
     const r = await ctx.settle(used.usageMessageId).catch(() => null);
     await pause(1500);
     const bound = await tethered();
-    ctx.expect(!!bound && bound.endsWith(zombi.id), `lien noté (${r?.targets?.[0]?.hit ? "touché" : "raté"}) : ${bound}`);
+    ctx.expect(!!bound && bound.endsWith(zombi.id), `link noted (${r?.targets?.[0]?.hit ? "hit" : "miss"}): ${bound}`);
 
     // 2. The Bonus Action: 1d12 automatically.
     // The connector cuts dnd5e's chain (`subsequentActions: false`): the damage roll of a "damage" activity is never
@@ -46,13 +46,13 @@ export default {
     await pause(1500);
     const rf = await ctx.resolution(follow.usageMessageId);
     const names = (rf?.targets ?? []).map(t => t.name);
-    ctx.expect(follow.used && names.includes("Zombi") && !(rf?.targets ?? []).some(t => t.unaffected), `action Bonus : vise le Zombi (${names.join(", ") || "aucune cible"})`);
+    ctx.expect(follow.used && names.includes("Zombi") && !(rf?.targets ?? []).some(t => t.unaffected), `Bonus action: targets the Zombi (${names.join(", ") || "no target"})`);
 
     // 3. Beyond 60 ft: the spell ends.
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + (14 * grid), y: at.y });
     await pause(2500);
     const concentration = ((await ctx.call("get-actor", { actorId: warlock.actorId })).effects ?? []).some(e => (e.statuses ?? []).includes("concentrating"));
-    ctx.expect(!concentration, "Zombi à 70 ft : la concentration de Kaalisti tombe");
-    ctx.expect(!(await tethered()), "le lien est oublié");
+    ctx.expect(!concentration, "Zombi at 70 ft: Kaalisti's concentration drops");
+    ctx.expect(!(await tethered()), "the link is forgotten");
   }
 };
