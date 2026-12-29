@@ -42,7 +42,7 @@ export default {
     await ctx.stage({ tokens: { Guerrier: behind } });
     const go = async ([x, y]) => { await ctx.call("move-token", { tokenId: rogue.id, x, y, elevation: 0 }); await pause(700); return st("check"); };
 
-    // 1. Dans son dos.
+    // 1. Behind its back.
     await st("set", { on: true });
     let s = await go(behind);
     ctx.expect(s.hidden && !s.spottedBy.length, "caché dans son dos, sans jet : pas repéré");
@@ -101,7 +101,7 @@ export default {
     }
     else ctx.log("pas d'épée à deux mains sur le Guerrier : attaque non vérifiée");
 
-    // 5. Sortir du mode furtif.
+    // 5. Leaving stealth mode.
     await st("set", { on: false });
     s = await st();
     ctx.expect(!s.hidden && !s.spottedBy.length, "plus caché : plus rien");

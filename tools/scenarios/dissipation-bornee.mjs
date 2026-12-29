@@ -106,7 +106,7 @@ export default {
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     const blessId = await ctx.ensureItem(cleric, PHB + "phbsplBless00000", { system: { method: "atwill" } });
 
-    // --- Gestes -----------------------------------------------------------------------------------------------------------------
+    // --- Gestures ---------------------------------------------------------------------------------------------------------------
     const blessOn = async () => (await ctx.effectsFrom(fighter, "bless")).length;
     const concentrating = async () => (await ctx.effects(cleric)).filter(e => (e.statuses ?? []).includes("concentrating")).length;
     const bless = async level => {

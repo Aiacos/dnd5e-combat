@@ -35,7 +35,7 @@ export default {
     await setSlots(ctx, alara, { spell1: 4, spell2: 3, spell3: 2 });
     await setSlots(ctx, wizard, { spell1: 4, spell2: 3, spell3: 2 });
 
-    /** Casts `itemId` at `level` and answers the question matching `re` with `pick`; rend { usage, asked }. */
+    /** Casts `itemId` at `level` and answers the question matching `re` with `pick`; returns { usage, asked }. */
     const cast = async (caster, itemId, level, targets, re, pick, ms=10000) => {
       const known = await openDialogs(ctx);
       const used = await ctx.use({ tokenId: caster.id, itemId, consume: false, targetTokenIds: targets.map(t => t.id),

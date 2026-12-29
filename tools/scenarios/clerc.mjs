@@ -177,7 +177,7 @@ export default {
       await pause(2000);
       const fhp = await ctx.hp(fighter);
       const chp = await ctx.hp(cleric);
-      const expected = Math.min(fmax, 1 + 16 + wis + 3);   // 2d8 au maximum (16) + Sagesse, + 2 + niveau 1
+      const expected = Math.min(fmax, 1 + 16 + wis + 3);   // 2d8 at maximum (16) + Wisdom, + 2 + level 1
       ctx.expect(fhp === expected, `Guerrier : 1 → ${fhp} PV (attendu ${expected} = 1 + 16 + ${wis} + 3, maximum ${fmax})`);
       ctx.expect(chp === Math.min(cmax, 1 + 3), `Clerc : 1 → ${chp} PV (Guérisseur béni : +3)`);
     });

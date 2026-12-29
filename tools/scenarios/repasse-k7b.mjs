@@ -67,7 +67,7 @@ export default {
     if ( !ctx.expect(grappled, "l'Ennemi est pris par la Submersion (20 essais au plus)") ) return;
     await ctx.setHp(enemy, 999);
     await pause(600);
-    await ctx.nextTurn();   // tour de l'Ennemi : rien
+    await ctx.nextTurn();   // the Ennemi's turn: nothing
     await pause(2500);
     const mid = await ctx.hp(enemy);
     await ctx.nextTurn();   // start of the Caster's turn: damage

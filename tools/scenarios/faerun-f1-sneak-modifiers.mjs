@@ -1,7 +1,7 @@
 /**
  * Heroes of Faerun F1, part A, piece 1: the dice modifiers of the Sneak Attack scale value ("9d6min3": a die below 3 counts as 3,
  * what Dread Incarnate's Murderous Intent adds with an effect on `system.scale.rogue.sneak-attack.modifiers`) must stay on the Sneak
- * Attack part of the damage roll — for the dice left after Cunning Strikes — and nowhere else. Monde `dnd-6`, « Arène de test ».
+ * Attack part of the damage roll — for the dice left after Cunning Strikes — and nowhere else. World `dnd-6`, « Arène de test ».
  * The Roublard (level 5: 3d6) carries a synthetic effect with that change; the dice are rigged so that every damage die shows 1:
  *  - the Sneak Attack part is "3d6min3", total 9 (a plain 3d6 would total 3); the flag of the damage message says `modifiers: "min3"`;
  *  - the weapon's own part has no modifier;

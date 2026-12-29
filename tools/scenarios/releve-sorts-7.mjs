@@ -46,9 +46,9 @@ export default {
     const P = (gx, gy) => ({ x: gx * grid, y: gy * grid });
     const shapesOf = async id => (await ctx.call("get-scene-object", { type: "Region", objectId: id })).data?.shapes ?? [];
     const exists = async id => !!(await ctx.call("get-scene-object", { type: "Region", objectId: id }).catch(() => null));
-    const W = { move: 20, sight: 20, none: 0 };   // CONST.WALL_MOVEMENT_TYPES.NORMAL, EDGE_SENSE_TYPES.NORMAL : 20 ; NONE : 0
+    const W = { move: 20, sight: 20, none: 0 };   // CONST.WALL_MOVEMENT_TYPES.NORMAL, EDGE_SENSE_TYPES.NORMAL: 20; NONE: 0
 
-    // Mur de force : trois points, deux panneaux.
+    // Wall of Force: three points, two panels.
     const force = await lend("phbsplWallofForc");
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: force, activityId: "O3uhE0OLzsAhHoAg", points: [P(15, 30), P(15, 34), P(18, 34)] });
     await pause(2500);

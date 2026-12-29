@@ -60,7 +60,7 @@ export default {
     const lonely = await jumpTo(pursuit, { x: 20 * grid, y: 18 * grid });
     ctx.expect(!lonely.accepted && lonely.still, "loin de toute créature : refusé, reste sur place");
 
-    // Marche des arbres : 70 ft au plus.
+    // Tree Stride: 70 ft at most.
     const tree = await lend(TREE);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);

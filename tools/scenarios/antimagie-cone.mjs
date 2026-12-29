@@ -102,7 +102,7 @@ export default {
     ctx.expect(c.round === castRound + 1 && c.currentCombatantId === by(fighter.id)?.id, `round ${c.round}, tour du Guerrier`);
     ctx.expect(!!r && (await statuses(fighter)).has("antimagic"), "au tour du Guerrier (nouveau round) : le champ tient encore");
 
-    // 4. Tour du Zombi : fin.
+    // 4. The Zombi's turn: end.
     await ctx.nextTurn();
     await pause(2500);
     c = await state();

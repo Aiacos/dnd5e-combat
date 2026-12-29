@@ -33,7 +33,7 @@ export default {
     const pact = (weapon, pactDamage) => ctx.use({ tokenId: warlock.id, identifier: "pact-of-the-blade", activityId: ACTIVITY,
       usageConfig: { enchantmentProfile: PROFILE, [MODULE_ID]: { enchantItem: uuidOf(weapon), pactDamage } } });
 
-    // 1. Pacte radiant.
+    // 1. Radiant pact.
     const used = await pact(first, "radiant");
     ctx.expect(used.used, "Forge Pact Weapon utilisé");
     await pause(3000);
@@ -47,7 +47,7 @@ export default {
     ctx.log(`nom de l'arme : ${renamed}`);
     ctx.expect(/arme de pacte|pact weapon/i.test(changes.find(c => c.key === "name")?.value ?? ""), "nom : « (arme de pacte) »");
 
-    // 2. Un seul pacte.
+    // 2. A single pact.
     await pact(second, null);
     await pause(3000);
     ctx.expect((await pactEffects(second)).length === 1, `${second.name} : lien posé (type normal)`);

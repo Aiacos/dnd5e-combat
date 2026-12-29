@@ -31,7 +31,7 @@ export default {
     const used = await ctx.use({ tokenId: clerc.id, itemId, activityType: "utility" });
     ctx.expect(used.used, "Aura sacrée lancée");
     await sleep(3000);
-    const auraOn = async () => (await ctx.effects(clerc)).find(e => /Holy|sacrée/i.test(e.name ?? "") && (e.system?.changes ?? e.changes ?? []).some(c => /save\.roll\.mode/.test(c.key)));   // V14 : `system.changes`
+    const auraOn = async () => (await ctx.effects(clerc)).find(e => /Holy|sacrée/i.test(e.name ?? "") && (e.system?.changes ?? e.changes ?? []).some(c => /save\.roll\.mode/.test(c.key)));   // V14: `system.changes`
     const aura = await auraOn();
     ctx.expect(!!aura, `l'aura est sur le Clerc, avec l'avantage aux sauvegardes (${(await ctx.effects(clerc)).map(e => e.name).join(", ")})`);
 

@@ -103,7 +103,7 @@ export default {
       if ( !ctx.expect(await fight([mage, zombi]), "Injonction : tour du Magicien") ) return;
       const r = await untilFailed(mage, id, zombi);
       if ( !ctx.expect(!!r && (await statuses(zombi)).includes("charmed"), "Injonction : Charmé sur un échec") ) return;
-      await next(); await next();   // fin du tour du Zombi
+      await next(); await next();   // end of the Zombi's turn
       const log = (await ctx.engineLog()).filter(l => /repeats the saving throw/.test(l) && /Zombi/.test(l));
       // §403: the save is replayed only after the walk in the designated direction (ecarts-sorts-2); with no direction, none.
       ctx.expect(log.length === 0, `Injonction : sans direction, pas de sauvegarde rejouée à la fin du tour du Zombi (${log.at(-1) ?? "aucune"})`);

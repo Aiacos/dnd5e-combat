@@ -57,7 +57,7 @@ export default {
       return null;
     };
 
-    // 1. Bouclier de feu, chaud.
+    // 1. Fire Shield, warm.
     await ctx.ensureItem(mage, "Compendium.dnd5e.spells24.Item.phbsplFireShield");
     const cast = await ctx.use({ tokenId: mage.id, identifier: "fire-shield", activityType: "utility", targetTokenIds: [mage.id],
       usageConfig: { "dnd5e-combat": { choice: WARM } } });
@@ -76,7 +76,7 @@ export default {
     await clearNew();
     await pause(600);
 
-    // 2. Armure d'Agathys.
+    // 2. Armor of Agathys.
     await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplArmorofAga");
     const armor = async () => {
       await clearNew();

@@ -56,7 +56,7 @@ export default {
     ctx.expect(adv.mode === 1 && /^2d20(kh|adv)/.test(adv.formula), `jet à l'Avantage, deux d20 (mode ${adv.mode}, ${adv.formula})`);
     ctx.expect(mentions(adv.lines, "replaced by hand"), `la carte dit « remplacé à la main » (${JSON.stringify(adv.lines)})`);
 
-    // 3. Sans rien toucher.
+    // 3. Without touching anything.
     const count = await alerts();
     const plain = await shoot(null);
     ctx.expect(plain.mode === -1, `sans choix : Désavantage (mode ${plain.mode}, ${plain.formula})`);

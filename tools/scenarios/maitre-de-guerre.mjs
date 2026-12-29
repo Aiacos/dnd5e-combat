@@ -102,7 +102,7 @@ export default {
       return null;
     };
 
-    // 1. Croc-en-jambe.
+    // 1. Trip Attack.
     const trip = await maneuver(/Croc|Trip/i);
     if ( ctx.expect(!!trip, "le Guerrier touche le Bandit (15 essais au plus)") ) {
       ctx.expect((trip.asked?.labels ?? []).some(l => /Croc|Trip/i.test(l)) && (trip.asked?.labels ?? []).some(l => /provoc|Goading/i.test(l)),
@@ -118,7 +118,7 @@ export default {
       ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
     }
 
-    // 2. Attaque provocante.
+    // 2. Goading Attack.
     const goad = await maneuver(/provoc|Goading/i);
     if ( ctx.expect(!!goad, "le Guerrier touche le Bandit (Attaque provocante)") ) {
       const res = goad.save ? await ctx.settle(goad.save.id).catch(() => null) : null;

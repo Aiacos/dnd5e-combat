@@ -136,10 +136,10 @@ export default {
       if ( !ctx.expect(!!cast, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
       ctx.expect((await newEffects(zombi)).length > 0, `le Zombi porte l'acide persistant (${(await newEffects(zombi)).map(e => e.name).join(", ")})`);
       const before = await ctx.hp(zombi);
-      await ctx.nextTurn();   // fin du tour du Magicien : rien
+      await ctx.nextTurn();   // end of the Magicien's turn: nothing
       await pause(2500);
       ctx.expect(((await ctx.hp(zombi)) === before) && ((await newEffects(zombi)).length > 0), "fin du tour du Magicien : ni dégâts ni fin de l'effet");
-      await ctx.nextTurn();   // fin du tour du Zombi : 5d4 d'acide, l'effet tombe
+      await ctx.nextTurn();   // end of the Zombi's turn: 5d4 acid, the effect drops
       await pause(4000);
       const after = await ctx.hp(zombi);
       const dealt = (await ctx.messagesSince(cast.since)).some(m => m.flags?.[MODULE_ID]?.bearerDamage?.item === "vitriolic-sphere");
@@ -166,7 +166,7 @@ export default {
       await ctx.nextTurn();   // end of the Wizard's turn, start of the Cleric's
       await pause(2500);
       ctx.expect((await lethargy()).length === 1, "au début du tour du Clerc, la léthargie tient");
-      await ctx.nextTurn();   // fin du tour du Clerc
+      await ctx.nextTurn();   // end of the Clerc's turn
       await pause(2500);
       ctx.expect((await lethargy()).length === 0, "à la fin du tour du Clerc, la léthargie tombe");
     });

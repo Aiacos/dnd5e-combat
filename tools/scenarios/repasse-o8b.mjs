@@ -47,12 +47,12 @@ export default {
       return (data?.effects ?? []).filter(e => e?.flags?.dnd5e?.enchantmentProfile === "f0WvHHwmTfdkF3OP").length;
     };
 
-    // 1. Dague non enduite.
+    // 1. Uncoated dagger.
     const dagger = await ctx.ensureItem(fighter, `${DMG}dmgDaggerOfVenom`);
     let t = await hit(dagger);
     ctx.expect(!!t && !t.save, `Dague non enduite : touché, aucune sauvegarde (${JSON.stringify(t?.save ?? null)})`);
 
-    // 2. Enduite.
+    // 2. Coated.
     const { effectId } = await ctx.engine("enchant", { tokenId: fighter.id, itemId: dagger, activityId: "mvBETzTSBwNrYq2T", targetItemId: dagger })
       .catch(err => ({ error: err.message }));
     ctx.expect(!!effectId && ((await coated(dagger)) > 0), "la lame est enduite (enchantement « Poison Coat »)");

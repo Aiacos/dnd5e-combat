@@ -102,7 +102,7 @@ export default {
     ctx.expect(reacted?.left === 0, `the +4 only held against that attack (${reacted?.left ?? "?"} effect left)`);
     await fixedAc(ac0);
 
-    // Riposte du Capitaine pirate : son identifiant propre.
+    // The Pirate Captain's Riposte: its own identifier.
     const riposte = await lend(caster, `${MM}.mmPirateCaptain0.Item.mmRiposte0000000`);
     const id = (await ctx.engine("identify", { tokenId: caster.id })).find(r => r.id === riposte) ?? (await ctx.engine("identify", { tokenId: caster.id })).find(r => /Riposte/i.test(r.item));
     ctx.expect(id?.identifier === "mm-riposte", `Riposte du Capitaine : identifiant ${id?.identifier ?? "?"} (mm-riposte attendu)`);

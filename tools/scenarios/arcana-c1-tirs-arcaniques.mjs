@@ -47,7 +47,7 @@ export default {
     for ( let i = 0; (i < 3) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     ctx.expect((await current()) === fighter.id, "tour du Guerrier");
 
-    /** Attacks until a hit (8 tries); the "on hit" question, if any, answered with `pick`. Rend { asked, msgs } or null. */
+    /** Attacks until a hit (8 tries); the "on hit" question, if any, answered with `pick`. Returns { asked, msgs } or null. */
     const hitWith = async (itemId, usage, pick) => {
       for ( let n = 0; n < 8; n++ ) {
         const known = await openDialogs(ctx);

@@ -47,7 +47,7 @@ export default {
     ctx.expect(s.api?.climbing && !s.api.onCeiling && (s.api.height === 10) && (s.api.multiplier === 2) && s.api.canDrop && !s.api.native,
       `api.climb.state : en escalade ${s.api?.climbing}, hauteur ${s.api?.height}, ×${s.api?.multiplier}, peut lâcher ${s.api?.canDrop}`);
 
-    // 2. Tenir au mur, case par case.
+    // 2. Holding on to the wall, cell by cell.
     const cell = up.after.cell;
     const west = { i: cell.i, j: cell.j - 1 };
     const south = { i: cell.i + 1, j: cell.j };
@@ -55,7 +55,7 @@ export default {
     const holdsSouth = (await ctx.engine("climbHolds", { tokenId: hero.id, cell: south })).holds;
     ctx.expect(!holdsWest && holdsSouth, `api.climb.holds : loin du mur ${holdsWest}, le long du mur ${holdsSouth}`);
 
-    // 3. L'A* garde le grimpeur contre le mur.
+    // 3. The A* keeps the climber against the wall.
     const away = await ctx.engine("move", { tokenId: hero.id, cell: west });
     ctx.expect((away.after.cell.j === cell.j) && (away.after.elevation === up.after.elevation),
       `marcher loin du mur à 10 ft : refusé (case (${away.after.cell.i}, ${away.after.cell.j}), ${away.after.elevation} ft)`);

@@ -27,7 +27,7 @@ export default {
     ctx.restore(() => ctx.setHp(fighter, hpF));
     const set = (itemId, data) => ctx.call("upsert-actor-item", { actorId, itemData: data, match: { path: "_id", value: itemId } });
 
-    // 1. Bouclier gardesort.
+    // 1. Spellguard Shield.
     const shield = await ctx.ensureItem(fighter, `${DMG}dmgSpellguardShi`);
     const bolt = await ctx.itemId(sorc.id, "fire-bolt");
     const reasons = () => ctx.engine("attackReasons", { attackerId: sorc.id, targetId: fighter.id, itemId: bolt });

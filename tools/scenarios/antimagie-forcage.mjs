@@ -59,7 +59,7 @@ export default {
     const lend = id => ctx.ensureItem(mage, PHB + id, { system: { method: "atwill" } });
     const statuses = async t => new Set((await ctx.effects(t)).flatMap(e => e.statuses ?? []));
 
-    // 1. Le Champ.
+    // 1. The Field.
     const field = await lend("phbsplAntimagicF");
     const used = await ctx.engine("use", { tokenId: mage.id, itemId: field, activityType: "utility" });
     for ( const r of used.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
@@ -102,7 +102,7 @@ export default {
       if ( card ) await ctx.settle(card._id ?? card.id, { timeoutMs: 30000 }).catch(() => null);
     };
 
-    // 2. Depuis la Barre de Combat UI.
+    // 2. From the Combat UI bar.
     const probe = await ctx.call("call-module-api", { moduleId: "darsh-dnd-ui", fn: "barUse", args: { tokenId: mage.id, ref: "Item.none" } })
       .then(() => null).catch(err => err.message);
     const ui = ctx.expect(!probe, `la Barre de Combat UI répond (api.mcp.barUse)${probe ? ` — ${probe}` : ""}`);
@@ -115,7 +115,7 @@ export default {
       await forced("Barre", await attempt(bar, "go"));
     } else ctx.log("DAS · Combat UI sans `api.mcp.barUse` : la Barre n'est pas jouée");
 
-    // 3. Depuis la fiche.
+    // 3. From the sheet.
     const sheet = () => ctx.engine("sheetUse", { tokenId: mage.id, itemId: bolt, targetIds: [bandit.id] });
     let after = await attempt(sheet, "cancel");
     if ( ctx.expect(!!after, "Fiche : Trait de feu dans le champ ouvre la fenêtre « le faire quand même »") ) {

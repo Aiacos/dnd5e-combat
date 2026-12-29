@@ -66,7 +66,7 @@ export default {
       return null;
     };
 
-    // 1. Lancer.
+    // 1. Hurling.
     const lines = await hit(hurl);
     if ( !ctx.expect(!!lines, "le Marteau lancé touche le Zombi") ) return;
     const save = name => lines.find(l => l.includes(`: ${name} con saving throw`));

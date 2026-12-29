@@ -61,7 +61,7 @@ export default {
     const gap = async (a, b) => {
       const pa = await ctx.position(a);
       const pb = await ctx.position(b);
-      return Math.max(Math.abs(pa.x - pb.x), Math.abs(pa.y - pb.y)) / grid - 1;   // tokens d'une case
+      return Math.max(Math.abs(pa.x - pb.x), Math.abs(pa.y - pb.y)) / grid - 1;   // one-cell tokens
     };
     // Restored Keep (`dnd-6`), column x = 3080: the Cleric at 4900, and to the south up to 5460 four cells free of walls and
     // tokens (survey from the `poussee` scenario). The scenario was checked on 2026-09-27 on the Mac (`dnd-test-module-combat`),

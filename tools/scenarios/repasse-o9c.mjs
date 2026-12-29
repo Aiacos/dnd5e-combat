@@ -60,7 +60,7 @@ export default {
       return null;
     };
 
-    // 1. Hache du berserker, hors combat.
+    // 1. Berserker Axe, out of combat.
     const axe = await curse("dmgBerserkerAxe0", "rWBvAvfPodSbiiLg", "phbwepBattleaxe0");
     await set(axe, { system: { attuned: true } });
     let raged = false, saw = 0;
@@ -81,7 +81,7 @@ export default {
     let lines = await struck();
     ctx.expect(!!lines && !lines.some(l => /Vengeance|wis saving throw/.test(l)), "Épée vengeresse hors combat : aucune sauvegarde");
 
-    // 3. En combat.
+    // 3. In combat.
     await ctx.startCombat([fighter, zombi]);
     const started = await ctx.combat();
     for ( const [t, v] of [[fighter, 20], [zombi, 5]] ) await ctx.call("set-initiative", { combatantId: started.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });

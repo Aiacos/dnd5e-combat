@@ -53,7 +53,7 @@ export default {
     await ctx.call("move-token", { tokenId: fighter.id, ...home.fighter });
     await pause(800);
 
-    // 2. Retour en l'air.
+    // 2. Back in the air.
     await ethereal(fighter, true);
     await pause(1200);
     const up = await ctx.engine("rawMove", { tokenId: fighter.id, elevation: 15 });

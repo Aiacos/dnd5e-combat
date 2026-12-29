@@ -88,7 +88,7 @@ export default {
     /** Drops to 0 HP; answers the question ("Yes"); returns what is read afterwards. */
     const drop = async t => {
       await ctx.setHp(t, 6);
-      await ctx.call("update-actor", { actorId: t.actorId, actorData: { "system.attributes.hp.temp": 0 } }).catch(() => {});   // des PV temporaires absorberaient la chute
+      await ctx.call("update-actor", { actorId: t.actorId, actorData: { "system.attributes.hp.temp": 0 } }).catch(() => {});   // Temporary Hit Points would absorb the drop
       await clear(t);
       const ids = await known();
       const since = await ctx.lastMessageId();
@@ -98,7 +98,7 @@ export default {
       return { asked, since, hp: await ctx.hp(t), st: await statuses(t) };
     };
 
-    // 1. Patron Mort-vivant.
+    // 1. Undead Patron.
     const warlock = T.Occultiste;
     await place(bandit, 1, 0, warlock);
     await place(zombie, 0, 1, warlock);
@@ -151,7 +151,7 @@ export default {
     const names = (br?.targets ?? []).map(t => t.name);
     ctx.expect(br?.plan?.save?.ability === "con" && names.includes("Bandit") && !names.includes("Occultiste"), `l'émanation : Constitution de ${names.join(", ")}`);
 
-    // 2. Sorcellerie de l'ombre : Force du tombeau.
+    // 2. Shadow Sorcery: Strength of the Grave.
     const sorcerer = T.Ensorceleur;
     await lend(sorcerer, "rhwSSPowerofShNG");
     const grave = await drop(sorcerer);
@@ -196,7 +196,7 @@ export default {
     const atk = (await ctx.messagesSince(since3)).find(m => m.type === "attack");
     ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === -1, `Marche fantôme : l'attaque contre le Roublard au Désavantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
 
-    // 4. Gardien creux.
+    // 4. Hollow Warden.
     const ranger = T["Rôdeur"];
     await place(bandit, 1, 0, ranger);
     await pause(800);

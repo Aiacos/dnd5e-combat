@@ -39,7 +39,7 @@ export default {
     const damageOf = async id => (await ctx.call("run-script", { code: `const m = game.messages.get(args.id);
       return m ? m.rolls.map(r => ({ formula: r.formula, critical: !!r.options?.isCritical, total: r.total })) : null;`, args: { id } }))?.result ?? null;
 
-    /** Hits `target` with `itemId` (12 tries); the window with Named Target answered with `pick`. Rend { asked, damage } or null. */
+    /** Hits `target` with `itemId` (12 tries); the window with Named Target answered with `pick`. Returns { asked, damage } or null. */
     const hit = async (target, itemId, activityId, pick) => {
       for ( let n = 0; n < 12; n++ ) {
         const known = await openDialogs(ctx);

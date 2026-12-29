@@ -47,7 +47,7 @@ export default {
       return null;
     };
 
-    // 1. Baguette de paralysie.
+    // 1. Wand of Paralysis.
     const para = await until(wand, zombi);
     if ( ctx.expect(!!para, "Baguette de paralysie : le Zombi rate sa sauvegarde (20 essais au plus)") ) {
       const effect = (await ctx.effects(zombi)).find(e => (e.statuses ?? []).includes("paralyzed"));
@@ -66,7 +66,7 @@ export default {
     }
     await clear();
 
-    // 2. Huile de taggit.
+    // 2. Oil of Taggit.
     const sleep = await until(oil, fighter);
     if ( ctx.expect(!!sleep, "Huile de taggit : le Guerrier rate sa sauvegarde (20 essais au plus)") ) {
       const effects = await ctx.effects(fighter);

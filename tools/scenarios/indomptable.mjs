@@ -131,12 +131,12 @@ export default {
     // --- 3. Nothing left to replay: no window ----------------------------------------------------------------------------
     await clear();
     await pause(800);
-    await ctx.nextTurn(); await pause(2000);   // tour du Bandit
+    await ctx.nextTurn(); await pause(2000);   // the Bandit's turn
     ids = await known();
     since = await ctx.lastMessageId();
-    await ctx.nextTurn();                         // nouveau round : tour du Magicien
+    await ctx.nextTurn();                         // new round: the Magicien's turn
     await pause(1500);
-    await ctx.nextTurn();                         // le Magicien finit son tour
+    await ctx.nextTurn();                         // the Magicien finishes its turn
     const none = await dialogWith(ids, "use0", 6000);
     if ( none ) await ctx.call("answer-dialog", { id: none.id, button: "none" }).catch(() => {});
     ctx.expect(!none && !(await resaves(since)).length, `sans effet à rejouer, aucune fenêtre ni sauvegarde${none ? ` (« ${none.title} »)` : ""}`);

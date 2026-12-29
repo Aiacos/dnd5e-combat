@@ -81,7 +81,7 @@ export default {
     const clearFighter = async () => { for ( const s of ["frightened", "prone"] ) await ctx.removeStatusEffects(fighter, s); await ctx.removeEffectsNamed(fighter, /Terreur|Fear|Effray/i); };
     ctx.restore(clearFighter);
 
-    // 1. Cri surnaturel.
+    // 1. Unnatural Cry.
     const whispers = await lend("rhwGatheredWhisp");
     const ac0 = (await ctx.engine("stats", { tokenId: fighter.id }))?.ac;
     let screamed = null;
@@ -155,7 +155,7 @@ export default {
     ctx.expect(!!asked4 && bonusCards(await ctx.messagesSince(since4), "knowledge-from-a-past-life").length === 1, "Savoir d'une vie passée : +1d6 proposé et lancé");
     await past.remove();
 
-    // 5. Hurlement.
+    // 5. Howl.
     const howl = await lend("rhwHowlA3f2I58L3");
     let howled = false;
     for ( let n = 0; (n < 12) && !howled; n++ ) {

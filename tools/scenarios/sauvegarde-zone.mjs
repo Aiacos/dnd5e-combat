@@ -41,7 +41,7 @@ export default {
     const after = await ctx.hp(zombi);
     ctx.expect(100 - after === target.damage?.applied, `PV lus sur le token 100 → ${after}`);
 
-    // Le moteur laisse la zone quelques secondes (animations d'autres modules) avant de la retirer.
+    // The engine leaves the area for a few seconds (animations of other modules) before removing it.
     let regionsAfter = [];
     for ( const until = Date.now() + 10000; Date.now() < until; ) {
       regionsAfter = (await ctx.call("list-scene-objects", { types: ["Region"] })).objects.Region ?? [];

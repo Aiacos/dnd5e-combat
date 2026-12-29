@@ -98,7 +98,7 @@ const dieOf = text => /\b(d\d+)\b/i.exec(text)?.[1]?.toLowerCase() ?? null;
 
 /**
  * Answers the Hit Dice windows that come, from `answers` (die → count; absent or 0: "No", `null` for a die: the window is closed), until none
- * comes for `quietMs` (the first wait is `ms`). Rend the windows seen: `{ die, options, answered, text }`.
+ * comes for `quietMs` (the first wait is `ms`). Returns the windows seen: `{ die, options, answered, text }`.
  */
 export async function answerDiceWindows(ctx, answers, { ms=25000, quietMs=12000 }={}) {
   const windows = [];
@@ -129,7 +129,7 @@ export async function healCards(ctx, since) {
 export async function diceLog(ctx) { return (await ctx.engineLog()).map(String).filter(l => /Hit Dice|Synostodweomer/i.test(l)).slice(-6); }
 
 /**
- * The bearer casts `itemId` (slot level `slot`, or none); each Hit Dice window is answered from `answers` (see `answerDiceWindows`). Rend the
+ * The bearer casts `itemId` (slot level `slot`, or none); each Hit Dice window is answered from `answers` (see `answerDiceWindows`). Returns the
  * windows seen, the cards, the error and the heal cards (the roll's dice and flat part) when there are some.
  */
 export async function castAndAnswer(ctx, bearer, { itemId, slot=null, answers={}, ms=25000, quietMs=12000, usage={}, targets=null, activityId=null, activityType=null, consume=true }={}) {

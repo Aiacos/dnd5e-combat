@@ -35,7 +35,7 @@ export default {
     const gap = async () => {
       const a = await ctx.position(bard);
       const b = await ctx.position(zombi);
-      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / grid - 1;   // tokens d'une case
+      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / grid - 1;   // one-cell tokens
     };
     await ctx.call("move-token", { tokenId: bard.id, ...spot.bard });
     await ctx.call("move-token", { tokenId: zombi.id, ...spot.zombi });

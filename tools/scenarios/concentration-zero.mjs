@@ -56,7 +56,7 @@ export default {
       ctx.expect(await until(async () => (await lightCount()) === baseLights), `${label} : lumières retirées (${await lightCount()} / ${baseLights})`);
     };
 
-    // 1. Mur de feu, puis 0 PV.
+    // 1. Wall of Fire, then 0 HP.
     await ctx.setHp(mage, 20);
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 33), P(17, 33)] });
     if ( ctx.expect(!!placed?.regionId, "Mur de feu posé") ) {
@@ -69,7 +69,7 @@ export default {
     }
     await revive();
 
-    // 2. Rayon de lune, puis 0 PV.
+    // 2. Moonbeam, then 0 HP.
     await ctx.setHp(mage, 20);
     const used = await ctx.use({ tokenId: mage.id, itemId: beam, activityType: "save", consume: false, area: { shape: "circle", ...P(20, 30), radius: grid } });
     if ( ctx.expect(!!used?.regionId, "Rayon de lune posé") ) {
@@ -113,7 +113,7 @@ export default {
       ctx.expect(await until(async () => (await wallCount()) === baseWalls), `PNJ tué : murs du cœur retirés (${await wallCount()} / ${baseWalls})`);
     }
 
-    // 3. Mur de feu, mort sur le coup.
+    // 3. Wall of Fire, killed outright.
     await ctx.setHp(mage, 10);
     const again = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 35), P(17, 35)] });
     if ( ctx.expect(!!again?.regionId, "Mur de feu posé (2)") ) {

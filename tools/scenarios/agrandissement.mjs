@@ -47,7 +47,7 @@ export default {
       return false;
     };
 
-    // 1. Agrandissement.
+    // 1. Enlarge.
     const before = { size: (await stats(fighter)).size, dims: await dims(fighter) };
     const grown = await shrinkOrGrow(fighter, ENLARGE, /Agrandissement|Enlarge/i);
     if ( !ctx.expect(grown, "Agrandissement posé sur le Guerrier (sauvegarde ratée, 20 essais au plus)") ) return;
@@ -60,7 +60,7 @@ export default {
     ctx.expect((back.size === before.size) && (back.dims === before.dims), `effet retiré : taille ${back.size}, token ${back.dims}`);
     await cleanup();
 
-    // 2. Rapetissement.
+    // 2. Reduce.
     const zBefore = (await stats(zombi)).size;
     const shrunk = await shrinkOrGrow(zombi, REDUCE, /Rapetissement|Reduce/i);
     if ( !ctx.expect(shrunk, "Rapetissement posé sur le Zombi (sauvegarde ratée, 20 essais au plus)") ) return;

@@ -43,7 +43,7 @@ export default {
     await pause(3000);
     ctx.expect(!(await present(avatar.id)), "Avatar à 0 PV : il disparaît");
 
-    // 2. Parchemin d'invocation de titan.
+    // 2. Scroll of Titan Summoning.
     const scroll = await ctx.ensureItem(paladin, `${DMG}dmgScrollOfTitan`);
     const t = await ctx.engine("summonAt", { tokenId: paladin.id, itemId: scroll, x: pos.x + (4 * grid), y: pos.y });
     const titan = t.tokens?.[0];

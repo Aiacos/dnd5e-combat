@@ -65,7 +65,7 @@ export default {
     const drop = async id => { if ( id ) await ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {}); await pause(1200); };
     const IN = "Cible dans les ténèbres", BEHIND = "Cible derrière les ténèbres", FAR = "Cible au loin";
 
-    // 1. Nappe de brouillard.
+    // 1. Fog Cloud.
     const fog = await zone(FOG, "fog-cloud");
     if ( fog ) {
       // [inside, behind]: does sight reach them through the mist?

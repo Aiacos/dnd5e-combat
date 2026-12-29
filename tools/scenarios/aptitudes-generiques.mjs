@@ -126,7 +126,7 @@ export default {
       ctx.expect(after === hit.spent - 1, `touché : l'utilisation est rendue (${hit.spent} → ${after})`);
     }
 
-    // --- 4. Le prochain coup au maximum ------------------------------------------------------------------------------
+    // --- 4. The next hit at maximum ----------------------------------------------------------------------------------
     const zombiDoc = (await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id })).data;
     const where = zombiDoc.actorLink ? { documentType: "Actor", id: zombiDoc.actorId } : { uuid: `Scene.${scene.sceneId}.Token.${zombi.id}.Actor.${zombiDoc.actorId}` };
     await ctx.call("upsert-embedded-effect", { ...where, effectData: { name: "Essai : en danger", img: "icons/svg/hazard.svg", transfer: false,
@@ -149,7 +149,7 @@ export default {
       ctx.expect(left === 0, `en danger : l'effet a servi (${left} restant)`);
     }
 
-    // --- 5. Empoignade -----------------------------------------------------------------------------------------------
+    // --- 5. Grapple --------------------------------------------------------------------------------------------------
     let unarmed = null;
     for ( const until = Date.now() + 6000; !unarmed && (Date.now() < until); await sleep(400) ) {
       unarmed = (await actorOf()).items.find(i => i.flags?.[MODULE_ID]?.basicAction === "unarmed");

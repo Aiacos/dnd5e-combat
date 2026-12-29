@@ -39,7 +39,7 @@ export default {
     ctx.expect((b?.attacks?.granted === 2) && (b?.attacks?.used === 1),
       `après une attaque : ${b?.attacks?.used}/${b?.attacks?.granted} attaque(s), action ${b?.action}`);
 
-    // 2. La Bousculade remplace la seconde attaque.
+    // 2. The Shove replaces the second attack.
     const before = await ctx.engine("issues", { tokenId: paladin.id, itemId: unarmed, activityType: "save" });
     ctx.expect(!before.length, `Bousculade après une attaque : ${before.join(" ; ") || "aucun souci"}`);
 

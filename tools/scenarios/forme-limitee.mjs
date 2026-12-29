@@ -107,7 +107,7 @@ export default {
     });
     const advance = async seconds => { await ctx.engine("advanceTime", { seconds }); await pause(2500); await sweep(300); };
 
-    // --- Acteurs, token, surcouche ------------------------------------------------------------------------------------------
+    // --- Actors, token, overlay ---------------------------------------------------------------------------------------------
     const setup = await script(SETUP, { druid: DRUID, mound: MOUND, item: ITEM, near: { x: mage.x, y: mage.y }, grid });
     if ( !ctx.expect(!!setup?.tokenId, `acteurs d'essai et token du druide posés (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => script(CLEANUP, setup).catch(() => {}));

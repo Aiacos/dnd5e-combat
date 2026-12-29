@@ -1,6 +1,6 @@
 /**
  * A temporary scene with creatures of an installed module, to play their features one by one (review of the content lots #478 and #480).
- * `openStage(ctx, cast)`: `cast` is label -> { uuid, at: [x, y] in squares, disposition }. Rend null when a creature is missing. The scene and
+ * `openStage(ctx, cast)`: `cast` is label -> { uuid, at: [x, y] in squares, disposition }. Returns null when a creature is missing. The scene and
  * the actors are deleted at the end. Nothing here holds a text of a module: creatures and items are named by their ids.
  */
 const MODULE_ID = "dnd5e-combat";

@@ -18,7 +18,7 @@ const UUIDS = {
   mark: `${PHB}.spells.Item.phbsplHuntersMar`,
   brutal: `${PHB}.classes.Item.phbbrbBrutalStri`
 };
-const LEVEL13 = ["vcAdrcmUKQWA68QT", "MP1qQsApCj19F2M5"];   // Staggering Blow, Sundering Blow (3.0.0, niveau 13)
+const LEVEL13 = ["vcAdrcmUKQWA68QT", "MP1qQsApCj19F2M5"];   // Staggering Blow, Sundering Blow (3.0.0, level 13)
 
 export default {
   name: "diagnostic-phb3 — sous-classes et objets du Manuel des joueurs 3.0.0",
@@ -56,7 +56,7 @@ export default {
     const root = `Actor.${actorId}`;
     const checks = ["phb3-subclasses", "phb3-items"];
 
-    // 1. Sous-classes
+    // 1. Subclasses
     let scan = await api("diagnosticScan", { checks });
     const sub = (scan["phb3-subclasses"] ?? []).filter(t => t.root?.uuid === root);
     ctx.expect((sub.length === 1) && sub[0].fixable && sub[0].preselect && /oath-vengeance/.test(sub[0].text) && /1/.test(sub[0].text),

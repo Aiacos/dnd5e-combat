@@ -63,7 +63,7 @@ export default {
     const after = await api("masteryWindow", { actorId: fighter, keys: ["greatsword", "flail", "javelin", "shortsword"] });
     ctx.expect(after.rest === null, `fenêtre : une botte remplacée, plus de ligne verte (« ${after.rest} »)`);
 
-    // Barbare niveau 1.
+    // Level 1 Barbarian.
     const barbarian = await create("Bottes (Barbare)", [classItem("bottesBarbarian1", "Barbarian", "barbarian", 1),
       feature("bottesBrbMastery", "Weapon Mastery", "weapon-mastery", "bottesBarbarian1", BARBARIAN_TRAITS)]);
     if ( !ctx.expect(!!barbarian, "Barbare créé") ) return;

@@ -223,7 +223,7 @@ export default {
       ctx.expect((await kinds()) === "sap,vex", `tour du Bandit : toujours ${await kinds()}`);
       await ctx.nextTurn(); await pause(2500);   // start of the Fighter's next turn
       ctx.expect((await kinds()) === "vex", `début du tour suivant du Guerrier : la Sape tombe (${await kinds() || "rien"})`);
-      await ctx.nextTurn(); await pause(2500);   // fin du tour suivant du Guerrier
+      await ctx.nextTurn(); await pause(2500);   // end of the Guerrier's next turn
       ctx.expect((await kinds()) === "", `fin de son tour suivant : l'Ouverture tombe (${await kinds() || "rien"})`);
     });
   }

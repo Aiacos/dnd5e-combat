@@ -65,7 +65,7 @@ export default {
       const ids = await known();
       const since = await ctx.lastMessageId();
       const u = await attack();
-      const seen = await answer(ids, /^\d+$/);   // un d20 : la tuile porte sa valeur
+      const seen = await answer(ids, /^\d+$/);   // a d20: the tile shows its value
       ctx.expect(!!seen, `attaque : la question héroïque s'ouvre${seen ? ` (${seen.buttons.join(" / ")})` : ""}`);
       // Recognizable: the title names it, the rule is recalled (plain window since 2026-10-30, no banner).
       ctx.expect(!!seen && /Heroic Inspiration|Inspiration héroïque/i.test(seen.text)

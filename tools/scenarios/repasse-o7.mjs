@@ -50,7 +50,7 @@ export default {
     }
     ctx.expect(disabled === armored, `Bracelets de défense : effet ${disabled ? "désactivé" : "actif"} (${armored ? "armure portée" : "sans armure"})`);
 
-    // 3. Anneau d'action libre.
+    // 3. Ring of Free Action.
     const ring = await ctx.ensureItem(fighter, `${DMG}dmgRingOfFreeAct`);
     await wear(ring, true);
     let ci = [];

@@ -47,7 +47,7 @@ export default {
     const methods = r => (r?.entries ?? []).map(e => e.method + (e.spent ? "*" : "")).join(", ");
     const attempt = r => r?.fired?.find(f => f.hook === "lockAttempt") ?? null;
 
-    // 1. Crocheter.
+    // 1. Picking the lock.
     const missed = await ctx.engine("lock", { tokenId: fighter.id, wallId, method: "pick", total: 10 });
     ctx.expect((missed?.outcome === "failure") && (missed?.state === "locked"), `crochetage à 10 contre 15 : ${missed?.outcome}, ${missed?.state}`);
     ctx.expect(methods(missed) === "pick*, force", `sans la clé, après un échec : ${methods(missed)}`);
@@ -67,7 +67,7 @@ export default {
     ctx.expect((attempt(picked)?.outcome === "success") && (order.indexOf("lockAttempt") < order.indexOf("doorUnlocked")),
       `lockAttempt « success » avant doorUnlocked : ${order.join(" → ")}`);
 
-    // 2. Forcer.
+    // 2. Forcing.
     await setLock(lock);
     await pause(300);
     const forced = await ctx.engine("lock", { tokenId: fighter.id, wallId, method: "force", total: 25 });
@@ -110,7 +110,7 @@ export default {
       ctx.expect((before?.action > 0) && (after?.action === 0), `l'action est dépensée : ${before?.action} → ${after?.action}`);
     }
 
-    // 6. Sans DD : le MJ tranche.
+    // 6. Without a DC: the GM decides.
     await setLock({ pickDc: null, forceDc: null, unforceable: false, key: "" });
     await pause(300);
     const gm = await ctx.engine("lock", { tokenId: fighter.id, wallId, method: "pick", total: 30 });
@@ -118,7 +118,7 @@ export default {
       `sans DD : ${gm?.outcome}, ${gm?.state}, essais ${JSON.stringify(gm?.tries)}`);
     ctx.expect(attempt(gm)?.outcome === "gm", `lockAttempt « gm » : ${JSON.stringify(attempt(gm))}`);
 
-    // 7. Les menus entendent les voisins (§243, §247).
+    // 7. The menus hear the neighbours (§243, §247).
     await setLock(lock);
     await pause(300);
     const PROBE = "DAS test probe";

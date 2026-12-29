@@ -47,9 +47,9 @@ export default {
 
     await ctx.nextTurn(); await pause(2500);   // end of the Wizard's turn (round of placement) → the Zombie's turn
     ctx.expect((await lingering()).length === 1, "au tour du Zombi, le terrain est toujours là");
-    await ctx.nextTurn(); await pause(2500);   // tour suivant du Magicien
+    await ctx.nextTurn(); await pause(2500);   // the Magicien's next turn
     ctx.expect((await lingering()).length === 1, "au prochain tour du Magicien, toujours là");
-    await ctx.nextTurn(); await pause(2500);   // fin du prochain tour du Magicien
+    await ctx.nextTurn(); await pause(2500);   // end of the Magicien's next turn
     ctx.expect((await lingering()).length === 0, "à la fin de ce tour, le terrain part");
   }
 };

@@ -46,13 +46,13 @@ export default {
     ctx.expect(!!help, `Soutien posé sur le Magicien (${help?.name ?? "absent"})`);
     if ( !help ) return;
 
-    // 1. Soutien sur le Zombi.
+    // 1. Help on the Zombi.
     await ctx.use({ tokenId: mage.id, itemId: help._id, activityType: "utility", targetTokenIds: [zombi.id] });
     let marks = [];
     for ( const until = Date.now() + 5000; !marks.length && (Date.now() < until); await sleep(400) ) marks = await zombiMarks();
     ctx.expect(marks.length === 1, `marque posée sur le Zombi (${marks.map(e => e.name).join(", ") || "aucune"})`);
 
-    // 2. Le Paladin attaque le Zombi.
+    // 2. The Paladin attacks the Zombi.
     const weapon = ((await ctx.call("get-actor", { actorId: paladin.actorId })).items ?? [])
       .find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
     const used = await ctx.use({ tokenId: paladin.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [zombi.id] });
@@ -64,7 +64,7 @@ export default {
     for ( const until = Date.now() + 5000; left.length && (Date.now() < until); await sleep(400) ) left = await zombiMarks();
     ctx.expect(!left.length, "la marque est consommée par l'attaque");
 
-    // 3. Intention.
+    // 3. Ready.
     const ready = await engineItem(mage, "ready");
     const r = await ctx.use({ tokenId: mage.id, itemId: ready._id, activityType: "utility" });
     let spent = null;

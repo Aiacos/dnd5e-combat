@@ -88,7 +88,7 @@ export default {
     ctx.ownCombat = null;
     await pause(1500);
 
-    // 3. Hors combat, sans choix : soin maximal.
+    // 3. Out of combat, without a choice: maximum healing.
     await ctx.setHp(guerrier, 1);
     {
       const hp0 = await ctx.hp(guerrier);

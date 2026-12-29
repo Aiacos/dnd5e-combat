@@ -69,7 +69,7 @@ export default {
     const place = async (t, dx, dy, ref) => { const p = await ctx.position(ref); await ctx.call("move-token", { tokenId: t.id, x: p.x + dx * grid, y: p.y + dy * grid, elevation: 0 }); };
     const changesOf = e => e.system?.changes ?? e.changes ?? [];
 
-    // 1. Forme ombrale.
+    // 1. Umbral Form.
     const sorcerer = T.Ensorceleur;
     await place(bandit, 2, 0, sorcerer);
     await ctx.ensureItem(sorcerer, "Compendium.dnd-players-handbook.classes.Item.phbscrInnateSorc");
@@ -145,7 +145,7 @@ export default {
     if ( still ) ctx.expect(still.dealt === Math.floor(still.rolled / 2), `Contact glacial du Manuel, don présent : réduit (${still.rolled} → ${still.dealt})`);
     await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.traits.dr.value": delta0.traits?.dr?.value ?? [] } });
 
-    // 3. Courroux sauvage.
+    // 3. Wild Wrath.
     const ranger = T["Rôdeur"];
     await place(bandit, 1, 0, ranger);
     await pause(800);

@@ -34,7 +34,7 @@ export default {
     const grid = await ctx.gridSize();
     const homes = new Map();
     for ( const t of [bard, fighter, bandit] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t) });
-    // Restored Keep, colonne x = 3080, loin de tout hostile : le Barde en 4900, le Guerrier en 5040, le Bandit en 5180.
+    // Restored Keep, column x = 3080, far from anything hostile: the Barde at 4900, the Guerrier at 5040, the Bandit at 5180.
     const spot = { bard: { x: 3080, y: 4900 }, fighter: { x: 3080, y: 5040 }, bandit: { x: 3080, y: 5180 } };
 
     const { data: bdata } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });

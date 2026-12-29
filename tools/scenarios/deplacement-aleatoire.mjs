@@ -103,7 +103,7 @@ export default {
       return { r, save, flag, di: Math.round((end.y - start.y) / grid), dj: Math.round((end.x - start.x) / grid) };
     };
 
-    // 1. Infestation : 1d4, une case.
+    // 1. Infestation: 1d4, one cell.
     await rule(STEP);
     let res = await cast();
     if ( !ctx.expect(res.save?.success === false, `DD 30 : le Bandit rate sa sauvegarde (${res.save?.total ?? "aucune"})`) ) return;

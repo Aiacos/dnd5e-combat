@@ -102,7 +102,7 @@ export default {
     ctx.expect(s1.ward.max === expected, `réserve de l'égide = 2 × niveau ${s1.level} + Int ${s1.intMod} = ${expected} (lu : ${s1.ward.max})`);
     ctx.expect(s1.ward.value === s1.ward.max, `égide pleine à la création (${s1.ward.value}/${s1.ward.max})`);
 
-    // 2. Absorption sur l'Abjurateur.
+    // 2. Absorption on the Abjurateur.
     await set({ spent: 0 });
     const hit = await strike(abj);
     if ( ctx.expect(!!hit, "l'Ogre touche l'Abjurateur (20 essais au plus)") ) {

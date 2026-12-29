@@ -60,7 +60,7 @@ export default {
     ctx.expect(kinds.some(t => ["applyActiveEffect", "dnd5e.applyActiveEffect"].includes(t)),
       `la région porte un comportement « appliquer un effet », du cœur ou de dnd5e (${kinds.join(", ")})`);
 
-    // Sortie, puis retour.
+    // Leaving, then coming back.
     await ctx.call("move-token", { tokenId: zombi.id, x: home.x, y: home.y - 6 * grid, elevation: home.elevation });
     await pause(2500);
     const out = await silenced();

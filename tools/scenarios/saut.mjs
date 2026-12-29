@@ -85,7 +85,7 @@ export default {
     ctx.restore(() => ctx.call("update-actor", { actorId: hero.actorId,
       actorData: (fly0 === null) ? { "system.attributes.movement.speeds.-=fly": null } : { "system.attributes.movement.speeds.fly": fly0 } }).catch(() => {}));
 
-    // 1. Hors combat : 3 cases (15 ft) passent, 4 cases (20 ft) non.
+    // 1. Out of combat: 3 cells (15 ft) pass, 4 cells (20 ft) do not.
     let r = await jump(3);
     ctx.expect((r.result?.done === true) && ((r.after.x !== r.before.x) || (r.after.y !== r.before.y)), `hors combat, 3 cases : saute (limite ${r.options.long} ft, élan ${r.options.runningStart})`);
     await goHome();
@@ -168,7 +168,7 @@ export default {
       await goHome();
     }
 
-    // 5. Chute automatique en combat.
+    // 5. Automatic fall in combat.
     await ctx.call("update-actor", { actorId: hero.actorId, actorData: { "system.attributes.movement.speeds.fly": 30 } });
     await fight();
     const aloft = async () => {

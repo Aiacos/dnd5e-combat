@@ -69,7 +69,7 @@ export default {
       return false;
     }
 
-    // 1. Le Magicien agrippe le Zombi.
+    // 1. The Magicien grapples the Zombi.
     const held = await grapple(mage, zombi);
     ctx.expect(held, "le Magicien agrippe le Zombi");
     if ( !held ) return;

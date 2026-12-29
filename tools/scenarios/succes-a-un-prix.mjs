@@ -95,7 +95,7 @@ export default {
 
     await part("Attaque acceptée", async () => {
       await setting("successAtCost", true); await setting("successAtCostHold", 10);
-      // Les PV lus pendant la pause : les essais d'avant ont pu toucher normalement.
+      // The HP read during the pause: the tries before may have hit normally.
       let hp0 = null;
       const r = await nearMissAttack(async c => {
         hp0 = await ctx.hp(dummy);

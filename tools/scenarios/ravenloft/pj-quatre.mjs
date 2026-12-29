@@ -125,8 +125,8 @@ export default {
       }
     }
 
-    // 4. Anneau de chaleur maudit.
-    await ctx.engineLog();   // vide le tampon
+    // 4. Cursed Ring of Warmth.
+    await ctx.engineLog();   // empties the buffer
     let reduced = false;
     for ( let i = 0; (i < 10) && !reduced; i++ ) {
       await ctx.setHp(druid, 100);

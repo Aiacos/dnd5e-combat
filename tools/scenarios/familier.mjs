@@ -34,7 +34,7 @@ export default {
     const familiarsNow = async () => (await ctx.liveTokens()).filter(t => !tokens0.has(t.id));
     const center = (cx, cy) => ({ x: home.x + (cx * grid) + (grid / 2), y: home.y + (cy * grid) + (grid / 2) });
 
-    // 1. L'invocation.
+    // 1. The summoning.
     const s = await ctx.engine("summonAt", { tokenId: wizard.id, itemId: spellId, actorUuid: CREATURE, x: home.x + (2 * grid), y: home.y });
     await pause(2500);
     const fam = s?.tokens?.[0];
@@ -47,7 +47,7 @@ export default {
     ctx.expect(st.canPocket === true, "le MJ peut le congédier");
     const hp0 = (await ctx.engine("stats", { tokenId: fam.id })).hp.value;
 
-    // 2. Hors combat : la poche, puis le rappel.
+    // 2. Out of combat: the pocket, then the recall.
     const out = await ctx.engine("familiarPocket", { tokenId: fam.id });
     await pause(1500);
     ctx.expect(out.done === true, "congédié dans la poche dimensionnelle");

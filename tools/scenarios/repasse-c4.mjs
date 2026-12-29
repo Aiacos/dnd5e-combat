@@ -32,7 +32,7 @@ export default {
     const { tokens } = await ctx.scene();
     if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
     const [, caster, undead, ally] = await Promise.all(names.map(n => ctx.token(n)));
-    const hero = ally;   // le barbare de l'essai
+    const hero = ally;   // the barbarian of the test
     const all = [caster, undead, ally];
     const homes = new Map();
     for ( const t of all ) homes.set(t.id, await ctx.position(t));
@@ -146,7 +146,7 @@ export default {
 
     await part("Renvoi des morts-vivants, lanceur Neutralisé", async () => {
       await lend(caster, `${PHB}.classes.Item.phbclcChannelDiv`, { "system.uses.max": "9", "system.uses.spent": 0 });
-      // §438 : `channel-divinity` (Manuel 2.2.0), `channel-divinity-cleric` (Manuel 3.0.0, SRD de dnd5e 6.1).
+      // §438: `channel-divinity` (Handbook 2.2.0), `channel-divinity-cleric` (Handbook 3.0.0, SRD of dnd5e 6.1).
       const channelItem = (await actorOf(caster)).items.find(i => ["channel-divinity", "channel-divinity-cleric"].includes(i.system?.identifier));
       const channel = channelItem?._id;
       const turnedOn = async () => (await ctx.effectsFrom(undead, channelItem?.system?.identifier ?? "channel-divinity")).length;

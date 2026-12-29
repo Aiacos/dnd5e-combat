@@ -114,7 +114,7 @@ export default {
         await placeZombi();
       }
 
-      // 3. Le Magicien ramasse : la zone part, l'objet revient.
+      // 3. The Magicien picks them up: the area goes away, the item comes back.
       const t0 = (await ctx.engine("advanceTime", { seconds: 0 })).worldTime;
       const picked = await ctx.engine("scatter", { tokenId: mage.id, pickUp: true });
       ctx.expect(picked.picked === true, `${label} : ramassé par le Magicien`);

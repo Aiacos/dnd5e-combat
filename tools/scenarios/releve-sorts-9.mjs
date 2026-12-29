@@ -167,7 +167,7 @@ export default {
       await ctx.setHp(fighter, 1);
       await pause(800);
       const before = await ctx.hp(fighter);
-      await next(); await next();   // fin du tour du Guerrier
+      await next(); await next();   // end of the Guerrier's turn
       // The end-of-turn healing goes through a resolution (roll, card): awaited up to 10 s rather than a fixed pause.
       for ( let n = 0; (n < 20) && ((await ctx.hp(fighter)) <= before); n++ ) await pause(500);
       const log = (await ctx.engineLog()).filter(l => /Healing Light|Searing Light/.test(l)).slice(-2);

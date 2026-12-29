@@ -36,12 +36,12 @@ export default {
     ctx.restore(() => ctx.call("update-actor", { actorId: pc.actorId, actorData: {
       "system.attributes.death.success": 0, "system.attributes.death.failure": 0 } }));
 
-    // 1. PNJ ordinaire.
+    // 1. Ordinary NPC.
     await ctx.setHp(npc, 0);
     const npcStatuses = await waitFor(npc, s => s.includes("dead"));
     ctx.expect(npcStatuses.includes("dead"), `${npc.name} à 0 PV : Mort (${npcStatuses.join(", ")})`);
 
-    // 2. PJ.
+    // 2. PC.
     const hpPc = await ctx.hp(pc);
     await ctx.setHp(pc, 0);
     const pcStatuses = await waitFor(pc, s => s.includes("unconscious") && s.includes("prone"));
@@ -49,7 +49,7 @@ export default {
       `${pc.name} à 0 PV : Inconscient et À terre (${pcStatuses.join(", ")})`);
     ctx.expect(!pcStatuses.includes("dead"), `${pc.name} n'est pas mort`);
 
-    // 3. Les PV remontent.
+    // 3. The HP go back up.
     await ctx.setHp(pc, hpPc);
     const after = await waitFor(pc, s => !s.includes("unconscious"));
     ctx.expect(!after.includes("unconscious"), `${pc.name} soigné : plus Inconscient (${after.join(", ") || "aucun état"})`);

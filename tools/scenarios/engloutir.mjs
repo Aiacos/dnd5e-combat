@@ -77,7 +77,7 @@ export default {
     const turnOf = async token => { for ( let i = 0; (i < 3) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await sleep(1200); } return (await current()) === token.id; };
     const cards = async (since, event) => (await ctx.messagesSince(since)).filter(m => m.flags?.[MODULE_ID]?.areaTick?.event === event);
 
-    // 1. Engloutir en marchant.
+    // 1. Engulfing while moving.
     const cube = await lend(CUBE, "engulf");
     if ( !ctx.expect(await turnOf(zombi), "tour du Zombi") ) return;
     const at = await ctx.position(zombi);

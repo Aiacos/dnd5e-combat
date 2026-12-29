@@ -167,7 +167,7 @@ export default {
     }
     await clear();
 
-    // 2. Ange vengeur.
+    // 2. Avenging Angel.
     const angel = await lend(paladin, `${CLASSES}.phbpdnAvengingAn`);
     await pause(1200);
     ctx.restore(() => ctx.removeEffectsNamed(paladin, /Ange vengeur|Avenging/i));

@@ -46,7 +46,7 @@ export default {
     ctx.expect((await statuses(fighter)).includes("ethereal"), `Huile éthérée sans cible : le Guerrier est Éthéré (${(await statuses(fighter)).join(", ") || "rien"})`);
     await clean();
 
-    // 2. Menottes.
+    // 2. Manacles.
     const cuffs = await ctx.ensureItem(fighter, `${PHB}phbagManacles000`);
     await ctx.engine("placeItemEffect", { tokenId: zombi.id, casterId: fighter.id, itemId: cuffs, effectId: "hKJK8c3uwhFNdn5m" });
     await pause(800);

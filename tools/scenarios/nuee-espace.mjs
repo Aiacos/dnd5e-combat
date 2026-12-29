@@ -83,7 +83,7 @@ export default {
     ctx.restore(() => script(PLACE, { tokenId: fighter.id, x: fighter.x, y: fighter.y }).catch(() => {}));
     await pause(800);
 
-    // 1. PV temporaires.
+    // 1. Temporary Hit Points.
     await script(TEMP, { tokenId: zombie.id, reset: true });
     const blocked = await script(TEMP, { tokenId: zombie.id, value: 10 });
     ctx.expect(blocked === 0, `la nuée ne reçoit pas de PV temporaires (${blocked})`);

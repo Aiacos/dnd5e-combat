@@ -43,7 +43,7 @@ export default {
     const goal = { x: home.x + (8 * grid), y: home.y };
     const at = `{ x: ${goal.x} + canvas.scene.grid.size / 2, y: ${goal.y} + canvas.scene.grid.size / 2 }`;
 
-    // 1. Saut trop long.
+    // 1. Jump too long.
     await script(`${actions} jumpTo(t, ${at}, { configure: false }).catch(err => console.error(err)); return true;`);
     let d = await legality();
     ctx.expect(!!d && /jump|saut/i.test(textOf(d)), `saut trop long : la fenêtre le dit (${textOf(d).slice(0, 160)})`);

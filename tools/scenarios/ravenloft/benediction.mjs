@@ -36,7 +36,7 @@ export default {
       return null;
     };
 
-    // 1. Kaalisti abat Rahadin au contact.
+    // 1. Kaalisti fells Rahadin in contact.
     await ctx.call("move-token", { tokenId: victim.id, x: at.x + grid, y: at.y });
     await setTemp(0);
     const own = await fell(warlock, "greatsword");

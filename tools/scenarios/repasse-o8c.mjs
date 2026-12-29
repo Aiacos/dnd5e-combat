@@ -48,7 +48,7 @@ export default {
     ctx.expect(!bad, `Capuchon levé : 30/60 de nouveau (${bad ?? "ok"})`);
     await ctx.engine("toggleLight", { actorId, itemId: lantern, on: false });
 
-    // 2. Langue de feu.
+    // 2. Flame Tongue.
     const sword = await ctx.ensureItem(fighter, `${PHB}phbwepLongsword0`);
     await ctx.call("upsert-actor-item", { actorId, itemData: { system: { equipped: true } }, match: { path: "_id", value: sword } });
     const tongue = await ctx.ensureItem(fighter, `${DMG}dmgFlameTongue00`);

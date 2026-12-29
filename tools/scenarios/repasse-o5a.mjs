@@ -22,7 +22,7 @@ export default {
     const str = actor.system?.abilities?.str?.value;
     ctx.restore(() => ctx.call("update-actor", { actorId, actorData: { "system.abilities.str.value": str } }).catch(() => {}));
 
-    // 1. Lourde.
+    // 1. Heavy.
     const sword = await ctx.ensureItem(fighter, `${PHB}phbwepGreatsword`);
     const reasons = async () => (await ctx.engine("attackReasons", { attackerId: fighter.id, targetId: zombi.id, itemId: sword }))?.disadvantage ?? [];
     await ctx.call("update-actor", { actorId, actorData: { "system.abilities.str.value": 10 } });
@@ -35,7 +35,7 @@ export default {
     ctx.expect(!strong.includes("situation.heavyWeapon"), `Force 13 : pas de Désavantage (${strong.join(", ") || "aucun"})`);
     await ctx.call("update-actor", { actorId, actorData: { "system.abilities.str.value": str } });
 
-    // 2. Chargement.
+    // 2. Loading.
     const bow = await ctx.ensureItem(fighter, `${PHB}phbwepLightCross`);
     // Extra Attack, for the duration of the test (the engine recognises it by its identifier).
     const extra = await ctx.call("upsert-actor-item", { actorId, itemData: { name: "Extra Attack (test)", type: "feat", system: { identifier: "extra-attack" } },

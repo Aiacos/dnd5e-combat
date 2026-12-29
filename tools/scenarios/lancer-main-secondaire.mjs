@@ -82,7 +82,7 @@ export default {
     const s1 = await spentOn(stab.usageMessageId);
     ctx.expect(s1?.after?.lightAttack === true, `Dague au contact : attaque d'arme Légère consignée (lightAttack ${s1?.after?.lightAttack})`);
 
-    // 2. Trois cases plus loin : le menu.
+    // 2. Three cells farther: the menu.
     const far = { x: zombi.x + (3 * size), y: zombi.y };
     await moveMage(far.x, far.y);
     const name = d0.name;

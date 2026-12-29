@@ -98,7 +98,7 @@ export default {
     const immune = effects.some(e => /Immunisé|Immune/.test(e.name ?? ""));
     if ( save.success ) {
       ctx.expect(!poisoned && immune, `sauvegarde réussie (${save.total}) : pas Empoisonné, immunisé (${effects.map(e => e.name).join(", ")})`);
-      // Un tour complet : Bramo, Loup, Ours (Aura de feu), puis Bramo de nouveau — plus de Puanteur pour lui.
+      // One full round: Bramo, Loup, Ours (fire aura), then Bramo again — no more Stench for it.
       mark = await ctx.lastMessageId();
       for ( let i = 0; i < 3; i++ ) { await ctx.nextTurn(); await sleep(2000); }
       ctx.expect((await current()) === bramo.id, "de nouveau le tour de Bramo");

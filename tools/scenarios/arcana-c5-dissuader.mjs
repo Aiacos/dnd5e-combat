@@ -118,7 +118,7 @@ export default {
       for ( let i = 0; (i < 6) && ((await current()) !== token.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1300); }
       return (await current()) === token.id;
     };
-    /** `walker` walks to (col, row) of the anchor; `pick` answers the question if one comes. Rend the question, where he stands. */
+    /** `walker` walks to (col, row) of the anchor; `pick` answers the question if one comes. Returns the question, where he stands. */
     const approach = async (walker, col, row, pick, { rigged=false }={}) => {
       const known = await openDialogs(ctx);
       const target = await cell(col, row);

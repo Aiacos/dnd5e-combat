@@ -41,12 +41,12 @@ export default {
     const cover = () => ctx.engine("cover", { attackerId: fighter.id, targetId: zombi.id, itemId: bow, effective: true });
     const swornAdv = r => (r?.advantage ?? []).some(n => /Oathbow|serment/i.test(n));
 
-    // 1. Avant le serment.
+    // 1. Before the oath.
     let c = await cover();
     if ( !ctx.expect(!!c, `avant le serment : le Clerc abrite le Zombi (${c?.degree ?? "aucun abri"})`) ) return;
     ctx.expect(!swornAdv(await reasons(zombi)), "avant le serment : pas d'Avantage");
 
-    // 2. Serment.
+    // 2. Oath.
     const oath = await ctx.use({ tokenId: fighter.id, itemId: bow, activityType: "utility", targetTokenIds: [zombi.id] });
     if ( oath.usageMessageId ) await ctx.settle(oath.usageMessageId).catch(() => null);
     await pause(1500);

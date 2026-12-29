@@ -50,7 +50,7 @@ export default {
       return null;
     };
 
-    // M3 — Morsure du Loup.
+    // M3 — the Loup's Bite.
     const bite = await ctx.itemId(wolf.id, "bite");
     const onZombi = await hitWith(bite, zombi, "Morsure → Zombi");
     if ( onZombi ) {

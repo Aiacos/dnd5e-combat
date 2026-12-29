@@ -61,7 +61,7 @@ export default {
       return hp;
     };
 
-    // 1. En L, un point hors de l'axe.
+    // 1. L-shaped, one point off the axis.
     await ctx.engineLog();
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 33), { x: 17 * grid, y: 33.4 * grid }, P(17, 35)] });
     if ( !ctx.expect(!!placed?.regionId, "Mur de feu : région posée") ) return;

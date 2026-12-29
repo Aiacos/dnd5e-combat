@@ -22,7 +22,7 @@ export default {
     const zombie = await ctx.token("Zombi");
     const size = await ctx.gridSize();
     const z = await ctx.position(zombie);
-    // La distribution d'abord : sa remise passe en dernier.
+    // The stage first: putting it back comes last.
     if ( !(await ctx.stage({ tokens: { Guerrier: [z.x - size, z.y], Paladin: [z.x + size, z.y] } })) ) { ctx.log("distribution refusée"); return; }
     const before = {};
     for ( const key of SETTINGS ) before[key] = (await ctx.engine("setting", { key })).before;

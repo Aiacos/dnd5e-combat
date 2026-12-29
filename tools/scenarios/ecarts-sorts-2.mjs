@@ -271,7 +271,7 @@ export default {
       ctx.expect(still === false, "le Rayon de lune choisi cesse (zone retirée)");
     }
 
-    // ---- Compulsion : direction, marche, puis sauvegarde ----
+    // ---- Compulsion: direction, walk, then save ----
     if ( wanted("compulsion") ) {
       await ctx.ensureItem(caster, PHB("phbsplCompulsion"));
       const home = await ctx.position(target);
@@ -295,7 +295,7 @@ export default {
         await turnTo(ctx, target);
         const since = await ctx.lastMessageId();
         const toCaster = await usingWith(ctx, async () => { await ctx.nextTurn(); await pause(3000); }, d => {
-          if ( /Compulsion|Injonction/i.test(d.title ?? "") ) return { fields: { pick: "3" }, button: "list" };   // 3 : l'est
+          if ( /Compulsion|Injonction/i.test(d.title ?? "") ) return { fields: { pick: "3" }, button: "list" };   // 3: the east
           return null;
         }, { tail: 6 });
         // Only Compulsion's saves: the areas of the previous parts (Symbol…) stay placed until the end.
@@ -308,7 +308,7 @@ export default {
         const walked = await ctx.position(target);
         ctx.expect(walked.x > start.x && walked.y === start.y, `la Cible marche vers l'est (${Math.round((walked.x - start.x) / grid)} case(s))`);
         const since2 = await ctx.lastMessageId();
-        await ctx.nextTurn();   // fin de son tour : la sauvegarde
+        await ctx.nextTurn();   // end of its turn: the save
         await pause(3000);
         const resave = (await ctx.messagesSince(since2)).some(m => m.flags?.[MODULE_ID]?.resave);
         ctx.expect(resave, "après la marche, la Cible refait sa sauvegarde en fin de tour");
@@ -316,7 +316,7 @@ export default {
       if ( fight?.id ) await endFight(ctx);
     }
 
-    // ---- Contre-Contresort ----
+    // ---- Counter-Counterspell ----
     if ( wanted("contre") ) {
       const enemy = await ctx.token("Ennemi au contact");
       await ctx.ensureItem(enemy, PHB("phbsplCounterspe"), { system: { method: "atwill" } });

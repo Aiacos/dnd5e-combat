@@ -152,8 +152,8 @@ export default {
       }
       if ( !ctx.expect(asleep, "Sommeil : le Bandit rate (15 essais au plus)") ) return;
       ctx.expect((await ctx.effectsFrom(bandit, "sleep")).some(e => (e.statuses ?? []).includes("incapacitated")), "Sommeil : Neutralisé");
-      await next();   // tour du Bandit
-      await next();   // fin de son tour : la seconde sauvegarde
+      await next();   // the Bandit's turn
+      await next();   // end of its turn: the second save
       await pause(2500);
       const fx = await ctx.effectsFrom(bandit, "sleep");
       const unconscious = fx.some(e => (e.statuses ?? []).includes("unconscious"));

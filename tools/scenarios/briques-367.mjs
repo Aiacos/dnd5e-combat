@@ -27,7 +27,7 @@ export default {
       ctx.restore(() => ctx.setHp(t, hp));
     }
 
-    // 1. Marche dans l'ombre.
+    // 1. Shadow Step.
     if ( JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes(RHW) ) {
       const uuid = `Compendium.${RHW}.Item.rhwSSShadowWalqT`;
       const { data } = await ctx.call("get-compendium-entry", { uuid });

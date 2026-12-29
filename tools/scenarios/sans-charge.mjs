@@ -65,7 +65,7 @@ export default {
     const pick = (w, label, action) => (w.buttons ?? []).find(b => label.test(b.label ?? ""))?.action ?? action;
     const dialogs = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
 
-    // 1. La charge de l'item.
+    // 1. The item's charge.
     let known = await dialogs();
     let since = await ctx.lastMessageId();
     await cloud();

@@ -43,12 +43,12 @@ export default {
     await ctx.call("update-scene-object", { type: "Token", objectId: pc.id, data: { movementAction: null } }).catch(() => {});
     await pause(300);
 
-    // 1. Sans vol : rien.
+    // 1. Without flight: nothing.
     let f = await flight();
     if ( f.fly > 0 ) ctx.log(`${pc.name} a déjà une Vitesse de vol (${f.fly}) : étape 1 sautée`);
     else ctx.expect(!f.choice && !f.entries.length, `sans Vitesse de vol, rien au menu (${f.entries.join(", ") || "rien"})`);
 
-    // 2. Avec vol : s'envoler.
+    // 2. With flight: taking off.
     await ctx.call("upsert-embedded-effect", { ...target, effectData: { name: "fly (scénario)", img: "icons/svg/wing.svg",
       system: { changes: [{ key: "system.attributes.movement.fly", value: 30, type: "upgrade", phase: "initial" }] } } });
     await pause(400);
@@ -61,7 +61,7 @@ export default {
       .filter(e => e.flags?.["dnd5e-combat"]?.grantedSpeed).length;
     ctx.expect(granted === 0, `aucune vitesse accordée par le moteur (${granted})`);
 
-    // 3. Atterrir.
+    // 3. Landing.
     f = await flight();
     ctx.expect(f.choice === "land", `en vol, le menu propose « ${f.entries.join(", ") || "rien"} »`);
     f = await flight(true);
@@ -70,7 +70,7 @@ export default {
     f = await flight();
     ctx.expect(f.choice === "takeOff", `au sol, de nouveau « ${f.entries.join(", ") || "rien"} »`);
 
-    // 4. Plus haut, puis atterrir : son sol, son niveau.
+    // 4. Higher, then landing: its ground, its level.
     await ctx.call("update-scene-object", { type: "Token", objectId: pc.id, data: { elevation: ground + 10 } }).catch(() => {});
     s = await waitFor(s => s.elevation === ground + 10);
     ctx.expect(s.mode === "fly", `monté à ${s.elevation} : mode ${s.mode}`);

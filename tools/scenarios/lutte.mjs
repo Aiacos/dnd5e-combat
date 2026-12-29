@@ -39,7 +39,7 @@ export default {
     ctx.expect(!!unarmed, `attaque à mains nues posée sur le Magicien (${unarmed?.name ?? "absente"})`);
     if ( !unarmed ) return;
 
-    /** Une Lutte / Bousculade, l'effet choisi d'avance. */
+    /** A Grapple / Shove, the effect chosen in advance. */
     async function attempt(choice) {
       const used = await ctx.use({ tokenId: mage.id, itemId: unarmed._id, activityType: "save", targetTokenIds: [zombi.id],
         usageConfig: { [MODULE_ID]: { confirmed: true, saveChoice: "best", choice } } });

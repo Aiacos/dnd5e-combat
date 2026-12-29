@@ -93,7 +93,7 @@ export default {
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     const healingWord = await ctx.ensureItem(clerc, `${SRD}phbsplHealingWor`, { system: { method: "atwill" } });
 
-    // --- Ce que porte le Bandit --------------------------------------------------------------------------------------------
+    // --- What the Bandit carries -------------------------------------------------------------------------------------------
     const ours = async () => (await ctx.effects(bandit)).filter(e => /^Essai :/.test(e.name ?? ""));
     const look = async () => {
       const all = await ours();
@@ -103,7 +103,7 @@ export default {
         dependent: String(slow?.flags?.dnd5e?.dependentOn ?? "") };
     };
 
-    // --- Combat : Magicien (20), Bandit (10) ----------------------------------------------------------------------------------
+    // --- Combat: Magicien (20), Bandit (10) -----------------------------------------------------------------------------------
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     await ctx.startCombat([mage, bandit]);
@@ -178,7 +178,7 @@ export default {
     }
     ctx.expect(climbed.one && climbed.two && climbed.same, "la montée complète est vue (palier 1, palier 2, maintien)");
 
-    // 2. Recul : DD 1.
+    // 2. Step back: DC 1.
     await lend(1);
     await pause(800);
     const res = await banditTurn();

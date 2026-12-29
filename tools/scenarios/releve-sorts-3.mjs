@@ -110,7 +110,7 @@ export default {
       const hp = await ctx.hp(target);
       const since = await ctx.lastMessageId();
       await next();                              // target's turn (start: turnStart)
-      if ( at === "turnEnd" ) await next();       // fin de son tour
+      if ( at === "turnEnd" ) await next();       // end of its turn
       const t = await replayOf(since, target);
       if ( !ctx.expect(!!t && !t.none, `${label} : la zone rejoue au ${at === "turnStart" ? "début" : "fin"} du tour de la cible`) ) return;
       if ( status ) {
@@ -184,7 +184,7 @@ export default {
           return;
         }
         ctx.log(`Nuage nauséabond : réussie (${t.save?.total}), action ${b?.action}`);
-        await next();   // tour du Magicien
+        await next();   // the Magicien's turn
       }
       ctx.log("Nuage nauséabond : six réussites, branche ratée non exercée");
     });

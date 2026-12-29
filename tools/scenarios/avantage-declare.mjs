@@ -42,7 +42,7 @@ export default {
     };
     const names = list => (list ?? []).map(r => `${r.who}.${r.key}`).join(", ") || "aucune";
 
-    // 1. Tactique de meute
+    // 1. Pack Tactics
     await ctx.ensureItem(mage, "Compendium.dnd-monster-manual.features.Item.mmPackTactics000");
     await ctx.call("move-token", { tokenId: barbare.id, x: zPos.x + grid, y: zPos.y, elevation: zPos.elevation });
     await new Promise(r => setTimeout(r, 800));

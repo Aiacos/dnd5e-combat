@@ -109,7 +109,7 @@ export default {
       ctx.ownCombat = null;
     };
 
-    // 1. Protection contre le mal et le bien.
+    // 1. Protection from Evil and Good.
     await part("Protection contre le mal et le bien", async () => {
       if ( !ctx.expect(!!weapon, `le Zombi a une attaque (${weapon?.name})`) ) return;
       await castOn("protection-from-evil-and-good", fighter);
@@ -124,7 +124,7 @@ export default {
       ctx.expect(without?.attack?.options?.advantageMode !== -1, `sans la protection : pas de Désavantage (${without?.attack?.formula}, mode ${without?.attack?.options?.advantageMode})`);
     });
 
-    // 2. Lien de protection, par le moteur.
+    // 2. Warding Bond, through the engine.
     await part("Lien de protection", async () => {
       if ( !weapon ) return;
       await castOn("warding-bond", fighter);

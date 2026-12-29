@@ -56,7 +56,7 @@ export default {
     await pause(500);
     const fresh = await ctx.ensureItem(fighter, `${PHB}phbwepLongsword0`);
 
-    // 3. Sans enchantement.
+    // 3. Without the enchantment.
     const plain = await hitFormula(fresh);
     ctx.expect(plain !== null && !/2d10/.test(plain), `sans l'enchantement, rien de plus (${plain})`);
 

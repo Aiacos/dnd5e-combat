@@ -68,7 +68,7 @@ export default {
     ctx.expect(aid.length === 1, `Aide : un seul effet posé (${aid.map(e => e.name).join(", ") || "aucun"})`);
     await cleanup();
 
-    // 2. Effets au choix.
+    // 2. Effects to choose from.
     const choices = [
       ["protection-from-energy", "DsflUNYKqETaLgxG", "Protection contre l'énergie"],
       ["enhance-ability", "EGnngHgGBzTyThW6", "Amélioration de caractéristique"]
@@ -91,7 +91,7 @@ export default {
     ctx.expect(enlarged?.length === 1 && (enlarged[0].name === enlargeName), `Agrandissement/rapetissement : un seul effet, « ${enlargeName} » (${enlarged?.map(e => e.name).join(", ") ?? "aucune sauvegarde ratée"})`);
     await cleanup();
 
-    // 3. Protection contre le poison.
+    // 3. Protection from Poison.
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "poisoned", active: true });
     await pause(800);
     await cast("protection-from-poison");

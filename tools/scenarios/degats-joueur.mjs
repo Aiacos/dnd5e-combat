@@ -96,7 +96,7 @@ export default {
       break;
     }
 
-    // 1. Attaque d'arme du joueur.
+    // 1. The player's weapon attack.
     let a = null;
     for ( let i = 1; (i <= 6) && !a?.hit; i++ ) { a = await playerAttack(`attaque du joueur, essai ${i}`); if ( !a ) return; }
     if ( ctx.expect(!!a?.hit, "attaque du joueur : touché en six essais au plus") ) expectDamage("attaque du joueur", a);

@@ -62,7 +62,7 @@ export default {
       for ( const s of ["unconscious", "prone"] ) await ctx.removeStatusEffects(fighter, s).catch(() => {});
     };
 
-    // 1. CA contre le carreau.
+    // 1. AC against the bolt.
     await set(catcher, { system: { equipped: true, attuned: false } });
     await pause(400);
     const plain = (await shoot(fighter, "none")).t?.ac;
@@ -79,7 +79,7 @@ export default {
     await set(catcher, { system: { equipped: false, attuned: false } });
     await standUp();
 
-    // 3. Bouclier d'attraction.
+    // 3. Shield of Missile Attraction.
     await set(attractor, { system: { equipped: true, attuned: false } });
     await pause(400);
     const free = await shoot(cleric, "none");

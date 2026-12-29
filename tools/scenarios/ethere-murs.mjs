@@ -75,13 +75,13 @@ export default {
     await back();
     await pause(500);
 
-    // 4. En l'air, sans chute.
+    // 4. In the air, without falling.
     const up = await ctx.engine("rawMove", { tokenId: fighter.id, elevation: 15 });
     ctx.expect((up.after.elevation === 15) && !up.falling, `Éthéré : monte à 15 ft et y reste, sans « En chute » (${up.after.elevation} ft, chute : ${up.falling})`);
     const down = await ctx.engine("rawMove", { tokenId: fighter.id, elevation: 0 });
     ctx.expect(down.after.elevation === 0, `redescend au sol (${down.after.elevation} ft)`);
 
-    // 5. Retour.
+    // 5. Coming back.
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "ethereal", active: false });
     await pause(1500);
     const after = (await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id })).data?.movementAction;

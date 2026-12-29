@@ -48,7 +48,7 @@ export default {
     };
     const posOf = async id => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: id }); return { x: data.x, y: data.y }; };
 
-    // 1. Hors combat.
+    // 1. Out of combat.
     await put();
     const illusion = await summon();
     if ( !ctx.expect(!!illusion, `l'illusion est invoquée (${illusion?.name ?? "rien"})`) ) return;

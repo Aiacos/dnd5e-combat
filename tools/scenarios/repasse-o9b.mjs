@@ -70,7 +70,7 @@ export default {
     } else ctx.log("Ravenloft absent : Fléau d'ébène sauté");
     await clean();
 
-    // 2. Noirtranchant.
+    // 2. Blackrazor.
     const black = await ctx.ensureItem(fighter, `${DMG}dmgBlackrazor000`);
     const maxC = (await ctx.engine("stats", { tokenId: cleric.id }))?.hp?.max ?? 0;
     const fell = await hit(black, cleric, async () => { await clean(); await ctx.setHp(cleric, 1); });

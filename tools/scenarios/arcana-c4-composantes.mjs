@@ -50,7 +50,7 @@ export default {
 
     /**
      * A use as a player makes it (`confirmed: false`: the legality check runs; nobody reacts), the GM client's console caught meanwhile.
-     * Rend `{ usage, legality, gates, log }` — `legality`: the text of a legality window that opened (closed with "cancel").
+     * Returns `{ usage, legality, gates, log }` — `legality`: the text of a legality window that opened (closed with "cancel").
      */
     const realUse = async (itemId, activityType, targetTokenIds) => {
       await script(`window.__c4log = []; if ( !window.__c4wrap ) { const o = console.log; window.__c4wrap = o;

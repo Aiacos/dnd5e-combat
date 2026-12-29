@@ -80,7 +80,7 @@ export default {
     const plain = await strike("greatsword", "témoin");
     ctx.expect(!!plain && !disadvantaged(plain), `sans briseur : sauvegarde de concentration normale (${plain?.formula})`);
 
-    // 2. Tueur de mages (item d'essai).
+    // 2. Mage Slayer (test item).
     const feat = { name: "Tueur de mages (essai)", type: "feat", img: "icons/svg/aura.svg", system: { identifier: "mage-slayer" } };
     const up = await ctx.call("upsert-actor-item", { actorId: wTok.actorId, itemData: feat, match: { path: "system.identifier", value: "mage-slayer" } });
     const featId = up.itemId ?? up.id ?? up.item?._id ?? await ctx.itemId(warrior.id, "mage-slayer");

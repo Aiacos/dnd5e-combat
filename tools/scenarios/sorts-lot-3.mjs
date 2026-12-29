@@ -133,7 +133,7 @@ export default {
       ctx.expect(!!reminded, "au tour du Zombi : l'attaque imposée est rappelée");
       let state = await ctx.engine("upkeep", { tokenId: cleric.id });
       ctx.expect(!!state[0]?.flag?.since && !state[0].offered, "le tour du lancement est noté ; rien à entretenir hors de son tour");
-      await next(null);   // round 2, tour du Clerc
+      await next(null);   // round 2, the Clerc's turn
       state = await ctx.engine("upkeep", { tokenId: cleric.id, maintain: true });
       ctx.expect(state[0]?.offered === true && state[0]?.maintained === true, `l'entretien est offert puis pris (${JSON.stringify(state[0])})`);
       await next(null);   // end of the Cleric's turn, upkept: the spell stays

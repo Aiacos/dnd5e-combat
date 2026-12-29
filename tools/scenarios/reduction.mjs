@@ -114,7 +114,7 @@ export default {
     const w2 = await wardUses();
     ctx.expect(w2.spent === Math.max(0, w1.spent - 2), `Armure du mage (abjuration, niveau 1) recharge l'égide de 2 (${w1.spent} → ${w2.spent})`);
 
-    // 2. Esquive instinctive.
+    // 2. Uncanny Dodge.
     await nextTo(rogue);
     const dodge = await strike(rogue, { usageConfig: { "dnd5e-combat": { autoReact: "first" } } });
     if ( !ctx.expect(!!dodge, "le Zombi touche le Roublard (20 essais au plus)") ) return;

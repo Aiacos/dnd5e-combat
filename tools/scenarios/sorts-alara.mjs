@@ -45,7 +45,7 @@ export default {
     ctx.expect(!(await statuses(alara)).includes("invisible"), "Flamme sacrée lancée : l'invisibilité cesse");
     await dropConcentration();
 
-    // 2. Assistance : un seul profil.
+    // 2. Guidance: a single profile.
     await ctx.use({ tokenId: alara.id, identifier: "guidance", targetTokenIds: [bramo.id], usageConfig: { [MODULE_ID]: { choice: PERCEPTION } } });
     await pause(1500);
     const guided = (await names(bramo)).filter(n => /Assistance|Guidance/.test(n));
@@ -71,7 +71,7 @@ export default {
     ctx.expect(!(await statuses(bramo)).includes("stable"), "Bramo soigné : Stabilisé retiré");
     for ( const s of ["unconscious", "prone", "incapacitated"] ) await ctx.removeStatusEffects(bramo, s);
 
-    // 4. Restauration partielle.
+    // 4. Partial recovery.
     await ctx.call("set-status", { tokenId: bramo.id, statusId: "poisoned", active: true });
     await pause(800);
     await ctx.use({ tokenId: alara.id, identifier: "lesser-restoration", targetTokenIds: [bramo.id] });

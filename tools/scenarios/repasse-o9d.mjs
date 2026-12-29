@@ -36,7 +36,7 @@ export default {
     await pause(800);
     const methods = r => (r?.entries ?? []).map(e => e.method).join(", ");
 
-    // 1. Sans outils.
+    // 1. Without tools.
     const refused = await ctx.engine("lock", { tokenId: fighter.id, wallId, method: "pick" });
     ctx.expect(!(refused?.entries ?? []).some(e => e.method === "pick"), `sans outils de voleur : menu « ${methods(refused)} »`);
     ctx.expect((refused?.outcome === null) && (refused?.state === "locked"), `crochetage refusé (${refused?.outcome}, ${refused?.state})`);

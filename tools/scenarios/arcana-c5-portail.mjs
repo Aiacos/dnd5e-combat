@@ -53,7 +53,7 @@ export default {
     const budget = async () => (await ctx.engine("budget", { tokenId: mage.id }).catch(() => null)) ?? {};
     const stood = async () => Number((await budget()).stood) || 0;
     const windows = async () => (await ctx.engine("windows").catch(() => [])) ?? [];
-    /** A use the engine judges (not confirmed): the window it opens is closed (answered no). Rend the windows seen. */
+    /** A use the engine judges (not confirmed): the window it opens is closed (answered no). Returns the windows seen. */
     const refused = async () => {
       const known = new Set((await windows()).map(w => w.id));
       const since = await ctx.lastMessageId();

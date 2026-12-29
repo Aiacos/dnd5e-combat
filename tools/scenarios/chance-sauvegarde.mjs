@@ -25,7 +25,7 @@ export default {
     const cleanup = async () => {
       for ( const t of [cleric, fighter, zombi] ) {
         await ctx.removeEffectsNamed(t, pattern);
-        await ctx.removeEffectsFrom(t, "bless", "command", "hold-person", "sleet-storm");   // quelle que soit la langue
+        await ctx.removeEffectsFrom(t, "bless", "command", "hold-person", "sleet-storm");   // whatever the language
       }
       await ctx.removeStatusEffects(zombi, "paralyzed");
       await ctx.call("set-status", { tokenId: zombi.id, statusId: "paralyzed", active: false }).catch(() => {});

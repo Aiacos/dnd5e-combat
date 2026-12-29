@@ -54,7 +54,7 @@ export default {
     ctx.expect((m1.advantage ?? []).some(r => r.who === "content"), `le Guerrier attaque avec l'avantage déclaré (${(m1.advantage ?? []).map(r => r.key).join(", ") || "aucun"})`);
     ctx.expect((await zombiEffects(boltId)).length === 0, "la marque est consommée par cette attaque");
 
-    // 2. Moquerie cruelle.
+    // 2. Vicious Mockery.
     let mocked = false;
     for ( let i = 0; i < 20 && !mocked; i++ ) {
       await ctx.setHp(zombi, hp0.z);

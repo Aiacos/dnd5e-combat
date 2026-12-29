@@ -50,7 +50,7 @@ export default {
         && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")))?._id ?? null;
     if ( !ctx.expect(!!weapon, "le Guerrier a une arme de corps à corps") ) return;
 
-    // --- Combat : Guerrier puis Bandit -----------------------------------------------------------------------------------
+    // --- Combat: Guerrier then Bandit ------------------------------------------------------------------------------------
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     await ctx.startCombat([fighter, bandit]);

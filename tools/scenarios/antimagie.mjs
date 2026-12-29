@@ -84,7 +84,7 @@ export default {
     if ( !ctx.expect(!!blessed, "Bénédiction posée sur le Guerrier") ) return;
     ctx.expect(blessed.magical === true, `l'effet de Bénédiction (sort du Manuel) est marqué magique (magical=${blessed.magical})`);
 
-    // 2. Le Champ.
+    // 2. The Field.
     const field = await lend(mage, "phbsplAntimagicF");
     // Engine placement without a click (§47), as at the table: the connector alone (`use-activity`) cuts template placement.
     const used = await ctx.engine("use", { tokenId: mage.id, itemId: field, activityType: "utility" });
@@ -102,7 +102,7 @@ export default {
     ctx.expect(!!fieldRegion, `la région du Champ porte le comportement « dnd5e.antimagic » (${regions.length} région(s))`);
     ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »");
 
-    // 3. Le Guerrier entre, puis sort.
+    // 3. The Guerrier enters, then leaves.
     await place(fighter, m.x - grid, m.y);
     await pause(1000);
     blessed = await bless();

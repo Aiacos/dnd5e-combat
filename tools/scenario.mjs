@@ -486,7 +486,7 @@ function makeContext(mcp) {
      */
     async ensureItem(token, uuid, { system={}, byUuid=false, ready=false }={}) {
       const { data } = await mcp.call("get-compendium-entry", { uuid });
-      Object.assign(data.system ??= {}, system);   // retouches (ex. { method: "atwill" } : un sort sans emplacement)
+      Object.assign(data.system ??= {}, system);   // tweaks (e.g. { method: "atwill" }: a spell without a slot)
       // §410: a lent spell is ready to cast — prepared (the engine now refuses an unprepared spell, "Use anyway" window).
       if ( (data.type === "spell") && !("prepared" in system) ) data.system.prepared = 1;
       const identifier = data.system?.identifier;
@@ -1121,7 +1121,7 @@ for ( const file of files ) {
   const openWindows = () => callEngine(mcp, "windows").catch(err => { console.log(`    ! windows not read: ${err.message}`); return []; });
   const windows0 = new Set((await openWindows()).map(w => w.id));
   try {
-    await ctx.clientErrors();   // vide le tampon
+    await ctx.clientErrors();   // empties the buffer
     if ( scenario.players ) {
       const t0 = Date.now();
       await playerDriver.ouvrir();

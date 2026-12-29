@@ -93,7 +93,7 @@ export default {
       ctx.expect(await has(STUN), "la fin du tour de la pose ne compte pas");
       await next();   // round 2, Paladin's turn: the data made it end here
       ctx.expect(await has(STUN), "au début de son tour suivant, toujours Étourdi");
-      await next();   // fin de ce tour
+      await next();   // end of this turn
       ctx.expect(!(await has(STUN)), "à la fin de son tour suivant, l'effet tombe");
     });
 
@@ -111,10 +111,10 @@ export default {
       await pause(800);
       const WILL = /Ominous Will|Volonté funeste/i;
       ctx.expect(await has(WILL), "Neutralisé posé");
-      await next();   // tour du Zombi
+      await next();   // the Zombi's turn
       ctx.expect(await has(WILL), "toujours Neutralisé pendant le tour du Zombi");
       const since = await ctx.lastMessageId();
-      await next();   // round 2, tour du Paladin
+      await next();   // round 2, the Paladin's turn
       ctx.expect(!(await has(WILL)), "au début de son tour, l'effet tombe");
       let drawn = null;
       for ( const stop = Date.now() + 10000; !drawn && (Date.now() < stop); await pause(700) ) {
@@ -132,7 +132,7 @@ export default {
       await fight();
       const armed = await ctx.engine("catalyst", { tokenId: pal.id });
       ctx.expect(armed?.armed === true, `en combat, le catalyseur est noté (${JSON.stringify(armed)})`);
-      await next();   // tour du Zombi
+      await next();   // the Zombi's turn
       const since = await ctx.lastMessageId();
       await next();   // round 2, Paladin's turn: the save
       let card = null;
@@ -142,7 +142,7 @@ export default {
       // Effect name depending on the client's language: "Transformation involontaire (Étourdi)" in the Ravenloft-fr translation.
       const STUN = /Involuntary Change|Changement involontaire|Transformation involontaire/i;
       ctx.expect(await has(STUN), "l'effet Étourdi de l'item est posé");
-      await next(); await next();   // tour du Zombi, puis round 3 : son tour suivant commence
+      await next(); await next();   // the Zombi's turn, then round 3: its next turn begins
       ctx.expect(!(await has(STUN)), "au début de son tour suivant, il n'est plus Étourdi");
     });
 
@@ -154,7 +154,7 @@ export default {
       ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "second soin du même tour : rien");
       await next();   // Zombie's turn: the old rule (once per combat turn) gave it here
       ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "pendant le tour du Zombi : toujours rien");
-      await next();   // son tour suivant
+      await next();   // its next turn
       ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === first.con, "au début de son tour suivant : de nouveau");
     });
   }

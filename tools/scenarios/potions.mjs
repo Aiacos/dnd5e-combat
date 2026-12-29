@@ -83,7 +83,7 @@ export default {
     ctx.ownCombat = null;
     await pause(1500);
 
-    // 2. La donner au Clerc, au contact.
+    // 2. Giving it to the Clerc, in contact.
     const spot = await ctx.position(guerrier);
     const grid = await ctx.gridSize();
     await ctx.call("move-token", { tokenId: clerc.id, x: spot.x + grid, y: spot.y, elevation: spot.elevation ?? 0 });

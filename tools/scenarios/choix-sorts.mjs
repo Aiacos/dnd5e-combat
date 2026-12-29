@@ -69,7 +69,7 @@ export default {
     const npcChoices = await ctx.engine("setting", { key: "npcChoices", value: "ask" });
     ctx.restore(() => ctx.engine("setting", { key: "npcChoices", value: npcChoices?.before ?? "max" }).catch(() => {}));
 
-    // ---- Parole radieuse ----
+    // ---- Word of Radiance ----
     if ( wanted("parole") ) {
       await ctx.ensureItem(caster, PHB("phbsplWordofRadi"));
       const cast = async () => {
@@ -157,7 +157,7 @@ export default {
       }
     }
 
-    // ---- Mot de pouvoir fortifiant ----
+    // ---- Power Word Fortify ----
     if ( wanted("fortifiant") ) {
       await ctx.ensureItem(caster, PHB("phbsplPowerWordF"));
       const t0 = { ally: await tempHp(ctx, ally), hero: await tempHp(ctx, hero) };

@@ -98,7 +98,7 @@ export default {
       ctx.expect(r.after === r.before, `maudit : le soin ne rend rien (${r.before} → ${r.after})`);
     }
 
-    // Absorption de l'acide.
+    // Acid Absorption.
     await lend(`${MM}.mmClayGolem00000.Item.mmAcidAbsorption`);
     await ctx.setHp(caster, Math.max(1, (casterHp ?? 20) - 10));
     await pause(600);

@@ -48,7 +48,7 @@ export default {
       return { token: t, actor: t.actorId !== original ? await actorOf(t.actorId) : null };
     };
 
-    // 1. Formes du cercle : Ours brun.
+    // 1. Circle forms: Brown Bear.
     const bear = await shape("circle-forms", BEAR);
     ctx.expect(!!bear.actor, `le token passe sur l'acteur transformé (${bear.token.name})`);
     if ( !bear.actor ) return;
@@ -57,13 +57,13 @@ export default {
     ctx.expect(bear.actor.system.attributes.hp.temp === 15, `PV temporaires du cercle : 3 × 5 = ${bear.actor.system.attributes.hp.temp}`);
     ctx.expect(!!revertItemOf(bear.actor), "l'action « Reprendre sa forme » est sur la fiche");
 
-    // 2. Reprendre sa forme.
+    // 2. Returning to one's own form.
     await leave();
     const back = await tokenData();
     ctx.expect(back.actorId === original, `« Reprendre sa forme » : retour à Sylaene (${back.name})`);
     ctx.expect(!(await actorOf(bear.token.actorId)), "l'acteur transformé est retiré");
 
-    // 3. Forme sauvage : Loup, puis 0 PV.
+    // 3. Wild Shape: Wolf, then 0 HP.
     const wolf = await shape("wild-shape", WOLF);
     ctx.expect(!!wolf.actor, `Forme sauvage en Loup (${wolf.token.name})`);
     if ( !wolf.actor ) return;

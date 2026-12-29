@@ -78,7 +78,7 @@ export default {
     ctx.expect(!st.has("grappled"), "« no longer Grappled » : l'Étreinte a cessé");
     ctx.expect(await inside(), "posé dans l'espace de l'Ours");
 
-    // 2. Abri total.
+    // 2. Total Cover.
     const bolt = await ctx.use({ tokenId: warlock.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
     const shot = await ctx.settle(bolt.usageMessageId).catch(() => null);
     const t = shot?.targets?.find(x => x.token?.endsWith(zombi.id));
@@ -138,7 +138,7 @@ export default {
     }
     ctx.expect(!!(await swallowedEffect()), "sauvegarde réussie : le Zombi reste avalé");
 
-    // 6. L'Ours meurt.
+    // 6. The Ours dies.
     await ctx.setHp(bear, 0);
     await sleep(3000);
     ctx.expect(!(await swallowedEffect()) && !(await inside()) && (await statuses(zombi)).has("prone"), "l'Ours meurt : le Zombi est libéré, À terre, hors de l'Ours");

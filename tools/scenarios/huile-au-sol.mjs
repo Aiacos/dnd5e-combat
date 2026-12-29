@@ -151,13 +151,13 @@ export default {
       if ( !ctx.expect(lit.lit === true, "allumée") ) return;
       const next = async () => { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(3500); };
       const hp = await ctx.hp(zombi);
-      await next();   // fin du tour du Magicien (round 1)
+      await next();   // end of the Magicien's turn (round 1)
       await next();   // end of the Zombi's turn: burns
-      await next();   // fin du tour du Magicien (round 2)
+      await next();   // end of the Magicien's turn (round 2)
       await next();   // end of the Zombi's turn: burns
       ctx.expect((hp - (await ctx.hp(zombi))) === 10, `deux fins de tour dans l'huile en feu : ${hp - (await ctx.hp(zombi))} dégâts (attendu 10)`);
       ctx.expect(!!(await zoneState(id))?.burning, "toujours en feu au tour du Magicien, deux rounds après l'allumage");
-      await next();   // fin du tour du Magicien (round 3) : terme
+      await next();   // end of the Magicien's turn (round 3): expiry
       ctx.expect(!(await zoneState(id)), "éteinte à la fin du tour, deux rounds après l'allumage");
       const { objects } = await ctx.call("list-scene-objects", { type: "AmbientLight" }).catch(() => ({ objects: null }));
       if ( objects?.AmbientLight ) ctx.expect(!objects.AmbientLight.some(l => l.flags?.[MODULE_ID]?.burning === id), "sa lumière aussi");
@@ -187,7 +187,7 @@ export default {
       await next();   // start of the Zombi's turn: 2d4
       const lost = hp - (await ctx.hp(zombi));
       ctx.expect((lost >= 2) && (lost <= 8), `début de tour dans la toile en feu : ${lost} dégâts (2d4)`);
-      await next();   // fin du tour du Zombi
+      await next();   // end of the Zombi's turn
       await next();   // end of the Wizard's turn (round 2): burned out
       ctx.expect(!(await zoneState(id)), "la toile a brûlé (zone retirée)");
       const still = (await ctx.effects(zombi)).some(e => (e.statuses ?? []).includes("restrained"));

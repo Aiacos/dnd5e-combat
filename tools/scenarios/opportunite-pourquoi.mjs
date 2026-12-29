@@ -29,7 +29,7 @@ export default {
     await pause(800);
     const away = { x: at.x - 5 * grid + grid / 2, y: at.y + grid / 2 };
 
-    // 1. La raison, sans rien dire.
+    // 1. The reason, without saying anything.
     const silent = await ctx.engine("missedOpportunities", { tokenId: rogue.id, point: away });
     const z = silent.find(m => m.name === zombi.name);
     ctx.expect(z?.reason === "notHostile" && z.notice === true, `Zombi Neutre : raison « notHostile », à dire au MJ (${JSON.stringify(silent)})`);

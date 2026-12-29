@@ -37,7 +37,7 @@ export default {
     await ctx.call("set-status", { tokenId: zombie.id, statusId: "invisible", active: false });
     await sleep(500);
 
-    // 2. Nappe de brouillard sur le Zombi.
+    // 2. Fog Cloud on the Zombi.
     await ctx.ensureItem(wizard, FOG_CLOUD, { system: { method: "atwill" } });
     const box = await ctx.box(zombie);
     const used = await ctx.use({ tokenId: wizard.id, identifier: "fog-cloud", activityType: "utility",
@@ -48,7 +48,7 @@ export default {
     p = await seen();
     ctx.expect(isHeard(p), `dans la brume : pas vu, entendu (${describe(p)})`);
 
-    // 3. Assourdi.
+    // 3. Deafened.
     ctx.restore(() => ctx.call("set-status", { tokenId: warlock.id, statusId: "deafened", active: false }).catch(() => {}));
     await ctx.call("set-status", { tokenId: warlock.id, statusId: "deafened", active: true });
     await sleep(500);

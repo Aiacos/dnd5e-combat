@@ -27,7 +27,7 @@ export default {
     ctx.restore(() => api("diagnosticForget", { uuids: backups, dropPack: !hadPack, actors }));
     ctx.restore(() => tokenId && ctx.call("delete-scene-object", { type: "Token", objectId: tokenId }).catch(() => {}));
 
-    // L'acteur de test, avec ses traces.
+    // The test actor, with its traces.
     const { data: bolt } = await ctx.call("get-compendium-entry", { uuid: FIRE_BOLT });
     const { _id, folder, ownership, _stats, ...boltData } = bolt;
     boltData.flags = { ...(boltData.flags ?? {}), "midi-qol": { onUseMacroName: "test" } };
@@ -69,7 +69,7 @@ export default {
     const entry = list.find(b => b.uuid === repaired.backup?.uuid);
     ctx.expect(!!entry && entry.roots.some(r => r.uuid === uuid), `sauvegarde listée avec la fiche (${entry?.name ?? "absente"})`);
 
-    // 4. Restauration exacte.
+    // 4. Exact restoration.
     const restored = await api("diagnosticRestore", { uuid: repaired.backup.uuid });
     if ( restored.before?.uuid ) backups.push(restored.before.uuid);
     ctx.expect(!!restored.before?.uuid, `restauration : état actuel sauvegardé d'abord (${restored.before?.name ?? "non"})`);

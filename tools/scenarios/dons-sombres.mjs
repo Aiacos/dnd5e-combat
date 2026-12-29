@@ -46,7 +46,7 @@ export default {
     const has = async re => (await ctx.effects(fighter)).some(e => !e.disabled && re.test(e.name ?? ""));
     const hasStatus = async s => (await ctx.effects(fighter)).some(e => !e.disabled && (e.statuses ?? []).includes(s));
 
-    // 1. Anatomie aberrante, par un vrai 1 naturel.
+    // 1. Aberrant Anatomy, by a real natural 1.
     const dropAberrant = await lend("rhwAberrantAnato");
     let one = null;
     for ( let n = 0; (n < 150) && !one; n++ ) {
@@ -62,7 +62,7 @@ export default {
       ctx.expect(res?.plan?.save?.ability === "con" && !!t?.save, `Chair déformante : Constitution du Guerrier (${t?.save?.total} contre DD ${res?.plan?.save?.dc})`);
       ctx.expect((await hasStatus("stunned")) === (t?.save?.success === false), `Étourdi ⇔ ratée (${t?.save?.success ? "réussie" : "ratée"})`);
     }
-    // Pas de 1 : rien.
+    // No 1: nothing.
     await clear();
     let other = null;
     for ( let n = 0; (n < 10) && !other; n++ ) {
@@ -77,7 +77,7 @@ export default {
     await clear();
     await dropAberrant();
 
-    // 2. Guetteurs.
+    // 2. Watchers.
     const dropWatchers = await lend("rhwWatchersGH8OL");
     let paranoid = false;
     for ( let n = 0; (n < 15) && !paranoid; n++ ) {

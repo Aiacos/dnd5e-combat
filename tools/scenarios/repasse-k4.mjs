@@ -77,7 +77,7 @@ export default {
       ctx.expect(Number.isFinite(g?.escapeDc) && ((passive === null) || (g.escapeDc === passive)), `DD d'évasion lu dans la donnée (${g?.escapeDc})`);
     }
     await release();
-    // Tentacule de l'Aboleth : DD 14.
+    // The Aboleth's Tentacle: DC 14.
     const tentacle = await lend("Compendium.dnd-monster-manual.actors.Actor.mmAboleth0000000.Item.mmTentacle000000");
     state = await grab(tentacle, 2);
     if ( ctx.expect(!!state, "le Tentacule touche la Cible (20 essais au plus)") ) {

@@ -88,7 +88,7 @@ export default {
   }
 };
 
-/** Comme `formatIdentifier` de dnd5e (utils.mjs) : minuscules, sans accents, tirets. */
+/** Like dnd5e's `formatIdentifier` (utils.mjs): lowercase, without accents, hyphens. */
 function slug(name) {
   return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }

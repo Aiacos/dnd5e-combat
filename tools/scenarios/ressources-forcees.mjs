@@ -61,7 +61,7 @@ export default {
     };
     const marked = messages => messages.find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.overridden?.length);
 
-    // 1. Plus d'emplacement.
+    // 1. No slot left.
     await ctx.call("update-actor", { actorId: mageId, actorData: { "system.spells.spell1.value": 0 } });
     let r = await attempt(mage, armor, "utility", "cancel");
     ctx.expect(!!r.dialog && /slot|emplacement/i.test(textOf(r.dialog)), `sans emplacement : la fenêtre le dit (${textOf(r.dialog).slice(0, 160)})`);
@@ -80,7 +80,7 @@ export default {
     ctx.expect(!!r.dialog && /prepared|préparé/i.test(said) && !/slot|emplacement/i.test(said), `non préparé : la fenêtre le dit, sans emplacement en cause (${said.slice(0, 160)})`);
     await ctx.call("upsert-actor-item", { actorId: mageId, itemData: { "system.prepared": prepared }, match: { path: "_id", value: armor } });
 
-    // 3. Plus d'utilisation.
+    // 3. No use left.
     const max = Number((await itemOf(fighterId, wind))?.system?.uses?.max) || 2;
     await ctx.call("upsert-actor-item", { actorId: fighterId, itemData: { "system.uses.spent": max }, match: { path: "_id", value: wind } });
     r = await attempt(fighter, wind, "heal", "go");

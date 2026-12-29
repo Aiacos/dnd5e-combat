@@ -48,7 +48,7 @@ export default {
     const blocked = await planTo(cellOfZombi);
     ctx.expect(!(blocked.found && blocked.arrives && endsAt(blocked, cellOfZombi)), "sans capacité : pas d'arrivée dans la case du Zombi");
 
-    // 2. Forme d'air au Loup.
+    // 2. Air Form for the Loup.
     const removeAir = await lend(AIR, "air-form", wolf);
     const air = await planTo(cellOfZombi);
     ctx.expect(air.found && air.arrives && endsAt(air, cellOfZombi), "Forme d'air : le chemin du moteur finit dans la case du Zombi");

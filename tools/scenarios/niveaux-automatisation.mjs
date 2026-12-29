@@ -89,7 +89,7 @@ export default {
       else ctx.expect(names.length === 0, `attaque d'opportunité : jamais jugée à ce niveau (${names.join(", ") || "personne"})`);
     }
 
-    // 4 et 5. Contenu par objet, action de base.
+    // 4 and 5. Per-item content, basic action.
     const content = (await ctx.call("run-script", { waitMs: 8000, code: `
       const a = game.modules.get("${MODULE_ID}").api; let open = 0, unarmed = null;
       for ( const t of canvas.tokens.placeables ) for ( const i of (t.actor?.items ?? []) ) {

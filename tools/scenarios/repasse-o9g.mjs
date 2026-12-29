@@ -34,7 +34,7 @@ export default {
     const st = (await ctx.engine("stats", { tokenId: fighter.id }))?.statuses ?? [];
     ctx.expect(st.includes("invisible"), `« Turn Invisible » : le Guerrier est Invisible (${st.join(", ") || "rien"} ${used.error ?? ""})`);
 
-    // 2. Le Bouffon.
+    // 2. The Jester.
     ctx.restore(() => ctx.removeEffectsNamed(fighter, /Jester/i).catch(() => {}));
     const jester = await ctx.ensureItem(fighter, `${DMG}dmgDmtJester0000`);
     await pause(1500);

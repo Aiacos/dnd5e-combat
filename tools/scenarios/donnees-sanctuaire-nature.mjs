@@ -42,7 +42,7 @@ export default {
       b._stats = { compendiumSource: BRUTAL };
       items.push(b);
     }
-    // §459 : deux sorts du Manuel dont l'effet a disparu.
+    // §459: two spells of the Handbook whose effect has disappeared.
     for ( const id of ["phbsplAntilifeSh", "phbsplDispelEvil"] ) {
       const s = await ctx.call("get-compendium-entry", { uuid: SPELLS + id }).catch(() => null);
       if ( !s?.data ) continue;

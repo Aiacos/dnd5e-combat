@@ -180,7 +180,7 @@ export default {
     for ( const w of open ) await ctx.call("answer-dialog", { id: w.id, button: "go" });
     for ( const stop = Date.now() + 20000; Date.now() < stop; ) {
       await pause(1500);
-      for ( const w of legalityOf(await dialogs(), mage) ) await ctx.call("answer-dialog", { id: w.id, button: "go" });   // autre raison
+      for ( const w of legalityOf(await dialogs(), mage) ) await ctx.call("answer-dialog", { id: w.id, button: "go" });   // another reason
       if ( usages(await ctx.messagesSince(since)).length ) break;
     }
     await pause(3000);
@@ -189,7 +189,7 @@ export default {
     ctx.expect(alerts(twice).length === 1, `C. double clic : une seule alerte au MJ (${alerts(twice).length})`);
     for ( const c of usages(twice) ) await ctx.settle(c._id ?? c.id, { timeoutMs: 30000 }).catch(() => null);
 
-    // D. Le Bandit entre, force la baguette, ressort : le statut part.
+    // D. The Bandit enters, forces the wand, leaves again: the status goes away.
     await moveBandit({ x: m.x + grid, y: m.y }, "D. entrée dans le champ");
     await pause(2500);
     const bWand = await ctx.ensureItem(bandit, WAND, { byUuid: true, ready: true });

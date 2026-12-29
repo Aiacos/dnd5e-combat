@@ -99,7 +99,7 @@ export default {
     ctx.expect(s?.lit && (Math.round(s.left) === 6 * H), `vide, rallumée : une flasque versée, 6 h (${s?.left})`);
     ctx.expect((await flasks()) === before - 1, `une flasque de moins (${before} → ${await flasks()})`);
 
-    // 5. Vide et sans huile.
+    // 5. Empty and without oil.
     await ctx.engine("toggleLight", { actorId, itemId: lampId, on: false });
     await ctx.call("upsert-actor-item", { actorId, itemData: { [`flags.${MODULE_ID}.burnLeft`]: 0 }, match: { path: "_id", value: lampId } });
     // Not a drop of oil left on the sheet (the safety net restores the quantities).
@@ -107,7 +107,7 @@ export default {
     const refused = await ctx.engine("toggleLight", { actorId, itemId: lampId, on: true });
     ctx.expect(!refused.changed && (refused.reason === "noFuel") && !(await effects()).length, `vide sans huile : refusé (${refused.reason})`);
 
-    // 6. La torche.
+    // 6. The torch.
     const torchId = await ctx.ensureItem(token, TORCH, { system: { quantity: 2 } });
     const lit = await ctx.engine("toggleLight", { actorId, itemId: torchId, on: true });
     ctx.expect(lit.changed && lit.lit && (Math.round(lit.left) === H), `torche allumée sans activité : 1 h (${lit.left})`);

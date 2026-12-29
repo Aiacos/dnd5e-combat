@@ -40,7 +40,7 @@ export default {
     ctx.expect(!!zone, "une zone qui dure est posée");
     if ( !zone ) return;
 
-    // La zone tombe : l'explosion part de son centre.
+    // The area drops: the explosion starts from its centre.
     const mark = await ctx.lastMessageId();
     await ctx.call("delete-scene-object", { sceneId, type: "Region", objectId: zone.id });
     let formula = null;

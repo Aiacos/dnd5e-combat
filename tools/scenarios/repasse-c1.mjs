@@ -130,7 +130,7 @@ export default {
       await startFight([caster, target, ally]);
       const got = await until(failed, { tokenId: caster.id, itemId: spell, activityType: "save", targetTokenIds: [target.id] });
       ctx.expect(!!got && await has(target, "vicious-mockery"), "Moquerie : la Cible rate et porte la marque");
-      await next();   // tour de la Cible
+      await next();   // the Cible's turn
       ctx.expect(await has(target, "vicious-mockery"), "Moquerie : la marque tient pendant le tour de la Cible");
       await next();   // end of the Target's turn
       ctx.expect(!await has(target, "vicious-mockery"), "Moquerie : la marque tombe à la fin du prochain tour de la Cible");

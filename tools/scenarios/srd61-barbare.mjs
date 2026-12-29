@@ -212,7 +212,7 @@ export default {
       const own = await attack(hero, axe, target, { reckless: true, brutal: false });
       ctx.expect(!extraTerms(a.formula, own.formula).length && (await effectsOf(EFFECTS.sundered)).length === 1,
         `attaque suivante du Héros : rien de plus que son Coup brutal (« ${a.formula} » → « ${own.formula} »), l'effet reste`);
-      await ctx.nextTurn(); await pause(2500);   // tour du Lanceur
+      await ctx.nextTurn(); await pause(2500);   // the Lanceur's turn
       const other = await attack(caster, club, target, { confirmed: true });
       const extra = extraTerms(plain.formula, other.formula);
       ctx.expect((extra.length === 1) && (extra[0] === "+5"), `attaque du Lanceur : +5 de Sundered (« ${plain.formula} » → « ${other.formula} »)`);

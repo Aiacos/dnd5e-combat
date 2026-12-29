@@ -38,11 +38,11 @@ export default {
     ctx.expect(save?.done && coherent(save, 12), `sauvegardes jugées contre 12 : ${totals(save)}`);
     ctx.expect(save.success === save.entries.every(e => e.success), `verdict « tous » : ${save.success}`);
 
-    // 3. Sans DD.
+    // 3. Without a DC.
     const free = await ctx.engine("groupRoll", { tokenIds: tokenIds.slice(0, 2), type: "skill", key: "prc", label: "DAS test — no DC" });
     ctx.expect(free?.done && coherent(free, null) && (free.success === null), `sans DD, ni réussite ni verdict : ${totals(free)}, ${free?.success}`);
 
-    // 4. Un seul jet par ligne.
+    // 4. A single roll per line.
     const before = group.entries.map(e => e.total).join(",");
     const forced = await ctx.engine("groupRollForce", { id: group.id, tokenId: tokens[0].id });
     await pause(500);

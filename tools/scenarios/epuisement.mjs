@@ -31,14 +31,14 @@ export default {
     };
     const has = (f, n) => new RegExp(`-\\s*${n}(?!\\d)`).test(f);
 
-    // Niveau 0 : la base.
+    // Level 0: the base.
     await setExh(0); await pause(1200);
     const v0 = await speed();
     const s0 = await ctx.engine("rollSave", { tokenId: fighter.id, ability: "dex" });
     const a0 = await attackFormula();
     ctx.log(`niveau 0 : Vitesse ${v0}, sauvegarde « ${s0?.formula} », attaque « ${a0} »`);
 
-    // Niveau 2.
+    // Level 2.
     await setExh(2); await pause(1500);
     ctx.expect((await statuses()).includes("exhaustion"), "niveau 2 : l'état Épuisement est posé");
     const v2 = await speed();
@@ -57,7 +57,7 @@ export default {
     const reasons = await ctx.engine("attackReasons", { attackerId: fighter.id, targetId: bandit.id, itemId: sword });
     ctx.log(`raisons d'Avantage / Désavantage (l'Épuisement n'en est pas une : c'est un malus) : ${JSON.stringify(reasons)}`);
 
-    // Niveau 6 : Mort.
+    // Level 6: Dead.
     await setExh(6); await pause(2000);
     // dnd5e adds "dead" to the COMPUTED conditions of the Exhaustion effect (ConditionData#prepareDerivedData), not to its
     // data: read on the prepared actor (`actor.statuses`, what the engine consults).

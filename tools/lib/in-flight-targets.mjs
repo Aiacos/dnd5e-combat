@@ -6,7 +6,7 @@
 export const MODULE_ID = "dnd5e-combat";
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Rend the table and the helpers, the Mannequin next to the Guerrier, Help just used on it (the hold is up, its target released). */
+/** Returns the table and the helpers, the Mannequin next to the Guerrier, Help just used on it (the hold is up, its target released). */
 export async function handTargets(ctx, page, { player=false }={}) {
   const fighter = await ctx.token("Guerrier des refus");
   const dummy = await ctx.token("Mannequin des refus");

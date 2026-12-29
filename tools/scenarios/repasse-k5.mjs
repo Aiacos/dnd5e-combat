@@ -50,7 +50,7 @@ export default {
     const tentacle = await lend(`${MM}.mmTentacle000000`);
     const spent = async () => Number((await ctx.call("get-actor", { actorId: caster.actorId })).system?.resources?.legact?.spent) || 0;
 
-    // Combat : l'Ennemi d'abord.
+    // Combat: the Ennemi first.
     await ctx.startCombat([caster, target]);
     const s = await ctx.combat();
     const combat = s.combat ?? s.combats?.[0] ?? s;
@@ -71,7 +71,7 @@ export default {
     const card = (await ctx.messagesSince(u.usageMessageId)).find(m => m.id === a.usageMessageId);
     ctx.expect(card?.flags?.[MODULE_ID]?.cost === "free", `le Tentacule annoncé passe gratuit (coût : ${card?.flags?.[MODULE_ID]?.cost ?? "aucun"})`);
 
-    // Son propre tour.
+    // Its own turn.
     await ctx.nextTurn();
     await pause(2500);
     if ( (await current()) === caster.id ) {

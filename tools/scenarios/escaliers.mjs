@@ -64,7 +64,7 @@ export default {
     ctx.expect(plan.waypoints.filter(w => w.action === "displace").length === 1, "un seul pas `displace` dans le chemin");
     ctx.expect((change.level === level) && (change.climb > 0), `le pas d'escalier change de niveau et porte sa hauteur (climb ${change.climb})`);
 
-    // 1. Aller.
+    // 1. Going there.
     const there = await ctx.engine("move", { tokenId: walker.id, cell: found.cell, levelId: level });
     ctx.log(`aller : ${there.elapsedMs} ms`);
     ctx.expect(there.after.level === level, `arrivé au niveau « ${levelName(there.after.level)} »`);
@@ -73,7 +73,7 @@ export default {
     ctx.expect(!there.newWindows.length, `aucun dialogue ouvert${there.newWindows.length ? ` — ${there.newWindows.map(w => w.title ?? w.id).join(", ")}` : ""}`);
     if ( initialView === home.level ) ctx.expect(there.viewedLevel === level, `la vue du MJ suit le token (« ${levelName(there.viewedLevel)} »)`);
 
-    // 2. Retour.
+    // 2. Coming back.
     const back = await ctx.engine("move", { tokenId: walker.id, cell: home.cell, levelId: home.level });
     ctx.log(`retour : ${back.elapsedMs} ms`);
     ctx.expect((back.after.level === home.level) && (back.after.x === home.x) && (back.after.y === home.y), `revenu à la case de départ, niveau « ${levelName(back.after.level)} »`);

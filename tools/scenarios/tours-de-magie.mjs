@@ -101,7 +101,7 @@ export default {
       const a = await until(() => use(frost, bandit, { activityType: "attack" }), x => x.hit);
       if ( !ctx.expect(!!a, "Rayon de givre : touché (20 essais au plus)") ) return;
       ctx.expect((await stats(bandit))?.speed?.walk === speed0 - 10, `Vitesse ${speed0} → ${(await stats(bandit))?.speed?.walk}`);
-      await next();   // tour du Bandit
+      await next();   // the Bandit's turn
       ctx.expect((await stats(bandit))?.speed?.walk === speed0 - 10, "tour du Bandit : toujours ralenti");
       await next();   // start of the Wizard's next turn
       ctx.expect((await stats(bandit))?.speed?.walk === speed0, `début du tour suivant du Magicien : Vitesse ${(await stats(bandit))?.speed?.walk}`);
@@ -115,9 +115,9 @@ export default {
       if ( !ctx.expect(!!a, "Contact glacial : touché (20 essais au plus)") ) return;
       const h1 = await ctx.engine("heal", { tokenId: bandit.id, amount: 5 });
       ctx.expect(h1.after === h1.before, `soin bloqué (${h1.before} → ${h1.after})`);
-      await next(); await next();   // tour du Bandit, puis tour suivant du Magicien
+      await next(); await next();   // the Bandit's turn, then the Magicien's next turn
       ctx.expect(await fromEffect(bandit, "zwks0mAqBHGZC1Pk"), "au début du tour suivant du Magicien : toujours bloqué");
-      await next();   // fin du tour suivant du Magicien
+      await next();   // end of the Magicien's next turn
       ctx.expect(!(await fromEffect(bandit, "zwks0mAqBHGZC1Pk")), "à la fin de son tour suivant : l'effet tombe");
       const h2 = await ctx.engine("heal", { tokenId: bandit.id, amount: 5 });
       ctx.expect(h2.after === h2.before + 5, `le soin agit de nouveau (${h2.before} → ${h2.after})`);

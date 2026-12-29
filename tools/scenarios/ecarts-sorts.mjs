@@ -72,7 +72,7 @@ export default {
     if ( wanted("repli") ) {
       await ctx.ensureItem(caster, PHB("phbsplExpeditiou"));
       const fight = await ctx.startCombat([caster, target]);
-      // Le lanceur ne referme que le dernier combat ouvert (`ctx.ownCombat`) : celui-ci se referme ici.
+      // The launcher only closes the last combat opened (`ctx.ownCombat`): this one is closed here.
       ctx.restore(() => (fight?.id ? ctx.call("end-combat", { combatId: fight.id }).catch(() => {}) : null));
       // The caster's turn: Dash is paid with its action.
       await ctx.call("run-script", { code: `const c = game.combats.find(x => x.combatants.some(k => k.tokenId === "${caster.id}")); const i = c.turns.findIndex(k => k.tokenId === "${caster.id}"); await c.update({ turn: i }); return i;` });
@@ -103,7 +103,7 @@ export default {
       ctx.expect(!(await hidden(ctx, target)), "Dédale fini : la Cible revient");
     }
 
-    // ---- Parole divine ----
+    // ---- Divine Word ----
     if ( wanted("parole") ) {
       await ctx.ensureItem(caster, PHB("phbsplDivineWord"));
       await setType(ctx, target, "fiend");

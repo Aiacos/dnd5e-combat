@@ -68,7 +68,7 @@ export default {
     await revive();
     await pause(1000);
 
-    // 2. Compagnon sauvage, puis un Repos long.
+    // 2. Wild Companion, then a Long Rest.
     await lend(`${PHB}.classes.Item.phbdrdDruid00000`, { "system.levels": 2 });
     await lend(`${PHB}.classes.Item.phbdrdWildShape0`, { "system.uses.spent": 0 });
     const companion = await lend(`${PHB}.classes.Item.phbdrdWildCompan`);

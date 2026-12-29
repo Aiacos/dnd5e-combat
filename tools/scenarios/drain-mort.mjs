@@ -30,7 +30,7 @@ const [item] = await actor.createEmbeddedDocuments("Item", [{ name: args.name, t
       attack: { type: { value: "melee", classification: "weapon" } }, damage: { parts: [] } } } } }]);
 return { itemId: item.id, activity: item.system.activities.get(args.activity)?.uuid ?? null };
 `;
-/** La cible : PV, maximum en vigueur, Mort, effets de drain. `clean` : retire drain et Mort, remet PV temporaires et PV. */
+/** The target: HP, maximum in force, Dead, drain effects. `clean`: removes drain and Dead, restores Temporary Hit Points and HP. */
 const STATE = `
 const actor = canvas.scene.tokens.get(args.target).actor;
 if ( args.clean ) {

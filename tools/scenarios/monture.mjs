@@ -105,7 +105,7 @@ export default {
       ctx.expect(gone.length === 1, `sans ordre, l'attaque du Zombi demandait l'ordre ; l'ordre le lève (${gone.join(" | ") || "rien de levé"})`);
     }
 
-    // --- 4. Chute ---------------------------------------------------------------------------------------------------------
+    // --- 4. Falling -------------------------------------------------------------------------------------------------------
     await ctx.call("set-status", { tokenId: mount.id, statusId: "prone", active: true });
     await pause(2500);
     s = await state();

@@ -92,7 +92,7 @@ export default {
     }
     if ( !ctx.expect(held, `Morsure : ${prey.name} est Agrippé (12 essais au plus)`) ) return;
 
-    // 3. Engloutissement.
+    // 3. Engulfing.
     await useSwallow();
     await pause(3500);
     const s3 = await statuses(prey);
@@ -100,7 +100,7 @@ export default {
     ctx.expect(!s3.has("grappled"), "englouti : plus Agrippé");
     ctx.expect(await inside(), "englouti : posé dans l'espace du crapaud");
 
-    // 4. Fin du tour du crapaud : l'acide.
+    // 4. End of the toad's turn: the acid.
     const before = await ctx.hp(prey);
     const mark = await ctx.lastMessageId();
     await ctx.nextTurn();

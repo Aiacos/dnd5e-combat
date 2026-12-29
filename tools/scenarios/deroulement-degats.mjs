@@ -76,7 +76,7 @@ export default {
     };
     const kinds = shot => shot.seen.map(s => s.kind).join(" puis ") || "aucune";
 
-    // 1. Au clic de l'auteur.
+    // 1. On the author's click.
     await mode("click");
     let shot = await shoot();
     if ( ctx.expect(!!shot, "click : le Trait de feu touche (huit essais au plus)") ) {
@@ -99,7 +99,7 @@ export default {
       ctx.expect((shot.r.step === "done") && (shot.hpAfter < hp0), `validate : accepté, dégâts appliqués (${hp0} → ${shot.hpAfter})`);
     }
 
-    // 3. Les deux.
+    // 3. Both.
     await mode("clickValidate");
     shot = await shoot({ validate: "apply" });
     if ( ctx.expect(!!shot, "clickValidate : le Trait de feu touche") ) {
@@ -107,7 +107,7 @@ export default {
       ctx.expect(shot.hpAfter < hp0, `clickValidate : dégâts appliqués (${hp0} → ${shot.hpAfter})`);
     }
 
-    // 4. D'office.
+    // 4. Automatically.
     await mode("auto");
     shot = await shoot();
     if ( ctx.expect(!!shot, "auto : le Trait de feu touche") ) {

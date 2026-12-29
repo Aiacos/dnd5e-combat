@@ -49,7 +49,7 @@ export default {
       return d;
     };
 
-    // 1. Masse et bouclier.
+    // 1. Mace and shield.
     let d = await attempt(cleric, flame, "save", dummy);
     ctx.expect(!!d, "Clerc, masse et bouclier : la fenêtre s'ouvre");
     const said = textOf(d);
@@ -59,7 +59,7 @@ export default {
     d = await attempt(mage, ray, "attack", dummy);
     ctx.expect(!d, `Mage, bâton d'une main : aucune fenêtre${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
 
-    // 3. Mage de guerre.
+    // 3. War Caster.
     await ctx.ensureItem(cleric, PHB + "feats.Item.phbftWarCaster00");
     d = await attempt(cleric, flame, "save", dummy);
     ctx.expect(!d, `Mage de guerre : Flamme sacrée sans fenêtre${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);

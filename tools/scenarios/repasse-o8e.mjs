@@ -40,7 +40,7 @@ export default {
     const bow = await enchant("dmgOathbow000000", "hQyhQEtRT1J0ks2q", "phbwepLongbow000");
     await set(bow, { system: { attuned: false } });
 
-    // 1. Hache du berserker.
+    // 1. Berserker Axe.
     await set(axe, { system: { equipped: true, attuned: true } });
     await pause(400);
     let r = await reasons(sword);
@@ -52,7 +52,7 @@ export default {
     r = await reasons(sword);
     ctx.expect(!r.some(n => /Berserker/i.test(n)), `Hache non harmonisée : rien (${r.join(", ") || "aucun"})`);
 
-    // 2. Arc du serment.
+    // 2. Oathbow.
     await set(bow, { system: { equipped: true, attuned: true } });
     await pause(400);
     r = await reasons(sword);

@@ -91,7 +91,7 @@ export default {
         ctx.expect(await on(), `${label} : l'aura arrive sur le Guerrier → l'effet`);
         ctx.expect((await ctx.effectsFrom(pal, identifier)).length > 0, `${label} : le Paladin garde l'effet de sa propre aura`);
 
-        // Le porteur repart.
+        // The bearer moves away again.
         await place(pal, home.x, home.y);
         region = await regionOf(regionId);
         ctx.expect(follows(region, await ctx.position(pal)), `${label} : le Paladin repart → la zone l'a suivi`);

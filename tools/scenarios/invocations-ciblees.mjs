@@ -74,7 +74,7 @@ export default {
       return raised;
     };
 
-    // 1. Doigt de mort sur le Cadavre.
+    // 1. Finger of Death on the Cadavre.
     const finger = await cast("phbsplFingerofDe", "Cadavre", "spell7");
     ctx.expect(finger?.from === "Cadavre", `Doigt de mort : darsh-loot relève le Cadavre (${finger ? `${finger.token.name}` : "rien de relevé"})`);
     ctx.expect(!(await listTokens()).some(t => t.name === "Cadavre"), "Doigt de mort : le token du Cadavre a laissé place au zombi");

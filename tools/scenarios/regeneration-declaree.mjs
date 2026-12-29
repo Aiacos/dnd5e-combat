@@ -61,7 +61,7 @@ export default {
 
     // 2. Fire is no longer what stops it.
     if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
-    await ctx.setHp(bear, 12);   // l'Ours n'a que 22 PV max : 12 - feu + 7 reste en dessous
+    await ctx.setHp(bear, 12);   // the Ours has only 22 max HP: 12 - fire + 7 stays below
     let hit = false;
     for ( let i = 0; (i < 20) && !hit; i++ ) {
       const bolt = await ctx.use({ tokenId: warlock.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [bear.id] });

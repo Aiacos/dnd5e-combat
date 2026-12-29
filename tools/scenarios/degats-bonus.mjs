@@ -61,7 +61,7 @@ export default {
     else ctx.expect(gwm.formula.split(" | ").slice(1).some(f => f.trim() === String(prof)),
       `Maître d'armes lourdes : un jet de + ${prof} (bonus de maîtrise) s'ajoute — « ${gwm.formula} »`);
 
-    // --- Voile spirituel -----------------------------------------------------------------------------------------
+    // --- Spirit Shroud -------------------------------------------------------------------------------------------
     const itemData = {
       name: "Voile spirituel (scénario)", type: "feat", img: "icons/svg/aura.svg",
       system: { identifier: "spirit-shroud" },

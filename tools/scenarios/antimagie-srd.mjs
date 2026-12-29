@@ -80,7 +80,7 @@ export default {
     ctx.expect(count === 1, `un seul comportement « dnd5e.antimagic », celui du système (${count}, ${regions.length} zone(s))`);
     ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »");
 
-    // 3. Le Guerrier entre, puis sort.
+    // 3. The Guerrier enters, then leaves.
     await place(fighter, m.x - grid, m.y);
     await pause(1000);
     ctx.expect((await statuses(fighter)).has("antimagic") && (await bless())?.suppressed === true,

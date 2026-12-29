@@ -181,7 +181,7 @@ export default {
     const bx = r0.x - grid;
     const by = r0.y;
 
-    /* ---- Attaque sournoise ---- */
+    /* ---- Sneak Attack ---- */
 
     await part("sans Avantage ni allié", async () => {
       await tough();
@@ -228,7 +228,7 @@ export default {
       ctx.expect(!a.sneak, "pas d'Attaque sournoise malgré le Guerrier");
     });
 
-    /* ---- En combat ---- */
+    /* ---- In combat ---- */
 
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };

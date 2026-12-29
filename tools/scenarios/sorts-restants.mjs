@@ -99,7 +99,7 @@ export default {
       ctx.expect((rolled > 0) && (t.damage?.applied === expected), `dégâts de feu ${t.save.success ? "moitié" : "entiers"} : ${t.damage?.applied} pour ${rolled}`);
     });
 
-    // 2. Vigueur arcanique.
+    // 2. Arcane Vigor.
     await part("Vigueur arcanique", async () => {
       if ( !ctx.expect(!!mageClass, "le Magicien a une classe (dés de vie)") ) return;
       await ctx.setHp(mage, 1);

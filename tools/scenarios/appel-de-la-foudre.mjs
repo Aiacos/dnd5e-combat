@@ -75,7 +75,7 @@ export default {
     messages = await ctx.messagesSince(since);
     ctx.expect(messages.some(m => (m.type === "usage") && JSON.stringify(m.flags ?? {}).includes("recast")), "la relance est notée (sans emplacement)");
 
-    // 4. La concentration finie, le nuage s'en va.
+    // 4. Once the concentration is over, the cloud goes away.
     await endConcentration();
     await sleep(2500);
     state = (await api("storm", { tokenId: caster.id, itemId: item._id })).result;

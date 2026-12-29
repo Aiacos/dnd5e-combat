@@ -29,7 +29,7 @@ export default {
     ctx.restore(dropConcentration);
     ctx.restore(() => ctx.removeEffectsNamed(druid, /Lame de feu|Flame Blade/i));
 
-    // 1. Lame de feu.
+    // 1. Flame Blade.
     const blade = await ctx.use({ tokenId: druid.id, identifier: "flame-blade", activityId: "OIU1htXAoSF0cU3U" });
     ctx.expect(blade.used, "« Invoquer une lame » utilisé");
     await pause(2500);

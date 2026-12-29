@@ -44,7 +44,7 @@ async function read(dir, fn) {
 
 const text = html => String(html ?? "").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
 
-/* ---- les items lus ---- */
+/* ---- the items read ---- */
 const PHB = join(data, "modules/dnd-players-handbook/packs");
 const SOURCES = [
   { book: "PHB", dir: join(PHB, "spells") }, { book: "PHB", dir: join(PHB, "feats") },
@@ -52,7 +52,7 @@ const SOURCES = [
   { book: "SRD", dir: join(data, "systems/dnd5e/packs/spells24") }, { book: "SRD", dir: join(data, "systems/dnd5e/packs/feats24") },
   { book: "SRD", dir: join(data, "systems/dnd5e/packs/classfeatures") }, { book: "SRD", dir: join(data, "systems/dnd5e/packs/origins24") }
 ];
-// Seulement pour savoir quels identifiants existent (orphelins) : bestiaires, objets, Ravenloft, DMG.
+// Only to know which identifiers exist (orphans): bestiaries, items, Ravenloft, DMG.
 const KNOWN_ONLY = [
   join(PHB, "equipment"), join(PHB, "actors"), join(data, "modules/dnd-monster-manual/packs/actors"),
   join(data, "modules/dnd-monster-manual/packs/features"), join(data, "modules/dnd-dungeon-masters-guide/packs/equipment"),
@@ -180,7 +180,7 @@ for ( const { book, dir, item } of items ) {
     const elsewhere = [...knownIds.entries()].find(([, set]) => set.has(id))?.[0];
     if ( !elsewhere ) add("ref-morte", id);
   }
-  // Effets.
+  // Effects.
   const posed = new Set(activities.flatMap(a => (a.effects ?? []).map(e => e._id)));
   for ( const a of activities ) for ( const e of a.effects ?? [] ) if ( !effectIds.has(e._id) ) add("lien-casse", `${a.type} ${a.name || a._id} → ${e._id}`);
   for ( const e of effects ) {

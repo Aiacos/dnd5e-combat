@@ -32,7 +32,7 @@ export default {
     const hadar = await ctx.ensureItem(mage, `${PHB}.phbsplHungerofHa`, { system: { method: "atwill" } });
     const snare = await ctx.ensureItem(mage, `${PHB}.phbsplEnsnaringS`, { system: { method: "atwill" } });
 
-    // 1. Faim de Hadar.
+    // 1. Hunger of Hadar.
     const hp0 = await ctx.hp(guerrier);
     ctx.restore(() => ctx.setHp(guerrier, hp0));
     const box = await ctx.box(guerrier);

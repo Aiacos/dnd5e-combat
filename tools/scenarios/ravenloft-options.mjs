@@ -117,7 +117,7 @@ export default {
     const c = homes.get(clerc.id).pos;
     const p = homes.get(paladin.id).pos;
 
-    /* ---- Dhampir : Morsure vampirique ---------------------------------------------------------------------------- */
+    /* ---- Dhampir: Vampiric Bite ---------------------------------------------------------------------------------- */
 
     const bite = await lend(guerrier, BITE);
     await part("Morsure vampirique — Drain", async () => {
@@ -175,7 +175,7 @@ export default {
       ctx.expect(done, "morsure sur le Zombi : touché (20 essais au plus)");
     });
 
-    /* ---- Domaine de la Tombe ------------------------------------------------------------------------------------- */
+    /* ---- Grave Domain -------------------------------------------------------------------------------------------- */
 
     await lend(clerc, CIRCLE);
     const necroticOf = async since => (await ctx.messagesSince(since)).filter(m => m.type === "damage")

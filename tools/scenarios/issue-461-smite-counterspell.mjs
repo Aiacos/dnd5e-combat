@@ -50,7 +50,7 @@ export default {
     const budget = token => ctx.engine("budget", { tokenId: token.id });
 
     /**
-     * One attack until the smite window comes: `pick` in it, `counter` ("take", "decline" or null: no answer) in Counterspell's. Rend the
+     * One attack until the smite window comes: `pick` in it, `counter` ("take", "decline" or null: no answer) in Counterspell's. Returns the
      * state before and after, the windows, the cards, the budgets and the resolution. A natural 20 hits Armor Class 60 and a natural 1 misses
      * Armor Class 1, and Lightning Arrow is offered either way: an attack whose outcome is not the one asked for is made again.
      */

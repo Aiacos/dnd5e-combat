@@ -33,7 +33,7 @@ export default {
     });
     const slots = async () => (await ctx.call("get-actor", { actorId: alara.actorId })).system?.spells?.spell3?.value ?? null;
 
-    // 1. Caresse du vampire.
+    // 1. Vampiric Touch.
     const grid = await ctx.gridSize();
     const at = await ctx.position(alara);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y });

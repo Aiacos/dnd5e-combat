@@ -89,7 +89,7 @@ export default {
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
-    /** Combat, au tour de `first` (20), puis les deux autres. */
+    /** Combat, on the turn of `first` (20), then the two others. */
     const fight = async first => {
       const order = [[first, 20], ...[hero, caster, target].filter(t => t !== first).map((t, i) => [t, 15 - 5 * i])];
       await ctx.startCombat(order.map(([t]) => t));

@@ -88,7 +88,7 @@ export default {
     };
     const centreOf = async t => { const b = await ctx.box(t); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 
-    // 1. Esprit vengeur.
+    // 1. Avenger spirit.
     const avenger = await lend("rhwCSAvengerSpv2");
     const c0 = await ctx.hp(cleric);
     await useOn(avenger, [cleric]);
@@ -106,7 +106,7 @@ export default {
     ctx.expect((avenged !== null) && (avenged < 300) && (avenged >= 294), `le Bandit qui touche le Clerc subit 1d6 de force (300 → ${avenged})`);
     await clearAll();
 
-    // 2. Esprit brute.
+    // 2. Brute spirit.
     const brute = await lend("rhwCSBruteSpir1q");
     let pr = null;
     for ( let n = 0; (n < 10) && !pr; n++ ) {
@@ -121,7 +121,7 @@ export default {
     }
     await clearAll();
 
-    // 3. Esprit couard.
+    // 3. Coward spirit.
     const coward = await lend("rhwCSCowardSpi34");
     let scared = false;
     for ( let n = 0; (n < 10) && !scared; n++ ) {
@@ -134,7 +134,7 @@ export default {
     ctx.expect(scared, "Esprit couard : le Bandit Effrayé (10 essais au plus)");
     await clearAll();
 
-    // 4. Esprit diseur de bonne aventure.
+    // 4. Fortune Teller spirit.
     const fortune = await lend("rhwCSFortuneTeZz");
     await useOn(fortune, [cleric]);
     const since4 = await ctx.lastMessageId();
@@ -159,7 +159,7 @@ export default {
     ctx.expect((await ctx.hp(cleric)) > Math.max(1, c0 - 6), "Esprit prêtre : le Clerc soigné");
     await clearAll();
 
-    // 6. Esprit de l'ombre.
+    // 6. Shade spirit.
     const shade = await lend("rhwCSShadeSpirvt");
     await useOn(shade, [cleric]);
     const inv = (await statuses(cleric)).includes("invisible");

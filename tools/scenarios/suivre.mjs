@@ -52,7 +52,7 @@ export default {
     ctx.expect((await state(leader)).followers.includes(follower.id), "le Guerrier a un suiveur");
     ctx.expect(await joined(), "le Clerc vient au contact du Guerrier");
 
-    // 2. Le meneur bouge : le suiveur le rejoint.
+    // 2. The leader moves: the follower joins it.
     const cell = await stepAway(leader);
     if ( !ctx.expect(!!cell, "une case où faire marcher le Guerrier") ) return;
     const before = (await state(follower)).position;
@@ -87,7 +87,7 @@ export default {
       if ( !climbed ) ctx.log("aucun escalier atteignable : suivi d'un niveau à l'autre non exercé");
     }
 
-    // 3. Pas de boucle.
+    // 3. No loop.
     const loop = await ctx.engine("follow", { followerId: leader.id, leaderId: follower.id });
     ctx.expect(loop.following === false, "boucle refusée : le Guerrier ne suit pas le Clerc qui le suit");
 

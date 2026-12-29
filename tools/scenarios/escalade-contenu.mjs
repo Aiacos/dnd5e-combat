@@ -137,7 +137,7 @@ export default {
     if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(1500);
-    await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: false }).catch(() => {});   // la Graisse a pu le renverser
+    await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: false }).catch(() => {});   // the Grease may have knocked it Prone
     await pause(800);
     s = await state(hero);
     ctx.expect(!!used.regionId && s.slippery && !s.walksCeilingsHere && !s.canCeiling,

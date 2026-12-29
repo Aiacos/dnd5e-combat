@@ -39,7 +39,7 @@ export default {
       return !!w && (Math.round(w.x / grid) === cell.j) && (Math.round(w.y / grid) === cell.i);
     };
 
-    // 1. Forme brumeuse.
+    // 1. Misty Form.
     const pcCell = cellAt(at);
     const mistCell = { i: pcCell.i, j: pcCell.j + 1 };
     const intoPc = await ctx.engine("plan", { tokenId: mist.id, cell: pcCell, maxCost: 1e9 });
@@ -50,7 +50,7 @@ export default {
     ctx.expect((walked.after.cell?.i === pcCell.i) && (walked.after.cell?.j === pcCell.j), `la Brume s'arrête dans la case d'Alara (${JSON.stringify(walked.after.cell)})`);
     await ctx.call("move-token", { tokenId: mist.id, x: at.x + grid, y: at.y, elevation: at.elevation });
 
-    // 2. Drain de vie.
+    // 2. Life Drain.
     const drainId = await ctx.engine("identify", { tokenId: mist.id }).then(() => null).catch(() => null);
     const { data: mistTok } = await ctx.call("get-scene-object", { type: "Token", objectId: mist.id });
     const mistItems = (await ctx.call("get-actor", { actorId: mistTok.actorId })).items ?? [];

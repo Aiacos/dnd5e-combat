@@ -41,18 +41,18 @@ export default {
       return (await ctx.engineLog()).slice(before).join("\n");
     };
 
-    // 1. Le Guerrier.
+    // 1. The Guerrier.
     const mmF = await scroll(fighter, "phbsplMagicMissi");
     let log = await read(fighter, mmF);
     ctx.expect(/unintelligible/.test(log), `Guerrier : Projectile magique inintelligible (${/unintelligible/.test(log) ? "refusé" : "lu"})`);
     ctx.expect((await quantity(fighter, mmF)) === 1, "le parchemin du Guerrier reste");
 
-    // 2. Le Magicien, niveau 1.
+    // 2. The Magicien, level 1.
     const mmM = await scroll(mage, "phbsplMagicMissi");
     log = await read(mage, mmM);
     ctx.expect(!/unintelligible|reads .* check/.test(log), `Magicien : Projectile magique part sans test (${log.split("\n").find(l => /unintelligible|check/.test(l)) ?? "ok"})`);
 
-    // 3. Le Magicien, niveau 2.
+    // 3. The Magicien, level 2.
     const ray = await scroll(mage, "phbsplHoldMonste", 10);
     let lost = false, checked = 0;
     for ( let i = 0; (i < 10) && !lost; i++ ) {
@@ -66,7 +66,7 @@ export default {
     ctx.expect(checked > 0, `Immobilisation de monstre (niveau 5) : test DD 15 avant de lancer (${checked} test(s))`);
     ctx.expect(lost, "un test raté efface le sort");
 
-    // 4. Le Roublard, Utilisation d'objets magiques.
+    // 4. The Roublard, Use Magic Device.
     const device = await ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { name: "Use Magic Device (test)", type: "feat", system: { identifier: "use-magic-device" } },
       match: { path: "system.identifier", value: "use-magic-device" } });
     const deviceId = device.itemId ?? device.id ?? device.item?._id;

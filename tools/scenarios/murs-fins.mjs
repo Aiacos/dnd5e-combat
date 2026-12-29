@@ -62,7 +62,7 @@ export default {
     };
     if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
 
-    // 1. Mur de vent.
+    // 1. Wind Wall.
     let id = await pose("Mur de vent", await lend("phbsplWindWall00"), [P(11, 33), { x: 17 * grid, y: 33.4 * grid }]);
     if ( id ) {
       const s = await state(id);
@@ -78,7 +78,7 @@ export default {
       await remove(id);
     }
 
-    // 2. Mur de glace.
+    // 2. Wall of Ice.
     id = await pose("Mur de glace", await lend("phbsplWallofIce0"), [P(11, 33), P(17, 33)]);
     if ( id ) {
       const s = await state(id);
@@ -88,7 +88,7 @@ export default {
       await remove(id);
     }
 
-    // 3. Mur de pierre.
+    // 3. Wall of Stone.
     id = await pose("Mur de pierre", await lend("phbsplWallofSton"), [P(11, 28), P(17, 28)]);
     if ( id ) {
       const s = await state(id);
@@ -96,7 +96,7 @@ export default {
       await remove(id);
     }
 
-    // 4. Mur de force, en globe.
+    // 4. Wall of Force, as a globe.
     const force = await lend("phbsplWallofForc");
     const item = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === force);
     const globe = Object.entries(item?.system?.activities ?? {}).find(([, a]) => a.target?.template?.type === "sphere")?.[0];

@@ -153,7 +153,7 @@ export default {
       let freed = false;
       let tries = 0;
       for ( let n = 0; (n < 20) && !freed; n++ ) {
-        if ( n > 0 ) { await ctx.nextTurn(); await pause(2000); await ctx.nextTurn(); await pause(2000); }   // tour suivant du Zombi
+        if ( n > 0 ) { await ctx.nextTurn(); await pause(2000); await ctx.nextTurn(); await pause(2000); }   // the Zombi's next turn
         await ctx.engine("actionEnd", { tokenId: zombi.id });
         let resave = null;
         for ( const stop = Date.now() + 10000; !resave && (Date.now() < stop); await pause(500) ) resave = await resaveSince(since, last);

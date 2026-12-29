@@ -32,7 +32,7 @@ export default {
     const itemId = await ctx.itemId(warlock.id, "witch-bolt");
     const tethered = async () => (await ctx.call("get-actor", { actorId: warlock.actorId })).flags?.[MODULE_ID]?.tethers?.[itemId] ?? null;
 
-    // 1. L'attaque lie le Zombi.
+    // 1. The attack binds the Zombi.
     const used = await ctx.use({ tokenId: warlock.id, identifier: "witch-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
     const r = await ctx.settle(used.usageMessageId).catch(() => null);
     await pause(1500);

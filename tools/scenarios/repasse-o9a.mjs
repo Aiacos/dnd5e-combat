@@ -90,7 +90,7 @@ export default {
     }
     await clean();
 
-    // 3. Pierre roulante.
+    // 3. Rolling Stone.
     const stone = await ctx.ensureItem(fighter, `${DMG}dmgRollingStone0`);
     t = await untilFail(stone, "MLbhL4DqA54XPO0N", zombi, clean);
     ctx.expect(!!t && (await has(zombi, "prone")), "Pierre roulante ratée : À terre");
@@ -149,7 +149,7 @@ export default {
     ctx.expect(scared, "Masse : sauvegarde réussie → Effrayé");
     await clean();
 
-    // 8. Liens de fer.
+    // 8. Iron Bands.
     const bands = await ctx.ensureItem(fighter, `${DMG}dmgIronBandsOfBi`);
     let bound = false;
     for ( let i = 0; (i < 10) && !bound; i++ ) { await play(bands, "YvxUL75GlG2OoFMg", zombi); bound = await has(zombi, "restrained"); }
@@ -160,7 +160,7 @@ export default {
     }
     await clean();
 
-    // 9. Armure en adamantium.
+    // 9. Adamantine Armor.
     const ada = await ctx.ensureItem(fighter, `${DMG}dmgAdamantineArm`);
     const mail = await ctx.ensureItem(fighter, `${PHB}phbarmChainMail0`);
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });

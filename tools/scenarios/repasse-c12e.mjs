@@ -164,9 +164,9 @@ export default {
       await pause(2000);
       const stunned = async () => ((await ctx.engine("stats", { tokenId: target.id }))?.statuses ?? []).includes("stunned");
       if ( !ctx.expect(await stunned(), "la Cible à 100 PV est Étourdie") ) return;
-      await ctx.nextTurn(); await pause(2000);   // tour de la Cible
+      await ctx.nextTurn(); await pause(2000);   // the Cible's turn
       const since = await ctx.lastMessageId();
-      await ctx.nextTurn(); await pause(6000);   // fin de son tour
+      await ctx.nextTurn(); await pause(6000);   // end of its turn
       const msgs = await ctx.messagesSince(since);
       const card = msgs.find(m => m.flags?.[MODULE_ID]?.resave);
       ctx.expect(!!card, "à la fin de son tour, la sauvegarde est rejouée");

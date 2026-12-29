@@ -58,7 +58,7 @@ export default {
     const at = await ctx.position(wolf);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y, elevation: at.elevation });
 
-    // 1. Absorption de vie.
+    // 1. Life Drain.
     const lifeDrain = await lend(WIGHT, "life-drain", wolf);
     await setTempmax(zombi, 0);
     let hit = null;
@@ -75,7 +75,7 @@ export default {
     }
     await clearDrains(zombi);
 
-    // 2. Morsure du Vampire.
+    // 2. The Vampire's Bite.
     const bite = await lend(VAMPIRE, "bite", zombi);
     await setTempmax(wolf, 0);
     let failed = null;

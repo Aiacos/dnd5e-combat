@@ -66,7 +66,7 @@ export default {
     ctx.expect(!both.detail.some(l => /\d/.test(l)), `jet normal : pas de ligne de dés sous le jet d'attaque (${JSON.stringify(both.detail)})`);
     ctx.expect(both.lines.length >= 4, `la carte nomme l'Avantage, le Désavantage et dit qu'ils s'annulent (${both.lines.length} lignes)`);
 
-    // 3. Avantage seul.
+    // 3. Advantage alone.
     await status("invisible", false);
     const adv = await shoot();
     ctx.expect(adv.advantage.includes("attacker.unseen") && !adv.disadvantage.length, `Zombi aveuglé : Avantage seul décidé (${adv.advantage.join(", ")})`);

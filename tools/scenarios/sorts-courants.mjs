@@ -42,7 +42,7 @@ export default {
       await clearZombi();
       await ctx.setHp(zombi, zhp);
     });
-    // Le maximum en vigueur : le drain passe par `hp.tempmax` (adapter/monsters/drain.mjs).
+    // The maximum in force: the drain goes through `hp.tempmax` (adapter/monsters/drain.mjs).
     const maxHp = async t => { const hp = (await ctx.engine("stats", { tokenId: t.id }))?.hp; return hp ? (hp.max + (hp.tempmax ?? 0)) : null; };
 
     const part = async (label, fn) => {
@@ -104,7 +104,7 @@ export default {
     });
 
     await part("Lenteur", async () => {
-      // L'effet de Lenteur sur le Clerc, venu de son propre sort.
+      // The Slow effect on the Clerc, coming from its own spell.
       const slowUuid = `Actor.${ctok.actorId}.Item.${ids.slow}`;
       const r = await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: ctok.actorId, effectData: {
         name: "Essai : Lenteur", img: "icons/svg/clockwork.svg", origin: slowUuid, transfer: false } });

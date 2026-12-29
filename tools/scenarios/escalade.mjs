@@ -59,7 +59,7 @@ export default {
     ctx.expect((s.room?.max === 3) && (s.room?.ceiling === 15), `plafond à 20 ft : 3 cases au plus, pieds à 15 ft au plus (max ${s.room?.max}, plafond ${s.room?.ceiling})`);
     ctx.expect((s.speed?.native === false) && (s.room?.multiplier === 2), `sans vitesse d'escalade : chaque case coûte le double (×${s.room?.multiplier})`);
 
-    // 2. Monter de deux cases.
+    // 2. Climbing two cells.
     const up = await ctx.engine("climb", { tokenId: hero.id, cells: 2 });
     if ( !ctx.expect(up.done && (up.after.elevation === home.elevation + 10) && (up.after.movementAction === "climb"),
       `monte de 2 cases : élévation ${up.after.elevation}, mode ${up.after.movementAction}`) ) return;

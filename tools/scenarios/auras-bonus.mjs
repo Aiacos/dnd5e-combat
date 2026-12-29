@@ -87,7 +87,7 @@ export default {
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y, elevation: at.elevation });
     await sleep(1500);
 
-    // 2. Commandement des morts-vivants.
+    // 2. Marshal Undead.
     const removeMarshal = await lend(DEATH_KNIGHT, "marshal-undead");
     ctx.expect(!!(await copyOf(zombi, "marshal-undead")), "Commandement : le Zombi (mort-vivant) la reçoit");
     ctx.expect(!(await copyOf(bear, "marshal-undead")), "Commandement : l'Ours brun (bête) non");
@@ -95,7 +95,7 @@ export default {
     await removeMarshal();
     await sleep(1000);
 
-    // 3. Aura de bravoure.
+    // 3. Aura of Bravery.
     await lend(QUESTING, "aura-of-bravery");
     const bravery = await copyOf(zombi, "aura-of-bravery");
     ctx.expect(!!bravery, "Bravoure : le Zombi la reçoit");

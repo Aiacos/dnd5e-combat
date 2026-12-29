@@ -45,7 +45,7 @@ export default {
     const dashItem = placed.find(i => i.flags[MODULE_ID].basicAction === "dash");
     if ( !dashItem ) return;
 
-    // Tour du Magicien.
+    // The Magicien's turn.
     for ( let i = 0; i < 3; i++ ) {
       const state = await ctx.combat();
       const combat = state.combat ?? state.combats?.[0] ?? state;
@@ -66,7 +66,7 @@ export default {
       return null;
     }
 
-    // 2. Pointe.
+    // 2. Dash.
     const dash = await ctx.use({ tokenId: mage.id, itemId: dashItem._id, activityType: "utility" });
     const s1 = await spentOn(dash.usageMessageId);
     ctx.expect(s1?.after?.dashed === true && s1.after.action === 0, `Pointe : action ${s1?.before?.action} → ${s1?.after?.action}, déplacement doublé (${s1?.after?.dashed})`);

@@ -44,7 +44,7 @@ export default {
     await pause(2500);
     ctx.expect(!(await charmed()), "Amitié : le Magicien attaque — le Bandit n'est plus charmé");
 
-    // 2. Le Bouffon
+    // 2. The Jester
     const jester = await ctx.ensureItem(mage, `${DMG}dmgDmtJester0000`);
     const drawn = await ctx.use({ tokenId: mage.id, itemId: jester, activityId: "6WJ08JWazu3OZign", consume: false, targetTokenIds: [] });
     await ctx.settle(drawn.usageMessageId).catch(() => {});
