@@ -21,9 +21,9 @@ export default {
   name: "Arcana Unleashed C1 — consommation sans fenêtre : Grave Power (Épuisement), Ring of Dedicated Focus (dé de vie), Diamond Staff (2 charges)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier or Bandit missing: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -37,12 +37,12 @@ export default {
     ctx.restore(() => setRecovery(rec0.uses.spent));
     const grave = await lend(ctx, wizard, aun("subclasses", "aunGravePower000"));
     const made = await applyModifyItem(ctx, wizard, grave.itemId, "bQ60shzNektNYSL6");
-    ctx.log(`avancement de Grave Power joué : ${JSON.stringify(made)}`);
+    ctx.log(`Grave Power advancement played: ${JSON.stringify(made)}`);
     const activity = (await ctx.call("run-script", { code: `const i = canvas.tokens.get(args.t)?.actor?.items.get(args.i);
       return [...(i?.system.activities ?? [])].map(a => ({ id: a.id, cons: a.consumption.targets.map(c => c.type + ":" + c.value) }));`,
     args: { t: wizard.id, i: recovery } }))?.result ?? [];
-    ctx.log(`Arcane Recovery, activités : ${JSON.stringify(activity)}`);
-    ctx.expect(activity.some(a => a.cons.some(c => c.startsWith("attribute"))), "l'avancement ajoute la consommation d'Épuisement à Arcane Recovery");
+    ctx.log(`Arcane Recovery, activities: ${JSON.stringify(activity)}`);
+    ctx.expect(activity.some(a => a.cons.some(c => c.startsWith("attribute"))), "the advancement adds the Exhaustion consumption to Arcane Recovery");
     for ( const [level, after] of [[0, 0], [2, 1]] ) {
       await setRecovery(0);
       await setExhaustion(level);
@@ -51,9 +51,9 @@ export default {
       await pause(2500);
       const v = await vitals(ctx, wizard);
       const spent = (await readItem(ctx, wizard, recovery))?.uses?.spent;
-      ctx.log(`Épuisement ${level} : ${JSON.stringify(used).slice(0, 200)}`);
-      ctx.expect(!used?.error && (spent === 1), `Épuisement ${level} : Arcane Recovery utilisée, son utilisation dépensée (${spent})`);
-      ctx.expect(v.exhaustion === after, `Épuisement ${level} → ${after} (${v.exhaustion})`);
+      ctx.log(`Exhaustion ${level}: ${JSON.stringify(used).slice(0, 200)}`);
+      ctx.expect(!used?.error && (spent === 1), `Exhaustion ${level}: Arcane Recovery used, its use spent (${spent})`);
+      ctx.expect(v.exhaustion === after, `Exhaustion ${level} → ${after} (${v.exhaustion})`);
     }
     await setExhaustion(0);
 
@@ -72,11 +72,11 @@ export default {
       await ctx.engine("hurt", { tokenId: wizard.id, amount: 50 });
       ring = await answerChoice(ctx, /Dedicated Focus/, accept, { ms: 15000, known });
     }
-    ctx.log(`Ring of Dedicated Focus : ${JSON.stringify(ring)}`);
-    ctx.expect(!!ring, "Ring of Dedicated Focus : la question vient après la sauvegarde de concentration ratée");
+    ctx.log(`Ring of Dedicated Focus: ${JSON.stringify(ring)}`);
+    ctx.expect(!!ring, "Ring of Dedicated Focus: the question comes after the failed concentration save");
     await pause(3000);
     const v1 = await vitals(ctx, wizard);
-    ctx.expect(v1.hd === v0.hd - 1, `un seul dé de vie dépensé (${v0.hd} → ${v1.hd})`);
+    ctx.expect(v1.hd === v0.hd - 1, `a single hit die spent (${v0.hd} → ${v1.hd})`);
 
     // 3. Diamond Staff.
     const staff = await lend(ctx, fighter, aun("items", "aunDiamondStaftz"), { ready: true });
@@ -94,14 +94,14 @@ export default {
       await pause(2500);
       hit = { asked, msgs: await ctx.messagesSince(since) };
     }
-    if ( !ctx.expect(!!hit, "le Guerrier touche le Bandit avec le bâton (10 essais)") ) return;
-    ctx.log(`Diamond Staff : ${JSON.stringify(hit.asked)}`);
-    ctx.expect(!!hit.asked, "Stunning Hit proposé au toucher");
+    if ( !ctx.expect(!!hit, "the Guerrier hits the Bandit with the staff (10 tries)") ) return;
+    ctx.log(`Diamond Staff: ${JSON.stringify(hit.asked)}`);
+    ctx.expect(!!hit.asked, "Stunning Hit offered on hit");
     const charges = (await readItem(ctx, fighter, staff.itemId))?.uses?.spent ?? 0;
-    ctx.expect(charges === charges0 + 2, `deux charges dépensées (${charges0} → ${charges})`);
-    ctx.expect(hit.msgs.some(m => (m.type === "save") && /Bandit/.test(m.alias ?? "")), `la sauvegarde de Constitution du Bandit jouée (${hit.msgs.map(m => m.type).join(", ")})`);
+    ctx.expect(charges === charges0 + 2, `two charges spent (${charges0} → ${charges})`);
+    ctx.expect(hit.msgs.some(m => (m.type === "save") && /Bandit/.test(m.alias ?? "")), `the Bandit's Constitution save played (${hit.msgs.map(m => m.type).join(", ")})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
