@@ -5,6 +5,8 @@
  *  2. Le Zombi tire sur le Clerc : le Guerrier réagit (prise d'office) et devient la cible.
  *  3. Bouclier d'attraction tenu et harmonisé : le carreau tiré sur le Clerc vise le Guerrier, sans réaction ; touché, il ne subit que
  *     la moitié des dégâts (Résistance). Non harmonisé : le carreau reste sur le Clerc.
+ * Dice: the bolts of step 3 are forced to a natural 20 (`rigD20`). The Zombi (+0 to hit, 1d8 - 2) only lands on 19 or 20 against AC 19, and
+ * one hit in four deals nothing: twenty unforced tries failed about one play in five (twice in a row on 2026-12-29).
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -88,6 +90,7 @@ export default {
     let halved = null;
     for ( let i = 0; (i < 20) && (halved === null); i++ ) {
       await standUp();
+      await ctx.engine("rigD20", { face: 20, count: 2 });   // the attack, then the first damage die (its highest face)
       const { t, used } = await shoot(cleric, "none");
       if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction : le carreau tiré sur le Clerc vise le Guerrier (${t?.name ?? "?"})`);
       if ( !t?.hit ) continue;
