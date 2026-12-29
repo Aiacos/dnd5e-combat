@@ -55,7 +55,7 @@ export default {
       return { hit: r.targets?.[0]?.hit === true, lost: hp - (await ctx.hp(foe)) };
     };
 
-    /** Uses an item on a token and waits for what it did. Rend the Hit Points lost by the foe and by the Lanceur. */
+    /** Uses an item on a token and waits for what it did. Returns the Hit Points lost by the foe and by the Lanceur. */
     const own = await ctx.hp(caster);
     ctx.restore(() => ctx.setHp(caster, own));
     const useOn = async (itemId, target) => {

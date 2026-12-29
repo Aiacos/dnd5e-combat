@@ -1,14 +1,16 @@
 /**
- * Arcana Unleashed, bench campaign C7 (summary H, checks 49 and 50): the Help action's rider, and Heroic Inspiration given by an activity.
- *  49. Arcane Safeguard (`helpsCheck`), lent to Bramo: Bramo gives the Help action to the Guerrier's Athletics check (the engine's check
- *      aid, `kind: "help"`) — the window opens for Bramo, accepted: Sheltering Aid gives the Guerrier Temporary Hit Points equal to
- *      Bramo's Proficiency Bonus. A helper with no token on the scene (a world actor carrying the feat): the Help is given, no window.
+ * Arcana Unleashed, bench campaign C7 (summary H, checks 49 and 50): the Help action's rider, and Heroic Inspiration given by an
+ * activity.
+ *  49. Arcane Safeguard (`helpsCheck`), lent to Bramo: Bramo gives the Help action to the Guerrier's Athletics check (the engine's
+ *      check aid, `kind: "help"`) — the window opens for Bramo, accepted: Sheltering Aid gives the Guerrier Temporary Hit Points
+ *      equal to Bramo's Proficiency Bonus. A helper with no token on the scene (a world actor carrying the feat): the Help is
+ *      given, no window.
  *  50. `givesInspiration`:
  *      - Arcane Artist (lent to Bramo), Inspiring Magic on the Guerrier: he gains Heroic Inspiration, with the engine's card;
  *      - Arcane Undertaker (lent to Bramo), Understanding of Death: Bramo himself gains it;
  *      - Inspiring Magic on the Bandit (an NPC): nothing given (`setHeroic` is for characters), no error.
  * Arène de test: Bramo, Guerrier, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, PV temporaires, Inspiration héroïque, acteur sans token.
+ * Restored: lent items, Temporary Hit Points, Heroic Inspiration, actor without a token.
  */
 import { answerChoice, aun, available, keepVitals, lend, openDialogs, vitals } from "../lib/arcana.mjs";
 
@@ -24,10 +26,10 @@ export default {
   name: "Arcana Unleashed C7 — soutien et inspiration : Arcane Safeguard (Sheltering Aid), Arcane Artist, Arcane Undertaker",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Guerrier", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const bramo = await ctx.token("Bramo");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -52,10 +54,10 @@ export default {
     const given = await aid;
     await pause(2500);
     const v = await vitals(ctx, fighter);
-    ctx.log(`Soutien de Bramo : ${JSON.stringify({ given, asked: asked && { title: asked.title, buttons: asked.buttons, text: asked.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) }, temp: v?.temp, prof })}`);
-    ctx.expect(given?.granted === true, "le Soutien est donné");
-    ctx.expect(!!asked, "49 — la fenêtre de l'aidant (Arcane Safeguard) s'ouvre");
-    ctx.expect(v?.temp === prof, `Sheltering Aid : le Guerrier reçoit des PV temporaires = maîtrise de Bramo (${v?.temp} / ${prof})`);
+    ctx.log(`Bramo's Soutien: ${JSON.stringify({ given, asked: asked && { title: asked.title, buttons: asked.buttons, text: asked.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) }, temp: v?.temp, prof })}`);
+    ctx.expect(given?.granted === true, "the Soutien is given");
+    ctx.expect(!!asked, "49 — the helper's window (Arcane Safeguard) opens");
+    ctx.expect(v?.temp === prof, `Sheltering Aid: the Guerrier receives temporary HP = Bramo's proficiency (${v?.temp} / ${prof})`);
 
     // A helper with no token on the scene: a world actor with the feat.
     await script(`await canvas.tokens.get(args.t)?.actor?.update({ "system.attributes.hp.temp": 0 }); return true;`, { t: fighter.id });
@@ -66,7 +68,7 @@ export default {
         flags: { "${MODULE_ID}": { scenario: "arcana-c7-soutien" } } });
       return actor?.id ?? null;`, { uuid: SAFEGUARD });
     ctx.restore(() => script(`await game.actors.get(args.a)?.delete(); return true;`, { a: ghost }).catch(() => {}));
-    if ( ctx.expect(!!ghost, "un acteur du monde avec le don, sans token") ) {
+    if ( ctx.expect(!!ghost, "a world actor with the feat, without a token") ) {
       const known2 = await openDialogs(ctx);
       const r = script(`
         const { requestSkillAid } = await import("/modules/${MODULE_ID}/scripts/runtime/rolls/skill-aid.mjs");
@@ -76,9 +78,9 @@ export default {
       const ok = await r;
       await pause(1500);
       const v2 = await vitals(ctx, fighter);
-      ctx.log(`Soutien sans token : ${JSON.stringify({ ok, window: none?.title ?? null, temp: v2?.temp })}`);
-      ctx.expect(ok === true, "le Soutien de l'aidant sans token est donné");
-      ctx.expect(!none && !v2?.temp, `l'aidant sans token sur la scène : ni fenêtre, ni PV temporaires (${none?.title ?? "aucune fenêtre"}, ${v2?.temp})`);
+      ctx.log(`Soutien without a token: ${JSON.stringify({ ok, window: none?.title ?? null, temp: v2?.temp })}`);
+      ctx.expect(ok === true, "the Soutien of the helper without a token is given");
+      ctx.expect(!none && !v2?.temp, `the helper without a token on the scene: neither window nor temporary HP (${none?.title ?? "no window"}, ${v2?.temp})`);
     }
 
     // --- 50. givesInspiration ---------------------------------------------------------------------------------------------------------------
@@ -96,19 +98,19 @@ export default {
     };
     const a = await giveWith(artist, INSPIRING, [fighter]);
     const fighterIn = await inspired(fighter);
-    ctx.log(`Inspiring Magic sur le Guerrier : ${JSON.stringify({ ...a, fighterIn })}`);
-    ctx.expect(fighterIn === true, "50 — Arcane Artist : l'allié ciblé reçoit l'Inspiration héroïque");
-    ctx.expect(a.cards.some(c => c.kind === "given"), `la carte de l'Inspiration donnée (${JSON.stringify(a.cards)})`);
+    ctx.log(`Inspiring Magic on the Guerrier: ${JSON.stringify({ ...a, fighterIn })}`);
+    ctx.expect(fighterIn === true, "50 — Arcane Artist: the targeted ally receives Heroic Inspiration");
+    ctx.expect(a.cards.some(c => c.kind === "given"), `the card of the Inspiration given (${JSON.stringify(a.cards)})`);
     const b = await giveWith(undertaker, DEATH, []);
     const bramoIn = await inspired(bramo);
-    ctx.log(`Understanding of Death : ${JSON.stringify({ ...b, bramoIn })}`);
-    ctx.expect(bramoIn === true, "Arcane Undertaker : l'utilisateur reçoit l'Inspiration héroïque");
+    ctx.log(`Understanding of Death: ${JSON.stringify({ ...b, bramoIn })}`);
+    ctx.expect(bramoIn === true, "Arcane Undertaker: the user receives Heroic Inspiration");
     const c = await giveWith(artist, INSPIRING, [bandit]);
     const banditIn = await script(`return canvas.tokens.get(args.t)?.actor?.system.attributes.inspiration ?? null;`, { t: bandit.id });
-    ctx.log(`Inspiring Magic sur le Bandit : ${JSON.stringify({ ...c, banditIn })}`);
-    ctx.expect(!c.cards.length && !banditIn, "une cible PNJ : rien n'est donné");
+    ctx.log(`Inspiring Magic on the Bandit: ${JSON.stringify({ ...c, banditIn })}`);
+    ctx.expect(!c.cards.length && !banditIn, "an NPC target: nothing is given");
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

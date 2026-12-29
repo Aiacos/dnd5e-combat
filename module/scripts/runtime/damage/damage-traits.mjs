@@ -1,8 +1,8 @@
 /**
- * Trait qui répond à un type de dégâts subi (`onDamageTaken`, core/damage/damage-traits.mjs) : Gel de l'Élémentaire de l'eau, Aversion au feu du
- * Golem de chair. Les types réellement subis se lisent au calcul des dégâts (`dnd5e.calculateDamage`, comme la Robustesse de la
- * non-vie) ; l'effet du trait est posé sur son porteur une fois les dégâts appliqués (`dnd5e.applyDamage`), par le client du MJ qui
- * les applique. Un effet déjà porté est remplacé : sa durée repart.
+ * Trait that answers a damage type taken (`onDamageTaken`, core/damage/damage-traits.mjs): Freeze of the Water Elemental, Aversion
+ * to Fire of the Flesh Golem. The types actually taken are read at the damage calculation (`dnd5e.calculateDamage`, like Undead
+ * Fortitude); the trait's effect is placed on its bearer once the damage is applied (`dnd5e.applyDamage`), by the client of the GM
+ * that applies it. An effect already borne is replaced: its duration starts again.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -11,7 +11,7 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 
-/** Les traits du porteur qui déclarent `onDamageTaken`. */
+/** The bearer's traits that declare `onDamageTaken`. */
 const traitsOf = actor => Array.from(actor?.items ?? []).map(item => ({ item, rule: contentOf(item).entry?.onDamageTaken ?? null }))
   .filter(t => t.rule);
 

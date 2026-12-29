@@ -1,9 +1,9 @@
 /**
- * Soutien et Intention (SPEC §15.2, vocabulaire 2024 : Help = Soutien, Ready = Intention) :
- *  1. le Magicien, au contact du Zombi, utilise Soutien sur lui : une marque « distrait » est posée ;
- *  2. le Paladin, son allié, attaque le Zombi : avantage « soutien d'un allié », puis la marque tombe ;
- *  3. le Magicien prend l'Intention : son budget consigne `readied`.
- * Remet tokens, PV, items et marques en place.
+ * Help and Ready (SPEC §15.2, 2024 vocabulary; French labels: Soutien = Help, Intention = Ready):
+ *  1. the Wizard, in contact with the Zombie, uses Help on him: a "distracted" mark is placed;
+ *  2. the Paladin, his ally, attacks the Zombie: "ally's help" Advantage, then the mark falls;
+ *  3. the Wizard takes Ready: his budget records `readied`.
+ * Puts back tokens, HP, items and marks.
  */
 const MODULE_ID = "dnd5e-combat";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -20,7 +20,7 @@ export default {
     ctx.restore(() => ctx.setHp(zombi, hp0));
     const move = async (token, x, y) => {
       const r = await ctx.call("move-token", { tokenId: token.id, x, y });
-      if ( !r?.moved && ((r?.after?.x !== x) || (r?.after?.y !== y)) ) throw new Error(`${token.name} non déplacé en ${x},${y}`);
+      if ( !r?.moved && ((r?.after?.x !== x) || (r?.after?.y !== y)) ) throw new Error(`${token.name} not moved to ${x},${y}`);
     };
     for ( const t of [mage, paladin] ) ctx.restore(() => move(t, t.x, t.y));
 
@@ -43,28 +43,28 @@ export default {
     await ctx.startCombat([mage, paladin, zombi]);
     let help = null;
     for ( const until = Date.now() + 6000; !help && (Date.now() < until); await sleep(400) ) help = await engineItem(mage, "help");
-    ctx.expect(!!help, `Soutien posé sur le Magicien (${help?.name ?? "absent"})`);
+    ctx.expect(!!help, `Soutien placed on the Magicien (${help?.name ?? "absent"})`);
     if ( !help ) return;
 
-    // 1. Soutien sur le Zombi.
+    // 1. Help on the Zombi.
     await ctx.use({ tokenId: mage.id, itemId: help._id, activityType: "utility", targetTokenIds: [zombi.id] });
     let marks = [];
     for ( const until = Date.now() + 5000; !marks.length && (Date.now() < until); await sleep(400) ) marks = await zombiMarks();
-    ctx.expect(marks.length === 1, `marque posée sur le Zombi (${marks.map(e => e.name).join(", ") || "aucune"})`);
+    ctx.expect(marks.length === 1, `mark placed on the Zombi (${marks.map(e => e.name).join(", ") || "none"})`);
 
-    // 2. Le Paladin attaque le Zombi.
+    // 2. The Paladin attacks the Zombi.
     const weapon = ((await ctx.call("get-actor", { actorId: paladin.actorId })).items ?? [])
       .find(i => (i.type === "weapon") && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
     const used = await ctx.use({ tokenId: paladin.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [zombi.id] });
     await ctx.settle(used.usageMessageId).catch(() => null);
     const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
     const adv = (attack?.flags?.[MODULE_ID]?.modifiers ?? attack?.flags?.modifiers)?.advantage ?? [];
-    ctx.expect(adv.some(r => r.key === "helped"), `attaque du Paladin (${weapon.name}) : avantage du soutien (${adv.map(r => `${r.who}.${r.key}`).join(", ") || "aucun"})`);
+    ctx.expect(adv.some(r => r.key === "helped"), `Paladin's attack (${weapon.name}): Advantage from the support (${adv.map(r => `${r.who}.${r.key}`).join(", ") || "none"})`);
     let left = marks;
     for ( const until = Date.now() + 5000; left.length && (Date.now() < until); await sleep(400) ) left = await zombiMarks();
-    ctx.expect(!left.length, "la marque est consommée par l'attaque");
+    ctx.expect(!left.length, "the mark is consumed by the attack");
 
-    // 3. Intention.
+    // 3. Ready.
     const ready = await engineItem(mage, "ready");
     const r = await ctx.use({ tokenId: mage.id, itemId: ready._id, activityType: "utility" });
     let spent = null;
@@ -72,6 +72,6 @@ export default {
       const m = (await ctx.call("list-chat-messages", { limit: 20, flagScope: MODULE_ID })).messages?.find(x => x.id === r.usageMessageId);
       spent = m?.flags?.[MODULE_ID]?.spent ?? m?.flags?.spent ?? null;
     }
-    ctx.expect(spent?.after?.readied === true, `Intention : consignée au budget (readied ${spent?.after?.readied})`);
+    ctx.expect(spent?.after?.readied === true, `Intention: recorded in the budget (readied ${spent?.after?.readied})`);
   }
 };

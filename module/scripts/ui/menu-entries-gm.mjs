@@ -14,11 +14,11 @@ import { forceWait, waitsOf } from "../runtime/table/player-waits.mjs";
 import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 
 /**
- * §242 : MJ, sur une créature — « Demander un jet » (la fenêtre de demande, ce token et la sélection cochés). Dans le menu du moteur seulement
- * (retour de l'utilisateur, 2026-10-25 : pas dans le HUD du token) ; sur son propre token aussi, où l'entrée « HUD » le garde à portée.
+ * §242: GM, on a creature — "Request a roll" (the request window, this token and the selection ticked). In the engine's menu only
+ * (user feedback, 2026-10-25: not in the token HUD); on one's own token too, where the "HUD" entry keeps it within reach.
  */
 export function pushGroupRoll(entries, target) {
-  // Issue #32 : MJ — pendant la pause d'un jet raté de 1 ou 2 de ce token : offrir le succès à un prix.
+  // Issue #32: GM — during the pause of a roll that this token failed by 1 or 2: offer success at a price.
   const atCost = atCostMenuEntry(target);
   if ( atCost ) entries.unshift({ ...atCost, group: MENU_GROUPS.URGENT });
   const entry = groupRollEntry(target);
@@ -26,19 +26,19 @@ export function pushGroupRoll(entries, target) {
   // §628: GM — « Apply an effect… »: the effect applier on this token and the selection (removed by the setting `effectApplierMenu`).
   const applier = effectApplierEntry(target);
   if ( applier ) entries.push(applier);
-  // §282 : MJ, sur un personnage joueur — donner ou retirer l'Inspiration héroïque.
+  // §282: GM, on a player character — give or remove Heroic Inspiration.
   const heroic = heroicEntry(target);
   if ( heroic ) entries.push(heroic);
-  // §289 : MJ — Seconde peau : le catalyseur du changement vécu.
+  // §289: GM — "Second Skin": the trigger of the lived change.
   const change = game.user.isGM ? catalystOf(target?.actor) : null;
   if ( change && !catalystArmed(target.actor) ) {
     entries.push({ icon: "fa-solid fa-paw-claws", label: loc("Catalyseur.Menu", { item: change.item.name }), run: () => armCatalyst(target.actor) });
   }
-  // §290 : MJ — fenêtres sans délai : forcer la réponse que le joueur de ce personnage tarde à donner.
+  // §290: GM — windows without delay: force the answer that this character's player is slow to give.
   for ( const wait of game.user.isGM ? waitsOf(target?.actor) : [] ) {
     entries.push({ icon: "fa-solid fa-forward", label: loc("Attente.Menu", { name: wait.userName, what: wait.label }), run: () => forceWait(wait.id) });
   }
-  // §380 : « Rapport de bug… » — le MJ sur toute créature, un joueur sur les siennes (le contexte de ce token est joint).
+  // §380: "Bug report…" — the GM on any creature, a player on their own (this token's context is attached).
   tagEntries(entries, MENU_GROUPS.GM);
   const bug = debugMenuEntry(target);
   if ( bug ) entries.push({ ...bug, group: MENU_GROUPS.REPORT });

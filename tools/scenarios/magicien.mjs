@@ -1,13 +1,13 @@
 /**
- * Le Magicien du Manuel des joueurs 2024 (SPEC §28), monde `dnd-6`. Le Magicien (niveau 1) reçoit, prêtés depuis le compendium du
- * Manuel des joueurs, Sort mineur appuyé, Façonneur de sorts, Évocation améliorée et Calque illusoire ; le Bandit reçoit 300 PV.
- * Vérifie :
- *  - Sort mineur appuyé : Rayon de givre raté → le Bandit perd la moitié des dégâts (arrondie à l'inférieur), sans l'effet de
- *    lenteur ; Aspersion acide sauvegardée → la moitié ;
- *  - Façonneur de sorts : Vague tonnante posée sur le Guerrier et le Bandit — le Guerrier réussit d'office et ne perd rien ;
- *  - Évocation améliorée : la Vague tonnante porte + le modificateur d'Intelligence ;
- *  - Calque illusoire : le Bandit touche le Magicien → la réaction fait rater l'attaque ; le Bouclier, sans emplacement, n'est pas proposé.
- * Remet positions, PV, emplacements, états ; retire les items prêtés.
+ * The 2024 Player's Handbook Wizard (SPEC §28), world `dnd-6`. The Wizard (level 1) gets, lent from the Player's Handbook
+ * compendium, Potent Cantrip, Sculpt Spells, Empowered Evocation and Illusory Self; the Bandit gets 300 HP.
+ * Checks:
+ *  - Potent Cantrip: missed Ray of Frost → the Bandit loses half the damage (rounded down), without the slowing effect;
+ *    saved Acid Splash → half;
+ *  - Sculpt Spells: Thunderwave placed on the Fighter and the Bandit — the Fighter succeeds automatically and loses nothing;
+ *  - Empowered Evocation: Thunderwave carries + the Intelligence modifier;
+ *  - Illusory Self: the Bandit hits the Wizard → the Reaction makes the attack miss; Shield, without a slot, is not offered.
+ * Restores positions, HP, slots, conditions; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook absent: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
@@ -68,21 +68,21 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const total = msg => (msg?.rolls ?? []).reduce((s, r) => s + (r.total ?? 0), 0);
 
     await part("Sort mineur appuyé", async () => {
       const potent = await lend("phbwzdPotentCant");
       await tough(); await place(bandit, g.x + 2 * grid, g.y);
-      // Rayon de givre raté : la moitié, sans la lenteur.
+      // Ray of Frost missed: half, without the slowing.
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
-        await ctx.removeEffectsNamed(tokens.find(x => x.id === bandit.id), /Ralenti|Slowed|Rayon de givre|Ray of Frost/i);   // posée par un essai qui a touché
+        await ctx.removeEffectsNamed(tokens.find(x => x.id === bandit.id), /Ralenti|Slowed|Rayon de givre|Ray of Frost/i);   // placed by a test that hit
         const hp0 = await ctx.hp(bandit);
         const since = await ctx.lastMessageId();
         const u = await ctx.use({ tokenId: mage.id, identifier: "ray-of-frost", activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
@@ -92,13 +92,13 @@ export default {
         const dealt = total((await ctx.messagesSince(since)).find(m => m.type === "damage"));
         const lost = hp0 - (await ctx.hp(bandit));
         const effects = (await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id })).data.delta?.effects ?? [];
-        if ( process.env.DEBUG ) ctx.log(`effets du Bandit : ${JSON.stringify(effects.map(e => [e.name, e.origin, e._stats?.createdTime]))}`);
+        if ( process.env.DEBUG ) ctx.log(`the Bandit's effects: ${JSON.stringify(effects.map(e => [e.name, e.origin, e._stats?.createdTime]))}`);
         const slowed = effects.some(e => /Ralenti|Slowed|givre|Frost/i.test(e.name ?? ""));
-        ctx.expect((dealt > 0) && (lost === Math.floor(dealt / 2)) && !slowed, `Rayon de givre raté : ${dealt} dégâts → ${lost} PV perdus, lenteur ${!!slowed}`);
+        ctx.expect((dealt > 0) && (lost === Math.floor(dealt / 2)) && !slowed, `Rayon de givre missed: ${dealt} damage → ${lost} HP lost, slowing ${!!slowed}`);
         checked = true;
       }
-      ctx.expect(checked, "un Rayon de givre raté (20 essais au plus)");
-      // Aspersion acide sauvegardée : la moitié.
+      ctx.expect(checked, "a missed Rayon de givre (20 tries at most)");
+      // Acid Splash saved: half.
       checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
         const hp0 = await ctx.hp(bandit);
@@ -112,10 +112,10 @@ export default {
         await pause(1500);
         const dealt = total((await ctx.messagesSince(since)).find(m => m.type === "damage"));
         const lost = hp0 - (await ctx.hp(bandit));
-        ctx.expect((dealt > 0) && (lost === Math.floor(dealt / 2)), `Aspersion acide sauvegardée (${t.save.total}) : ${dealt} dégâts → ${lost} PV perdus`);
+        ctx.expect((dealt > 0) && (lost === Math.floor(dealt / 2)), `Aspersion acide saved against (${t.save.total}): ${dealt} damage → ${lost} HP lost`);
         checked = true;
       }
-      ctx.expect(checked, "une Aspersion acide sauvegardée (20 essais au plus)");
+      ctx.expect(checked, "an Aspersion acide saved against (20 tries at most)");
       await unlend(potent);
     });
 
@@ -136,22 +136,22 @@ export default {
       await pause(1500);
       const tf = r?.targets?.find(x => x.name === "Guerrier");
       const tb = r?.targets?.find(x => x.name === "Bandit");
-      ctx.expect(tf?.save?.auto === "sculpted" && tf.save.success === true, `Guerrier épargné : sauvegarde ${JSON.stringify(tf?.save)}`);
-      ctx.expect((await ctx.hp(fighter)) === f0, `Guerrier : ${f0} → ${await ctx.hp(fighter)} PV`);
-      ctx.expect(!!tb?.save && (tb.save.auto !== "sculpted"), `Bandit : sauvegarde jouée (${tb?.save?.total})`);
+      ctx.expect(tf?.save?.auto === "sculpted" && tf.save.success === true, `Guerrier spared: save ${JSON.stringify(tf?.save)}`);
+      ctx.expect((await ctx.hp(fighter)) === f0, `Guerrier: ${f0} → ${await ctx.hp(fighter)} HP`);
+      ctx.expect(!!tb?.save && (tb.save.auto !== "sculpted"), `Bandit: save played (${tb?.save?.total})`);
       const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
       const bonuses = (damage?.flags?.[MODULE_ID]?.bonuses ?? []).map(b => `${b.formula} ${b.damageType}`);
-      // §438 : la part bonus est écrite avec les données de l'acteur (1e2c134 : « @abilities.int.mod » → « 3 ») — la valeur attendue est
-      // lue sur la créature, et doit aussi être un jet de la carte (le moteur y ajoute sa part).
+      // §438: the bonus part is written with the actor's data (1e2c134: "@abilities.int.mod" → "3") — the expected value is
+      // read off the creature, and must also be a roll of the card (the engine adds its share there).
       const int = String((await ctx.engine("stats", { tokenId: mage.id }))?.mods?.int);
       const rolls = (damage?.rolls ?? []).map(x => x.formula);
-      ctx.expect([`@abilities.int.mod thunder`, `${int} thunder`].some(x => bonuses.includes(x)) && rolls.includes(int), `Évocation améliorée : ${bonuses.join(", ")} ; jets ${rolls.join(" + ")} (Intelligence ${int})`);
+      ctx.expect([`@abilities.int.mod thunder`, `${int} thunder`].some(x => bonuses.includes(x)) && rolls.includes(int), `Évocation améliorée: ${bonuses.join(", ")}; rolls ${rolls.join(" + ")} (Intelligence ${int})`);
       await unlend(sculpt); await unlend(empowered);
     });
 
     await part("Calque illusoire", async () => {
       await lend("phbwzdIllusorySe");
-      // Sans emplacement, pas de Bouclier : la seule réaction offerte est le Calque.
+      // Without a slot, no Shield: the only Reaction offered is Illusory Self.
       await ctx.call("update-actor", { actorId: mage.actorId, actorData: { "system.spells.spell1.value": 0 } });
       await tough(); await place(bandit, g.x + grid, g.y);
       let checked = false;
@@ -160,13 +160,13 @@ export default {
         const u = await ctx.use({ tokenId: bandit.id, identifier: "scimitar", activityType: "attack", targetTokenIds: [mage.id], usageConfig: { [MODULE_ID]: { autoReact: "first" } } });
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
         const t = r?.targets?.find(x => x.name === "Magicien");
-        if ( process.env.DEBUG && t?.hit ) ctx.log(`coup : ${JSON.stringify(t).slice(0, 500)} ; ${JSON.stringify(await ctx.engine("identify", { tokenId: mage.id })).match(/illusory[^}]*}/)?.[0]}`);
+        if ( process.env.DEBUG && t?.hit ) ctx.log(`hit: ${JSON.stringify(t).slice(0, 500)}; ${JSON.stringify(await ctx.engine("identify", { tokenId: mage.id })).match(/illusory[^}]*}/)?.[0]}`);
         if ( !t?.reaction ) continue;
         await pause(1000);
-        ctx.expect((t.hit === false) && ((await ctx.hp(mage)) === hp0), `réaction « ${t.reaction} » : touché ${t.hit}, PV ${hp0} → ${await ctx.hp(mage)} (jet ${r.attack?.roll?.total} contre CA ${t.ac})`);
+        ctx.expect((t.hit === false) && ((await ctx.hp(mage)) === hp0), `« ${t.reaction} » reaction: hit ${t.hit}, HP ${hp0} → ${await ctx.hp(mage)} (roll ${r.attack?.roll?.total} against AC ${t.ac})`);
         checked = true;
       }
-      ctx.expect(checked, "le Bandit a touché le Magicien et le Calque a joué (20 essais au plus)");
+      ctx.expect(checked, "the Bandit hit the Magicien and the Calque played (20 tries at most)");
     });
   }
 };

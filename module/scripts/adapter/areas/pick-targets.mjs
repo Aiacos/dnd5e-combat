@@ -1,8 +1,8 @@
 /**
- * §293 : « chaque créature de votre choix dans un rayon de… » (Renvoi des morts-vivants) — ce que le contenu déclare (`pickTargets`) et
- * les créatures que la liste propose : à portée du lanceur (distance 3D du moteur, unité convertie), sur son plan, vivantes, pas des
- * objets, et que la règle de l'activité peut affecter (`targets` : les morts-vivants seuls — la légalité ne redemande rien).
- * L'activité qui peut la remplacer (`upgrade` : Calcination des morts-vivants), si le lanceur a l'item.
+ * §293: "each creature of your choice within a radius of…" (Turn Undead) — what the content declares (`pickTargets`) and
+ * the creatures the list offers: within the caster's range (the engine's 3D distance, unit converted), on their plane, alive, not
+ * objects, and that the activity's rule can affect (`targets`: Undead only — legality asks nothing again).
+ * The activity that can replace it (`upgrade`: Sear Undead), if the caster has the item.
  */
 
 import { contentOf, identifierOf } from "../content/content.mjs";
@@ -22,8 +22,9 @@ import { isBloodiedActor } from "../characters/bloodied.mjs";
 
 
 /**
- * Les cibles d'un message d'utilisation, comme dnd5e les écrit (`TargetsField.getDescriptors`, data/chat-message/fields/targets-field.mjs:32).
- * Le message d'une utilisation suspendue (la fenêtre de choix) les a déjà prises, vides : la relance les pose elle-même.
+ * The targets of a use message, as dnd5e writes them (`TargetsField.getDescriptors`,
+ * data/chat-message/fields/targets-field.mjs:32). The message of a suspended use (the choice window) already took them,
+ * empty: the rerun sets them itself.
  */
 export function targetDescriptorsOf(tokens) {
   const own = globalThis.dnd5e?.dataModels?.chatMessage?.fields?.TargetsField?.getDescriptors;
@@ -32,7 +33,7 @@ export function targetDescriptorsOf(tokens) {
     img: t.texture?.src, name: t.name, token: t.uuid }));
 }
 
-/** §438 : l'effet vient-il de cet item (son origine, par uuid : l'item, ou l'une de ses activités) ? */
+/** §438: does the effect come from this item (its origin, by uuid: the item, or one of its activities)? */
 function carriesFrom(effect, item) {
   if ( originItemOf(effect)?.uuid === item.uuid ) return true;
   const o = effect.system?.origin ?? {};
@@ -54,18 +55,19 @@ export function maxOf(value, activity) {
   }
 }
 
-/** La règle de l'activité, ou null. */
+/** The activity's rule, or null. */
 export function pickTargetsOf(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.pickTargets : null;
-  // §438 : pas pour une manifestation utilitaire suivie d'une liste (`after`) — elle pose l'émanation, la liste vient après.
+  // §438: not for a utility manifestation followed by a list (`after`) — it places the Emanation, the list comes after.
   return (rule && picksFor(rule, activity.id, activity.type)) ? rule : null;
 }
 
 /**
- * L'activité qui peut remplacer celle-ci (`upgrade`), sur un item du même acteur, ou null. §431 : une liste est lue dans l'ordre (la
- * Calcination du Manuel et du SRD de dnd5e 6.0, puis celle du SRD 6.1, portée par le Conduit divin) ; `requires`, un item que le
- * lanceur doit avoir en plus ; jamais l'activité elle-même (« Sear Undead » 6.1 utilisée directement). §438 : jamais une activité cachée à
- * ce niveau par la donnée (« Sear Undead » du Manuel 3.0.0, visible au niveau 5 du Clerc : dnd5e refuserait de l'utiliser).
+ * The activity that can replace this one (`upgrade`), on an item of the same actor, or null. §431: a list is read in order
+ * (the Sear Undead of the Handbook and of dnd5e 6.0's SRD, then that of the 6.1 SRD, carried by Channel Divinity); `requires`,
+ * an item the caster must have in addition; never the activity itself (6.1 "Sear Undead" used directly). §438: never an
+ * activity hidden at this level by the data (the Handbook 3.0.0 "Sear Undead", visible at Cleric level 5: dnd5e would
+ * refuse to use it).
  */
 export function upgradeOf(activity, rule=pickTargetsOf(activity)) {
   if ( !rule?.upgrade || !activity?.actor ) return null;
@@ -81,26 +83,28 @@ export function upgradeOf(activity, rule=pickTargetsOf(activity)) {
 }
 
 /**
- * Les créatures que la liste propose, les plus proches d'abord.
+ * The creatures the list offers, nearest first.
  * @param {Activity} activity
  * @param {object} [options]
- * @param {(token: TokenDocument) => boolean} [options.seen]  Ce que l'utilisateur voit (l'interface le passe) ; par défaut, tout.
- * @param {TokenDocument|null} [options.origin]  The token that uses the activity when it is not the viewed one (the GM's reading of another's use).
- * @param {TokenDocument[]|null} [options.centers]  §438 : les créatures autour desquelles l'émanation est manifestée (enchaînement
- *   `after`) ; par défaut le lanceur, et (`bearers`) toute créature qui porte un effet de l'item.
- * @returns {{caster: TokenDocument|null, radius: number, units: string, creatures: Array<{token: TokenDocument, distance: number, enemy: boolean}>}}
+ * @param {(token: TokenDocument) => boolean} [options.seen]  What the user sees (the interface passes it); by default, everything.
+ * @param {TokenDocument|null} [options.origin]  The token that uses the activity when it is not the viewed one (the GM's reading of
+ *   another's use).
+ * @param {TokenDocument[]|null} [options.centers]  §438: the creatures around which the Emanation is manifested (`after` chain);
+ *   by default the caster, and (`bearers`) any creature that carries an effect of the item.
+ * @returns {{caster: TokenDocument|null, radius: number, units: string,
+ *   creatures: Array<{token: TokenDocument, distance: number, enemy: boolean}>}}
  */
 export function pickCandidates(activity, { seen=() => true, centers=null, rule: given=null, origin=null }={}) {
   const rule = given ?? pickTargetsOf(activity);
   const caster = origin ?? usageTokenOf(activity);
   if ( !rule || !caster?.parent ) return { caster: caster ?? null, radius: 0, units: "", creatures: [] };
   const units = caster.parent.grid.units;
-  // §300 : un rayon en formule (échelle de classe) se lit dans les données de jet de l'activité.
+  // §300: a radius as a formula (class scaling) is read in the activity's roll data.
   const raw = (typeof rule.radius === "string")
     ? (Number(globalThis.dnd5e?.utils?.simplifyBonus?.(rule.radius, activity.getRollData?.() ?? {})) || 0) : rule.radius;
   const radius = lengthIn(raw, rule.units, units);
-  // §438 : les centres et leur rayon — le lanceur au rayon de la règle ; une autre créature au rayon `bearers` (Courroux des mers
-  // manifesté sur un allié : 3 m), sinon au rayon de la règle.
+  // §438: the centers and their radius — the caster at the rule's radius; another creature at the `bearers` radius
+  // (Wrath of the Sea manifested on an ally: 3 m), otherwise at the rule's radius.
   const otherRadius = rule.bearers ? lengthIn(rule.bearers.radius, rule.bearers.units, units) : radius;
   const item = activity.item;
   const bearers = (!centers && rule.bearers && item) ? caster.parent.tokens.filter(t => (t !== caster) && t.actor
@@ -108,14 +112,14 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
   const around = (centers ?? [caster, ...bearers]).map(t => ({ token: t, radius: (t === caster) ? radius : otherRadius }));
   const creatures = [];
   for ( const token of caster.parent.tokens ) {
-    // §296 : `self` — le lanceur aussi (Lueur d'espoir, Survivance : « vous compris »).
+    // §296: `self` — the caster too (Beacon of Hope, "Survival": "including you").
     if ( ((token === caster) && !rule.self) || !token.actor || token.hidden || isObjectToken(token) || isDefeated(token) ) continue;
-    // §438 : « une AUTRE créature dans l'émanation » — pas celle autour de qui elle est manifestée.
+    // §438: "ANOTHER creature in the Emanation" — not the one around whom it is manifested.
     if ( around.some(c => (c.token === token) && (c.token !== caster)) ) continue;
     if ( !samePlane(caster, token) || !seen(token) || excludedByRule(activity, token) ) continue;
     // F6: `sees` — "creatures you can see": the caster's own sight (an unknown answer, no canvas for another scene, does not exclude).
     if ( rule.sees && (caster.parent === canvas?.scene) && (token !== caster) && (canSee(caster, token) === false) ) continue;
-    // §296 : `filter: "bloodied"` — seulement les créatures En sang, à la moitié de leurs PV ou moins (Survivance).
+    // §296: `filter: "bloodied"` — only Bloodied creatures, at half their HP or less ("Survival").
     if ( (rule.filter === "bloodied") && !isBloodiedActor(token.actor) ) continue;
     const distance = (token === caster) ? 0
       : withinCenters(around.map(c => ({ radius: c.radius, distance: (c.token === token) ? 0 : distanceBetween(c.token, token).value })));
@@ -124,7 +128,7 @@ export function pickCandidates(activity, { seen=() => true, centers=null, rule: 
     creatures.push({ token, distance, enemy, checked: (rule.check === "allies") ? !enemy : enemy });
   }
   creatures.sort((a, b) => (a.distance - b.distance) || a.token.name.localeCompare(b.token.name));
-  // §296 : `max` — « une créature de votre choix », « jusqu'à six » : pas plus de cochées d'avance que permis. F4: a formula of the roll data
+  // §296: `max` — "one creature of your choice", "up to six": no more boxes ticked in advance than allowed. F4: a formula of the roll data
   // (« max(1, @abilities.cha.mod) »: the Charisma modifier, at least one) reads as a number here.
   const max = maxOf(rule.max, activity);
   let left = Number.isInteger(max) ? max : Infinity;

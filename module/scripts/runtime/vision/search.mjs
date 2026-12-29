@@ -1,15 +1,15 @@
 /**
- * Chercher (Search, SPEC §16.49, règles 2024), sur le client de celui qui cherche — comme la Furtivité (runtime/vision/hide.mjs),
- * c'est lui qui lance le dé :
- *  - l'item Chercher utilisé : les créatures cachées hostiles de la scène sont jugées (adapter/vision/search.mjs) ; un test de
- *    Sagesse (Perception), au Désavantage si l'une d'elles est en zone légèrement obscurcie pour lui (core/vision/search.mjs) ;
- *  - une créature trouvée cesse d'être cachée (« si un ennemi vous trouve ») : son effet de Furtivité est retiré — par le MJ
- *    actif quand elle n'appartient pas à celui qui cherche.
+ * Search (Search, SPEC §16.49, 2024 rules), on the client of the one who searches — as with Hide (runtime/vision/hide.mjs),
+ * it is he who rolls the die:
+ *  - the Search item used: the hostile hidden creatures of the scene are judged (adapter/vision/search.mjs); a
+ *    Wisdom (Perception) check, with Disadvantage if one of them is in a Lightly Obscured area for him (core/vision/search.mjs);
+ *  - a creature that is found stops being hidden ("if an enemy finds you"): its Hide effect is removed — by the active
+ *    GM when it does not belong to the one who searches.
  * The roll is hidden from every player (VIS-175): « ? » on the searcher's card, the total for the GMs only (adapter/rolls/hidden-roll.mjs).
  * Before the roll, « Search: add a die? » when the character has something to spend (VIS-177 to VIS-182, runtime/vision/search-die.mjs).
  * A neighbour may make the roll wait for its own bar (hook `dnd5e-combat.beforeSearch`, VIS-112 to VIS-114): interrupted, no roll.
  * One that finds something with the same roll says so (hook `dnd5e-combat.searched`, VIS-115): the engine then does not say « finds nothing ».
- * Chercher un objet ou un indice reste au MJ : le test est lancé de toute façon.
+ * Searching for an object or a clue stays with the GM: the check is rolled anyway.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -32,7 +32,7 @@ export const SEARCH_QUERY = `${MODULE_ID}.search`;
 
 async function removeHiding(targetUuid, searcherUuid=null, user=null) {
   const target = await fromUuid(targetUuid);
-  // §472 : d'un joueur, seulement un ennemi caché de son propre fouilleur, sur la même scène (refus de sécurité, non forçable).
+  // §472: from a player, only a Hidden enemy of their own searcher, on the same scene (safety refusal, not forceable).
   if ( needsCheck(user) ) {
     const searcher = searcherUuid ? await fromUuid(searcherUuid) : null;
     if ( !searcher?.actor || !target?.actor || !actsFor(user, searcher.actor) || (searcher.parent !== target.parent)
@@ -107,11 +107,11 @@ async function onPostUse(activity) {
   } finally { waiting.delete(actor.uuid); }
   const candidates = searchCandidates(searcher);
   const mode = searchRollMode(candidates);
-  // §94 : ce que les traits ajoutent à la fouille — un dé (Guetteurs), l'Avantage (Œil vif, une utilisation de l'item s'il en reste).
-  // Un objet (Yeux de l'aigle, Robe aux yeux) ne compte que porté, et harmonisé s'il l'exige.
+  // §94: what traits add to the search — a die (Lookouts), Advantage (Keen Eye, one use of the item if any remain).
+  // An object (Eyes of the Eagle, Robe of Eyes) only counts when worn, and attuned if it requires it.
   const { parts, keen } = searchBonuses(actor.items.map(i => ({ item: i, rule: contentOf(i).entry?.searchBonus ?? null,
     counts: wornOrNotEquipment(i), usesMax: i.system.uses?.max, usesLeft: i.system.uses?.value })));
-  // §252 : le verdict attend la fin des dés 3D, puis se voit et s'entend chez tous.
+  // §252: the verdict waits for the 3D dice to finish, then is seen and heard by everyone.
   const checked = await rolledAndShown(() => rollSearchCheck(actor, "prc", die, { parts, card: true,
     config: { disadvantage: mode === "disadvantage", ...(keen ? { advantage: true } : {}) } }));
   if ( !checked ) return;
@@ -121,7 +121,7 @@ async function onPostUse(activity) {
   log(`search: ${actor.name} (${roll.total}, ${mode}) - `
     + (verdicts.map(v => `${byId.get(v.id)?.name} DC ${v.dc}: ${v.found ? "found" : "no"} (${v.reason}${v.total !== undefined ? ` ${v.total}` : ""})`).join("; ") || "no hidden creature"));
   const found = verdicts.filter(v => v.found).map(v => byId.get(v.id)).filter(Boolean);
-  // Œil vif : « si le test échoue, l'utilisation n'est pas dépensée ».
+  // Keen Eye: "if the check fails, the use is not expended".
   if ( keen && found.length && Number(keen.item.system.uses?.max) ) await spendItemUses(keen.item);
   if ( parts.length || keen ) log(`search: ${[...parts, ...(keen ? [`Advantage (${keen.item.name})`] : [])].join(", ")}`);
   for ( const token of found ) {

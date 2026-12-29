@@ -73,7 +73,7 @@ export default {
       return { dc: item.system.activities.get("${ACTIVITY}")?.save?.dc?.formula };`, { itemId: made.itemId, formula });
     const shapes = () => script(`return { templates: canvas.scene.templates.size, regions: canvas.scene.regions.size };`);
 
-    /** The Magicien casts Ray of Frost on the Zombi; rend the gate card, the time it took, and what followed. */
+    /** The Magicien casts Ray of Frost on the Zombi; returns the gate card, the time it took, and what followed. */
     const cast = async () => {
       await ctx.setHp(zombi, hp0);
       const before = await ctx.lastMessageId();

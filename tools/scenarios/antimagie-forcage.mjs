@@ -1,12 +1,13 @@
 /**
- * §436 (suite) : dans un Champ antimagie, un sort que dnd5e refuse sans aucun hook (`requireMagic`) reste forçable depuis la Barre de
- * DAS · Combat UI et depuis la fiche. Monde `dnd-6`, arène ; Champ antimagie et Trait de feu prêtés du Manuel des joueurs (à volonté).
- *  1. Le Magicien lance le Champ (pose sans clic du moteur) : statut `antimagic`.
- *  2. Barre (`darsh-dnd-ui` `api.mcp.barUse`, comme un clic sur la case) : Trait de feu → la fenêtre « le faire quand même » ;
- *     « Renoncer » : ni carte, ni alerte ; « Utiliser quand même » : carte marquée `overridden` (raison du champ), alerte au MJ.
- *  3. Fiche (`item.use`, comme un clic sur la fiche de dnd5e) : même fenêtre ; « Renoncer » : la carte de l'item, comme dnd5e l'aurait
- *     montrée, sans alerte ; « Utiliser quand même » : carte marquée, alerte au MJ.
- * Remet positions, effets, PV.
+ * §436 (continued): in an Antimagic Field, a spell that dnd5e refuses without any hook (`requireMagic`) stays forceable from the
+ * DAS · Combat UI bar and from the sheet. `dnd-6` world, arena; Antimagic Field and Fire Bolt lent from the Player's
+ * Handbook (at will).
+ *  1. The Wizard casts the Field (placement without engine click): status `antimagic`.
+ *  2. Bar (`darsh-dnd-ui` `api.mcp.barUse`, like a click on the cell): Fire Bolt → the "do it anyway" window;
+ *     "Give up": no card, no alert; "Use anyway": card marked `overridden` (the field's reason), alert to the GM.
+ *  3. Sheet (`item.use`, like a click on the dnd5e sheet): same window; "Give up": the item's card, as dnd5e would have
+ *     shown it, without alert; "Use anyway": card marked, alert to the GM.
+ * Restores positions, effects, HP.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -19,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Bandit"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, bandit] = await Promise.all(names.map(n => ctx.token(n)));
     const homes = new Map();
     for ( const t of [mage, bandit] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t),
@@ -58,13 +59,13 @@ export default {
     const lend = id => ctx.ensureItem(mage, PHB + id, { system: { method: "atwill" } });
     const statuses = async t => new Set((await ctx.effects(t)).flatMap(e => e.statuses ?? []));
 
-    // 1. Le Champ.
+    // 1. The Field.
     const field = await lend("phbsplAntimagicF");
     const used = await ctx.engine("use", { tokenId: mage.id, itemId: field, activityType: "utility" });
     for ( const r of used.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
     if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(2500);
-    if ( !ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »") ) return;
+    if ( !ctx.expect((await statuses(mage)).has("antimagic"), "the Magicien carries the « antimagic » status") ) return;
 
     const bolt = await lend("phbsplFireBolt00");
     const alerts = messages => messages.filter(msg => msg.flags?.[MODULE_ID]?.gmAlert);
@@ -77,11 +78,11 @@ export default {
       if ( !d ) return null;
       await ctx.call("answer-dialog", { id: d.id, button });
       if ( button === "go" ) {
-        const more = await legality(2500);   // une autre raison (pas de cible désignée…) : passée outre aussi
+        const more = await legality(2500);   // another reason (no target designated…): overridden too
         if ( more ) await ctx.call("answer-dialog", { id: more.id, button: "go" });
       }
       if ( button !== "go" ) { await pause(2000); return ctx.messagesSince(since); }
-      // Sans cible désignée, le moteur choisit la cible avant de créer la carte : l'attendre (25 s au plus).
+      // Without a designated target, the engine chooses the target before creating the card: wait for it (25 s at most).
       for ( const stop = Date.now() + 25000; Date.now() < stop; ) {
         await pause(1500);
         const got = await ctx.messagesSince(since);
@@ -90,40 +91,40 @@ export default {
       return ctx.messagesSince(since);
     };
     const forced = async (label, after) => {
-      if ( !ctx.expect(!!after, `${label} : la fenêtre se rouvre`) ) return;
+      if ( !ctx.expect(!!after, `${label}: the window opens again`) ) return;
       const reasons = usages(after)[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-      if ( !reasons.length ) ctx.log(`messages : ${after.map(x => `${x.type}:${Object.keys(x.flags?.[MODULE_ID] ?? {}).join("+")}`).join(" | ")}`);
-      ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `${label}, forcé : la carte porte la raison du champ (${reasons.join(" | ")})`);
+      if ( !reasons.length ) ctx.log(`messages: ${after.map(x => `${x.type}:${Object.keys(x.flags?.[MODULE_ID] ?? {}).join("+")}`).join(" | ")}`);
+      ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `${label}, forced: the card carries the field's reason (${reasons.join(" | ")})`);
       const text = alerts(after)[0]?.flags?.[MODULE_ID]?.gmAlert?.text ?? "";
-      ctx.expect(FIELD_REASON.test(text), `${label}, forcé : alerte au MJ avec la raison du champ (${text})`);
-      ctx.expect((await statuses(mage)).has("antimagic"), `${label} : le Magicien porte toujours le statut après le forçage`);
+      ctx.expect(FIELD_REASON.test(text), `${label}, forced: alert to the GM with the field's reason (${text})`);
+      ctx.expect((await statuses(mage)).has("antimagic"), `${label}: the Magicien still carries the status after forcing`);
       const card = usages(after)[0];
       if ( card ) await ctx.settle(card._id ?? card.id, { timeoutMs: 30000 }).catch(() => null);
     };
 
-    // 2. Depuis la Barre de Combat UI.
+    // 2. From the Combat UI bar.
     const probe = await ctx.call("call-module-api", { moduleId: "darsh-dnd-ui", fn: "barUse", args: { tokenId: mage.id, ref: "Item.none" } })
       .then(() => null).catch(err => err.message);
-    const ui = ctx.expect(!probe, `la Barre de Combat UI répond (api.mcp.barUse)${probe ? ` — ${probe}` : ""}`);
+    const ui = ctx.expect(!probe, `the Combat UI Bar answers (api.mcp.barUse)${probe ? ` — ${probe}` : ""}`);
     if ( ui ) {
       const bar = () => ctx.call("call-module-api", { moduleId: "darsh-dnd-ui", fn: "barUse", args: { tokenId: mage.id, ref: `Item.${bolt}`, targetIds: [bandit.id] } });
       let after = await attempt(bar, "cancel");
-      if ( ctx.expect(!!after, "Barre : Trait de feu dans le champ ouvre la fenêtre « le faire quand même »") ) {
-        ctx.expect(!usages(after).length && !alerts(after).length, `Barre, renoncé : ni carte, ni alerte (${after.length} message(s))`);
+      if ( ctx.expect(!!after, "Bar: Trait de feu in the field opens the « le faire quand même » window") ) {
+        ctx.expect(!usages(after).length && !alerts(after).length, `Bar, given up: no card, no alert (${after.length} message(s))`);
       }
       await forced("Barre", await attempt(bar, "go"));
-    } else ctx.log("DAS · Combat UI sans `api.mcp.barUse` : la Barre n'est pas jouée");
+    } else ctx.log("DAS · Combat UI without `api.mcp.barUse`: the Bar is not played");
 
-    // 3. Depuis la fiche.
+    // 3. From the sheet.
     const sheet = () => ctx.engine("sheetUse", { tokenId: mage.id, itemId: bolt, targetIds: [bandit.id] });
     let after = await attempt(sheet, "cancel");
-    if ( ctx.expect(!!after, "Fiche : Trait de feu dans le champ ouvre la fenêtre « le faire quand même »") ) {
+    if ( ctx.expect(!!after, "Sheet: Trait de feu in the field opens the « le faire quand même » window") ) {
       ctx.expect(!usages(after).length && !alerts(after).length && (itemCards(after).length === 1),
-        `Fiche, renoncé : la carte de l'item seule, comme dnd5e (${itemCards(after).length} carte(s) d'item, ${alerts(after).length} alerte(s))`);
+        `Sheet, given up: the item card alone, as dnd5e does (${itemCards(after).length} item card(s), ${alerts(after).length} alert(s))`);
     }
     await forced("Fiche", await attempt(sheet, "go"));
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

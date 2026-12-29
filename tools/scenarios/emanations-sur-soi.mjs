@@ -1,10 +1,10 @@
 /**
- * §86 — Émanations sur soi dont la donnée n'a pas de gabarit (Manuel des joueurs premium) : le contenu fournit l'émanation de 10 ft
- * (`selfZone`), posée d'office sur le lanceur (§47), et la zone épargne les alliés (`zoneAffects: "enemy"`).
- *  1. Présence royale de Yolande (prêtée au Barde) : l'émanation est posée sur lui ; le Zombi (ennemi) et le Druide (allié) à 1,50 m.
- *     En combat, le Zombi qui finit son tour dedans fait « Emanation Save » (Sagesse) — À terre s'il la rate ; le Druide, jamais.
- *  2. Invocation d'êtres sylvestres (prêtée au Druide) : « Cast » résout sa sauvegarde à la pose sur le Zombi au contact, pas sur
- *     le Barde (allié) ; la zone retient la sœur « Emanation Save ».
+ * §86 — Self Emanations whose data has no template (premium Player's Handbook): the content provides the 10 ft Emanation
+ * (`selfZone`), placed automatically on the caster (§47), and the area spares allies (`zoneAffects: "enemy"`).
+ *  1. Yolande's Regal Presence (lent to the Bard): the Emanation is placed on him; the Zombie (enemy) and Druid (ally) at 1.50 m.
+ *     In combat, the Zombie that ends its turn inside makes "Emanation Save" (Wisdom) — Prone if it fails; the Druid, never.
+ *  2. Conjure Woodland Beings (lent to the Druid): "Cast" resolves its save on placement on the adjacent Zombie, not on
+ *     the Bard (ally); the area retains the sister "Emanation Save".
  */
 import { RESTORED_KEEP } from "../lib/stages.mjs";
 
@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Barde", "Druide", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Barde, Druide ou Zombi absent : non applicable"); return; }
+    if ( !["Barde", "Druide", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Barde, Druide or Zombi missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const barde = await ctx.token("Barde");
     const druide = await ctx.token("Druide");
@@ -28,7 +28,8 @@ export default {
     ctx.restore(() => ctx.call("move-token", { tokenId: zombi.id, x: z0.x, y: z0.y, elevation: 0 }));
     ctx.restore(() => ctx.call("move-token", { tokenId: druide.id, x: d0.x, y: d0.y, elevation: 0 }));
     ctx.restore(() => ctx.removeStatusEffects(zombi, "prone"));
-    // 200 PV le temps du scénario : la Présence royale (4d6) tuait parfois le Zombi, qui n'était plus affecté par la seconde zone.
+    // 200 HP for the scenario's duration: Regal Presence (4d6) sometimes killed the Zombie, which was then no longer affected by
+    // the second area.
     const { data: ztok } = await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id });
     if ( !ztok.actorLink ) {
       const max = ztok.delta?.system?.attributes?.hp?.max ?? null;
@@ -39,14 +40,14 @@ export default {
     const endConcentration = async t => ctx.removeEffectsNamed(t, /Concentr/i);
     ctx.restore(() => endConcentration(barde));
     ctx.restore(() => endConcentration(druide));
-    // Le Zombi à droite du Barde, le Druide à sa gauche : tous deux à 1,50 m.
+    // The Zombie to the Bard's right, the Druid to his left: both at 1.50 m.
     await ctx.call("move-token", { tokenId: zombi.id, x: b0.x + grid, y: b0.y, elevation: 0 });
     await ctx.call("move-token", { tokenId: druide.id, x: b0.x - grid, y: b0.y, elevation: 0 });
     await sleep(800);
     const regionsOf = async () => (await ctx.call("list-scene-objects", { types: ["Region"] })).objects.Region ?? [];
     const zoneState = async id => (await ctx.call("get-scene-object", { type: "Region", objectId: id })).data?.flags?.[MODULE_ID]?.area ?? null;
 
-    // 1. Présence royale de Yolande.
+    // 1. Yolande's Regal Presence.
     const yolande = await ctx.ensureItem(barde, `${PHB}.phbsplYolandesRe`, { system: { method: "atwill" } });
     const before = new Set((await regionsOf()).map(r => r.id));
     const since = await ctx.lastMessageId();
@@ -54,10 +55,10 @@ export default {
     await sleep(3000);
     const zone = (await regionsOf()).find(r => !before.has(r.id) && /Yolande|Présence/i.test(r.name ?? ""));
     if ( zone ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone.id }).catch(() => {}));
-    if ( !ctx.expect(!!zone, `l'émanation est posée d'office sur le Barde (${zone?.name ?? "aucune région"})`) ) return;
+    if ( !ctx.expect(!!zone, `the emanation is placed automatically on the Barde (${zone?.name ?? "no region"})`) ) return;
     const state = await zoneState(zone.id);
     ctx.expect(state?.activity === "dzeoGwKOPG7PHbyE" && state?.affects === "enemy",
-      `zone qui dure : « Emanation Save », alliés épargnés (${JSON.stringify(state && { on: state.on, activity: state.activity, affects: state.affects })})`);
+      `lasting zone: « Emanation Save », allies spared (${JSON.stringify(state && { on: state.on, activity: state.activity, affects: state.affects })})`);
     await ctx.startCombat([barde, zombi, druide]);
     const ticks = async () => (await ctx.messagesSince(since)).filter(m => (m.type === "usage") && (tickOf(m)?.event === "turnEnd"));
     let zombiTick = null;
@@ -65,16 +66,16 @@ export default {
       await ctx.nextTurn(); await sleep(3000);
       zombiTick = (await ticks()).find(m => tickOf(m).token?.endsWith(zombi.id));
     }
-    if ( ctx.expect(!!zombiTick, "fin du tour du Zombi dans l'émanation : la sauvegarde est rejouée") ) {
+    if ( ctx.expect(!!zombiTick, "end of the Zombi's turn in the emanation: the save is replayed") ) {
       const r = await ctx.settle(zombiTick.id).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Zombi");
       await sleep(1500);
       const prone = (await ctx.effects(zombi)).some(e => !e.disabled && (e.statuses ?? []).includes("prone"));
-      ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save, `sauvegarde de Sagesse : ${t?.save?.total} contre DD ${r?.plan?.save?.dc}`);
-      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save, `Wisdom save: ${t?.save?.total} against DC ${r?.plan?.save?.dc}`);
+      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "placed" : "missing"}, consistent with the save (${t?.save?.success ? "succeeded" : "failed"})`);
     }
-    await ctx.nextTurn(); await sleep(3000);   // la fin du tour du Druide, s'il n'est pas encore passé
-    ctx.expect(!(await ticks()).some(m => tickOf(m).token?.endsWith(druide.id)), "le Druide (allié) n'est jamais pris par l'émanation");
+    await ctx.nextTurn(); await sleep(3000);   // the end of the Druid's turn, if it has not passed yet
+    ctx.expect(!(await ticks()).some(m => tickOf(m).token?.endsWith(druide.id)), "the Druide (ally) is never caught by the emanation");
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await endConcentration(barde);
@@ -82,8 +83,8 @@ export default {
     await ctx.removeStatusEffects(zombi, "prone");
     await sleep(1000);
 
-    // 2. Invocation d'êtres sylvestres, par le Druide revenu à sa place : le Zombi au contact, en diagonale au-dessus à droite (case
-    // libre de la distribution), le Barde (allié) à deux cases à droite, dans l'émanation.
+    // 2. Conjure Woodland Beings, by the Druid back in place: the Zombie adjacent, diagonally up and to the right (free cell
+    // of the distribution), the Bard (ally) two cells to the right, in the Emanation.
     await ctx.call("move-token", { tokenId: druide.id, x: d0.x, y: d0.y, elevation: 0 });
     await ctx.call("move-token", { tokenId: zombi.id, x: d0.x + grid, y: d0.y - grid, elevation: 0 });
     await sleep(800);
@@ -93,11 +94,11 @@ export default {
     await sleep(2500);
     const zone2 = (await regionsOf()).find(r => !before2.has(r.id));
     if ( zone2 ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone2.id }).catch(() => {}));
-    if ( !ctx.expect(!!zone2, `l'émanation est posée d'office sur le Druide (${zone2?.name ?? "aucune région"})`) ) return;
+    if ( !ctx.expect(!!zone2, `the emanation is placed automatically on the Druide (${zone2?.name ?? "no region"})`) ) return;
     const r2 = used.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
     const names = (r2?.targets ?? []).map(t => t.name);
-    ctx.expect(names.includes("Zombi") && !names.includes("Barde"), `à la pose : le Zombi sauvegarde, pas le Barde (${names.join(", ") || "personne"})`);
+    ctx.expect(names.includes("Zombi") && !names.includes("Barde"), `on placement: the Zombi saves, not the Barde (${names.join(", ") || "nobody"})`);
     const state2 = await zoneState(zone2.id);
-    ctx.expect(state2?.activity === "UkXLSgFbCBI9CHMf", `zone qui dure : « Emanation Save » à rejouer (${state2?.activity ?? "aucune"})`);
+    ctx.expect(state2?.activity === "UkXLSgFbCBI9CHMf", `lasting zone: « Emanation Save » to replay (${state2?.activity ?? "none"})`);
   }
 };

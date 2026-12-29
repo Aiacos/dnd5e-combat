@@ -1,18 +1,18 @@
 /**
- * §501 (B21) — « si elle devait perdre ses réactions, elle n'en perd qu'une » : `reactions: { perRound: 3, loseOne: true }`. Arène de
- * test : Zombi (acteur synthétique du token) et Guerrier, dans un combat du scénario. Un trait d'essai est prêté au Zombi ; sa règle est
- * dans la surcouche du monde (`overrideContent`, jamais en drapeau d'item).
- *  1. Au début du combat : 3 réactions, il peut réagir.
- *  2. Neutralisé : il garde la faculté de réagir, une réaction de moins (2), avis à la table.
- *  3. Étourdi (2 s plus tard, un autre coup) : une de moins (1), il peut encore réagir.
- *  4. Sans `loseOne` (règle remise à `{ perRound: 3 }`), toujours Neutralisé : il ne peut plus réagir, et le budget ne bouge pas.
- * États retirés d'abord et à la fin (acteur synthétique), trait, surcouche, combat remis. Aucune fenêtre attendue.
+ * §501 (B21) — "if it would lose its reactions, it loses only one": `reactions: { perRound: 3, loseOne: true }`. Test arena:
+ * Zombie (synthetic actor of the token) and Fighter, in a scenario combat. A test trait is lent to the Zombie; its rule is
+ * in the world overlay (`overrideContent`, never in an item flag).
+ *  1. At the start of combat: 3 reactions, it can react.
+ *  2. Incapacitated: it keeps the ability to react, one reaction fewer (2), notice at the table.
+ *  3. Stunned (2 s later, another blow): one fewer (1), it can still react.
+ *  4. Without `loseOne` (rule reset to `{ perRound: 3 }`), still Incapacitated: it can no longer react, the budget stays.
+ * Conditions removed first and at the end (synthetic actor), trait, overlay, combat restored. No window expected.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 const IDENTIFIER = "das-essai-reaction-perdue";
-// Nom en constante : le banc et la référence prennent le premier « name: » indenté de deux espaces pour le titre du scénario.
+// Name as a constant: the bench and the reference take the first "name:" indented by two spaces as the scenario's title.
 const ITEM_NAME = "Essai : réactions multiples";
 const RULE = { reactions: { perRound: 3, loseOne: true } };
 
@@ -24,7 +24,7 @@ const [item] = await actor.createEmbeddedDocuments("Item", [{ name: args.name, t
   system: { identifier: args.identifier, type: { value: "monster" }, description: { value: "<p>Essai §501.</p>" } } }]);
 return { itemId: item.id };
 `;
-/** Le budget de réactions du Zombi dans le combat du scénario. */
+/** The Zombie's reaction budget in the scenario's combat. */
 const BUDGET = `
 const combat = game.combats.get(args.combatId);
 const c = combat?.combatants.find(x => x.tokenId === args.tokenId);
@@ -37,7 +37,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const fighter = await ctx.token("Guerrier");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result ?? null;
@@ -48,13 +48,13 @@ export default {
     ctx.restore(clear);
     const lent = await script(LEND, { tokenId: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME });
     ctx.restore(() => script(LEND, { tokenId: zombie.id, identifier: IDENTIFIER, remove: true }).catch(() => {}));
-    if ( !ctx.expect(!!lent?.itemId, "trait prêté au Zombi") ) return;
+    if ( !ctx.expect(!!lent?.itemId, "trait lent to the Zombi") ) return;
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     await pause(500);
 
     const combat = await ctx.startCombat([zombie, fighter]);
-    if ( !ctx.expect(!!ctx.ownCombat, `combat du scénario lancé (${JSON.stringify(combat)?.slice(0, 120)})`) ) return;
+    if ( !ctx.expect(!!ctx.ownCombat, `scenario combat started (${JSON.stringify(combat)?.slice(0, 120)})`) ) return;
     await pause(1000);
 
     const state = async () => {
@@ -65,33 +65,33 @@ export default {
     const pose = async status => {
       const since = await ctx.lastMessageId();
       await ctx.call("set-status", { tokenId: zombie.id, statusId: status, active: true });
-      await pause(2500);   // au-delà de la fenêtre « même coup » (1,5 s) du moteur
+      await pause(2500);   // beyond the engine's "same blow" window (1.5 s)
       return { ...(await state()), since };
     };
 
     try {
       const s0 = await state();
-      ctx.expect((s0.budget ?? 3) === 3 && s0.canReact && s0.available, `début du combat : 3 réactions, peut réagir (${JSON.stringify(s0)})`);
+      ctx.expect((s0.budget ?? 3) === 3 && s0.canReact && s0.available, `start of combat: 3 reactions, can react (${JSON.stringify(s0)})`);
 
       const s1 = await pose("incapacitated");
-      ctx.expect(s1.statuses.includes("incapacitated"), "Neutralisé posé");
-      ctx.expect(s1.budget === 2, `Neutralisé : une réaction de moins (${s1.budget})`);
-      ctx.expect(s1.canReact && s1.available, `il peut encore réagir (${JSON.stringify(s1)})`);
+      ctx.expect(s1.statuses.includes("incapacitated"), "Neutralisé set");
+      ctx.expect(s1.budget === 2, `Neutralisé: one reaction fewer (${s1.budget})`);
+      ctx.expect(s1.canReact && s1.available, `it can still react (${JSON.stringify(s1)})`);
       ctx.log((await ctx.engineLog().catch(() => [])).filter(l => /Reaction/.test(l)).slice(-2).join(" | "));
 
       const s2 = await pose("stunned");
-      ctx.expect(s2.budget === 1, `Étourdi : une de moins (${s2.budget})`);
-      ctx.expect(s2.canReact, "il peut encore réagir");
+      ctx.expect(s2.budget === 1, `Étourdi: one fewer (${s2.budget})`);
+      ctx.expect(s2.canReact, "it can still react");
 
       await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: { reactions: { perRound: 3 } } });
       await pause(800);
       const s3 = await state();
-      ctx.expect(!s3.canReact, `sans « loseOne », Neutralisé : il ne peut plus réagir (${JSON.stringify(s3)})`);
-      ctx.expect(s3.budget === s2.budget, `et le budget ne bouge pas (${s3.budget})`);
+      ctx.expect(!s3.canReact, `without « loseOne », Neutralisé: it can no longer react (${JSON.stringify(s3)})`);
+      ctx.expect(s3.budget === s2.budget, `and the budget does not move (${s3.budget})`);
     } finally {
       await clear();
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

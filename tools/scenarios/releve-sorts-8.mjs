@@ -1,10 +1,10 @@
 /**
- * Relevé des sorts, lot 5b : barrières (SPEC §163), monde `dnd-6`, arène. Sorts prêtés du Manuel des joueurs (à volonté).
- *  - Champ antimagie (le Magicien) : Flamme sacrée du Zombi sur le Magicien → non affecté ; le Magicien ne peut lancer aucun sort
- *    (souci de légalité) ;
- *  - Coquille antivie (le Clerc) : le Zombi (Mort-vivant) y entre en marchant ; le Bandit (Humanoïde), non ; le Bandit, dehors, au
- *    contact du Guerrier qui est dedans, ne peut pas le frapper au corps à corps (la fenêtre de légalité le dit).
- * Remet positions, effets, combat.
+ * Spell survey, batch 5b: barriers (SPEC §163), world `dnd-6`, arena. Spells lent from the Player's Handbook (at will).
+ *  - Antimagic Field (the Wizard): the Zombie's Sacred Flame on the Wizard → not affected; the Wizard cannot cast any spell
+ *    (legality concern);
+ *  - Antilife Shell (the Cleric): the Zombie (Undead) walks into it; the Bandit (Humanoid) does not; the Bandit, outside, in
+ *    contact with the Fighter who is inside, cannot hit him in melee (the legality window says so).
+ * Restores positions, effects, combat.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Clerc", "Guerrier", "Bandit", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, cleric, fighter, bandit, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, cleric, fighter, bandit, zombi];
     const grid = await ctx.gridSize();
@@ -48,7 +48,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const lend = (t, id) => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
@@ -69,10 +69,10 @@ export default {
       if ( f.usageMessageId ) await ctx.settle(f.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
       const log = (await ctx.engineLog()).filter(l => /unaffected/.test(l) && /Antimagic|antimagie/i.test(l));
-      ctx.expect(log.length > 0 && ((await ctx.hp(mage)) === hp), `Champ antimagie : Flamme sacrée sur le Magicien → ${log.at(-1) ?? "rien au journal"}`);
+      ctx.expect(log.length > 0 && ((await ctx.hp(mage)) === hp), `Champ antimagie: Flamme sacrée on the Magicien → ${log.at(-1) ?? "nothing in the journal"}`);
       const missile = await lend(mage, "phbsplMagicMissi");
       const issues = await ctx.engine("issues", { tokenId: mage.id, itemId: missile });
-      ctx.expect(issues.some(l => /antimag|no spell can be cast|aucun sort/i.test(l)), `Champ antimagie : le Magicien ne lance rien (${issues.join(" ; ") || "aucun souci"})`);
+      ctx.expect(issues.some(l => /antimag|no spell can be cast|aucun sort/i.test(l)), `Champ antimagie: the Magicien casts nothing (${issues.join(" ; ") || "no problem"})`);
     });
 
     await part("Coquille antivie", async () => {
@@ -85,19 +85,19 @@ export default {
       await pause(2500);
       const into = { x: c.x - grid, y: c.y };
       const z = await ctx.engine("move", { tokenId: zombi.id, point: { x: into.x + grid / 2, y: into.y + grid / 2 } });
-      ctx.expect((z.after?.x === into.x) && (z.after?.y === into.y), `Coquille antivie : le Zombi (Mort-vivant) entre (${z.before?.x},${z.before?.y} → ${z.after?.x},${z.after?.y})`);
+      ctx.expect((z.after?.x === into.x) && (z.after?.y === into.y), `Coquille antivie: the Zombi (Undead) enters (${z.before?.x},${z.before?.y} → ${z.after?.x},${z.after?.y})`);
       const b = await ctx.engine("move", { tokenId: bandit.id, point: { x: c.x + grid / 2, y: c.y - grid + grid / 2 } });
       const bAfter = await ctx.position(bandit);
       const inside = Math.hypot((bAfter.x - c.x) / grid, (bAfter.y - c.y) / grid) <= 2;
-      ctx.expect(!inside, `Coquille antivie : le Bandit (Humanoïde) n'entre pas (${b.before?.x},${b.before?.y} → ${bAfter.x},${bAfter.y})`);
-      // §225 : pas davantage par un déplacement du cœur d'un seul tenant (un glisser) — seul `pending` était contrôlé.
+      ctx.expect(!inside, `Coquille antivie: the Bandit (Humanoid) does not enter (${b.before?.x},${b.before?.y} → ${bAfter.x},${bAfter.y})`);
+      // §225: no more by a core move in one piece (a drag) — only `pending` was checked.
       await place(bandit, c.x, c.y - 4 * grid);
       const cell = { i: Math.round((c.y - grid) / grid), j: Math.round(c.x / grid) };
       const dragged = await ctx.engine("rawMove", { tokenId: bandit.id, cell });
       const dAfter = dragged.after ?? await ctx.position(bandit);
       const draggedIn = Math.hypot((dAfter.x - c.x) / grid, (dAfter.y - c.y) / grid) <= 2;
-      ctx.expect(!draggedIn, `Coquille antivie : le Bandit n'entre pas non plus d'un glisser (${dragged.before?.x},${dragged.before?.y} → ${dAfter.x},${dAfter.y})`);
-      // Le Guerrier dedans, au bord ; le Bandit dehors, à son contact.
+      ctx.expect(!draggedIn, `Coquille antivie: the Bandit does not enter by a drag either (${dragged.before?.x},${dragged.before?.y} → ${dAfter.x},${dAfter.y})`);
+      // The Fighter inside, at the edge; the Bandit outside, in contact with him.
       await place(fighter, c.x + 2 * grid, c.y);
       await place(bandit, c.x + 3 * grid, c.y);
       const weapon = await weaponOf(bandit);
@@ -112,7 +112,7 @@ export default {
         const cancel = (d.buttons ?? []).find(x => (x.action === "cancel") || /Renoncer|Give up|Cancel/i.test(x.label ?? ""));
         await ctx.call("answer-dialog", { id: d.id, button: cancel ? (cancel.action ?? cancel.label) : undefined, close: !cancel }).catch(() => {});
       }
-      ctx.expect(/allonge|reach/i.test(text), `Coquille antivie : le coup du Bandit à travers → « ${text.replace(/\s+/g, " ").slice(0, 160)} »`);
+      ctx.expect(/allonge|reach/i.test(text), `Coquille antivie: the Bandit's blow through it → « ${text.replace(/\s+/g, " ").slice(0, 160)} »`);
     });
   }
 };

@@ -1,12 +1,13 @@
 /**
- * Les faits d'état prennent un état ou une liste (DF #253 du 2026-11-23) : `{ "target.hasStatus": ["restrained", "grappled"] }` vaut quand
- * la cible a l'un de ces états — la forme que donne l'en-tête de core/engine/triggers.mjs, que le validateur acceptait mais qui ne tenait jamais.
- * Arène de test, Ensorceleur et Zombi. Une règle d'essai sur Trait de feu (surcouche du monde) : « +5 feu si la cible est Entravée ou
- * Empoignée » (`preDamageRoll`). Le Trait de feu tire jusqu'à toucher :
- *  1. Zombi sans état : pas de « 5 » dans le jet de dégâts ;
- *  2. Zombi Entravé : le « 5 » s'ajoute ;
- *  3. la même règle sous `not` (« sauf Entravée ou Empoignée »), Zombi Entravé : pas de « 5 ».
- * Remis en état : surcouche, état, PV du Zombi.
+ * Condition facts take one condition or a list (DF #253 of 2026-11-23): `{ "target.hasStatus": ["restrained", "grappled"] }` holds
+ * when the target has one of these conditions — the form the header of core/engine/triggers.mjs gives, which the validator
+ * accepted but which never held.
+ * Arène de test, Ensorceleur and Zombi. A test rule on Fire Bolt (world overlay): "+5 fire if the target is Restrained or
+ * Grappled" (`preDamageRoll`). Fire Bolt shoots until it hits:
+ *  1. Zombi with no condition: no "5" in the damage roll;
+ *  2. Zombi Restrained: the "5" is added;
+ *  3. the same rule under `not` ("unless Restrained or Grappled"), Zombi Restrained: no "5".
+ * Restored: overlay, condition, the Zombi's HP.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const LIST = ["restrained", "grappled"];
@@ -17,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Ensorceleur", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur ou Zombi absent : non applicable"); return; }
+    if ( !["Ensorceleur", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur or Zombi missing: not applicable"); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombi = await ctx.token("Zombi");
     const hp0 = await ctx.hp(zombi);
@@ -25,9 +26,9 @@ export default {
     ctx.restore(() => ctx.call("set-status", { tokenId: zombi.id, statusId: "restrained", active: false }).catch(() => {}));
     const { before } = await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: bonus({ "target.hasStatus": LIST }) });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: "fire-bolt", entry: before }).catch(() => {}));
-    if ( before ) ctx.log(`surcouche déjà posée sur fire-bolt, remplacée le temps du scénario : ${JSON.stringify(before)}`);
+    if ( before ) ctx.log(`overlay already set on fire-bolt, replaced for the duration of the scenario: ${JSON.stringify(before)}`);
 
-    /** Trait de feu jusqu'à toucher (12 essais) : les formules du jet de dégâts, ou null. */
+    /** Fire Bolt until it hits (12 tries): the damage roll's formulas, or null. */
     const hit = async label => {
       for ( let i = 0; i < 12; i++ ) {
         await ctx.setHp(zombi, 200);
@@ -38,25 +39,25 @@ export default {
         await pause(1500);
         const damage = (await ctx.messagesSince(since)).find(m => m.type === "damage");
         const formulas = (damage?.rolls ?? []).map(x => x.formula);
-        ctx.log(`${label} : ${JSON.stringify(formulas)}`);
+        ctx.log(`${label}: ${JSON.stringify(formulas)}`);
         return formulas;
       }
-      ctx.expect(false, `${label} : aucun toucher en 12 essais`);
+      ctx.expect(false, `${label}: no hit in 12 tries`);
       return null;
     };
     const hasFive = f => !!f && f.slice(1).some(x => x.trim() === "5");
 
-    const plain = await hit("sans état");
-    if ( plain ) ctx.expect(!hasFive(plain), `sans état : pas de +5 (${plain.join(" | ")})`);
+    const plain = await hit("no status");
+    if ( plain ) ctx.expect(!hasFive(plain), `no status: no +5 (${plain.join(" | ")})`);
 
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "restrained", active: true });
     await pause(800);
     const held = await hit("Entravé");
-    if ( held ) ctx.expect(hasFive(held), `Entravé, l'un des états de la liste : +5 feu (${held.join(" | ")})`);
+    if ( held ) ctx.expect(hasFive(held), `Entravé, one of the statuses in the list: +5 fire (${held.join(" | ")})`);
 
     await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: bonus({ not: { "target.hasStatus": LIST } }) });
     await pause(300);
-    const negated = await hit("sous not, Entravé");
-    if ( negated ) ctx.expect(!hasFive(negated), `sous « not », Entravé : pas de +5 (${negated.join(" | ")})`);
+    const negated = await hit("under not, Entravé");
+    if ( negated ) ctx.expect(!hasFive(negated), `under « not », Entravé: no +5 (${negated.join(" | ")})`);
   }
 };

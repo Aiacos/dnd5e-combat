@@ -1,13 +1,13 @@
 /**
- * §289 : chantiers du 2026-10-30, lot 7 (dons), monde `dnd-6`, Arène de test. Le Paladin reçoit les dons sombres de Ravenloft et la
- * Faveur de vigueur ; leurs effets sont posés comme la sauvegarde ratée les poserait (`api.mcp.placeItemEffect`). Vérifie :
- *  - Anatomie aberrante : Étourdi jusqu'à la FIN de son prochain tour (la donnée l'arrêtait au début) ;
- *  - Murmures recueillis : Voix d'outre-tombe donne aussi le Désavantage aux jets d'attaque ;
- *  - Ombre vivante : Neutralisé jusqu'au début de son prochain tour, puis la table « Volonté de l'ombre » est tirée ;
- *  - Seconde peau : le catalyseur déclaré par le MJ, la sauvegarde de Charisme au début de son tour suivant ; ratée, forme alternative
- *    déjà dépensée : Étourdi jusqu'au début du tour d'après ;
- *  - Faveur de vigueur : le bonus de Constitution une fois jusqu'au début de son prochain tour, pas à chaque tour d'un autre.
- * Remet effets, combat, utilisations ; retire les items prêtés.
+ * §289: work items of 2026-10-30, batch 7 (feats), `dnd-6` world, Test Arena. The Paladin receives Ravenloft's dark feats and
+ * Boon of Fortitude; their effects are placed as the failed save would place them (`api.mcp.placeItemEffect`). Checks:
+ *  - Aberrant Anatomy: Stunned until the END of its next turn (the data ended it at the start);
+ *  - Collected Whispers: Voice from Beyond the Grave also gives Disadvantage on attack rolls;
+ *  - Living Shadow: Incapacitated until the start of its next turn, then the "Shadow's Will" table is rolled;
+ *  - Second Skin: the catalyst declared by the GM, the Charisma save at the start of its following turn; failed, alternate form
+ *    already spent: Stunned until the start of the turn after;
+ *  - Boon of Fortitude: the Constitution bonus once until the start of its next turn, not on every other creature's turn.
+ * Restores effects, combat, uses; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const RAVENLOFT = "Compendium.dnd-ravenloft-horrors-within.options.Item.";
@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Paladin", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-ravenloft-horrors-within.options") ) { ctx.log("Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-ravenloft-horrors-within.options") ) { ctx.log("Ravenloft missing: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const zombi = await ctx.token("Zombi");
     const sceneId = (await ctx.scene()).sceneId;
@@ -62,12 +62,12 @@ export default {
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await reset(); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
-    /** Combat Paladin (20) / Zombi (10), au tour du Paladin. */
+    /** Combat Paladin (20) / Zombie (10), on the Paladin's turn. */
     const fight = async () => {
       await ctx.startCombat([pal, zombi]);
       const c = await ctx.combat();
@@ -88,13 +88,13 @@ export default {
       await place("aberrant", "ON3Q0GCwGVqeS0WV");
       await pause(800);
       const STUN = /Warping Flesh|Chair déformante/i;
-      ctx.expect(await has(STUN), "Étourdi posé (au tour du Paladin)");
-      await next();   // fin du tour du Paladin (celui de la pose), tour du Zombi
-      ctx.expect(await has(STUN), "la fin du tour de la pose ne compte pas");
-      await next();   // round 2, tour du Paladin : la donnée le faisait tomber ici
-      ctx.expect(await has(STUN), "au début de son tour suivant, toujours Étourdi");
-      await next();   // fin de ce tour
-      ctx.expect(!(await has(STUN)), "à la fin de son tour suivant, l'effet tombe");
+      ctx.expect(await has(STUN), "Étourdi placed (on the Paladin's turn)");
+      await next();   // end of the Paladin's turn (the one of the placement), Zombie's turn
+      ctx.expect(await has(STUN), "the end of the turn it was placed on does not count");
+      await next();   // round 2, Paladin's turn: the data made it end here
+      ctx.expect(await has(STUN), "at the start of their next turn, still Étourdi");
+      await next();   // end of this turn
+      ctx.expect(!(await has(STUN)), "at the end of their next turn, the effect drops");
     });
 
     await part("Murmures recueillis", async () => {
@@ -102,7 +102,7 @@ export default {
       await place("whispers", "T67RGbFPYgYo6Ics");
       await pause(800);
       const r = await ctx.engine("attackReasons", { attackerId: pal.id, targetId: zombi.id, itemId: sword });
-      ctx.expect(r.disadvantage.length === base.disadvantage.length + 1, `Voix d'outre-tombe : Désavantage aux jets d'attaque (${JSON.stringify(r.disadvantage)})`);
+      ctx.expect(r.disadvantage.length === base.disadvantage.length + 1, `Voix d'outre-tombe: Disadvantage on attack rolls (${JSON.stringify(r.disadvantage)})`);
     });
 
     await part("Ombre vivante", async () => {
@@ -110,52 +110,52 @@ export default {
       await place("shadow", "MmYLSlBTwu1FC8UR");
       await pause(800);
       const WILL = /Ominous Will|Volonté funeste/i;
-      ctx.expect(await has(WILL), "Neutralisé posé");
-      await next();   // tour du Zombi
-      ctx.expect(await has(WILL), "toujours Neutralisé pendant le tour du Zombi");
+      ctx.expect(await has(WILL), "Neutralisé placed");
+      await next();   // the Zombi's turn
+      ctx.expect(await has(WILL), "still Neutralisé during the Zombi's turn");
       const since = await ctx.lastMessageId();
-      await next();   // round 2, tour du Paladin
-      ctx.expect(!(await has(WILL)), "au début de son tour, l'effet tombe");
+      await next();   // round 2, the Paladin's turn
+      ctx.expect(!(await has(WILL)), "at the start of their turn, the effect drops");
       let drawn = null;
       for ( const stop = Date.now() + 10000; !drawn && (Date.now() < stop); await pause(700) ) {
         drawn = (await ctx.messagesSince(since)).find(m => /Shadow|Volonté|ombre/i.test(`${m.flavor ?? ""} ${m.text ?? ""}`));
       }
-      ctx.expect(!!drawn, `la table « Volonté de l'ombre » est tirée (« ${(drawn?.text ?? drawn?.flavor ?? "").slice(0, 80)} »)`);
+      ctx.expect(!!drawn, `the « Volonté de l'ombre » table is drawn (« ${(drawn?.text ?? drawn?.flavor ?? "").slice(0, 80)} »)`);
     });
 
     await part("Seconde peau", async () => {
-      // Forme alternative déjà dépensée, et la sauvegarde de Charisme ratée à coup sûr (essai).
-      // §295 : l'usage gratuit de la Forme alternative est compté sur son activité (ZrjtFFSbJZTj8Cfm) dans la donnée de Ravenloft.
+      // Alternate form already spent, and the Charisma save certain to fail (try).
+      // §295: the free use of Alternate Form is counted on its activity (ZrjtFFSbJZTj8Cfm) in the Ravenloft data.
       await ctx.call("upsert-actor-item", { actorId: pal.actorId, itemData: { "system.uses.spent": 1, "system.activities.ZrjtFFSbJZTj8Cfm.uses.spent": 1 }, match: { path: "_id", value: ids.skin } });
       await ctx.call("upsert-embedded-effect", { ...palTarget, effectData: { name: "Essai : âme vacillante", img: "icons/svg/daze.svg", transfer: false,
         changes: [{ key: "system.abilities.cha.bonuses.save", value: "-40", type: "add" }] } });
       await fight();
       const armed = await ctx.engine("catalyst", { tokenId: pal.id });
-      ctx.expect(armed?.armed === true, `en combat, le catalyseur est noté (${JSON.stringify(armed)})`);
-      await next();   // tour du Zombi
+      ctx.expect(armed?.armed === true, `in combat, the catalyst is noted (${JSON.stringify(armed)})`);
+      await next();   // the Zombi's turn
       const since = await ctx.lastMessageId();
-      await next();   // round 2, tour du Paladin : la sauvegarde
+      await next();   // round 2, Paladin's turn: the save
       let card = null;
       for ( const stop = Date.now() + 20000; !card && (Date.now() < stop); await pause(700) ) card = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.catalyst);
       const c = card?.flags?.[MODULE_ID]?.catalyst;
-      ctx.expect(c?.success === false && c?.outcome === "stunned", `au début de son tour, la sauvegarde ratée, forme dépensée : Étourdi (${JSON.stringify(c ?? null)})`);
-      // Nom de l'effet selon la langue du client : « Transformation involontaire (Étourdi) » dans la traduction Ravenloft-fr.
+      ctx.expect(c?.success === false && c?.outcome === "stunned", `at the start of their turn, the save failed, form spent: Étourdi (${JSON.stringify(c ?? null)})`);
+      // Effect name depending on the client's language: "Transformation involontaire (Étourdi)" in the Ravenloft-fr translation.
       const STUN = /Involuntary Change|Changement involontaire|Transformation involontaire/i;
-      ctx.expect(await has(STUN), "l'effet Étourdi de l'item est posé");
-      await next(); await next();   // tour du Zombi, puis round 3 : son tour suivant commence
-      ctx.expect(!(await has(STUN)), "au début de son tour suivant, il n'est plus Étourdi");
+      ctx.expect(await has(STUN), "the item's Étourdi effect is placed");
+      await next(); await next();   // the Zombi's turn, then round 3: its next turn begins
+      ctx.expect(!(await has(STUN)), "at the start of their next turn, no longer Étourdi");
     });
 
     await part("Faveur de vigueur", async () => {
       await fight();
       const first = await ctx.engine("fortified", { tokenId: pal.id });
-      if ( !(first.con > 0) ) { ctx.log(`modificateur de Constitution ${first.con} : rien à vérifier`); return; }
-      ctx.expect(first.extra === first.con, `premier soin de son tour : +${first.extra}`);
-      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "second soin du même tour : rien");
-      await next();   // tour du Zombi : l'ancienne règle (une fois par tour de combat) le rendait ici
-      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "pendant le tour du Zombi : toujours rien");
-      await next();   // son tour suivant
-      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === first.con, "au début de son tour suivant : de nouveau");
+      if ( !(first.con > 0) ) { ctx.log(`Constitution modifier ${first.con}: nothing to check`); return; }
+      ctx.expect(first.extra === first.con, `first heal of their turn: +${first.extra}`);
+      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "second heal of the same turn: nothing");
+      await next();   // Zombie's turn: the old rule (once per combat turn) gave it here
+      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === 0, "during the Zombi's turn: still nothing");
+      await next();   // its next turn
+      ctx.expect((await ctx.engine("fortified", { tokenId: pal.id })).extra === first.con, "at the start of their next turn: again");
     });
   }
 };

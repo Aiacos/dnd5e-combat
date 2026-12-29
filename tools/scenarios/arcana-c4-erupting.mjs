@@ -1,13 +1,14 @@
 /**
- * Arcana Unleashed, bench campaign C4 (lot 9 6a, check 5): Boon of Erupting Spellpower, Spell Overload (`greatWeaponFighting`, spell
- * form: `spells: "slot"`, `uses`, `status: "prone"`).
- *  5a. Burning Hands (save spell) cast with a slot on the Bandit: the question comes before the damage roll; "Overload" — the damage roll
+ * Arcana Unleashed, bench campaign C4 (lot 9 6a, check 5): Boon of Erupting Spellpower, Spell Overload (`greatWeaponFighting`,
+ * spell form: `spells: "slot"`, `uses`, `status: "prone"`).
+ *  5a. Burning Hands (save spell) cast with a slot on the Bandit: the question comes before the damage roll; "Overload" — the
+ *  damage roll
  *      carries `min3`, the boon's use is spent, the Bandit damaged falls Prone.
  *  5b. Chromatic Orb (spell attack) with a slot, the use given back: asked too, the damage roll carries `min3`.
  *  5c. Fire Bolt (cantrip): no question. Burning Hands with no use left: no question.
  * Great Weapon Fighting (the fighting style, same key) is not played here: its own scenarios cover it.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, emplacements, PV et À terre du Bandit.
+ * Restored: lent items, slots, the Bandit's HP and Prone.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -19,9 +20,9 @@ export default {
   name: "Arcana Unleashed C4 — Boon of Erupting Spellpower : dés min3 et À terre, seulement avec un emplacement",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const hp0 = await ctx.hp(bandit);
@@ -63,35 +64,35 @@ export default {
     const u0 = await usesLeft();
     const a = await cast(burning, "save", "yes");
     const u1 = await usesLeft();
-    ctx.log(`Burning Hands : ${JSON.stringify({ ...a, uses: [u0, u1] })}`);
-    ctx.expect(!!a.asked, "sort à emplacement (sauvegarde) : la question est posée avant les dégâts");
-    ctx.expect(a.damage.some(f => /min3/.test(f)), `les dés de dégâts portent min3 (${a.damage.join(" | ")})`);
-    ctx.expect(((u0.activity ?? u0.item) - (u1.activity ?? u1.item)) === 1, `l'utilisation du don est dépensée (${JSON.stringify([u0, u1])})`);
-    ctx.expect(a.prone === true, "le Bandit touché par les dégâts tombe À terre");
+    ctx.log(`Burning Hands: ${JSON.stringify({ ...a, uses: [u0, u1] })}`);
+    ctx.expect(!!a.asked, "spell with a slot (save): the question is asked before the damage");
+    ctx.expect(a.damage.some(f => /min3/.test(f)), `the damage dice carry min3 (${a.damage.join(" | ")})`);
+    ctx.expect(((u0.activity ?? u0.item) - (u1.activity ?? u1.item)) === 1, `the feat's use is spent (${JSON.stringify([u0, u1])})`);
+    ctx.expect(a.prone === true, "the Bandit hit by the damage falls À terre");
 
     // 5b. Spell attack with a slot.
     await giveBack();
     let b = null;
     for ( let n = 0; (n < 5) && !b?.damage?.length; n++ ) b = await cast(orb, "attack", "yes");
-    ctx.log(`Chromatic Orb : ${JSON.stringify(b)}`);
-    ctx.expect(!!b?.asked, "attaque de sort à emplacement : la question est posée");
-    ctx.expect((b?.damage ?? []).some(f => /min3/.test(f)), `les dés de dégâts portent min3 (${(b?.damage ?? []).join(" | ")})`);
+    ctx.log(`Chromatic Orb: ${JSON.stringify(b)}`);
+    ctx.expect(!!b?.asked, "spell attack with a slot: the question is asked");
+    ctx.expect((b?.damage ?? []).some(f => /min3/.test(f)), `the damage dice carry min3 (${(b?.damage ?? []).join(" | ")})`);
 
     // 5c. Cantrip; no use left.
     await giveBack();
     let c = null;
     for ( let n = 0; (n < 5) && !c?.damage?.length; n++ ) c = await cast(fireBolt, "attack", null);
-    ctx.log(`Fire Bolt : ${JSON.stringify(c)}`);
-    ctx.expect(!c?.asked, "tour de magie : pas de question");
-    ctx.expect(!(c?.damage ?? []).some(f => /min3/.test(f)), "tour de magie : pas de min3");
+    ctx.log(`Fire Bolt: ${JSON.stringify(c)}`);
+    ctx.expect(!c?.asked, "cantrip: no question");
+    ctx.expect(!(c?.damage ?? []).some(f => /min3/.test(f)), "cantrip: no min3");
     await script(`const i = canvas.tokens.get(args.t)?.actor?.items.get(args.i); const a = i?.system.activities.get(args.a);
       if ( a?.uses?.max ) await i.update({ ["system.activities." + args.a + ".uses.spent"]: a.uses.max });
       if ( i?.system.uses?.max ) await i.update({ "system.uses.spent": i.system.uses.max });`, { t: mage.id, i: boon, a: OVERLOAD });
     const d = await cast(burning, "save", null);
-    ctx.log(`Burning Hands sans utilisation : ${JSON.stringify(d)}`);
-    ctx.expect(!d.asked, "plus d'utilisation : pas de question");
+    ctx.log(`Burning Hands without a use: ${JSON.stringify(d)}`);
+    ctx.expect(!d.asked, "no use left: no question");
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

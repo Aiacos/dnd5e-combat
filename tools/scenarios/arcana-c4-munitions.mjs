@@ -5,12 +5,13 @@
  *      - the attack card carries `system.ammunition` = the arrow;
  *      - the arrow's "Dispelling Effect" usage card is made with the Bandit as its target, on the GM's side;
  *      - Bless ends on the Bandit;
- *      - with the last arrow of the stack (quantity 1, which dnd5e may destroy as it fires): what happens is logged — nothing is played
- *        when the item is gone (lot 6 note), and nothing breaks.
+ *      - with the last arrow of the stack (quantity 1, which dnd5e may destroy as it fires): what happens is logged — nothing is
+ *        played when the item is gone (lot 6 note), and nothing breaks.
  *  27. Goading Ammunition (Arrow) (`ammunitionHit { activity ZmDXxcujlFLeb3de }`, `noReactions`): the hit plays the Bandit's
- *      Charisma save, DC 13 (forced 1: failed); the "No Reactions" effect placed comes from the arrow (its origin is the ammunition item).
+ *      Charisma save, DC 13 (forced 1: failed); the "No Reactions" effect placed comes from the arrow (its origin is the ammunition
+ *      item).
  * Arène de test: Guerrier, Bandit, Clerc. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : munitions prêtées, dernière munition choisie de l'arc, Bénédiction, effets du Bandit, PV.
+ * Restored: lent ammunition, the bow's last chosen ammunition, Bless, the Bandit's effects, HP.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -21,9 +22,9 @@ export default {
   name: "Arcana Unleashed C4 — munitions : Dispelling et Goading Ammunition au toucher",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit ou Clerc absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit or Clerc missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const cleric = await ctx.token("Clerc");
@@ -80,10 +81,10 @@ export default {
 
     // --- 26. Dispelling Ammunition ---------------------------------------------------------------------------------------------
     const dispelling = (await lend(ctx, fighter, aun("items", "aunDispellingA5p"), { system: { quantity: 3 } })).itemId;
-    if ( !ctx.expect(await bless(), "Bénédiction du Clerc posée sur le Bandit") ) return;
+    if ( !ctx.expect(await bless(), "the Clerc's Bénédiction placed on the Bandit") ) return;
     const q0 = await quantity(dispelling);
     const shot = await hitWith(dispelling);
-    if ( ctx.expect(!!shot, "flèche dissipante : le Bandit est touché") ) {
+    if ( ctx.expect(!!shot, "dispelling arrow: the Bandit is hit") ) {
       const attack = shot.msgs.find(m => m.type === "attack");
       const sys = await script(`return game.messages.get(args.m)?.system?.ammunition ?? null;`, { m: attack?.id ?? null });
       const card = shot.msgs.find(m => (m.type === "usage") && (m.id !== shot.used.usageMessageId));
@@ -92,11 +93,11 @@ export default {
           systemKeys: Object.keys(m?.system?.toObject?.() ?? m?.system ?? {}),
           das: Object.keys(m?.flags?.["dnd5e-combat"] ?? {}), dnd5e: Object.keys(m?.flags?.dnd5e ?? {}),
           author: m?.author?.isGM ?? null, speaker: m?.speaker?.alias ?? null };`, { m: card.id }) : null;
-      ctx.log(`tir dissipant : ${JSON.stringify({ ammunition: sys, card: cardInfo, quantity: [q0, await quantity(dispelling)], msgs: shot.msgs.map(m => m.flavor || m.type).slice(0, 10) })}`);
-      ctx.expect(sys === dispelling, `la carte d'attaque porte system.ammunition = la flèche (${sys})`);
-      ctx.expect(!!cardInfo && cardInfo.targets.includes("Bandit"), `la carte « Dispelling Effect » a le Bandit pour cible, côté MJ (${JSON.stringify(cardInfo)})`);
+      ctx.log(`dispelling shot: ${JSON.stringify({ ammunition: sys, card: cardInfo, quantity: [q0, await quantity(dispelling)], msgs: shot.msgs.map(m => m.flavor || m.type).slice(0, 10) })}`);
+      ctx.expect(sys === dispelling, `the attack card carries system.ammunition = the arrow (${sys})`);
+      ctx.expect(!!cardInfo && cardInfo.targets.includes("Bandit"), `the « Dispelling Effect » card targets the Bandit, on the GM side (${JSON.stringify(cardInfo)})`);
       await pause(1500);
-      ctx.expect(!(await blessed()), "la Bénédiction (niveau 1) est dissipée sur le Bandit");
+      ctx.expect(!(await blessed()), "the Bénédiction (level 1) is dispelled on the Bandit");
     }
     // The last arrow of the stack.
     await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.quantity": 1 }, match: { path: "_id", value: dispelling } });
@@ -107,33 +108,33 @@ export default {
       const gone = (await quantity(dispelling)) === null;
       const card = last.msgs.find(m => (m.type === "usage") && (m.id !== last.used.usageMessageId));
       const log = (await ctx.engineLog()).filter(l => /ammunition|Dispelling/i.test(l)).slice(0, 4);
-      ctx.log(`dernière flèche : ${JSON.stringify({ itemGone: gone, card: card?.flavor ?? card?.id ?? null, blessed: await blessed(), log })}`);
+      ctx.log(`last arrow: ${JSON.stringify({ itemGone: gone, card: card?.flavor ?? card?.id ?? null, blessed: await blessed(), log })}`);
       const errs = await ctx.clientErrors();
-      ctx.expect(!errs.length, `dernière flèche de la pile : rien ne casse (${errs.map(e => e.message ?? e.text).join(" | ").slice(0, 200)})`);
-    } else ctx.log("dernière flèche : pas de touche en 8 essais");
+      ctx.expect(!errs.length, `last arrow of the stack: nothing breaks (${errs.map(e => e.message ?? e.text).join(" | ").slice(0, 200)})`);
+    } else ctx.log("last arrow: no hit in 8 tries");
     await ctx.removeEffectsFrom(bandit, "bless").catch(() => {});
     await ctx.removeEffectsFrom(cleric, "bless").catch(() => {});
 
     // --- 27. Goading Ammunition -------------------------------------------------------------------------------------------------
     const goading = (await lend(ctx, fighter, aun("items", "aunGoadingAmmuiO"), { system: { quantity: 3 } })).itemId;
     const g = await hitWith(goading, { save: 1 });
-    if ( ctx.expect(!!g, "flèche provocatrice : le Bandit est touché") ) {
+    if ( ctx.expect(!!g, "provoking arrow: the Bandit is hit") ) {
       const save = g.msgs.find(m => (m.type === "save") && /Bandit/.test(m.alias ?? ""));
       const saveInfo = save ? await script(`const m = game.messages.get(args.m); const r = m?.rolls?.[0];
         return { ability: m?.flags?.dnd5e?.roll?.ability ?? m?.system?.ability ?? r?.options?.ability ?? null, flavor: m?.flavor ?? "",
           target: r?.options?.target ?? null, total: r?.total ?? null };`, { m: save.id }) : null;
-      ctx.log(`sauvegarde : ${JSON.stringify(saveInfo)} ; ${JSON.stringify(g.msgs.map(m => m.flavor || m.type).slice(0, 10))}`);
-      ctx.expect((saveInfo?.ability === "cha") || /Charisma|Charisme/.test(saveInfo?.flavor ?? ""), `sauvegarde de Charisme du Bandit (${saveInfo?.ability ?? saveInfo?.flavor})`);
-      ctx.expect(saveInfo?.target === 13, `DD 13 (${saveInfo?.target})`);
+      ctx.log(`save: ${JSON.stringify(saveInfo)}; ${JSON.stringify(g.msgs.map(m => m.flavor || m.type).slice(0, 10))}`);
+      ctx.expect((saveInfo?.ability === "cha") || /Charisma|Charisme/.test(saveInfo?.flavor ?? ""), `the Bandit's Charisma save (${saveInfo?.ability ?? saveInfo?.flavor})`);
+      ctx.expect(saveInfo?.target === 13, `DC 13 (${saveInfo?.target})`);
       const origins = await ctx.effectsFrom(bandit, "goading-ammunition-arrow");
       const placed = await script(`const a = canvas.tokens.get(args.t)?.actor;
         return a?.effects.filter(e => /No Reactions/.test(e.name)).map(e => ({ name: e.name, origin: e.origin })) ?? [];`, { t: bandit.id });
-      ctx.log(`effets de la flèche : ${JSON.stringify({ origins, placed })}`);
+      ctx.log(`the arrow's effects: ${JSON.stringify({ origins, placed })}`);
       ctx.expect(origins.length > 0 && placed.some(e => (e.origin ?? "").includes(`.Item.${goading}`)),
-        `sauvegarde ratée : « No Reactions » posé, son origine est la munition (${placed.map(e => e.origin).join(", ")})`);
+        `save failed: « No Reactions » placed, its origin is the ammunition (${placed.map(e => e.origin).join(", ")})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

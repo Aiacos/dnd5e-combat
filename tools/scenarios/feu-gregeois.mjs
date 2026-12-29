@@ -1,9 +1,9 @@
 /**
- * Feu grégeois et l'état En feu (SPEC §49). Item prêté depuis le compendium du Manuel des joueurs.
- *  1. Le Magicien lance une fiole sur le Zombi jusqu'à une sauvegarde ratée : l'effet « Burning. » (HL12olRyPOCmmMQ5) est posé.
- *  2. Au début du tour du Zombi : 1d4 dégâts de feu (entre 1 et 4 PV perdus, résistances comprises s'il en a).
- *  3. Le Zombi éteint le feu par une action (« S'échapper » : fin d'effet par le porteur) : l'effet tombe, il est À terre.
- * Remet PV, effets, état À terre ; retire l'item prêté.
+ * Alchemist's Fire and the Burning condition (SPEC §49). Item lent from the Player's Handbook compendium.
+ *  1. The Wizard throws a vial at the Zombie until a failed save: the "Burning." effect (HL12olRyPOCmmMQ5) is applied.
+ *  2. At the start of the Zombie's turn: 1d4 fire damage (between 1 and 4 HP lost, Resistances included if it has any).
+ *  3. The Zombie puts out the fire with an action ("Escape": effect ended by the bearer): the effect ends, it is Prone.
+ * Restores HP, effects, Prone condition; removes the lent item.
  */
 import { RESTORED_KEEP } from "../lib/stages.mjs";
 
@@ -16,9 +16,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Magicien", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Zombi requis : non applicable"); return; }
+    if ( ["Magicien", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Zombi required: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.equipment") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.equipment") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
@@ -39,16 +39,16 @@ export default {
     });
 
     const fire = await ctx.ensureItem(mage, FIRE);
-    // Combat : le Magicien d'abord, le Zombi ensuite (son début de tour suit).
+    // Combat: the Wizard first, the Zombie next (its turn start follows).
     await ctx.startCombat([mage, zombi]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     const combat = await state();
     for ( const [t, v] of [[mage, 20], [zombi, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     for ( let i = 0; (i < 3) && ((await current()) !== mage.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( !ctx.expect((await current()) === mage.id, "combat : au tour du Magicien") ) return;
+    if ( !ctx.expect((await current()) === mage.id, "combat: on the Magicien's turn") ) return;
 
-    // 1. La fiole, jusqu'à une sauvegarde ratée.
+    // 1. The vial, until a failed save.
     let lit = false;
     for ( let i = 0; (i < 20) && !lit; i++ ) {
       await clear();
@@ -59,29 +59,29 @@ export default {
       const save = r.targets.find(t => t.name === "Zombi")?.save;
       await pause(1500);
       if ( save?.success === false ) lit = (await burning()).length > 0;
-      else if ( save?.success ) ctx.expect(!(await burning()).length, `sauvegarde réussie (${save.total}) : pas en feu`);
+      else if ( save?.success ) ctx.expect(!(await burning()).length, `save succeeded (${save.total}): not on fire`);
     }
-    if ( !ctx.expect(lit, "sauvegarde ratée : le Zombi est en feu (20 essais au plus)") ) return;
+    if ( !ctx.expect(lit, "save failed: the Zombi is on fire (20 tries at most)") ) return;
 
-    // 2. Début du tour du Zombi : 1d4 de feu.
+    // 2. Start of the Zombie's turn: 1d4 fire.
     const hpLit = await ctx.hp(zombi);
     await ctx.nextTurn();
     await pause(4000);
-    ctx.expect((await current()) === zombi.id, "au tour du Zombi");
+    ctx.expect((await current()) === zombi.id, "on the Zombi's turn");
     const hpTurn = await ctx.hp(zombi);
     const lost = (hpLit ?? 0) - (hpTurn ?? 0);
-    ctx.expect((lost >= 1) && (lost <= 4), `début de tour : ${lost} PV de feu (1d4) — ${hpLit} → ${hpTurn}`);
-    ctx.expect((await burning()).length > 0, "le feu continue tant qu'il n'est pas éteint");
+    ctx.expect((lost >= 1) && (lost <= 4), `start of turn: ${lost} fire HP (1d4) — ${hpLit} → ${hpTurn}`);
+    ctx.expect((await burning()).length > 0, "the fire goes on as long as it is not put out");
 
-    // 3. Il s'éteint par une action : l'effet tombe, il est À terre.
-    // §212 : le feu grégeois suit la règle générale « En feu » — « Éteindre les flammes » (menu du token), plus « S'échapper ».
+    // 3. It puts itself out with an action: the effect ends, it is Prone.
+    // §212: Alchemist's Fire follows the general "Burning" rule — "Put Out the Flames" (token menu), no longer "Escape".
     const offered = await ctx.engine("burning", { tokenId: zombi.id });
-    ctx.expect(offered.burning, "le Zombi est en feu au sens de la règle générale (il peut éteindre le feu)");
+    ctx.expect(offered.burning, "the Zombi is on fire in the sense of the general rule (it can put out the fire)");
     await ctx.engine("burning", { tokenId: zombi.id, extinguish: true });
     await pause(2500);
-    ctx.expect(!(await burning()).length, "éteint : l'effet tombe");
+    ctx.expect(!(await burning()).length, "put out: the effect drops");
     const prone = (await ctx.effects(zombi)).some(e => (e.statuses ?? []).includes("prone"));
-    ctx.expect(prone, "éteint en se roulant par terre : À terre");
-    ctx.expect((await ctx.engine("budget", { tokenId: zombi.id }))?.action === 0, "l'action du Zombi est dépensée");
+    ctx.expect(prone, "put out by rolling on the ground: À terre");
+    ctx.expect((await ctx.engine("budget", { tokenId: zombi.id }))?.action === 0, "the Zombi's action is spent");
   }
 };

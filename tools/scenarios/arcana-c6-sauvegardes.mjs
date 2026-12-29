@@ -1,23 +1,24 @@
 /**
- * Arcana Unleashed, bench campaign C6: saving throws — family 3 (Tenacious Spell, Power Word Pain, Uncertain Footing) and summary G,
- * check 45.
- *  Tenacious Spell (Modify Magic, `lowersSave`), lent to Alara (cleric 5, Channel Divinity). DAS follows the data: on a SUCCESSFUL save
- *  against the cleric's spell, 1d6 is taken off that save at once (not off the next save):
- *  - Sacred Flame on the Bandit, save d20 16 (17 vs DC 15: made) → the question to Alara ("Leave it" first); "subtract" → one Channel
- *    Divinity spent, the 1d6 (forced to 6) taken off → 11, the save becomes a failure and the damage lands in full; the card says so;
+ * Arcana Unleashed, bench campaign C6: saving throws — family 3 (Tenacious Spell, Power Word Pain, Uncertain Footing) and summary
+ * G, check 45.
+ *  Tenacious Spell (Modify Magic, `lowersSave`), lent to Alara (cleric 5, Channel Divinity). DAS follows the data: on a SUCCESSFUL
+ *  save against the cleric's spell, 1d6 is taken off that save at once (not off the next save):
+ *  - Sacred Flame on the Bandit, save d20 16 (17 vs DC 15: made) → the question to Alara ("Leave it" first); "subtract" → one
+ *    Channel Divinity spent, the 1d6 (forced to 6) taken off → 11, the save becomes a failure and the damage lands in full; the
+ *    card says so;
  *  - Word of Radiance on the Bandit and the Zombi, both saves made → one question only (once per cast);
  *  - no Channel Divinity left → no question; the Bandit Invisible (Alara does not see it) → no question.
  *  Power Word Pain (`hpTiers`, `spellFailure.save`, check 45 `resave` Con), cast by Bramo:
  *  - on the Bandit (300 Hit Points): the damage, no effect; on the Magicien (27): the damage and the effect;
- *  - in combat, the Magicien casts Magic Missile with a slot: Con save failed → the card "lost", the slot kept, the action lost; save
- *    made → the spell goes, the slot spent; Ray of Frost (a cantrip): the save too;
+ *  - in combat, the Magicien casts Magic Missile with a slot: Con save failed → the card "lost", the slot kept, the action lost;
+ *    save made → the spell goes, the slot spent; Ray of Frost (a cantrip): the save too;
  *  - end of the Magicien's turn, Con save made → the effect ends; the next spell: no save.
- *  Uncertain Footing (`noDash`, data fix: Speed ×0.5), cast by Bramo on the Guerrier (Intelligence save failed): Speed halved; on his turn
- *  the Dash action → the refusal window ("you can't take the Dash action"), closed: no Dash; forced: the Dash is taken; the effect gone:
- *  Dash without a window.
- * Not played: the repeated end-of-turn save of a cleric's spell (Alara has none), a Legendary Resistance after the lowering, Cunning Action.
- * Arène de test: Alara, Bramo, Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, usages, emplacements, effets, états, positions, PV, combat.
+ *  Uncertain Footing (`noDash`, data fix: Speed ×0.5), cast by Bramo on the Guerrier (Intelligence save failed): Speed halved; on
+ *  his turn the Dash action → the refusal window ("you can't take the Dash action"), closed: no Dash; forced: the Dash is taken;
+ *  the effect gone: Dash without a window.
+ * Not played: the repeated end-of-turn save of a cleric's spell (Alara has none), a Legendary Resistance after the lowering,
+ * Cunning Action. Arène de test: Alara, Bramo, Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world
+ * copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, uses, slots, effects, conditions, positions, HP, combat.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -30,10 +31,10 @@ export default {
   name: "Arcana Unleashed C6 — sauvegardes : Tenacious Spell (1d6 ôté d'une sauvegarde réussie), Power Word Pain (sauvegarde pour lancer), Uncertain Footing (pas de Foncer)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Alara", "Bramo", "Magicien", "Guerrier", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const alara = await ctx.token("Alara");
     const bramo = await ctx.token("Bramo");
     const mage = await ctx.token("Magicien");
@@ -101,35 +102,35 @@ export default {
       return { error: u?.error ?? null, asked, targets: (r?.targets ?? []).map(x => ({ name: x.name, save: x.save, applied: x.damage?.applied ?? null })),
         lowered: msgs.filter(m => m.flags?.["dnd5e-combat"]?.lowersSave).map(m => ({ subtracted: m.flags["dnd5e-combat"].lowersSave.subtracted, flavor: (m.flavor ?? "").slice(0, 120) })) };
     };
-    if ( ctx.expect(!!channel, "Alara a Conduit divin") ) {
+    if ( ctx.expect(!!channel, "Alara has Conduit divin") ) {
       await setChannel(0);
       const before = await channelState();
       const a = await castLowered(flame, [bandit], 16);
       const after = await channelState();
-      ctx.log(`Flamme sacrée, Bandit : ${JSON.stringify({ ...a, asked: a.asked.map(q => ({ title: q.title, buttons: q.buttons, text: q.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) })), channel: [before, after] })}`);
-      ctx.expect(a.asked.length === 1, "la sauvegarde réussie du Bandit (17 contre DD 15) : la question à Alara");
-      ctx.expect(/Leave|Laisser/i.test(a.asked[0]?.buttons?.[0] ?? ""), `« Laisser » en premier (${a.asked[0]?.buttons?.join(" / ") ?? "—"})`);
-      ctx.expect((after?.spent ?? 0) === (before?.spent ?? 0) + 1, `un Conduit divin dépensé (${before?.spent} → ${after?.spent})`);
-      ctx.expect(a.lowered[0]?.subtracted === 6, `1d6 ôté de CETTE sauvegarde, carte au chat (${JSON.stringify(a.lowered)})`);
+      ctx.log(`Flamme sacrée, Bandit: ${JSON.stringify({ ...a, asked: a.asked.map(q => ({ title: q.title, buttons: q.buttons, text: q.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200) })), channel: [before, after] })}`);
+      ctx.expect(a.asked.length === 1, "the Bandit's successful save (17 against DC 15): the question to Alara");
+      ctx.expect(/Leave|Laisser/i.test(a.asked[0]?.buttons?.[0] ?? ""), `« Laisser » first (${a.asked[0]?.buttons?.join(" / ") ?? "—"})`);
+      ctx.expect((after?.spent ?? 0) === (before?.spent ?? 0) + 1, `one Conduit divin spent (${before?.spent} → ${after?.spent})`);
+      ctx.expect(a.lowered[0]?.subtracted === 6, `1d6 taken off THIS save, card in chat (${JSON.stringify(a.lowered)})`);
       const line = a.targets.find(x => x.name === "Bandit");
-      ctx.expect(line?.save?.success === false, `la sauvegarde devient ratée (${JSON.stringify(line?.save ?? null)})`);
-      ctx.expect((line?.applied ?? 0) > 0, `les dégâts d'un échec s'appliquent (${line?.applied})`);
+      ctx.expect(line?.save?.success === false, `the save becomes failed (${JSON.stringify(line?.save ?? null)})`);
+      ctx.expect((line?.applied ?? 0) > 0, `the damage of a failure applies (${line?.applied})`);
 
       const b = await castLowered(radiance, [bandit, zombi], 20);
-      ctx.log(`Mot de radiance, deux réussites : ${JSON.stringify({ ...b, asked: b.asked.length })}`);
-      ctx.expect(b.asked.length === 1, `deux cibles réussissent : une seule question pour ce lancer (${b.asked.length})`);
+      ctx.log(`Mot de radiance, two successes: ${JSON.stringify({ ...b, asked: b.asked.length })}`);
+      ctx.expect(b.asked.length === 1, `two targets succeed: a single question for this casting (${b.asked.length})`);
 
       const max = (await channelState())?.max ?? 2;
       await setChannel(max);
       const c = await castLowered(flame, [bandit], 16);
-      ctx.expect(!c.asked.length, `plus de Conduit divin : pas de question (${c.asked.length})`);
+      ctx.expect(!c.asked.length, `no Conduit divin left: no question (${c.asked.length})`);
       await setChannel(0);
       await ctx.call("set-status", { tokenId: bandit.id, statusId: "invisible", active: true });
       await pause(1200);
       const d = await castLowered(flame, [bandit], 16);
       await ctx.call("set-status", { tokenId: bandit.id, statusId: "invisible", active: false });
-      ctx.log(`invisible : ${JSON.stringify({ asked: d.asked.length, targets: d.targets, error: d.error })}`);
-      ctx.expect(!d.asked.length, `le Bandit Invisible (Alara ne le voit pas) : pas de question (${d.asked.length})`);
+      ctx.log(`invisible: ${JSON.stringify({ asked: d.asked.length, targets: d.targets, error: d.error })}`);
+      ctx.expect(!d.asked.length, `the Bandit Invisible (Alara does not see them): no question (${d.asked.length})`);
     }
 
     // --- Power Word Pain -------------------------------------------------------------------------------------------------------------------
@@ -147,9 +148,9 @@ export default {
     };
     const onBandit = await word(bandit);
     const onMage = await word(mage);
-    ctx.log(`Power Word Pain : ${JSON.stringify({ onBandit, onMage })}`);
-    ctx.expect((onBandit.lost > 0) && !onBandit.effect, "sur le Bandit (300 PV) : les dégâts, pas d'effet");
-    ctx.expect((onMage.lost > 0) && onMage.effect, "sur le Magicien (27 PV) : les dégâts et l'effet");
+    ctx.log(`Power Word Pain: ${JSON.stringify({ onBandit, onMage })}`);
+    ctx.expect((onBandit.lost > 0) && !onBandit.effect, "on the Bandit (300 HP): the damage, no effect");
+    ctx.expect((onMage.lost > 0) && onMage.effect, "on the Magicien (27 HP): the damage and the effect");
     await ctx.setHp(mage, 27);
     await setSlots(ctx, mage, { spell1: 2 });
     const slots = async () => script(`return canvas.tokens.get(args.t)?.actor?.system.spells.spell1.value ?? null;`, { t: mage.id });
@@ -182,28 +183,28 @@ export default {
     if ( await turnOf(mage) ) {
       const s0 = await slots();
       const lost = await castUnder(missile, 1);
-      ctx.log(`Projectile magique, JS Con ratée : ${JSON.stringify({ ...lost, budget: lost.budget && { action: lost.budget.action } })}`);
-      ctx.expect(lost.gate?.failed === true, `sauvegarde de Constitution ratée : la carte « perdu » (${JSON.stringify(lost.gate)})`);
-      ctx.expect(lost.slots === s0, `aucun emplacement dépensé (${s0} → ${lost.slots})`);
-      ctx.expect(lost.budget?.action === 0, `l'action est perdue (${lost.budget?.action})`);
+      ctx.log(`Projectile magique, Con save failed: ${JSON.stringify({ ...lost, budget: lost.budget && { action: lost.budget.action } })}`);
+      ctx.expect(lost.gate?.failed === true, `Constitution save failed: the « perdu » card (${JSON.stringify(lost.gate)})`);
+      ctx.expect(lost.slots === s0, `no slot spent (${s0} → ${lost.slots})`);
+      ctx.expect(lost.budget?.action === 0, `the action is lost (${lost.budget?.action})`);
       // The end of the Magicien's turn: the repeated Con save, failed.
       await rig(1, 1);
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(8000);
       await unrig();
       await turnOf(mage);
       const effect = (await ctx.effectsFrom(mage, PWP_EFFECT)).some(e => !e.disabled);
-      if ( ctx.expect(effect, "fin de tour, JS Con ratée : l'effet reste") ) {
+      if ( ctx.expect(effect, "end of turn, Con save failed: the effect remains") ) {
         const made = await castUnder(missile, 20);
-        ctx.log(`Projectile magique, JS Con réussie : ${JSON.stringify({ ...made, budget: made.budget && { action: made.budget.action } })}`);
-        ctx.expect(made.gate?.failed === false, "sauvegarde réussie : le sort part (carte « lancé malgré »)");
-        ctx.expect(made.slots === s0 - 1, `l'emplacement est dépensé (${s0} → ${made.slots})`);
+        ctx.log(`Projectile magique, Con save succeeded: ${JSON.stringify({ ...made, budget: made.budget && { action: made.budget.action } })}`);
+        ctx.expect(made.gate?.failed === false, "save succeeded: the spell goes off (« lancé malgré » card)");
+        ctx.expect(made.slots === s0 - 1, `the slot is spent (${s0} → ${made.slots})`);
         await rig(1, 1);
         await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(8000);
         await unrig();
         await turnOf(mage);
         const cantrip = await castUnder(frost, 1);
-        ctx.log(`Rayon de givre, JS Con ratée : ${JSON.stringify({ gate: cantrip.gate, used: cantrip.used })}`);
-        ctx.expect(cantrip.gate?.failed === true, "un tour de magie aussi : la sauvegarde, ratée, le sort perdu");
+        ctx.log(`Rayon de givre, Con save failed: ${JSON.stringify({ gate: cantrip.gate, used: cantrip.used })}`);
+        ctx.expect(cantrip.gate?.failed === true, "a cantrip too: the save, failed, the spell lost");
         // The end of the Magicien's turn: the repeated Con save, made.
         await rig(20, 1);
         await ctx.call("next-turn", { combatId: ctx.ownCombat });
@@ -213,10 +214,10 @@ export default {
           ended = !(await ctx.effectsFrom(mage, PWP_EFFECT)).some(e => !e.disabled);
         }
         await unrig();
-        ctx.expect(ended, "45 — fin de tour, sauvegarde de Constitution réussie : l'effet finit");
+        ctx.expect(ended, "45 — end of turn, Constitution save succeeded: the effect ends");
         if ( ended && (await turnOf(mage)) ) {
           const free = await castUnder(frost, 1);
-          ctx.expect(!free.gate && free.used, `l'effet fini : plus de sauvegarde pour lancer (${JSON.stringify(free.gate)})`);
+          ctx.expect(!free.gate && free.used, `the effect over: no more save to cast (${JSON.stringify(free.gate)})`);
         }
       }
     }
@@ -236,9 +237,9 @@ export default {
     await pause(2000);
     const hampered = (await ctx.effectsFrom(fighter, "uncertain-footing")).some(e => !e.disabled);
     const w1 = await walk();
-    ctx.log(`Uncertain Footing : ${JSON.stringify({ error: fu?.error ?? null, hampered, walk: [w0, w1] })}`);
-    ctx.expect(hampered, "sauvegarde d'Intelligence ratée : l'effet sur le Guerrier");
-    ctx.expect(w1.walk === Math.floor(w0.walk / 2) || w1.walk === w0.walk / 2, `sa Vitesse divisée par deux (${w0.walk} → ${w1.walk})`);
+    ctx.log(`Uncertain Footing: ${JSON.stringify({ error: fu?.error ?? null, hampered, walk: [w0, w1] })}`);
+    ctx.expect(hampered, "Intelligence save failed: the effect on the Guerrier");
+    ctx.expect(w1.walk === Math.floor(w0.walk / 2) || w1.walk === w0.walk / 2, `their Speed halved (${w0.walk} → ${w1.walk})`);
     await ctx.startCombat([fighter, bandit]);
     const dash = await ctx.itemId(fighter.id, "dnd5e-combat-dash");
     const combat2 = await state();
@@ -253,13 +254,13 @@ export default {
       await refused;
       await pause(1200);
       const b1 = await ctx.engine("budget", { tokenId: fighter.id }).catch(() => null);
-      ctx.log(`Foncer refusé : ${JSON.stringify({ window: win && { title: win.title, text: win.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200), buttons: win.buttons }, dashed: b1?.dashed })}`);
-      ctx.expect(!!win && /can't take the Dash|ne pouvez pas|Foncer/i.test(win.text), "Foncer : la fenêtre de refus (vous ne pouvez pas prendre l'action Foncer)");
-      ctx.expect(b1?.dashed === false, "fenêtre fermée : pas de Foncer");
+      ctx.log(`Foncer refused: ${JSON.stringify({ window: win && { title: win.title, text: win.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200), buttons: win.buttons }, dashed: b1?.dashed })}`);
+      ctx.expect(!!win && /can't take the Dash|ne pouvez pas|Foncer/i.test(win.text), "Foncer: the refusal window (vous ne pouvez pas prendre l'action Foncer)");
+      ctx.expect(b1?.dashed === false, "window closed: no Foncer");
       await ctx.use({ tokenId: fighter.id, itemId: dash }).catch(err => ({ error: err.message }));
       await pause(1500);
       const b2 = await ctx.engine("budget", { tokenId: fighter.id }).catch(() => null);
-      ctx.expect(b2?.dashed === true, "forcé : l'action Foncer est prise");
+      ctx.expect(b2?.dashed === true, "forced: the Foncer action is taken");
       await ctx.removeEffectsFrom(fighter, "uncertain-footing");
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1200);
       if ( await turnOf(fighter) ) {
@@ -269,11 +270,11 @@ export default {
         await free;
         await pause(1200);
         const b3 = await ctx.engine("budget", { tokenId: fighter.id }).catch(() => null);
-        ctx.expect(!win2 && (b3?.dashed === true), `l'effet fini : Foncer sans fenêtre (${win2?.title ?? "aucune fenêtre"}, dashed ${b3?.dashed})`);
+        ctx.expect(!win2 && (b3?.dashed === true), `the effect over: Foncer without a window (${win2?.title ?? "no window"}, dashed ${b3?.dashed})`);
       }
     }
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

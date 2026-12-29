@@ -1,11 +1,13 @@
 /**
- * §303 : 0 PV = fin de la Concentration (demande de l'utilisateur, 2026-10-31 : « le Mur de feu ne disparaît pas quand le token meurt ou tombe à
- * 0 PV »). Arène de test, Magicien et Zombi. Pour chaque cas, le Magicien se concentre puis tombe à 0 PV par de vrais dégâts (`applyDamage`) :
- *  - Mur de feu posé par points : la Concentration tombe, la région du mur, sa face brûlante, ses murs du cœur et ses lumières aussi ;
- *  - Rayon de lune (zone posée par l'outil du connecteur) : la Concentration et la zone tombent ;
- *  - PV mis à 0 sur la fiche (sans dégâts), un PNJ (token non lié) tué, mort sur le coup (dégâts ≥ PV + PV max) : idem avec un Mur de feu ;
- *  - aucune erreur « ActiveEffect … does not exist » : la carte « fin » de dnd5e et la sauvegarde des mêmes dégâts ne la retirent plus deux fois.
- * Remet PV, états, positions ; retire ce qui resterait.
+ * §303: 0 HP = end of Concentration (user request, 2026-10-31: "the Wall of Fire does not disappear when the token dies or drops
+ * to 0 HP"). Test arena, Wizard and Zombie. For each case, the Wizard concentrates then drops to 0 HP through real damage
+ * (`applyDamage`):
+ *  - Wall of Fire placed by points: Concentration ends, and so do the wall's region, burning face, core walls and lights;
+ *  - Moonbeam (area placed by the connector's tool): Concentration and the area end;
+ *  - HP set to 0 on the sheet (no damage), an NPC (unlinked token) killed, killed outright (damage ≥ HP + max HP): same with
+ *    a Wall of Fire;
+ *  - no "ActiveEffect … does not exist" error: the dnd5e "end" card and the save from the same damage no longer remove it twice.
+ * Restores HP, conditions, positions; removes whatever remains.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Zombi missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const grid = await ctx.gridSize();
     const home = { pos: await ctx.position(mage), hp: await ctx.hp(mage) };
@@ -45,51 +47,51 @@ export default {
     await ctx.call("move-token", { tokenId: mage.id, x: 12 * grid, y: 30 * grid, elevation: 0 });
     await pause(800);
     const P = (gx, gy) => ({ x: gx * grid, y: gy * grid });
-    /** Attend que la condition tienne (12 s au plus). */
+    /** Waits until the condition holds (12 s at most). */
     const until = async test => { for ( let i = 0; i < 24; i++ ) { if ( await test() ) return true; await pause(500); } return false; };
     const checkGone = async (label) => {
-      ctx.expect(await until(async () => (await concentrating()) === 0), `${label} : la Concentration tombe`);
-      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `${label} : plus aucune zone du sort (${[...await regionIds()].filter(id => !baseRegions.has(id)).length} restante(s))`);
-      ctx.expect(await until(async () => (await wallCount()) === baseWalls), `${label} : murs du cœur retirés (${await wallCount()} / ${baseWalls})`);
-      ctx.expect(await until(async () => (await lightCount()) === baseLights), `${label} : lumières retirées (${await lightCount()} / ${baseLights})`);
+      ctx.expect(await until(async () => (await concentrating()) === 0), `${label}: Concentration drops`);
+      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `${label}: no area of the spell left (${[...await regionIds()].filter(id => !baseRegions.has(id)).length} remaining)`);
+      ctx.expect(await until(async () => (await wallCount()) === baseWalls), `${label}: walls of the core removed (${await wallCount()} / ${baseWalls})`);
+      ctx.expect(await until(async () => (await lightCount()) === baseLights), `${label}: lights removed (${await lightCount()} / ${baseLights})`);
     };
 
-    // 1. Mur de feu, puis 0 PV.
+    // 1. Wall of Fire, then 0 HP.
     await ctx.setHp(mage, 20);
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 33), P(17, 33)] });
-    if ( ctx.expect(!!placed?.regionId, "Mur de feu posé") ) {
-      ctx.expect(await until(async () => (await concentrating()) === 1), "le Magicien se concentre");
+    if ( ctx.expect(!!placed?.regionId, "Mur de feu placed") ) {
+      ctx.expect(await until(async () => (await concentrating()) === 1), "the Magicien concentrates");
       await pause(2000);
       const r = await ctx.engine("hurt", { tokenId: mage.id, amount: 25 });
 
-      ctx.log(`dégâts : ${r.before} → ${r.after} PV`);
-      await checkGone("Mur de feu, 0 PV");
+      ctx.log(`damage: ${r.before} → ${r.after} HP`);
+      await checkGone("Mur de feu, 0 HP");
     }
     await revive();
 
-    // 2. Rayon de lune, puis 0 PV.
+    // 2. Moonbeam, then 0 HP.
     await ctx.setHp(mage, 20);
     const used = await ctx.use({ tokenId: mage.id, itemId: beam, activityType: "save", consume: false, area: { shape: "circle", ...P(20, 30), radius: grid } });
-    if ( ctx.expect(!!used?.regionId, "Rayon de lune posé") ) {
+    if ( ctx.expect(!!used?.regionId, "Rayon de lune placed") ) {
       await ctx.settle(used.usageMessageId).catch(() => null);
-      ctx.expect(await until(async () => (await concentrating()) === 1), "le Magicien se concentre");
+      ctx.expect(await until(async () => (await concentrating()) === 1), "the Magicien concentrates");
       await ctx.engine("hurt", { tokenId: mage.id, amount: 25 });
-      await checkGone("Rayon de lune, 0 PV");
+      await checkGone("Rayon de lune, 0 HP");
     }
     await revive();
 
-    // 2 bis. PV mis à 0 directement (fiche, HUD), sans dégâts.
+    // 2 bis. HP set to 0 directly (sheet, HUD), without damage.
     await ctx.setHp(mage, 20);
     const direct = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 37), P(17, 37)] });
-    if ( ctx.expect(!!direct?.regionId, "Mur de feu posé (PV mis à 0 sur la fiche)") ) {
+    if ( ctx.expect(!!direct?.regionId, "Mur de feu placed (HP set to 0 on the sheet)") ) {
       await until(async () => (await concentrating()) === 1);
       await pause(2000);
       await ctx.setHp(mage, 0);
-      await checkGone("Mur de feu, PV mis à 0 sur la fiche");
+      await checkGone("Mur de feu, HP set to 0 on the sheet");
     }
     await revive();
 
-    // 2 ter. Un PNJ (token non lié) qui se concentre, tué.
+    // 2 ter. An NPC (unlinked token) that concentrates, killed.
     const zombi = await ctx.token("Zombi");
     const zHome = { pos: await ctx.position(zombi), hp: await ctx.hp(zombi) };
     ctx.restore(async () => {
@@ -102,23 +104,23 @@ export default {
     await ctx.call("move-token", { tokenId: zombi.id, x: 24 * grid, y: 30 * grid, elevation: 0 });
     await ctx.setHp(zombi, 20);
     const zWall = await ctx.engine("wall", { tokenId: zombi.id, itemId: zFire, points: [P(23, 33), P(29, 33)] });
-    if ( ctx.expect(!!zWall?.regionId, "Mur de feu du Zombi posé") ) {
-      ctx.expect(await until(async () => (await zConc()) === 1), "le Zombi se concentre");
+    if ( ctx.expect(!!zWall?.regionId, "the Zombi's Mur de feu placed") ) {
+      ctx.expect(await until(async () => (await zConc()) === 1), "the Zombi concentrates");
       await pause(2000);
       await ctx.engine("hurt", { tokenId: zombi.id, amount: 50 });
-      ctx.expect(await until(async () => (await zConc()) === 0), "PNJ tué : la Concentration tombe");
-      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `PNJ tué : plus aucune zone du sort`);
-      ctx.expect(await until(async () => (await wallCount()) === baseWalls), `PNJ tué : murs du cœur retirés (${await wallCount()} / ${baseWalls})`);
+      ctx.expect(await until(async () => (await zConc()) === 0), "NPC killed: Concentration drops");
+      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `NPC killed: no area of the spell left`);
+      ctx.expect(await until(async () => (await wallCount()) === baseWalls), `NPC killed: walls of the core removed (${await wallCount()} / ${baseWalls})`);
     }
 
-    // 3. Mur de feu, mort sur le coup.
+    // 3. Wall of Fire, killed outright.
     await ctx.setHp(mage, 10);
     const again = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 35), P(17, 35)] });
-    if ( ctx.expect(!!again?.regionId, "Mur de feu posé (2)") ) {
+    if ( ctx.expect(!!again?.regionId, "Mur de feu placed (2)") ) {
       await until(async () => (await concentrating()) === 1);
       await pause(2000);
       await ctx.engine("hurt", { tokenId: mage.id, amount: 200 });
-      await checkGone("Mur de feu, mort sur le coup");
+      await checkGone("Mur de feu, killed outright");
     }
   }
 };

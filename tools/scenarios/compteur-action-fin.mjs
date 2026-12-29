@@ -1,10 +1,11 @@
 /**
- * Compteur de sauvegardes et action de fin (SPEC §43). Sorts prêtés depuis le compendium du Manuel des joueurs.
- *  1. Pétrification (compteur) : une sauvegarde réussie au lancement ne pose que « Vitesse 0 » ; ratée, l'Entravé — puis, à
- *     chaque fin de tour, une sauvegarde comptée : trois réussites, l'effet tombe ; trois échecs, Pétrifié et plus de sauvegarde.
- *  2. Danse irrésistible d'Otto (action du porteur) : le Zombi prend son action pour rejouer la sauvegarde ; réussie, la danse cesse.
- *  3. Sommeil (action d'un autre) : le Clerc vient au contact du Bandit endormi et le réveille.
- * `PART=Otto` ne joue que la partie dont le nom le contient ; `PLAYER=1` laisse le réveil à un joueur connecté (trois minutes). Remet PV, effets, positions ; retire les sorts prêtés.
+ * Save counter and end action (SPEC §43). Spells borrowed from the Player's Handbook compendium.
+ *  1. Flesh to Stone (counter): a successful save on casting only applies "Speed 0"; on a failure, Restrained — then, at
+ *     the end of each turn, a counted save: three successes, the effect ends; three failures, Petrified and no more saves.
+ *  2. Otto's Irresistible Dance (bearer's action): the Zombie takes its action to retry the save; on a success, the dance ends.
+ *  3. Sleep (another creature's action): the Cleric comes into contact with the sleeping Bandit and wakes it.
+ * `PART=Otto` only plays the part whose name contains it; `PLAYER=1` leaves the waking to a connected player (three minutes).
+ * Restores HP, effects, positions; removes the borrowed spells.
  */
 import { RESTORED_KEEP } from "../lib/stages.mjs";
 
@@ -18,9 +19,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Clerc", "Bandit", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const mage = await ctx.token("Magicien");
     const clerc = await ctx.token("Clerc");
@@ -32,7 +33,7 @@ export default {
     const baseline = new Map();
     for ( const t of [mage, clerc, bandit, zombi] ) baseline.set(t.id, new Set((await ctx.effects(t)).map(e => e._id ?? e.id)));
     const newEffects = async t => (await ctx.effects(t)).filter(e => !baseline.get(t.id).has(e._id ?? e.id));
-    /** Les effets nouveaux d'un token qui viennent de cet effet d'item. */
+    /** The token's new effects that come from this item effect. */
     const from = async (t, id) => (await newEffects(t)).filter(e => String(e._stats?.duplicateSource ?? "").endsWith(`.ActiveEffect.${id}`));
     const clear = async t => {
       for ( const e of await newEffects(t) ) await ctx.call("remove-embedded-effect", { documentType: "Token", id: t.id, effectId: e._id ?? e.id }).catch(() => {});
@@ -57,15 +58,15 @@ export default {
     };
     const part = async (name, fn) => {
       if ( only && !name.toLowerCase().includes(only.toLowerCase()) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /**
-     * Lance le sort du Magicien sur `target` jusqu'à une sauvegarde ratée (20 essais) ; `onSuccess` est appelé une fois, à la
-     * première sauvegarde réussie, avant le nettoyage. Rend l'id du message d'utilisation, ou null.
+     * Casts the Wizard's spell on `target` until a save fails (20 tries); `onSuccess` is called once, at the first
+     * successful save, before cleanup. Returns the id of the use message, or null.
      */
     const until = async (itemId, target, { extra={}, onSuccess=null }={}) => {
       let told = false;
@@ -89,16 +90,16 @@ export default {
 
     await part("Pétrification", async () => {
       const spell = await ctx.ensureItem(mage, `${SPELLS}.phbsplFleshtoSto`);
-      if ( !ctx.expect(await fight(mage, zombi), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(mage, zombi), "combat: on the Magicien's turn") ) return;
       const since = await until(spell, zombi, { onSuccess: async () => {
         const still = await from(zombi, "sFyjp6wt9bjyIl9W");
         const stone = await from(zombi, "Xt8AUh0PfYhGYBvY");
-        ctx.expect((still.length === 1) && !stone.length, `sauvegarde réussie au lancement : seulement « ${still[0]?.name ?? "?"} » (Vitesse 0), pas l'Entravé`);
+        ctx.expect((still.length === 1) && !stone.length, `save succeeded at casting: only « ${still[0]?.name ?? "?"} » (Speed 0), not Entravé`);
       } });
-      if ( !ctx.expect(!!since, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Zombi fails its save (20 tries at most)") ) return;
       const stone = async () => (await from(zombi, "Xt8AUh0PfYhGYBvY"))[0] ?? null;
       const first = await stone();
-      ctx.expect(!!first && !(await from(zombi, "sFyjp6wt9bjyIl9W")).length, `sauvegarde ratée : seulement l'Entravé (« ${first?.name ?? "?"} »)`);
+      ctx.expect(!!first && !(await from(zombi, "sFyjp6wt9bjyIl9W")).length, `save failed: only Entravé (« ${first?.name ?? "?"} »)`);
       let last = null;
       let successes = 0;
       let failures = 0;
@@ -120,84 +121,84 @@ export default {
         if ( save.success ) successes++; else failures++;
         const e = await stone();
         const tally = e?.flags?.[MODULE_ID]?.tally ?? null;
-        if ( successes >= 3 ) { outcome = "ended"; ctx.expect(!e, `troisième réussite (${save.total}) : l'effet tombe`); }
+        if ( successes >= 3 ) { outcome = "ended"; ctx.expect(!e, `third success (${save.total}): the effect drops`); }
         else if ( failures >= 3 ) {
           outcome = "settled";
-          ctx.expect(!!e && (tally?.settled === true) && (e.statuses ?? []).includes("petrified"), `troisième échec (${save.total}) : Pétrifié (états : ${(e?.statuses ?? []).join(", ")})`);
+          ctx.expect(!!e && (tally?.settled === true) && (e.statuses ?? []).includes("petrified"), `third failure (${save.total}): Pétrifié (statuses: ${(e?.statuses ?? []).join(", ")})`);
         }
-        else ctx.expect((tally?.successes === successes) && (tally?.failures === failures), `${save.success ? "réussite" : "échec"} (${save.total}) : compteur ${tally?.successes}/3 réussites, ${tally?.failures}/3 échecs, l'effet reste`);
+        else ctx.expect((tally?.successes === successes) && (tally?.failures === failures), `${save.success ? "success" : "failure"} (${save.total}): tally ${tally?.successes}/3 successes, ${tally?.failures}/3 failures, the effect stays`);
       }
-      ctx.expect(!!outcome, `le compteur se clôt (${successes} réussite(s), ${failures} échec(s))`);
+      ctx.expect(!!outcome, `the tally closes (${successes} success(es), ${failures} failure(s))`);
       if ( outcome === "settled" ) {
         await ctx.nextTurn(); await pause(2500);
         await ctx.nextTurn(); await pause(2500);
-        ctx.expect(!(await resaveSince(since, last)), "Pétrifié : plus aucune sauvegarde aux tours suivants");
+        ctx.expect(!(await resaveSince(since, last)), "Pétrifié: no more saves on the following turns");
       }
     });
 
     await part("Danse d'Otto", async () => {
       const spell = await ctx.ensureItem(mage, `${SPELLS}.phbsplOttosIrres`);
-      if ( !ctx.expect(await fight(zombi, mage), "combat : au tour du Zombi") ) return;
+      if ( !ctx.expect(await fight(zombi, mage), "combat: on the Zombi's turn") ) return;
       const since = await until(spell, zombi, { onSuccess: async () => {
         const short = await from(zombi, "UhFtBDEZEDpVgz9G");
         const dance = await from(zombi, "MpToumiJ2o3S16K7");
-        ctx.expect((short.length === 1) && !dance.length, `sauvegarde réussie au lancement : seulement « ${short[0]?.name ?? "?"} »`);
+        ctx.expect((short.length === 1) && !dance.length, `save succeeded at casting: only « ${short[0]?.name ?? "?"} »`);
       } });
-      if ( !ctx.expect(!!since, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Zombi fails its save (20 tries at most)") ) return;
       const dancing = async () => (await from(zombi, "MpToumiJ2o3S16K7")).length > 0;
-      ctx.expect(await dancing(), "le Zombi danse");
+      ctx.expect(await dancing(), "the Zombi dances");
       const offered = await ctx.engine("endings", { tokenId: zombi.id });
-      ctx.expect((offered.own ?? []).some(e => e.roll === "save"), `le menu du Zombi offre d'y mettre fin (${(offered.own ?? []).map(e => `${e.item} : ${e.roll}`).join(", ")})`);
+      ctx.expect((offered.own ?? []).some(e => e.roll === "save"), `the Zombi's menu offers to end it (${(offered.own ?? []).map(e => `${e.item} : ${e.roll}`).join(", ")})`);
       let last = null;
       let freed = false;
       let tries = 0;
       for ( let n = 0; (n < 20) && !freed; n++ ) {
-        if ( n > 0 ) { await ctx.nextTurn(); await pause(2000); await ctx.nextTurn(); await pause(2000); }   // tour suivant du Zombi
+        if ( n > 0 ) { await ctx.nextTurn(); await pause(2000); await ctx.nextTurn(); await pause(2000); }   // the Zombi's next turn
         await ctx.engine("actionEnd", { tokenId: zombi.id });
         let resave = null;
         for ( const stop = Date.now() + 10000; !resave && (Date.now() < stop); await pause(500) ) resave = await resaveSince(since, last);
-        if ( !ctx.expect(!!resave && (resave.flags?.[MODULE_ID]?.resave?.moment === "action"), "l'action ouvre une sauvegarde rejouée (moment « action »)") ) return;
+        if ( !ctx.expect(!!resave && (resave.flags?.[MODULE_ID]?.resave?.moment === "action"), "the action opens a repeated save (moment « action »)") ) return;
         last = resave.id;
-        if ( n === 0 ) ctx.expect((await ctx.engine("budget", { tokenId: zombi.id }))?.action === 0, "l'action du Zombi est dépensée");
+        if ( n === 0 ) ctx.expect((await ctx.engine("budget", { tokenId: zombi.id }))?.action === 0, "the Zombi's action is spent");
         const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);
         const save = r?.targets?.find(x => x.name === "Zombi")?.save;
         if ( !save ) continue;
         tries++;
         await pause(1500);
         const still = await dancing();
-        if ( save.success ) { freed = !still; ctx.expect(!still, `sauvegarde réussie (${save.total}) : la danse cesse`); }
-        else ctx.expect(still, `sauvegarde ratée (${save.total}) : la danse continue`);
+        if ( save.success ) { freed = !still; ctx.expect(!still, `save succeeded (${save.total}): the dance stops`); }
+        else ctx.expect(still, `save failed (${save.total}): the dance goes on`);
       }
-      ctx.expect(freed, `le Zombi se ressaisit (${tries} essai(s))`);
+      ctx.expect(freed, `the Zombi recovers (${tries} try(ies))`);
     });
 
     await part("Sommeil", async () => {
       const spell = await ctx.ensureItem(mage, `${SPELLS}.phbsplSleep00000`);
       const since = await until(spell, bandit, { extra: { area: { shape: "rectangle", ...(await ctx.box(bandit)) } } });
-      if ( !ctx.expect(!!since, "le Bandit rate sa sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Bandit fails its save (20 tries at most)") ) return;
       const asleep = async () => (await from(bandit, "04Wa4xUzjA31kPno")).length > 0;
-      ctx.expect(await asleep(), "le Bandit porte l'effet du Sommeil");
+      ctx.expect(await asleep(), "the Bandit carries the Sleep effect");
       const offered = await ctx.engine("endings", { tokenId: bandit.id });
-      ctx.expect((offered.byOther ?? []).length === 1, `une autre créature peut le réveiller (${(offered.byOther ?? []).map(e => e.item).join(", ")})`);
-      // PLAYER=1 : le réveil est laissé à un joueur (navigateur intégré, « claude player », menu du Clerc sur le Bandit) — le
-      // Clerc est posé au contact, et l'on attend trois minutes que l'effet tombe par la requête au MJ actif.
+      ctx.expect((offered.byOther ?? []).length === 1, `another creature can wake it (${(offered.byOther ?? []).map(e => e.item).join(", ")})`);
+      // PLAYER=1: the waking is left to a player (built-in browser, "claude player", Cleric's menu on the Bandit) — the
+      // Cleric is placed in contact, and we wait three minutes for the effect to end through the request to the active GM.
       if ( process.env.PLAYER ) {
         const spot = await ctx.position(bandit);
         await ctx.call("move-token", { tokenId: clerc.id, x: spot.x + grid, y: spot.y, elevation: spot.elevation ?? 0 });
-        ctx.log("en attente du joueur : « Réveiller Bandit » depuis le Clerc (3 min au plus)");
+        ctx.log("waiting for the player: « Réveiller Bandit » from the Clerc (3 min at most)");
         let woken = false;
         for ( const stop = Date.now() + 180000; !woken && (Date.now() < stop); await pause(2000) ) woken = !(await asleep());
-        ctx.expect(woken, "un joueur réveille le Bandit : l'effet est retiré par le MJ actif");
+        ctx.expect(woken, "a player wakes the Bandit: the effect is removed by the active GM");
         return;
       }
       const far = await ctx.position(clerc);
       const b = await ctx.position(bandit);
-      ctx.expect(Math.max(Math.abs(far.x - b.x), Math.abs(far.y - b.y)) > grid, "le Clerc n'est pas au contact du Bandit");
+      ctx.expect(Math.max(Math.abs(far.x - b.x), Math.abs(far.y - b.y)) > grid, "the Clerc is not in contact with the Bandit");
       const done = await ctx.engine("actionEnd", { tokenId: clerc.id, targetId: bandit.id }, { timeoutMs: 90000 });
       await pause(2000);
       const near = await ctx.position(clerc);
-      ctx.expect(Math.max(Math.abs(near.x - b.x), Math.abs(near.y - b.y)) <= grid, "le Clerc est venu au contact");
-      ctx.expect((done?.done === true) && !(await asleep()), "le Bandit est réveillé : l'effet est retiré");
+      ctx.expect(Math.max(Math.abs(near.x - b.x), Math.abs(near.y - b.y)) <= grid, "the Clerc came into contact");
+      ctx.expect((done?.done === true) && !(await asleep()), "the Bandit is awake: the effect is removed");
     });
   }
 };

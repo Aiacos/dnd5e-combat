@@ -66,7 +66,7 @@ export function matchingResistOption(answer, options) {
 
 /**
  * One option per resistable type, from the declaration's option: the button names the type, the option carries the effect to place.
- * @param {object} option           The reaction option the declaration gives (`resistEffects` : the step's map).
+ * @param {object} option           The reaction option the declaration gives (`resistEffects`: the step's map).
  * @param {string[]} types          `resistableTypes`.
  * @param {(type: string) => string} labelOf  The localized name of a damage type.
  * @param {(option: object, type: string) => string} named  The button's text.

@@ -1,10 +1,10 @@
 /**
- * Forme sauvage (SPEC §16.39). Monde `ravenloft` : Sylaene (druide 5, Cercle de la Lune).
- *  1. Formes du cercle en Ours brun (FP 1 = niveau / 3) : le token passe sur l'acteur transformé, qui porte l'heure de fin, les
- *     PV temporaires du cercle (3 × niveau de druide) et l'action « Reprendre sa forme ».
- *  2. « Reprendre sa forme » : retour à l'acteur d'origine.
- *  3. Forme sauvage en Loup, puis 0 PV : la forme cesse d'elle-même.
- * La forme est passée d'office (`wildForm`), sans la fenêtre des formes connues. Tout est remis en état.
+ * Wild Shape (SPEC §16.39). World `ravenloft`: Sylaene (druid 5, Circle of the Moon).
+ *  1. Circle forms as Brown Bear (CR 1 = level / 3): the token switches to the transformed actor, which carries the end time,
+ *     the circle's Temporary Hit Points (3 × druid level) and the "Revert form" action.
+ *  2. "Revert form": return to the original actor.
+ *  3. Wild Shape as Wolf, then 0 HP: the form ends by itself.
+ * The form is passed directly (`wildForm`), without the known-forms window. Everything is restored.
  */
 const MODULE_ID = "dnd5e-combat";
 const BEAR = "Compendium.dnd-monster-manual.actors.mmBrownBear00000";
@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Sylaene") ) { ctx.log("Sylaene absente : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Sylaene") ) { ctx.log("Sylaene missing: not applicable"); return; }
     const druid = await ctx.token("Sylaene");
     const original = druid.actorId;
     const tokenData = async () => (await ctx.call("get-scene-object", { type: "Token", objectId: druid.id })).data;
@@ -42,33 +42,33 @@ export default {
     const shape = async (identifier, form) => {
       const used = await ctx.use({ tokenId: druid.id, identifier, activityType: "transform",
         usageConfig: { transform: { profile: MODULE_ID }, [MODULE_ID]: { wildForm: form } } });
-      ctx.expect(used.used, `${identifier} utilisé`);
+      ctx.expect(used.used, `${identifier} used`);
       for ( let i = 0; i < 10; i++ ) { await pause(1000); if ( (await tokenData()).actorId !== original ) break; }
       const t = await tokenData();
       return { token: t, actor: t.actorId !== original ? await actorOf(t.actorId) : null };
     };
 
-    // 1. Formes du cercle : Ours brun.
+    // 1. Circle forms: Brown Bear.
     const bear = await shape("circle-forms", BEAR);
-    ctx.expect(!!bear.actor, `le token passe sur l'acteur transformé (${bear.token.name})`);
+    ctx.expect(!!bear.actor, `the token switches to the transformed actor (${bear.token.name})`);
     if ( !bear.actor ) return;
     const flag = bear.actor.flags?.[MODULE_ID]?.wildShape;
-    ctx.expect(Number.isFinite(flag?.expiresAt), `heure de fin notée (${flag?.expiresAt})`);
-    ctx.expect(bear.actor.system.attributes.hp.temp === 15, `PV temporaires du cercle : 3 × 5 = ${bear.actor.system.attributes.hp.temp}`);
-    ctx.expect(!!revertItemOf(bear.actor), "l'action « Reprendre sa forme » est sur la fiche");
+    ctx.expect(Number.isFinite(flag?.expiresAt), `end time noted (${flag?.expiresAt})`);
+    ctx.expect(bear.actor.system.attributes.hp.temp === 15, `circle temporary HP: 3 × 5 = ${bear.actor.system.attributes.hp.temp}`);
+    ctx.expect(!!revertItemOf(bear.actor), "the « Reprendre sa forme » action is on the sheet");
 
-    // 2. Reprendre sa forme.
+    // 2. Returning to one's own form.
     await leave();
     const back = await tokenData();
-    ctx.expect(back.actorId === original, `« Reprendre sa forme » : retour à Sylaene (${back.name})`);
-    ctx.expect(!(await actorOf(bear.token.actorId)), "l'acteur transformé est retiré");
+    ctx.expect(back.actorId === original, `« Reprendre sa forme »: back to Sylaene (${back.name})`);
+    ctx.expect(!(await actorOf(bear.token.actorId)), "the transformed actor is removed");
 
-    // 3. Forme sauvage : Loup, puis 0 PV.
+    // 3. Wild Shape: Wolf, then 0 HP.
     const wolf = await shape("wild-shape", WOLF);
-    ctx.expect(!!wolf.actor, `Forme sauvage en Loup (${wolf.token.name})`);
+    ctx.expect(!!wolf.actor, `Forme sauvage as a Loup (${wolf.token.name})`);
     if ( !wolf.actor ) return;
     await ctx.call("update-actor", { actorId: wolf.token.actorId, actorData: { "system.attributes.hp.temp": 0, "system.attributes.hp.value": 0 } });
     for ( let i = 0; i < 10; i++ ) { await pause(1000); if ( (await tokenData()).actorId === original ) break; }
-    ctx.expect((await tokenData()).actorId === original, "à 0 PV, la forme cesse d'elle-même");
+    ctx.expect((await tokenData()).actorId === original, "at 0 HP, the form ends by itself");
   }
 };

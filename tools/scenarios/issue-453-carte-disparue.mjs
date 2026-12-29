@@ -39,18 +39,18 @@ async function prune(ctx, script, sorc, zombi, hp0, types) {
           for ( const m of game.messages.contents.filter(m => (m.timestamp >= since) && args.types.includes(m.type)) ) { window.__dasPruned.push(m.id); game.messages.delete(m.id); }
         }); return true;`, { types, actorId: zombi.actorId ?? (await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id })).data.actorId });
       const used = await ctx.use({ tokenId: sorc.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
-      ctx.expect(used.used && used.attackRolled, `[${label}] tir ${shot} : activité utilisée`);
+      ctx.expect(used.used && used.attackRolled, `[${label}] shot ${shot}: activity used`);
       await pause(4000);
       const after = await ctx.hp(zombi);
       const pruned = await script(`return window.__dasPruned ?? [];`);
       if ( after < before ) {
         hit = true;
-        ctx.expect(pruned.length > 0, `[${label}] tir ${shot} : les cartes ont disparu pendant l'application des dégâts (${pruned.length})`);
-        ctx.expect(before - after > 0, `[${label}] tir ${shot} : dégâts appliqués (${before} → ${after})`);
+        ctx.expect(pruned.length > 0, `[${label}] shot ${shot}: the cards disappeared while the damage was being applied (${pruned.length})`);
+        ctx.expect(before - after > 0, `[${label}] shot ${shot}: damage applied (${before} → ${after})`);
         const log = (await ctx.engineLog()).join("\n");
-        ctx.expect(/card \S+ is gone/.test(log), "le moteur journalise que la carte a disparu et quelles fenêtres sautent");
+        ctx.expect(/card \S+ is gone/.test(log), "the engine logs that the card disappeared and which windows are skipped");
       }
     }
-    ctx.expect(hit, `[${label}] au moins un tir a touché en quatre essais`);
+    ctx.expect(hit, `[${label}] at least one shot hit in four tries`);
   }
 }

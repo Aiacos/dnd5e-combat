@@ -15,11 +15,11 @@ function tell(actor, key, data, gate, details=[]) {
 }
 
 /* -------------------------------------------- */
-/*  §283 : échec d'un sort (Lenteur)             */
+/*  §283: spell failure (Slow)                   */
 /* -------------------------------------------- */
 
 /**
- * Ce que les effets du lanceur opposent à ce sort, ou null : `{ chance, saves }` — la règle d'échec au d100 (Lenteur) et, Arcana
+ * What the caster's effects oppose to this spell, or null: `{ chance, saves }` — the d100 failure rule (Slow) and, Arcana
  * family 3, the saving throws to cast (`spellFailure.save`, Power Word Pain: DC of the effect's origin).
  */
 export function failureAgainst(activity, actor) {
@@ -64,7 +64,7 @@ export async function passFailures(activity, origin, failure) {
   return true;
 }
 
-/** Le d100 de l'échec, montré et attendu ; true si le sort passe. */
+/** The failure d100, shown and awaited; true if the spell goes through. */
 async function passFailure(activity, origin, rule) {
   const roll = await new Roll("1d100").evaluate();
   const message = await roll.toMessage({

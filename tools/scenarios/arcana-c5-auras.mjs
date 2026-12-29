@@ -1,8 +1,8 @@
 /**
  * Arcana Unleashed, bench campaign C5 (family 2): Zone of Amicability, Aura of Evasion.
  *  Zone of Amicability (data fixes: the effect placed by casting, its d20 floor of 10 narrowed to influence checks by the change's
- *  dnd5e 6.1 condition): the Magicien casts it → the effect on him, enabled; every d20 forced to 1 — Persuasion and Deception: the d20
- *  counts 10; Athletics, a plain Charisma check, a Charisma save: 1.
+ *  dnd5e 6.1 condition): the Magicien casts it → the effect on him, enabled; every d20 forced to 1 — Persuasion and Deception: the
+ *  d20 counts 10; Athletics, a plain Charisma check, a Charisma save: 1.
  *  Aura of Evasion (`aura` 30 feet on allies and self while the spell lasts, `evasion: "effect"`): the Magicien casts it →
  *  - the Guerrier 25 feet away carries the aura's copy, the Clerc 50 feet away does not;
  *  - Burning Hands on the Guerrier, every die forced to 20 (save made): no damage; forced to 1 (save failed): half;
@@ -11,7 +11,7 @@
  *  - the Clerc, out of the aura, save made: half;
  *  - the concentration ended: the Guerrier's copy is gone; save made: half.
  * Arène de test: Magicien, Guerrier, Clerc, Ensorceleur (Burning Hands). Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : sorts prêtés, effets, concentration, états, positions, PV.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent spells, effects, concentration, conditions, positions, HP.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -23,10 +23,10 @@ export default {
   name: "Arcana Unleashed C5 — auras : Zone of Amicability (plancher 10 en influence), Aura of Evasion (Dérobade dans l'aura)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Guerrier", "Clerc", "Ensorceleur"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const mage = await ctx.token("Magicien");
     const fighter = await ctx.token("Guerrier");
     const cleric = await ctx.token("Clerc");
@@ -60,17 +60,17 @@ export default {
     const z = await ctx.use({ tokenId: mage.id, itemId: zone, activityId: AMICABILITY, consume: false }).catch(err => ({ error: err.message }));
     await pause(2500);
     const effects = await ctx.effectsFrom(mage, "zone-of-amicability");
-    ctx.log(`Zone of Amicability : ${JSON.stringify({ error: z?.error ?? null, effects: effects.map(e => ({ effect: e.effect, disabled: e.disabled })) })}`);
-    if ( ctx.expect(effects.some(e => !e.disabled), "lancé : l'effet est sur le Magicien, actif") ) {
+    ctx.log(`Zone of Amicability: ${JSON.stringify({ error: z?.error ?? null, effects: effects.map(e => ({ effect: e.effect, disabled: e.disabled })) })}`);
+    if ( ctx.expect(effects.some(e => !e.disabled), "cast: the effect is on the Magicien, active") ) {
       const d20 = async args => { await rig(1, 1); const r = await ctx.engine("rollCheck", { tokenId: mage.id, ...args }).catch(err => ({ error: err.message })); await unrig(); await pause(800); return r; };
       const save = async () => { await rig(1, 1); const r = await ctx.engine("rollSave", { tokenId: mage.id, ability: "cha" }).catch(err => ({ error: err.message })); await unrig(); await pause(800); return r; };
       const per = await d20({ skill: "per" }), dec = await d20({ skill: "dec" }), ath = await d20({ skill: "ath" }), cha = await d20({ ability: "cha" }), sv = await save();
-      ctx.log(`d20 forcés à 1 : Persuasion ${per?.d20}, Tromperie ${dec?.d20}, Athlétisme ${ath?.d20}, Charisme ${cha?.d20}, sauvegarde ${sv?.d20}`);
-      ctx.expect(per?.d20 === 10, `Persuasion : le d20 compte 10 (${per?.d20}, ${per?.formula})`);
-      ctx.expect(dec?.d20 === 10, `Tromperie : le d20 compte 10 (${dec?.d20})`);
-      ctx.expect(ath?.d20 === 1, `Athlétisme : pas de plancher (${ath?.d20})`);
-      ctx.expect(cha?.d20 === 1, `test de Charisme simple : pas de plancher (${cha?.d20})`);
-      ctx.expect(sv?.d20 === 1, `sauvegarde de Charisme : pas de plancher (${sv?.d20})`);
+      ctx.log(`d20s forced to 1: Persuasion ${per?.d20}, Deception ${dec?.d20}, Athletics ${ath?.d20}, Charisma ${cha?.d20}, save ${sv?.d20}`);
+      ctx.expect(per?.d20 === 10, `Persuasion: the d20 counts as 10 (${per?.d20}, ${per?.formula})`);
+      ctx.expect(dec?.d20 === 10, `Deception: the d20 counts as 10 (${dec?.d20})`);
+      ctx.expect(ath?.d20 === 1, `Athletics: no floor (${ath?.d20})`);
+      ctx.expect(cha?.d20 === 1, `plain Charisma check: no floor (${cha?.d20})`);
+      ctx.expect(sv?.d20 === 1, `Charisma save: no floor (${sv?.d20})`);
     }
     await ctx.removeEffectsFrom(mage, "zone-of-amicability").catch(() => {});
 
@@ -87,9 +87,9 @@ export default {
     await pause(3500);
     const carries = async t => (await ctx.effectsFrom(t, "aura-of-evasion")).some(e => !e.disabled);
     const onMage = await carries(mage), onFighter = await carries(fighter), onCleric = await carries(cleric);
-    ctx.log(`Aura of Evasion : ${JSON.stringify({ error: a?.error ?? null, mage: onMage, fighter: onFighter, cleric: onCleric })}`);
-    ctx.expect(onMage && onFighter, "lancée : le Magicien et le Guerrier (7,5 m) portent l'aura");
-    ctx.expect(!onCleric, "le Clerc à 15 m n'est pas dans l'aura");
+    ctx.log(`Aura of Evasion: ${JSON.stringify({ error: a?.error ?? null, mage: onMage, fighter: onFighter, cleric: onCleric })}`);
+    ctx.expect(onMage && onFighter, "cast: the Magicien and the Guerrier (7.5 m) carry the aura");
+    ctx.expect(!onCleric, "the Clerc at 15 m is not in the aura");
     const burn = (await ctx.itemId(sorc.id, "burning-hands").catch(() => null)) ?? (await lend(ctx, sorc, "Compendium.dnd-players-handbook.spells.Item.phbsplBurningHan")).itemId;
     /** Burning Hands on `t` alone (its square), every die forced to `face`: { success, total, applied, half }. */
     const hands = async (t, face) => {
@@ -110,27 +110,27 @@ export default {
       const unchanged = (await ctx.hp(t)) === hp0;
       return { success: target?.save?.success ?? null, total, applied: target?.damage?.applied ?? (unchanged ? 0 : null), error: used?.error ?? null };
     };
-    const show = (label, h) => ctx.log(`${label} : ${JSON.stringify(h)}`);
-    let h = await hands(fighter, 20); show("Guerrier, réussite", h);
-    ctx.expect((h.success === true) && (h.applied === 0), `Guerrier dans l'aura, sauvegarde réussie : aucun dégât (${h.applied} sur ${h.total})`);
-    h = await hands(fighter, 1); show("Guerrier, échec", h);
-    ctx.expect((h.success === false) && (h.applied === Math.floor(h.total / 2)), `Guerrier dans l'aura, sauvegarde ratée : la moitié (${h.applied} sur ${h.total})`);
-    h = await hands(mage, 20); show("Magicien, réussite", h);
-    ctx.expect((h.success === true) && (h.applied === 0), `le lanceur lui-même, sauvegarde réussie : aucun dégât (${h.applied} sur ${h.total})`);
+    const show = (label, h) => ctx.log(`${label}: ${JSON.stringify(h)}`);
+    let h = await hands(fighter, 20); show("Guerrier, success", h);
+    ctx.expect((h.success === true) && (h.applied === 0), `Guerrier in the aura, save succeeded: no damage (${h.applied} of ${h.total})`);
+    h = await hands(fighter, 1); show("Guerrier, failure", h);
+    ctx.expect((h.success === false) && (h.applied === Math.floor(h.total / 2)), `Guerrier in the aura, save failed: half (${h.applied} of ${h.total})`);
+    h = await hands(mage, 20); show("Magicien, success", h);
+    ctx.expect((h.success === true) && (h.applied === 0), `the caster themself, save succeeded: no damage (${h.applied} of ${h.total})`);
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: true });
     await pause(1000);
-    h = await hands(fighter, 20); show("Guerrier Neutralisé, réussite", h);
-    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `Guerrier Neutralisé : pas de Dérobade, la moitié (${h.applied} sur ${h.total})`);
+    h = await hands(fighter, 20); show("Guerrier Neutralisé, success", h);
+    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `Guerrier Neutralisé: no Dérobade, half (${h.applied} of ${h.total})`);
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: false });
-    h = await hands(cleric, 20); show("Clerc hors de l'aura, réussite", h);
-    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `le Clerc hors de l'aura : la moitié (${h.applied} sur ${h.total})`);
+    h = await hands(cleric, 20); show("Clerc outside the aura, success", h);
+    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `the Clerc outside the aura: half (${h.applied} of ${h.total})`);
     await endConcentration();
     await pause(2500);
-    ctx.expect(!(await carries(fighter)), "fin de la concentration : la copie du Guerrier est retirée");
-    h = await hands(fighter, 20); show("Guerrier, sort fini, réussite", h);
-    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `sort fini : plus de Dérobade, la moitié (${h.applied} sur ${h.total})`);
+    ctx.expect(!(await carries(fighter)), "end of concentration: the Guerrier's copy is removed");
+    h = await hands(fighter, 20); show("Guerrier, spell over, success", h);
+    ctx.expect((h.success === true) && (h.applied === Math.floor(h.total / 2)), `spell over: no more Dérobade, half (${h.applied} of ${h.total})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

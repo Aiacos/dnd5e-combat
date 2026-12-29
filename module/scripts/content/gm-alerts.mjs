@@ -1,12 +1,12 @@
 /**
- * §365 : alertes MJ — ce que l'automatisation d'une capacité laisse au MJ, signalé à l'utilisation de l'item (bandeau en haut de son
- * écran, carte chuchotée : runtime/table/gm-alert.mjs). Identifiant → règle `gmAlert` (`key` : le texte `DND5ECOMBAT.AlerteMJ.<key>`,
- * `activities` : seulement à l'utilisation de ces activités). Les objets du relevé des objets ont la leur dans content/item-fixes.mjs.
- * Ne figure ici que ce qui passe par une utilisation (un sort lancé, une activité) : un trait passif n'a pas de moment où alerter.
+ * §365: GM alerts — what the automation of a feature leaves to the GM, signalled when the item is used (banner at the top of their
+ * screen, whispered card: runtime/table/gm-alert.mjs). Identifier → `gmAlert` rule (`key`: the text `DND5ECOMBAT.AlerteMJ.<key>`,
+ * `activities`: only when these activities are used). The items of the item survey have theirs in content/item-fixes.mjs.
+ * Only what goes through a use (a spell cast, an activity) is listed here: a passive trait has no moment at which to alert.
  */
 
 export const GM_ALERTS = Object.freeze({
-  // Sorts.
+  // Spells.
   "earthquake": { key: "Seisme" },
   "delayed-blast-fireball": { key: "BouleRetardement" },
   "tsunami": { key: "Tsunami" },
@@ -25,13 +25,13 @@ export const GM_ALERTS = Object.freeze({
   "greater-restoration": { key: "RestaurationSup" },
   "abjure-foes": { key: "AbjurationEnnemis" },
   "conjure-elemental": { key: "InvocationElementaire" },
-  // Classes, dons, objets courants.
+  // Classes, feats, common items.
   "boon-of-fate": { key: "Destin" },
   "maneuvering-attack": { key: "AttaqueManoeuvrante" },
   "steps-of-the-fey": { key: "FouleeFees" },
   "potion-of-vitality": { key: "PotionVitalite" },
   "lantern-of-revealing": { key: "LanterneRevelation" },
-  // Monstres.
+  // Monsters.
   "gibbering": { key: "Babil" },
   "toxic-escape": { key: "FuiteToxique" },
   "ice-spear": { key: "LanceGlace" },
@@ -41,5 +41,5 @@ export const GM_ALERTS = Object.freeze({
   "mist-walker": { key: "MarcheBrumes" },
   "feral-pounce": { key: "BondFeroce" },
   "ghost-walk": { key: "MarcheFantome" }
-  // §447 : Courroux sauvage n'a plus d'alerte — la transformation (enchantement de la donnée) et les Représailles rôdeuses sont jouées.
+  // §447: Wild Fury no longer has an alert — the transformation (the data's enchantment) and the Prowling Reprisals are played.
 });

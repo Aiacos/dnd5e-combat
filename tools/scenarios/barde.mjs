@@ -1,12 +1,12 @@
 /**
- * Le Barde du Manuel des joueurs 2024 (SPEC §33), monde `dnd-6`. Le Barde inspire le Guerrier ; il reçoit, prêté depuis le
- * compendium du Manuel des joueurs, Mots cinglants. Le Bandit reçoit 300 PV. Vérifie :
- *  - Inspiration bardique, attaque : un coup raté du Guerrier → la question, le dé ajouté au total, le verdict rejugé (touché ⇔
- *    total ≥ CA), l'inspiration retirée ;
- *  - Inspiration bardique, sauvegarde : Murmures dissonants du Barde sur le Guerrier inspiré — sauvegarde ratée → la question, le dé
- *    ajouté (réussite ⇔ total ≥ DD) ;
- *  - Mots cinglants : le Bandit touche le Guerrier → le Barde réagit, son dé vaut autant de CA, le coup est rejugé.
- * Remet positions, PV, utilisations, états ; retire l'item prêté.
+ * The Player's Handbook 2024 Bard (SPEC §33), world `dnd-6`. The Bard inspires the Fighter; he receives, lent from the
+ * Player's Handbook compendium, Cutting Words. The Bandit receives 300 HP. Checks:
+ *  - Bardic Inspiration, attack: a missed Fighter's attack → the question, the die added to the total, the verdict rejudged (hit ⇔
+ *    total ≥ AC), the inspiration removed;
+ *  - Bardic Inspiration, saving throw: the Bard's Dissonant Whispers on the inspired Fighter — failed saving throw → the
+ *    question, the die added (success ⇔ total ≥ DC);
+ *  - Cutting Words: the Bandit hits the Fighter → the Bard reacts, his die is worth that much AC, the hit is rejudged.
+ * Resets positions, HP, uses, conditions; removes the lent item.
  */
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -25,16 +25,16 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Barde", "Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const bard = await ctx.token("Barde");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
     const homes = new Map();
     for ( const t of [bard, fighter, bandit] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t) });
-    // Restored Keep, colonne x = 3080, loin de tout hostile : le Barde en 4900, le Guerrier en 5040, le Bandit en 5180.
+    // Restored Keep, column x = 3080, far from anything hostile: the Barde at 4900, the Guerrier at 5040, the Bandit at 5180.
     const spot = { bard: { x: 3080, y: 4900 }, fighter: { x: 3080, y: 5040 }, bandit: { x: 3080, y: 5180 } };
 
     const { data: bdata } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
@@ -71,11 +71,11 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const answerAll = async (ids, answers, ms=9000) => {
@@ -103,7 +103,7 @@ export default {
     await part("Inspiration, attaque", async () => {
       await tough();
       await place(bard, spot.bard); await place(fighter, spot.fighter); await place(bandit, spot.bandit);
-      if ( !ctx.expect(await inspire(), "le Guerrier porte l'inspiration") ) return;
+      if ( !ctx.expect(await inspire(), "the Guerrier carries the inspiration") ) return;
       const sword = await ctx.itemId(fighter.id, "greatsword");
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
@@ -112,41 +112,41 @@ export default {
         const u = await ctx.use({ tokenId: fighter.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
         const asked = await answerAll(ids, [[/Inspiration/i, /Lancer|Roll/i]], 6000);
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-        if ( !asked.some(d => d.answered) ) continue;   // touché d'emblée : pas de question
+        if ( !asked.some(d => d.answered) ) continue;   // hit outright: no question
         await pause(1500);
         const raw = (await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.total;
         const t = r?.targets?.find(x => x.name === "Bandit");
         const total = r?.attack?.roll?.total;
-        ctx.expect(Number.isFinite(raw) && (total > raw) && (t?.hit === (total >= t?.ac)), `raté à ${raw} : + dé → ${total} contre CA ${t?.ac}, ${t?.hit ? "touché" : "raté"}`);
-        ctx.expect(!(await inspired()), "l'inspiration est retirée");
+        ctx.expect(Number.isFinite(raw) && (total > raw) && (t?.hit === (total >= t?.ac)), `miss on ${raw}: + die → ${total} against AC ${t?.ac}, ${t?.hit ? "hit" : "miss"}`);
+        ctx.expect(!(await inspired()), "the inspiration is removed");
         checked = true;
       }
-      ctx.expect(checked, "un coup raté du Guerrier (20 essais au plus)");
+      ctx.expect(checked, "a missed hit by the Guerrier (20 tries at most)");
     });
 
-    // Sans réponse (le joueur absent) : la question se ferme au bout du délai sur sa première option, « La garder » — l'inspiration
-    // reste, le jet ne bouge pas (choix de l'utilisateur, 2026-09-29).
+    // Without an answer (the player absent): the question closes after the timeout on its first option, "Keep it" — the inspiration
+    // remains, the roll does not move (user's choice, 2026-09-29).
     await part("Inspiration, sans réponse", async () => {
       await tough();
       await place(bard, spot.bard); await place(fighter, spot.fighter); await place(bandit, spot.bandit);
-      if ( !(await inspired()) && !ctx.expect(await inspire(), "le Guerrier porte l'inspiration") ) return;
+      if ( !(await inspired()) && !ctx.expect(await inspire(), "the Guerrier carries the inspiration") ) return;
       const sword = await ctx.itemId(fighter.id, "greatsword");
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
         const ids = await known();
         const since = await ctx.lastMessageId();
         const u = await ctx.use({ tokenId: fighter.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
-        const asked = await answerAll(ids, [], 6000);   // on la voit, on ne répond pas
+        const asked = await answerAll(ids, [], 6000);   // we see it, we do not answer
         const question = asked.find(d => /Inspiration/i.test(d.text));
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 60000 }).catch(() => null);
-        if ( !question ) continue;   // touché d'emblée : pas de question
+        if ( !question ) continue;   // hit outright: no question
         await pause(1500);
         const raw = (await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.total;
-        ctx.expect(r?.attack?.roll?.total === raw, `sans réponse : le jet reste ${r?.attack?.roll?.total} (jet ${raw})`);
-        ctx.expect(await inspired(), "l'inspiration est gardée");
+        ctx.expect(r?.attack?.roll?.total === raw, `no answer: the roll stays ${r?.attack?.roll?.total} (roll ${raw})`);
+        ctx.expect(await inspired(), "the inspiration is kept");
         checked = true;
       }
-      ctx.expect(checked, "une question d'Inspiration laissée sans réponse (20 essais au plus)");
+      ctx.expect(checked, "an Inspiration question left unanswered (20 tries at most)");
     });
 
     await part("Inspiration, sauvegarde", async () => {
@@ -161,13 +161,13 @@ export default {
         const u = await ctx.use({ tokenId: bard.id, itemId: whispers, activityType: "save", targetTokenIds: [fighter.id], usageConfig: { [MODULE_ID]: { confirmed: true, autoReact: "none" } } });
         const asked = await answerAll(ids, [[/Inspiration/i, /Lancer|Roll/i]], 8000);
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-        if ( !asked.some(d => d.answered) ) continue;   // réussie d'emblée
+        if ( !asked.some(d => d.answered) ) continue;   // succeeded outright
         const t = r?.targets?.find(x => x.name === "Guerrier");
         const dc = r?.plan?.save?.dc;
-        ctx.expect(!!t?.save && (t.save.success === (t.save.total >= dc)), `sauvegarde ratée, + dé → ${t?.save?.total} contre DD ${dc} : ${t?.save?.success ? "réussie" : "ratée"}`);
+        ctx.expect(!!t?.save && (t.save.success === (t.save.total >= dc)), `failed save, + die → ${t?.save?.total} against DC ${dc}: ${t?.save?.success ? "succeeded" : "failed"}`);
         checked = true;
       }
-      ctx.expect(checked, "une sauvegarde ratée du Guerrier inspiré (15 essais au plus)");
+      ctx.expect(checked, "a failed save by the inspired Guerrier (15 tries at most)");
     });
 
     await part("Mots cinglants", async () => {
@@ -184,10 +184,10 @@ export default {
         const t = r?.targets?.find(x => x.name === "Guerrier");
         if ( !t?.reaction ) continue;
         const total = r?.attack?.roll?.total;
-        ctx.expect((t.ac > ac0) && (t.hit === (total >= t.ac)), `« ${t.reaction} » : CA ${ac0} → ${t.ac}, jet ${total} → ${t.hit ? "touché" : "raté"}`);
+        ctx.expect((t.ac > ac0) && (t.hit === (total >= t.ac)), `« ${t.reaction} »: AC ${ac0} → ${t.ac}, roll ${total} → ${t.hit ? "hit" : "miss"}`);
         checked = true;
       }
-      ctx.expect(checked, "le Bandit touche le Guerrier et le Barde réagit (20 essais au plus)");
+      ctx.expect(checked, "the Bandit hits the Guerrier and the Barde reacts (20 tries at most)");
     });
   }
 };

@@ -1,10 +1,10 @@
 /**
- * §348, lot O8e de la repasse des objets : Désavantage avec les autres armes. Arène de test (Guerrier, Zombi).
- *  1. Hache du berserker posée sur une Hache d'armes, harmonisée : l'Épée longue du Guerrier attaque avec le Désavantage, la Hache
- *     sans ; non harmonisée : rien.
- *  2. Arc du serment posé sur un Arc long, harmonisé : rien sans ennemi juré ; « Swear Oath » sur le Zombi → l'Épée longue a le
- *     Désavantage, l'Arc non ;
- *     le Zombi à 0 PV → plus de Désavantage.
+ * §348, batch O8e of the item pass: Disadvantage with the other weapons. Test arena (Fighter, Zombie).
+ *  1. Berserker Axe placed on a Battleaxe, attuned: the Fighter's Longsword attacks with Disadvantage, the Axe
+ *     without; not attuned: nothing.
+ *  2. Oathbow placed on a Longbow, attuned: nothing without a sworn enemy; "Swear Oath" on the Zombie → the Longsword has
+ *     Disadvantage, the Bow does not;
+ *     the Zombie at 0 HP → no more Disadvantage.
  */
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
 const PHB = "Compendium.dnd-players-handbook.equipment.Item.";
@@ -15,9 +15,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -33,43 +33,43 @@ export default {
       const itemId = await ctx.ensureItem(fighter, `${DMG}${source}`);
       const target = await ctx.ensureItem(fighter, `${PHB}${base}`);
       const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId, activityId, targetItemId: target }).catch(err => ({ error: err.message }));
-      ctx.expect(!!done?.effectId, `${source} enchante ${base} (${done?.error ?? "ok"})`);
+      ctx.expect(!!done?.effectId, `${source} enchants ${base} (${done?.error ?? "ok"})`);
       return target;
     };
     const axe = await enchant("dmgBerserkerAxe0", "rWBvAvfPodSbiiLg", "phbwepBattleaxe0");
     const bow = await enchant("dmgOathbow000000", "hQyhQEtRT1J0ks2q", "phbwepLongbow000");
     await set(bow, { system: { attuned: false } });
 
-    // 1. Hache du berserker.
+    // 1. Berserker Axe.
     await set(axe, { system: { equipped: true, attuned: true } });
     await pause(400);
     let r = await reasons(sword);
-    ctx.expect(r.some(n => /Berserker/i.test(n)), `Hache harmonisée : l'Épée longue a le Désavantage (${r.join(", ") || "aucun"})`);
+    ctx.expect(r.some(n => /Berserker/i.test(n)), `Hache attuned: the Épée longue has Disadvantage (${r.join(", ") || "none"})`);
     r = await reasons(axe);
-    ctx.expect(!r.some(n => /Berserker/i.test(n)), `la Hache elle-même : pas de Désavantage (${r.join(", ") || "aucun"})`);
+    ctx.expect(!r.some(n => /Berserker/i.test(n)), `the Hache itself: no Disadvantage (${r.join(", ") || "none"})`);
     await set(axe, { system: { equipped: false, attuned: false } });
     await pause(400);
     r = await reasons(sword);
-    ctx.expect(!r.some(n => /Berserker/i.test(n)), `Hache non harmonisée : rien (${r.join(", ") || "aucun"})`);
+    ctx.expect(!r.some(n => /Berserker/i.test(n)), `Hache not attuned: nothing (${r.join(", ") || "none"})`);
 
-    // 2. Arc du serment.
+    // 2. Oathbow.
     await set(bow, { system: { equipped: true, attuned: true } });
     await pause(400);
     r = await reasons(sword);
-    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `Arc sans ennemi juré : rien (${r.join(", ") || "aucun"})`);
+    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `Arc without a sworn enemy: nothing (${r.join(", ") || "none"})`);
     const oath = await ctx.use({ tokenId: fighter.id, itemId: bow, activityType: "utility", targetTokenIds: [zombi.id] });
     if ( oath.usageMessageId ) await ctx.settle(oath.usageMessageId).catch(() => null);
     await pause(1500);
     const sworn = (await ctx.effects(zombi)).filter(e => /Sworn Enemy|Ennemi juré/i.test(e.name ?? ""));
-    ctx.expect(sworn.length > 0, `« Swear Oath » : le Zombi est l'ennemi juré (${sworn.map(e => e.name).join(", ") || "aucun effet"})`);
+    ctx.expect(sworn.length > 0, `« Swear Oath »: the Zombi is the sworn enemy (${sworn.map(e => e.name).join(", ") || "no effect"})`);
     r = await reasons(sword);
-    ctx.expect(r.some(n => /Oathbow|serment/i.test(n)), `ennemi juré vivant : l'Épée longue a le Désavantage (${r.join(", ") || "aucun"})`);
+    ctx.expect(r.some(n => /Oathbow|serment/i.test(n)), `sworn enemy alive: the Épée longue has Disadvantage (${r.join(", ") || "none"})`);
     r = await reasons(bow);
-    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `l'Arc lui-même : pas de Désavantage (${r.join(", ") || "aucun"})`);
+    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `the Arc itself: no Disadvantage (${r.join(", ") || "none"})`);
     await ctx.setHp(zombi, 0);
     await pause(1500);
     r = await reasons(sword);
-    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `ennemi juré à 0 PV : plus de Désavantage (${r.join(", ") || "aucun"})`);
+    ctx.expect(!r.some(n => /Oathbow|serment/i.test(n)), `sworn enemy at 0 HP: no more Disadvantage (${r.join(", ") || "none"})`);
     await ctx.setHp(zombi, hpZ);
     await set(bow, { system: { equipped: false, attuned: false } });
   }

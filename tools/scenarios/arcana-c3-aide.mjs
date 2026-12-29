@@ -1,19 +1,20 @@
 /**
  * Arcana Unleashed, bench campaign C3 (theme D, check 17; lot 9 6a, check 4): a creature that helps another's failed roll.
- *  17. Arcane Omens, Helpful Premonition (`rollBonus.others`, 30 feet): the Mage's Command fails on the Guerrier (forced natural 1) —
- *      the question comes to the Magicien (the helper), 1d4 added, the Magicien's Reaction spent; the Guerrier 40 feet away, or the
- *      Magicien Blinded (does not see him) — no question.
- *      Reweave Fate (`reroll.advantage`, `others` 60 feet, `then`): read the data's activation; the Guerrier fails — the question comes to
- *      Bramo (the caster), the 7th-level slot is spent, the reroll (forced 20) succeeds and Strengthened Fate's Temporary Hit Points
- *      go to the Guerrier; a reroll that fails again (forced 1) gives none. Bramo 70 feet away: no question.
+ *  17. Arcane Omens, Helpful Premonition (`rollBonus.others`, 30 feet): the Mage's Command fails on the Guerrier (forced natural 1)
+ *      — the question comes to the Magicien (the helper), 1d4 added, the Magicien's Reaction spent; the Guerrier 40 feet away, or
+ *      the Magicien Blinded (does not see him) — no question.
+ *      Reweave Fate (`reroll.advantage`, `others` 60 feet, `then`): read the data's activation; the Guerrier fails — the question
+ *      comes to Bramo (the caster), the 7th-level slot is spent, the reroll (forced 20) succeeds and Strengthened Fate's Temporary
+ *      Hit Points go to the Guerrier; a reroll that fails again (forced 1) gives none. Bramo 70 feet away: no question.
  *      Who is asked: the helper's actor (`askChoice(helper)`). The bench plays it GM side (no player connected): the routing to the
  *      helper's player is not played here.
- *  6a-4. Spellguard, Defensive Divination: an ally within 5 feet fails a save against magic (Command) — the luck reroll is offered to
+ *  6a-4. Spellguard, Defensive Divination: an ally within 5 feet fails a save against magic (Command) — the luck reroll is offered
+ *  to
  *      the Spellguard; the Spellguard's own failed save against magic — not offered. The Bandit hits the Guerrier (forced 19): the
  *      Spellguard's reaction, the Bandit rerolls, the lower roll stands.
  * Arène de test: Magicien (Arcane Omens), Bramo (Reweave Fate), Guerrier, Mage (Command lent, at will), Bandit; the Spellguard (the
  * module's actor) cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, positions, PV, emplacements, effets de Command et d'Aveuglé, combat, Spellguard.
+ * Restored: lent items, positions, HP, slots, Command and Blinded effects, combat, Spellguard.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots, vitals } from "../lib/arcana.mjs";
 
@@ -28,10 +29,10 @@ export default {
   name: "Arcana Unleashed C3 — aide d'autrui : Arcane Omens, Reweave Fate, Spellguard (sauvegarde et coup porté)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bramo", "Guerrier", "Mage", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const wizard = await ctx.token("Magicien");
     const bramo = await ctx.token("Bramo");
     const fighter = await ctx.token("Guerrier");
@@ -93,11 +94,11 @@ export default {
     // 17. Arcane Omens.
     const omens = await lend(ctx, wizard, aun("feats", "aunArcaneOmensJK"));
     const o1 = await commandSave(fighter, { re: /Arcane Omens|Helpful Premonition/i });
-    ctx.log(`Arcane Omens : ${JSON.stringify(o1.asked)} ; aides : ${JSON.stringify(o1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
-    ctx.expect(!!o1.asked, "Arcane Omens : la question vient après la sauvegarde ratée du Guerrier");
+    ctx.log(`Arcane Omens: ${JSON.stringify(o1.asked)}; aids: ${JSON.stringify(o1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
+    ctx.expect(!!o1.asked, "Arcane Omens: the question comes after the Guerrier's failed save");
     const added = o1.helped.find(m => m.flags[MODULE_ID].rollBonus.item === "arcane-omens")?.flags[MODULE_ID].rollBonus.added;
-    ctx.expect(Number.isInteger(added) && (added >= 1) && (added <= 4), `1d4 ajouté (${added})`);
-    ctx.expect((await reactionLeft(wizard)) === 0, "la Réaction du Magicien est dépensée");
+    ctx.expect(Number.isInteger(added) && (added >= 1) && (added <= 4), `1d4 added (${added})`);
+    ctx.expect((await reactionLeft(wizard)) === 0, "the Magicien's Reaction is spent");
     // Out of reach, then unseen.
     const resetReaction = tok => ctx.call("run-script", { code: `const c = game.combats.get(args.c)?.combatants.find(x => x.tokenId === args.t);
       if ( c ) await c.unsetFlag("dnd5e-combat", "turn");`, args: { c: ctx.ownCombat, t: tok.id } }).catch(() => {});
@@ -108,13 +109,13 @@ export default {
     await place(mage, 10, 0);
     await pause(1000);
     const o2 = await commandSave(fighter, { re: /Arcane Omens|Helpful Premonition/i, pick: () => null });
-    ctx.expect(!o2.asked, `Guerrier à 40 ft du Magicien : pas de question (${o2.asked?.title ?? "aucune"})`);
+    ctx.expect(!o2.asked, `Guerrier 40 ft from the Magicien: no question (${o2.asked?.title ?? "none"})`);
     await place(fighter, 2, 0);
     await place(mage, 6, 0);
     await ctx.call("set-status", { tokenId: wizard.id, statusId: "blinded", active: true });
     await pause(1000);
     const o3 = await commandSave(fighter, { re: /Arcane Omens|Helpful Premonition/i, pick: () => null });
-    ctx.expect(!o3.asked, `Magicien Aveuglé (ne voit pas le Guerrier) : pas de question (${o3.asked?.title ?? "aucune"})`);
+    ctx.expect(!o3.asked, `Magicien Blinded (does not see the Guerrier): no question (${o3.asked?.title ?? "none"})`);
     await ctx.call("set-status", { tokenId: wizard.id, statusId: "blinded", active: false });
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: wizard.actorId, itemId: omens.itemId });
     await pause(800);
@@ -123,20 +124,20 @@ export default {
     const reweave = await lend(ctx, bramo, aun("spells", "aunReweaveFate6C"));
     const activation = (await ctx.call("run-script", { code: `const i = canvas.tokens.get(args.t)?.actor?.items.get(args.i);
       return [...(i?.system.activities ?? [])].map(a => a.name + ":" + a.activation?.type);`, args: { t: bramo.id, i: reweave.itemId } }))?.result;
-    ctx.log(`Reweave Fate, activations dans la donnée : ${JSON.stringify(activation)}`);
+    ctx.log(`Reweave Fate, activations in the data: ${JSON.stringify(activation)}`);
     await setSlots(ctx, bramo, { spell7: 1 });
     const slot7 = async () => (await ctx.call("run-script", { code: `return canvas.tokens.get(args.t)?.actor?.system.spells.spell7?.value ?? null;`, args: { t: bramo.id } }))?.result;
     const reroll20 = () => ctx.engine("rigD20", { face: 20, count: 2 });
     const r1 = await commandSave(fighter, { re: /Reweave Fate/i, before: reroll20 });
-    ctx.log(`Reweave Fate : ${JSON.stringify(r1.asked)} ; ${JSON.stringify(r1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
-    ctx.expect(!!r1.asked, "Reweave Fate : la question vient après la sauvegarde ratée du Guerrier");
-    ctx.expect((await slot7()) === 0, "l'emplacement du 7e niveau est dépensé");
-    ctx.expect((await reactionLeft(bramo)) === 0, "la Réaction de Bramo est dépensée");
+    ctx.log(`Reweave Fate: ${JSON.stringify(r1.asked)}; ${JSON.stringify(r1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
+    ctx.expect(!!r1.asked, "Reweave Fate: the question comes after the Guerrier's failed save");
+    ctx.expect((await slot7()) === 0, "the 7th level slot is spent");
+    ctx.expect((await reactionLeft(bramo)) === 0, "Bramo's Reaction is spent");
     const tempHp = async () => { let v = 0; for ( const stop = Date.now() + 10000; !(v > 0) && (Date.now() < stop); await pause(500) ) v = (await vitals(ctx, fighter))?.temp; return v; };
-    ctx.log(`Reweave Fate, verdict : ${JSON.stringify(r1.r?.targets?.map(t => ({ name: t.name, save: t.save, saved: t.saved, success: t.success })))} ; effets : ${JSON.stringify((await ctx.effects(fighter)).map(e => e.name))}`);
+    ctx.log(`Reweave Fate, verdict: ${JSON.stringify(r1.r?.targets?.map(t => ({ name: t.name, save: t.save, saved: t.saved, success: t.success })))}; effects: ${JSON.stringify((await ctx.effects(fighter)).map(e => e.name))}`);
     const thp = await tempHp();
-    ctx.expect(thp > 0, `nouveau jet réussi : PV temporaires de Strengthened Fate au Guerrier (${thp})`);
-    ctx.expect(!(await ctx.effectsFrom(fighter, "command")).length, "le Guerrier n'est pas sous Command (le nouveau jet tient)");
+    ctx.expect(thp > 0, `new roll succeeds: Strengthened Fate temporary HP to the Guerrier (${thp})`);
+    ctx.expect(!(await ctx.effectsFrom(fighter, "command")).length, "the Guerrier is not under Command (the new roll holds)");
     // A reroll that fails again.
     await resetReaction(bramo);
     await setSlots(ctx, bramo, { spell7: 1 });
@@ -144,14 +145,14 @@ export default {
     const r2 = await commandSave(fighter, { re: /Reweave Fate/i, before: reroll1 });
     await pause(4000);
     const thp2 = (await vitals(ctx, fighter))?.temp;
-    ctx.expect(!!r2.asked && !thp2, `nouveau jet encore raté : pas de PV temporaires (${thp2})`);
+    ctx.expect(!!r2.asked && !thp2, `new roll still failed: no temporary HP (${thp2})`);
     // Out of reach.
     await resetReaction(bramo);
     await setSlots(ctx, bramo, { spell7: 1 });
     await place(bramo, -12, 0);
     await pause(1000);
     const r3 = await commandSave(fighter, { re: /Reweave Fate/i, pick: () => null });
-    ctx.expect(!r3.asked, `Bramo à 70 ft du Guerrier : pas de question (${r3.asked?.title ?? "aucune"})`);
+    ctx.expect(!r3.asked, `Bramo 70 ft from the Guerrier: no question (${r3.asked?.title ?? "none"})`);
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: bramo.actorId, itemId: reweave.itemId });
     await place(bramo, 0, 3);
 
@@ -159,15 +160,15 @@ export default {
     const cast = await ctx.cast({ "Spellguard": SPELLGUARD }, { near: "Guerrier", disposition: 1 });
     const guard = cast["Spellguard"];
     guardToken = guard;
-    if ( !ctx.expect(!!guard, "le Spellguard est posé (allié)") ) return;
+    if ( !ctx.expect(!!guard, "the Spellguard is placed (ally)") ) return;
     await ctx.call("move-token", { tokenId: guard.id, x: home.x + (2 * grid), y: home.y + grid, elevation: 0 });
     await pause(1500);
     const s1 = await commandSave(fighter, { re: /Spellguard|Defensive Divination/i });
-    ctx.log(`Spellguard, sauvegarde du Guerrier : ${JSON.stringify(s1.asked)} ; ${JSON.stringify(s1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
-    ctx.expect(!!s1.asked, "Spellguard : allié à 5 ft qui rate une sauvegarde contre un sort → la relance est proposée");
-    ctx.expect(s1.helped.some(m => m.flags[MODULE_ID].rollBonus.luck), "un d20 relancé, le meilleur gardé (carte « luck »)");
+    ctx.log(`Spellguard, the Guerrier's save: ${JSON.stringify(s1.asked)}; ${JSON.stringify(s1.helped.map(m => m.flags[MODULE_ID].rollBonus))}`);
+    ctx.expect(!!s1.asked, "Spellguard: ally within 5 ft who fails a save against a spell → the reroll is offered");
+    ctx.expect(s1.helped.some(m => m.flags[MODULE_ID].rollBonus.luck), "a d20 rerolled, the best kept (« luck » card)");
     const s2 = await commandSave(guard, { count: 2, re: /Spellguard|Defensive Divination/i, pick: () => null });
-    ctx.expect(!s2.asked, `sa propre sauvegarde ratée contre un sort : pas de question (${s2.asked?.title ?? "aucune"})`);
+    ctx.expect(!s2.asked, `their own save against a spell failed: no question (${s2.asked?.title ?? "none"})`);
     await ctx.removeEffectsFrom(guard, "command").catch(() => {});
     // The Bandit hits the Guerrier.
     await ctx.call("run-script", { code: `const c = game.combats.get(args.c); const t = canvas.tokens.get(args.t);
@@ -183,14 +184,14 @@ export default {
     await pause(2000);
     const t = r?.targets?.find(x => x.name === "Guerrier");
     const forced = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.forcedReroll)?.flags[MODULE_ID].forcedReroll;
-    ctx.log(`Spellguard, coup porté : ${JSON.stringify({ reaction: t?.reaction, ac: t?.ac, hit: t?.hit, forced })}`);
-    ctx.expect(/Defensive Divination|Spellguard/i.test(String(t?.reaction ?? "")), `la réaction du Spellguard est prise (${t?.reaction ?? "aucune"})`);
-    if ( ctx.expect(!!forced, "le Bandit relance son jet") ) {
+    ctx.log(`Spellguard, hit taken: ${JSON.stringify({ reaction: t?.reaction, ac: t?.ac, hit: t?.hit, forced })}`);
+    ctx.expect(/Defensive Divination|Spellguard/i.test(String(t?.reaction ?? "")), `the Spellguard's reaction is taken (${t?.reaction ?? "none"})`);
+    if ( ctx.expect(!!forced, "the Bandit rerolls") ) {
       const lower = Math.min(forced.from, forced.total);
-      ctx.expect(t?.hit === (lower >= t?.ac), `le plus bas des deux jets tient (${forced.from} / ${forced.total} contre CA ${t?.ac} → ${t?.hit ? "touché" : "raté"})`);
+      ctx.expect(t?.hit === (lower >= t?.ac), `the lower of the two rolls holds (${forced.from} / ${forced.total} against AC ${t?.ac} → ${t?.hit ? "hit" : "missed"})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

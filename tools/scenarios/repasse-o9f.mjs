@@ -1,9 +1,9 @@
 /**
- * §359, lot O9f de la repasse des objets : consommables. Arène de test (Guerrier, Zombi au contact).
- *  1. Huile éthérée appliquée sans cible désignée : c'est le Guerrier qui devient Éthéré.
- *  2. Menottes : l'effet « Manacled » posé sur le Zombi (le test « Bind » est celui de la cible, la pose reste à la carte de dnd5e) — lié,
- *     il attaque avec le Désavantage, et peut tenter de s'en libérer.
- *  3. Corde d'enchevêtrement (« Entangle » raté par le Zombi) : Entravé, il peut tenter de s'en libérer.
+ * §359, batch O9f of the item pass: consumables. Test arena (Fighter, Zombie in contact).
+ *  1. Oil of Etherealness applied with no designated target: it is the Fighter who becomes Ethereal.
+ *  2. Manacles: the "Manacled" effect placed on the Zombie (the "Bind" check is the target's, the placing stays with
+ *     dnd5e's card) — bound, it attacks with Disadvantage, and can try to break free.
+ *  3. Rope of Entanglement ("Entangle" failed by the Zombie): Restrained, it can try to break free.
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -15,9 +15,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -40,36 +40,36 @@ export default {
       return r;
     };
 
-    // 1. Huile éthérée.
+    // 1. Oil of Etherealness.
     const oil = await ctx.ensureItem(fighter, `${DMG}dmgOilOfEthereal`);
     await play(oil, "CEUD70b6Aouaqs6Z", []);
-    ctx.expect((await statuses(fighter)).includes("ethereal"), `Huile éthérée sans cible : le Guerrier est Éthéré (${(await statuses(fighter)).join(", ") || "rien"})`);
+    ctx.expect((await statuses(fighter)).includes("ethereal"), `Huile éthérée without a target: the Guerrier is Éthéré (${(await statuses(fighter)).join(", ") || "nothing"})`);
     await clean();
 
-    // 2. Menottes.
+    // 2. Manacles.
     const cuffs = await ctx.ensureItem(fighter, `${PHB}phbagManacles000`);
     await ctx.engine("placeItemEffect", { tokenId: zombi.id, casterId: fighter.id, itemId: cuffs, effectId: "hKJK8c3uwhFNdn5m" });
     await pause(800);
     const bound = (await ctx.effects(zombi)).some(e => /Manacled|Menott/i.test(e.name ?? ""));
-    if ( ctx.expect(bound, "Menottes : le Zombi est lié") ) {
+    if ( ctx.expect(bound, "Menottes: the Zombi is bound") ) {
       const slam = await ctx.itemId(zombi.id, "slam");
       const r = await ctx.engine("attackReasons", { attackerId: zombi.id, targetId: fighter.id, itemId: slam });
-      ctx.expect((r?.disadvantage ?? []).some(n => /Manacles|Menottes/i.test(n)), `le Zombi lié attaque avec le Désavantage (${(r?.disadvantage ?? []).join(", ") || "aucun"})`);
+      ctx.expect((r?.disadvantage ?? []).some(n => /Manacles|Menottes/i.test(n)), `the bound Zombi attacks with Disadvantage (${(r?.disadvantage ?? []).join(", ") || "none"})`);
       const e = await ctx.engine("endings", { tokenId: zombi.id });
-      ctx.expect((e?.own ?? []).some(x => /Manacles|Menottes/i.test(x.item) && (x.roll === "check")), `il peut tenter de s'en libérer (${JSON.stringify(e?.own ?? [])})`);
+      ctx.expect((e?.own ?? []).some(x => /Manacles|Menottes/i.test(x.item) && (x.roll === "check")), `it can try to break free (${JSON.stringify(e?.own ?? [])})`);
     }
     await clean();
 
-    // 3. Corde d'enchevêtrement.
+    // 3. Rope of Entanglement.
     const rope = await ctx.ensureItem(fighter, `${DMG}dmgRopeOfEntangl`);
     let caught = false;
     for ( let i = 0; (i < 12) && !caught; i++ ) {
       await play(rope, "oY5qoF7eii3fFuzY", [zombi.id]);
       caught = (await statuses(zombi)).includes("restrained");
     }
-    if ( ctx.expect(caught, "Corde : le Zombi est Entravé") ) {
+    if ( ctx.expect(caught, "Corde: the Zombi is Entravé") ) {
       const e = await ctx.engine("endings", { tokenId: zombi.id });
-      ctx.expect((e?.own ?? []).some(x => /Rope|Corde/i.test(x.item) && (x.roll === "check")), `il peut tenter de s'en libérer (${JSON.stringify(e?.own ?? [])})`);
+      ctx.expect((e?.own ?? []).some(x => /Rope|Corde/i.test(x.item) && (x.roll === "check")), `it can try to break free (${JSON.stringify(e?.own ?? [])})`);
     }
   }
 };

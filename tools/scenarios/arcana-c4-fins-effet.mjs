@@ -6,16 +6,18 @@
  *      - a wall that blocks sight only → the effect stays (he is heard);
  *      - the Magicien Invisible, a turn change → stays; the Bandit Deafened too, a turn change → ends;
  *      - the Magicien 20 feet away → ends; damage to the Bandit → ends.
- *  F2. Grasping Shot (`endsWhen.reused`, `actionEnds` by the bearer with a check): the Guerrier's turn, a shortbow hit on the Bandit,
- *      Grasping Shot (Strength save forced to 1) → Restrained; the Bandit's own escape check, forced to 1, fails → still Restrained;
- *      the Guerrier's next turn, Grasping Shot on the Zombi → the Bandit's effect ends at that card, the Zombi's stays.
+ *  F2. Grasping Shot (`endsWhen.reused`, `actionEnds` by the bearer with a check): the Guerrier's turn, a shortbow hit on the
+ *  Bandit,
+ *      Grasping Shot (Strength save forced to 1) → Restrained; the Bandit's own escape check, forced to 1, fails → still
+ *      Restrained; the Guerrier's next turn, Grasping Shot on the Zombi → the Bandit's effect ends at that card, the Zombi's stays.
  *  F3. Beguiling Shot (`chosenOrigin` 30 ft, `breaksOnOrigin { on: attack, damage, forcesSave; against: bearer }`): the Guerrier's
- *      next turn, a hit on the Bandit, Beguiling Shot (Wisdom save forced to 1) → the archer is asked who charms; the Magicien chosen —
- *      flag `originActor`, card "comes from"; the shot's own damage did not break it; the Magicien is the Bandit's charmer; the Magicien
- *      attacks the Zombi → the charm stays; he attacks the Bandit → it ends. Then, the Bandit 50 feet from every ally: no question, the
- *      Guerrier is the charmer.
- * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Intelligence du Guerrier, murs, positions, états, effets, PV, combat.
+ *      next turn, a hit on the Bandit, Beguiling Shot (Wisdom save forced to 1) → the archer is asked who charms; the Magicien
+ *      chosen — flag `originActor`, card "comes from"; the shot's own damage did not break it; the Magicien is the Bandit's
+ *      charmer; the Magicien attacks the Zombi → the charm stays; he attacks the Bandit → it ends. Then, the Bandit 50 feet from
+ *      every ally: no question, the Guerrier is the charmer.
+ * Arène de test: Magicien, Guerrier, Bandit, Zombi. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, the Guerrier's Intelligence, walls, positions, conditions, effects, HP,
+ * combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";
 
@@ -27,9 +29,9 @@ export default {
   name: "Arcana Unleashed C4 — fins d'effet : Hypnotic Presence, Grasping Shot, Beguiling Shot",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier", "Bandit", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier, Bandit ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Guerrier", "Bandit", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier, Bandit or Zombi missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -95,39 +97,39 @@ export default {
       return has(bandit, "hypnotic-presence");
     };
     await turnOf(mage);
-    if ( ctx.expect(await entrance(), "Hypnotic Presence posée sur le Bandit (sauvegarde ratée)") ) {
+    if ( ctx.expect(await entrance(), "Hypnotic Presence placed on the Bandit (save failed)") ) {
       const w = await wall({ sound: 20 });
       await place(mage, 0, 1);
       await pause(2500);
-      ctx.expect(!(await has(bandit, "hypnotic-presence")), `mur qui coupe la vue et le son, le Magicien bouge : fin (${w.length} mur)`);
+      ctx.expect(!(await has(bandit, "hypnotic-presence")), `wall that blocks sight and sound, the Magicien moves: end (${w.length} wall)`);
       await unwall(w);
     }
-    if ( ctx.expect(await entrance(), "reposée") ) {
+    if ( ctx.expect(await entrance(), "placed again") ) {
       const w = await wall({ sound: 0 });
       await place(mage, 0, 1);
       await pause(2500);
-      ctx.expect(await has(bandit, "hypnotic-presence"), "mur qui coupe la vue mais pas le son : l'effet reste (le Magicien est entendu)");
+      ctx.expect(await has(bandit, "hypnotic-presence"), "wall that blocks sight but not sound: the effect remains (the Magicien is heard)");
       await unwall(w);
     }
-    if ( ctx.expect(await entrance(), "reposée") ) {
+    if ( ctx.expect(await entrance(), "placed again") ) {
       await ctx.call("set-status", { tokenId: mage.id, statusId: "invisible", active: true });
       await nextTurn();
-      ctx.expect(await has(bandit, "hypnotic-presence"), "Magicien Invisible, changement de tour : l'effet reste (entendu)");
+      ctx.expect(await has(bandit, "hypnotic-presence"), "Magicien Invisible, turn change: the effect remains (heard)");
       await ctx.call("set-status", { tokenId: bandit.id, statusId: "deafened", active: true });
       await nextTurn();
-      ctx.expect(!(await has(bandit, "hypnotic-presence")), "Invisible et Bandit Assourdi, changement de tour : fin");
+      ctx.expect(!(await has(bandit, "hypnotic-presence")), "Invisible and Bandit Assourdi, turn change: end");
       await ctx.call("set-status", { tokenId: mage.id, statusId: "invisible", active: false });
       await ctx.call("set-status", { tokenId: bandit.id, statusId: "deafened", active: false });
     }
-    if ( ctx.expect(await entrance(), "reposée") ) {
+    if ( ctx.expect(await entrance(), "placed again") ) {
       await place(mage, -2, 0);
       await pause(2500);
-      ctx.expect(!(await has(bandit, "hypnotic-presence")), "le Magicien à 20 ft (plus de 10 ft) : fin");
+      ctx.expect(!(await has(bandit, "hypnotic-presence")), "the Magicien at 20 ft (more than 10 ft): end");
     }
-    if ( ctx.expect(await entrance(), "reposée") ) {
+    if ( ctx.expect(await entrance(), "placed again") ) {
       await ctx.engine("hurt", { tokenId: bandit.id, amount: 3 }).catch(() => {});
       await pause(2500);
-      ctx.expect(!(await has(bandit, "hypnotic-presence")), "le Bandit subit des dégâts : fin");
+      ctx.expect(!(await has(bandit, "hypnotic-presence")), "the Bandit takes damage: end");
     }
     await ctx.removeEffectsFrom(bandit, "hypnotic-presence").catch(() => {});
 
@@ -167,8 +169,8 @@ export default {
 
     // --- F2. Grasping Shot -------------------------------------------------------------------------------------------------------
     const g1 = await shoot(bandit, /Grasping/);
-    ctx.log(`Grasping 1 : ${JSON.stringify({ asked: g1?.asked?.buttons, msgs: g1?.msgs?.map(m => m.flavor || m.type).slice(0, 8) })}`);
-    if ( ctx.expect(await has(bandit, "grasping-shot"), "Grasping Shot sur le Bandit : Entravé") ) {
+    ctx.log(`Grasping 1: ${JSON.stringify({ asked: g1?.asked?.buttons, msgs: g1?.msgs?.map(m => m.flavor || m.type).slice(0, 8) })}`);
+    if ( ctx.expect(await has(bandit, "grasping-shot"), "Grasping Shot on the Bandit: Entravé") ) {
       // The Bandit's own escape (an action, a check), forced to 1.
       await rig(1, 1);
       // The context menu's Escape (runtime/attack/grapple.mjs): an `actionEnds` with a check goes through the restraint's escape check.
@@ -180,15 +182,15 @@ export default {
         return { item: ending.item?.name ?? null, check: ending.check ?? null };`, { t: bandit.id });
       await pause(2000);
       await unrig();
-      ctx.log(`évasion du Bandit : ${JSON.stringify(escape)}`);
-      ctx.expect(!escape?.none, "le Bandit a une action pour se libérer (Escape Check)");
-      ctx.expect(await has(bandit, "grasping-shot"), "jet d'évasion raté : l'Entravé reste");
+      ctx.log(`the Bandit's escape: ${JSON.stringify(escape)}`);
+      ctx.expect(!escape?.none, "the Bandit has an action to break free (Escape Check)");
+      ctx.expect(await has(bandit, "grasping-shot"), "escape roll failed: the Entravé stays");
     }
     await nextTurn();
     const g2 = await shoot(zombi, /Grasping/);
-    ctx.log(`Grasping 2 : ${JSON.stringify({ asked: g2?.asked?.buttons })}`);
-    ctx.expect(await has(zombi, "grasping-shot"), "second Grasping Shot, sur le Zombi : Entravé");
-    ctx.expect(!(await has(bandit, "grasping-shot")), "l'Entravé du premier usage (Bandit) tombe à la carte du second");
+    ctx.log(`Grasping 2: ${JSON.stringify({ asked: g2?.asked?.buttons })}`);
+    ctx.expect(await has(zombi, "grasping-shot"), "second Grasping Shot, on the Zombi: Entravé");
+    ctx.expect(!(await has(bandit, "grasping-shot")), "the Entravé of the first use (Bandit) drops at the second one's card");
     await ctx.removeEffectsFrom(zombi, "grasping-shot").catch(() => {});
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "restrained", active: false }).catch(() => {});
 
@@ -206,22 +208,22 @@ export default {
     const charmers = () => script(`const { charmersOf } = await import("/modules/dnd5e-combat/scripts/adapter/effects/conditions.mjs");
       return [...charmersOf(canvas.tokens.get(args.t)?.actor)];`, { t: bandit.id });
     const card = (await ctx.messagesSince(null).catch(() => [])).slice(-12).some(m => /Magicien/.test(m.content ?? "") && /Beguiling/.test(m.content ?? ""));
-    ctx.log(`Beguiling : ${JSON.stringify({ asked: b1?.asked?.buttons, who: who?.buttons ?? who?.options, flag, charmers: await charmers(), card })}`);
-    if ( ctx.expect(await has(bandit, "beguiling-shot"), "Beguiling Shot sur le Bandit : Charmé, les dégâts du tir ne l'ont pas cassé") ) {
-      ctx.expect(!!who, "l'archer est interrogé : qui charme (lui ou un allié à 30 ft)");
-      ctx.expect(flag?.origin === mageUuid, `le Magicien choisi : drapeau originActor (${flag?.origin})`);
-      ctx.expect((await charmers()).includes(mageUuid), "le Magicien est le charmeur du Bandit");
+    ctx.log(`Beguiling: ${JSON.stringify({ asked: b1?.asked?.buttons, who: who?.buttons ?? who?.options, flag, charmers: await charmers(), card })}`);
+    if ( ctx.expect(await has(bandit, "beguiling-shot"), "Beguiling Shot on the Bandit: Charmé, the shot's damage did not break it") ) {
+      ctx.expect(!!who, "the archer is asked: who charms (them or an ally within 30 ft)");
+      ctx.expect(flag?.origin === mageUuid, `the Magicien chosen: originActor flag (${flag?.origin})`);
+      ctx.expect((await charmers()).includes(mageUuid), "the Magicien is the Bandit's charmer");
       const fireBolt = (await lend(ctx, mage, PHB + "phbsplFireBolt00")).itemId;
       if ( await turnOf(mage) ) {
         const z = await ctx.use({ tokenId: mage.id, itemId: fireBolt, activityType: "attack", consume: false, targetTokenIds: [zombi.id] }).catch(() => null);
         if ( z?.usageMessageId ) await ctx.settle(z.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
         await pause(2000);
-        ctx.expect(await has(bandit, "beguiling-shot"), "le Magicien attaque le Zombi : le charme reste");
+        ctx.expect(await has(bandit, "beguiling-shot"), "the Magicien attacks the Zombi: the charm remains");
         const b = await ctx.use({ tokenId: mage.id, itemId: fireBolt, activityType: "attack", consume: false, targetTokenIds: [bandit.id] }).catch(err => ({ error: err.message }));
         if ( b?.usageMessageId ) await ctx.settle(b.usageMessageId, { timeoutMs: 40000 }).catch(() => null);
         await pause(2500);
-        ctx.log(`attaque du Magicien sur le Bandit : ${JSON.stringify({ card: b?.usageMessageId ?? null, error: b?.error ?? null })}`);
-        ctx.expect(!(await has(bandit, "beguiling-shot")), "le Magicien attaque le Bandit : le charme tombe");
+        ctx.log(`the Magicien's attack on the Bandit: ${JSON.stringify({ card: b?.usageMessageId ?? null, error: b?.error ?? null })}`);
+        ctx.expect(!(await has(bandit, "beguiling-shot")), "the Magicien attacks the Bandit: the charm drops");
       }
     }
     await ctx.removeEffectsFrom(bandit, "beguiling-shot").catch(() => {});
@@ -236,19 +238,19 @@ export default {
     await pause(1200);
     const nearest = await script(`const b = canvas.tokens.get(args.t);
       return Math.min(...canvas.tokens.placeables.filter(t => t !== b && t.actor?.hasPlayerOwner).map(t => canvas.grid.measurePath([b.center, t.center]).distance));`, { t: bandit.id });
-    ctx.log(`Bandit isolé : allié le plus proche à ${nearest} ft`);
+    ctx.log(`Bandit isolated: nearest ally ${nearest} ft away`);
     const known1 = await openDialogs(ctx);
     const b2 = await shoot(bandit, /Beguiling/);
     const who2 = await answerChoice(ctx, /charm|vient|comes|Magicien/i, null, { ms: 6000, known: known1 });
     const flag2 = await flagOf();
     const fighterUuid = await script(`return canvas.tokens.get(args.t)?.actor?.uuid;`, { t: fighter.id });
-    ctx.log(`Beguiling sans allié : ${JSON.stringify({ hit: !!b2, who2, flag2, charmers: await charmers() })}`);
-    if ( ctx.expect(await has(bandit, "beguiling-shot"), "Beguiling Shot, Bandit isolé : Charmé") ) {
-      ctx.expect(!who2 && !flag2?.origin, "pas d'allié à 30 ft : pas de question, pas de drapeau");
-      ctx.expect((await charmers()).includes(fighterUuid), "le Guerrier (l'archer) est le charmeur");
+    ctx.log(`Beguiling without an ally: ${JSON.stringify({ hit: !!b2, who2, flag2, charmers: await charmers() })}`);
+    if ( ctx.expect(await has(bandit, "beguiling-shot"), "Beguiling Shot, Bandit isolated: Charmé") ) {
+      ctx.expect(!who2 && !flag2?.origin, "no ally within 30 ft: no question, no flag");
+      ctx.expect((await charmers()).includes(fighterUuid), "the Guerrier (the archer) is the charmer");
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

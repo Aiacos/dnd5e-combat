@@ -1,7 +1,8 @@
 /**
- * §261 : le terrain qu'une zone instantanée laisse derrière elle (`difficultTerrain.lingers`, adapter/areas/zone-effects.mjs) part à la fin du
- * prochain tour de son lanceur — au changement de tour qui clôt un tour du lanceur d'un round postérieur à la pose —, ou avec le combat.
- * MJ actif.
+ * §261: the terrain that an instantaneous area leaves behind (`difficultTerrain.lingers`, adapter/areas/zone-effects.mjs)
+ * goes at the end of its caster's next turn — at the turn change that closes a turn of the caster in a round later than the
+ * placement —, or with the combat.
+ * Active GM.
  */
 
 import { MODULE_ID } from "../../constants.mjs";

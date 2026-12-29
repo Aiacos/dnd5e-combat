@@ -1,9 +1,10 @@
 /**
- * Intervention divine (Clerc 10, SRD 5.2) : « par une action Magie, choisissez un sort de clerc de niveau 5 ou moins qui ne se
- * lance pas par une Réaction ; dans la même action, vous le lancez sans dépenser d'emplacement ni avoir besoin de composantes
- * matérielles ». L'activité de l'aptitude retient le lancement gratuit ; le sort suivant qui convient le prend. Fonction pure.
- * Heroes of Faerun F5, brick 6: a closed list (`spells`: identifiers), a school (`school`), a class spell list whatever class the spell
- * is cast as (`list`), a casting time (`castTime`), and a cast level set by the character's level (`level`: `{ 11: 2, 17: 3 }`).
+ * Divine Intervention (Cleric 10, SRD 5.2): "by taking a Magic action, choose a Cleric spell of level 5 or lower that doesn't
+ * require a Reaction to cast; as part of the same action, you cast it without expending a spell slot or needing Material
+ * components". The feature's activity holds the free casting; the next spell that fits takes it. Pure function.
+ * Heroes of Faerun F5, brick 6: a closed list (`spells`: identifiers), a school (`school`), a class spell list whatever class
+ * the spell is cast as (`list`), a casting time (`castTime`), and a cast level set by the character's level
+ * (`level`: `{ 11: 2, 17: 3 }`).
  */
 
 import { isId, isObject } from "../content/shared.mjs";
@@ -27,11 +28,11 @@ export function freeCastErrors(rule, at) {
 }
 
 /**
- * Ce sort prend-il le lancement gratuit retenu ?
+ * Does this spell take the retained free casting?
  * @param {{maxLevel: number, class?: string, spells?: string[], school?: string, list?: string, castTime?: string}} rule
  * @param {{isSpell: boolean, level: number, activation?: string|null, sourceClass?: string|null, identifier?: string|null,
- *   school?: string|null, onList?: boolean}} spell  `level` : le niveau du sort ; `sourceClass` vide : inconnu, admis ; `onList`: the
- *   spell is on the rule's `list` (read by the caller)
+ *   school?: string|null, onList?: boolean}} spell  `level`: the spell's level; empty `sourceClass`: unknown, accepted; `onList`:
+ *   the spell is on the rule's `list` (read by the caller)
  */
 export function freeCastApplies(rule, { isSpell, level, activation=null, sourceClass=null, identifier=null, school=null, onList=false }) {
   if ( !rule || !isSpell || !(level >= 1) || (level > rule.maxLevel) || (activation === "reaction") ) return false;
@@ -56,7 +57,7 @@ export function freeCastLevel(rule, characterLevel, spellLevel) {
   return reached.length ? Math.max(spellLevel, ...reached) : null;
 }
 
-/** Le lancement retenu vaut-il encore ? Jusqu'à la fin du tour où il a été pris ; hors combat, une minute. */
+/** Is the held cast still valid? Until the end of the turn when it was taken; outside combat, one minute. */
 export function freeCastHeld(held, { turn=null, now=0 }={}) {
   if ( !held ) return false;
   if ( held.turn || turn ) return held.turn === turn;

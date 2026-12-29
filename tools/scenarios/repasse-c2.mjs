@@ -1,10 +1,11 @@
 /**
- * §296, lot C2 de la repasse terme par terme : « de votre choix », plafond de créatures, réserve à répartir. Arène des sorts (Lanceur,
- * Allié, Cible, Cible voisine). Chaque partie prête ses items depuis le Manuel des joueurs (avec leur source) et remet tout.
- *  - Lenteur et Sommeil : l'Allié pris dans la zone n'est ni visé ni affecté ;
- *  - Survivance : la liste ne propose que les créatures En sang (l'Allié), cochées ; la réserve (100, formule d'essai) le soigne jusqu'à la
- *    moitié de ses PV maximum, pas au-delà ;
- *  - Guérison de groupe : 700 PV répartis entre l'Allié et le Lanceur — chacun remonte à son maximum, pas 700 chacun.
+ * §296, batch C2 of the term-by-term pass: "of your choice", creature cap, pool to distribute. Spell arena (Caster,
+ * Ally, Target, Neighbouring Target). Each part borrows its items from the Player's Handbook (with their source) and puts
+ * everything back.
+ *  - Slow and Sleep: the Ally caught in the area is neither targeted nor affected;
+ *  - Survivance: the list only offers the Bloodied creatures (the Ally), ticked; the pool (100, test formula) heals it up to half
+ *    of its maximum HP, no further;
+ *  - Mass Healing Word: 700 HP distributed between the Ally and the Caster — each goes up to its maximum, not 700 each.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -25,7 +26,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, target, other] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, target, other];
     const grid = ARENE_SORTS.grid;
@@ -60,13 +61,13 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const settled = async used => (used?.usageMessageId ? ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null);
     const has = async (t, id) => (await ctx.effectsFrom(t, id)).length > 0;
     const named = r => (r?.targets ?? []).map(x => x.name ?? x.token ?? "?");
-    /** L'Allié collé à la Cible, côté opposé à la Cible voisine. */
+    /** The Ally stuck to the Target, on the side opposite the Neighbouring Target. */
     const allyBesideTarget = async () => {
       const p = await ctx.position(target);
       await ctx.call("move-token", { tokenId: ally.id, x: p.x, y: p.y + grid, elevation: 0 });
@@ -79,8 +80,8 @@ export default {
       const p = await allyBesideTarget();
       const r = await settled(await ctx.use({ tokenId: caster.id, itemId: spell, activityType: "save",
         area: { shape: "circle", x: p.x + grid, y: p.y + grid, radius: grid * 2 } }));
-      ctx.expect(!named(r).includes("Allié") && named(r).length >= 1, `Lenteur : l'Allié n'est pas visé (${named(r).join(", ")})`);
-      ctx.expect(!await has(ally, "slow"), "Lenteur : l'Allié n'est pas ralenti");
+      ctx.expect(!named(r).includes("Allié") && named(r).length >= 1, `Lenteur: the Allié is not targeted (${named(r).join(", ")})`);
+      ctx.expect(!await has(ally, "slow"), "Lenteur: the Allié is not slowed");
     });
 
     await part("Sommeil", async () => {
@@ -88,24 +89,24 @@ export default {
       const p = await allyBesideTarget();
       const r = await settled(await ctx.use({ tokenId: caster.id, itemId: spell, activityType: "save",
         area: { shape: "circle", x: p.x + grid / 2, y: p.y + grid, radius: grid } }));
-      ctx.expect(!named(r).includes("Allié"), `Sommeil : l'Allié n'est pas visé (${named(r).join(", ")})`);
-      ctx.expect(!await has(ally, "sleep"), "Sommeil : l'Allié ne s'endort pas");
+      ctx.expect(!named(r).includes("Allié"), `Sommeil: the Allié is not targeted (${named(r).join(", ")})`);
+      ctx.expect(!await has(ally, "sleep"), "Sommeil: the Allié does not fall asleep");
     });
 
     await part("Survivance", async () => {
-      // Le Lanceur n'a pas de niveau de Clerc : la réserve d'essai vaut 100. L'activité dépense une utilisation de Conduit divin.
+      // The Caster has no Cleric level: the test pool is 100. The activity spends one use of Channel Divinity.
       await lend(caster, `${PHB}.classes.Item.phbclcChannelDiv`, { "system.uses.max": "9", "system.uses.spent": 0 });
       const item = await lend(caster, `${PHB}.classes.Item.phbclcPreserveLi`, {
         "system.activities.dnd5eactivity000.healing.custom": { enabled: true, formula: "100" } });
       await ctx.setHp(ally, 400);
       const list = await ctx.engine("pickTargets", { tokenId: caster.id, itemId: item, activityId: "dnd5eactivity000" });
       const shown = (list.creatures ?? []).map(x => `${x.name}${x.checked ? " ✓" : ""}`);
-      ctx.expect(shown.includes("Allié ✓") && !shown.some(s => /^(Cible|Lanceur)/.test(s)), `Survivance : seules les créatures En sang, cochées (${shown.join(", ")})`);
+      ctx.expect(shown.includes("Allié ✓") && !shown.some(s => /^(Cible|Lanceur)/.test(s)), `Survivance: only the En sang creatures, checked (${shown.join(", ")})`);
       const r = await ctx.engine("castPicked", { tokenId: caster.id, itemId: item, activityId: "dnd5eactivity000", targetIds: [ally.id] });
       await settled(r);
       await pause(4000);
       const hp = await ctx.hp(ally);
-      ctx.expect(hp === 499, `Survivance : l'Allié remonte à la moitié de ses PV maximum, pas au-delà (${hp} ; attendu 499)`);
+      ctx.expect(hp === 499, `Survivance: the Allié goes back up to half its HP maximum, no further (${hp}; expected 499)`);
     });
 
     await part("Guérison de groupe", async () => {
@@ -115,7 +116,7 @@ export default {
       await settled(r);
       await pause(4000);
       const [a, l] = [await ctx.hp(ally), await ctx.hp(caster)];
-      ctx.expect((a === 999) && (l === 999), `Guérison de groupe : 700 PV répartis — Allié ${a}, Lanceur ${l} (attendu 999 et 999)`);
+      ctx.expect((a === 999) && (l === 999), `Guérison de groupe: 700 HP shared out — Allié ${a}, Lanceur ${l} (expected 999 and 999)`);
     });
   }
 };

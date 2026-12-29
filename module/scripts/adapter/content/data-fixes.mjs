@@ -1,11 +1,11 @@
 /**
- * O1 (SPEC §335) : la correction de la donnée premium d'un objet (`dataFixes`, core/content/data-fixes.mjs) sur un document dnd5e.
+ * O1 (SPEC §335): the fix of an item's premium data (`dataFixes`, core/content/data-fixes.mjs) on a dnd5e document.
  */
 import { MODULE_ID } from "../../constants.mjs";
 import { dataFixPlan, planIsEmpty, castFixes } from "../../core/content/data-fixes.mjs";
 import { contentOf } from "./content.mjs";
 
-/** Ce que l'item qui lance cette copie de sort déclare pour son activité « cast » (`spellFixes.<id d'activité>`), ou null. */
+/** What the item that casts this spell copy declares for its "cast" activity (`spellFixes.<id d'activité>`), or null. */
 function spellFixesFor(item) {
   const cached = item.flags?.dnd5e?.cachedFor;
   const m = (typeof cached === "string") ? cached.match(/Item\.([A-Za-z0-9]{16})\.Activity\.([A-Za-z0-9]{16})$/) : null;
@@ -13,11 +13,11 @@ function spellFixesFor(item) {
   return caster ? (contentOf(caster).entry?.spellFixes?.[m[2]] ?? null) : null;
 }
 
-/** Le plan de correction d'un item, ou `null` s'il n'y a rien à corriger. */
+/** An item's correction plan, or `null` if there is nothing to fix. */
 export function dataFixPlanOf(item) {
   if ( item?.documentName !== "Item" ) return null;
-  // `spellFixes` : la copie d'un sort qu'une activité « cast » lance (`flags.dnd5e.cachedFor`) reçoit aussi ce que l'item qui la
-  // lance déclare pour cette activité (Baguette de terreur : « Terreur (cône de 18 m) »).
+  // `spellFixes`: the copy of a spell that a "cast" activity casts (`flags.dnd5e.cachedFor`) also receives what the item that
+  // casts it declares for that activity (Wand of Fear: "Fear (18 m Cone)").
   const fixes = castFixes(contentOf(item).entry?.dataFixes, spellFixesFor(item));
   if ( !fixes ) return null;
   const plan = dataFixPlan(item.toObject(), fixes);
@@ -38,8 +38,8 @@ const isDuplicateId = err => /already exists within the parent collection/.test(
 const missingEffects = (item, create) => create.filter(e => !item.effects?.has?.(e._id));
 
 /**
- * Applique le plan : champs de l'item, puis effets corrigés, puis effets créés (avec leur id). One fix at a time per item on this
- * client; an effect the item already holds when its turn comes is not created again (#362).
+ * Applies the plan: fields of the item, then fixed effects, then created effects (with their id). One fix at a time per item on
+ * this client; an effect the item already holds when its turn comes is not created again (#362).
  */
 export function applyDataFixes(item, plan) {
   const key = item.uuid ?? item;

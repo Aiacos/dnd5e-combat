@@ -1,21 +1,21 @@
 /**
- * §409 (issue #44, lot 2) : la main libre de la composante somatique. Pur : aucune dépendance à Foundry.
+ * §409 (issue #44, batch 2): the free hand for the somatic component. Pure: no dependency on Foundry.
  *
- * Règle 2024 : un sort à composante somatique (S) demande une main libre ; la composante matérielle (M) demande une main pour la bourse
- * ou le focaliseur, qui peut être la même que celle de S. Mage de guerre : S se fait même avec des armes ou un bouclier en main.
- * Une arme « à deux mains » ne compte deux mains qu'à l'attaque (2024) : entre deux coups, on la tient d'une main.
+ * 2024 rule: a spell with a somatic component (S) needs a free hand; the material component (M) needs a hand for the pouch
+ * or the focus, which can be the same as that of S. War Caster: S can be done even with weapons or a shield in hand.
+ * A "two-handed" weapon counts as two hands only when attacking (2024): between two blows, it is held with one hand.
  */
 
 /**
- * Ce que la créature tient : une entrée par objet en main.
+ * What the creature holds: one entry per item in hand.
  * @typedef {object} Held
  * @property {string} name
  * @property {string} [id]         The item's id (absent in pure tests).
- * @property {number} hands        Mains prises (1 ; 2 pour une arme « à deux mains » quand `twoHanded` ; §592 : 2 pour une pile de deux
- *                                 objets ou plus tenue des deux mains, `stackHands`).
- * @property {boolean} [twoHanded] Arme « à deux mains » (propriété `two` de dnd5e).
- * @property {boolean} [focus]     Un focaliseur d'incantation tenu (bâton, baguette, orbe…).
- * @property {boolean} [armament]  Une arme ou un bouclier (ce que Mage de guerre couvre). §642: a spell weapon in hand too (Flame
+ * @property {number} hands        Hands taken (1; 2 for a "two-handed" weapon when `twoHanded`; §592: 2 for a stack of two
+ *                                 or more items held in both hands, `stackHands`).
+ * @property {boolean} [twoHanded] "Two-handed" weapon (dnd5e's `two` property).
+ * @property {boolean} [focus]     A held spellcasting focus (staff, wand, orb…).
+ * @property {boolean} [armament]  A weapon or a shield (what War Caster covers). §642: a spell weapon in hand too (Flame
  *                                 Blade, the flame of Produce Flame: the user's decision, 2026-12-06).
  * @property {boolean} [spellWeapon] §640: a spell weapon in hand (its `id` is the spell's item id).
  * @property {boolean} [grapple]   §642: a creature grappled by hand.
@@ -60,24 +60,24 @@ export function materialWeapon(kind, held) {
   return true;
 }
 
-/** Mains prises pour incanter : une arme « à deux mains » n'en prend qu'une hors de l'attaque. */
+/** Hands taken to cast: a "two-handed" weapon takes only one outside of an attack. */
 export function handsUsed(held) {
   return (held ?? []).reduce((n, h) => n + (h.twoHanded ? 1 : Math.max(0, Number(h.hands) || 0)), 0);
 }
 
 /**
- * Le sort se heurte-t-il à l'absence de main libre ? null s'il passe, sinon `{ items }` : les noms de ce qui occupe les mains.
+ * Does the spell run into the lack of a free hand? null if it passes, else `{ items }`: the names of what occupies the hands.
  * @param {object} use
- * @param {boolean} use.spell          L'utilisation lance un sort.
- * @param {boolean} use.somatic        Il garde sa composante S (une copie « cast » d'un objet qui en dispense ne l'a plus).
- * @param {boolean} [use.material]     Il a une composante M (la main du focaliseur suffit alors).
+ * @param {boolean} use.spell          The use casts a spell.
+ * @param {boolean} use.somatic        It keeps its S component (a "cast" copy from an item that waives it no longer has it).
+ * @param {boolean} [use.material]     It has an M component (the hand of the focus then suffices).
  * @param {string|null} [use.weaponMaterial]  #320: its Material component is a weapon ("weapon": any, "melee": a Melee one, §663
- *                                     "proficient": one the caster is proficient with) — the hand that holds such a weapon suffices,
- *                                     like the hand of a focus (PHB 2024, Components: the hand that reaches the Material component may
- *                                     be the one that performs the Somatic component).
- * @param {Held[]} use.held            Ce que la créature tient.
- * @param {boolean} [use.freeSomatic]  Mage de guerre (contenu `freeSomatic`).
- * @param {boolean} [use.waived]       Composante S levée pour ce lancement (Sort subtil).
+ *                                     "proficient": one the caster is proficient with) — the hand that holds such a weapon
+ *                                     suffices, like the hand of a focus (PHB 2024, Components: the hand that reaches the Material
+ *                                     component may be the one that performs the Somatic component).
+ * @param {Held[]} use.held            What the creature holds.
+ * @param {boolean} [use.freeSomatic]  War Caster (content `freeSomatic`).
+ * @param {boolean} [use.waived]       S component waived for this cast (Subtle Spell).
  * @returns {{items: string[]}|null}
  */
 export function somaticBlocked({ spell, somatic, material=false, weaponMaterial=null, held=[], freeSomatic=false, waived=false }) {
@@ -89,7 +89,7 @@ export function somaticBlocked({ spell, somatic, material=false, weaponMaterial=
   return { items: held.map(h => h.name) };
 }
 
-/** Le contrôle des mains s'applique-t-il à cet acteur ? Réglage `somaticHands` : "off", "pc" (personnages joueurs), "all". */
+/** Does the hand check apply to this actor? `somaticHands` setting: "off", "pc" (player characters), "all". */
 export function handsCheckedFor(setting, isCharacter) {
   if ( setting === "all" ) return true;
   if ( setting === "off" ) return false;
@@ -97,8 +97,9 @@ export function handsCheckedFor(setting, isCharacter) {
 }
 
 /**
- * Hands an object takes while the creature wields a spell weapon beside it (Flame Blade, Produce Flame: « in your free hand »). Unlike
- * casting (`handsUsed`), a two-handed weapon takes both hands here: the user's decision (2026-11-29) is that it is put away for the blade.
+ * Hands an object takes while the creature wields a spell weapon beside it (Flame Blade, Produce Flame: "in your free hand").
+ * Unlike casting (`handsUsed`), a two-handed weapon takes both hands here: the user's decision (2026-11-29) is that it is put away
+ * for the blade.
  * @param {Held} h
  */
 export const wieldingHands = h => (h.twoHanded ? 2 : Math.max(0, Number(h.hands) || 0));

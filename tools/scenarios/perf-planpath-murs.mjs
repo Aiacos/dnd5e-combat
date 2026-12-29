@@ -11,7 +11,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const out = await probePlanPath(ctx, mage, { cold: false });
     expectSameAnswers(ctx, out);

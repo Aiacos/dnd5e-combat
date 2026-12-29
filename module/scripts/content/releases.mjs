@@ -1,29 +1,82 @@
 /**
- * §439 : les notes de version du moteur, de la plus récente à la plus ancienne — ce que le message de mise à jour montre au MJ à la
- * première ouverture d'un monde après une mise à jour (ui/release-notes.mjs, règles dans core/support/release-notes.mjs).
+ * §439: the engine's release notes, from the most recent to the oldest — what the update message shows the GM the
+ * first time a world is opened after an update (ui/release-notes.mjs, rules in core/support/release-notes.mjs).
  *
- * UNE ENTRÉE PAR VERSION PUBLIÉE, ajoutée en tête au moment du changement de version de `module/module.json`
- * (tests/release-notes.test.mjs échoue sinon) :
- *  - `version`    : celle de `module.json`.
+ * ONE ENTRY PER PUBLISHED VERSION, added at the top when the version of `module/module.json` changes
+ * (tests/release-notes.test.mjs fails otherwise):
+ *  - `version`    : that of `module.json`.
  *  Since 0.303.0 the template of prive/NOTES-DE-VERSION.md (fixed sections, always in this order, empty ones left out; texts in
  *  module/lang/ en, fr, pt-BR; never a word about bench passes, scenarios or tests):
- *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it does,
- *                   where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the tag.
+ *  - `features`   : new features, `{ id, refs?, image? }` — `Nouveautes.Fonction.<id>.Titre` / `.Texte` (2–3 sentences: what it
+ *                   does, where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the
+ *                   tag.
  *  - `fixes`      : one line each, `"id"` or `{ id, refs }` (`refs`: `["#369"]`) — `Nouveautes.Point.<id>`.
  *  - `changes`    : same shape, for what is neither a feature nor a fix (API, hooks, content rules).
+ *  - `names`      : since 0.310.0, how many spells and features were added or fixed, `{ added, fixed }` → counts per kind (`spells`,
+ *                   `features`, `items`, `creatures`). The names are in `docs/releases/<version>/names.json`: GitHub lists them, the game
+ *                   shows the counts and a link.
+ *  - `credits`    : whose maps the screenshots show, `{ name, url }`.
  *  - `highlights` : notes before 0.303.0 only — one list of `Nouveautes.Point.<id>`.
- *  - `tested`     : avec quoi cette version a été jouée sur le banc de test (les versions du résumé de la dernière passe complète) —
- *                   `foundry`, `system` (dnd5e), `books` (modules premium, par id), `modules` (le reste de la suite DAS, par id :
- *                   la version la plus ancienne avec laquelle cette version du moteur a été testée). Ces ids sont des données
- *                   d'affichage : le moteur ne demande rien à ces modules.
- *  - `risks`      : les risques de compatibilité écrits à la main, `{ id, when? }` — textes `Nouveautes.Risque.<id>.Titre` / `.Texte`.
- *  - `checks`     : les vérifications du Diagnostic du monde conseillées, `{ id, when? }` (id de runtime/diagnostic/checks.mjs).
- *  `when` : `{ module, min?, below? }` (ce module est actif, à partir de `min`, avant `below`) et / ou `{ system: "6.1.0" }`.
+ *  - `tested`     : what this version was played with on the test bench (the versions of the summary of the last full pass) —
+ *                   `foundry`, `system` (dnd5e), `books` (premium modules, by id), `modules` (the rest of the DAS suite, by id:
+ *                   the oldest version this version of the engine was tested with). These ids are display
+ *                   data: the engine asks nothing of these modules.
+ *  - `risks`      : the compatibility risks written by hand, `{ id, when? }` — texts `Nouveautes.Risque.<id>.Titre` / `.Texte`.
+ *  - `checks`     : the recommended checks of the world Diagnostic, `{ id, when? }` (id from runtime/diagnostic/checks.mjs).
+ *  `when`: `{ module, min?, below? }` (this module is active, from `min`, before `below`) and / or `{ system: "6.1.0" }`.
  */
 
 const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
+  {
+    // `tested`: the last full bench pass, of 2026-12-29 on 65cd3862, split over
+    // benches 1 and 2 (resume-2026-12-29-00-17-deux-bancs.md), without the arcana-* scenarios: 914 played, 902 held at first try, 10 at the
+    // second, 2 failed twice. Those two, diagnostic-window and pousser-jusqu-a, come from other modules (journal §860); fixed in the
+    // scenarios only, both held on 94428060 the same morning.
+    // NOT in that pass, merged after 65cd3862 and played with their own scenarios only: #478 (Ravenloft), #480 (Monster Manual), the
+    // corrections of the second lots (d95fb874), the area of Dispel Magic (0e938e73), Heroic Inspiration before the verdict (b8e801c3).
+    // Pre-release pass of 2026-12-29 on f2cc976c, with all of these merged (bench summary of 12:27, three benches): 141 played, 134 held at first
+    // try, 6 at the second, 1 failed twice: chausse-trapes, down to luck (the Zombi needs 17 on its die), whose dice are now forced.
+    // The neighbours ran at the code this wave releases (Combat UI 96c897f, Loot & Trade 00c7428, Animations 0b9f0ec), whose module.json
+    // still said 0.45.0, 0.29.0 and 0.20.0. No API of this Core is required by them: lower these three if one is not released with it.
+    // No screenshot for sauvegardesPnj and contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted.
+    version: "0.310.0",
+    features: [
+      { id: "dissipationZone", refs: ["#511"], image: "docs/releases/0.310.0/dispel-magic-area.webp" },
+      { id: "sauvegardesPnj", refs: ["#363", "#504"] },
+      { id: "contenuPremium", refs: ["#478", "#480", "#483", "#484", "#485", "#486"] }
+    ],
+    fixes: [
+      { id: "vueBords", refs: ["#493"] }, { id: "premierSort", refs: ["#507"] }, { id: "inspirationVerdict", refs: ["#512"] },
+      "reactionAttente", { id: "reactionAllonge", refs: ["#475"] }, { id: "finEffetTexte", refs: ["#492"] },
+      { id: "agrippementMembres", refs: ["#471"] }, "rayonsLegendaires", "magieEnvoutante", "aideAnnulee", "ciblesMain",
+      { id: "mortSoigne", refs: ["#363"] }, "lumiereObjet", "clicDeplacement"
+    ],
+    changes: ["approcheInterrompue", "apiContenu"],
+    names: {
+      added: { spells: 3, features: 26, items: 14, creatures: 162 },
+      fixed: { spells: 5, features: 9, items: 6, creatures: 25 }
+    },
+    credits: [{ name: "Forgotten Adventures", url: "https://www.forgotten-adventures.net" }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.46.0", "darsh-loot": "0.29.1", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.21.0",
+        "darsh-homebrew": "0.7.0", "darsh-npc": "0.8.0", "darsh-controller": "0.1.0"
+      }
+    },
+    risks: [{ id: "lumiereObjet" }, { id: "clicDeselection" }, { id: "reactionAttenteLongue" }, { id: "immunites24h" }],
+    checks: [
+      { id: "data-fixes", when: { module: PHB } }, { id: "data-fixes", when: { module: "dnd-dungeon-masters-guide" } },
+      { id: "data-fixes", when: { module: "dnd-ravenloft-horrors-within" } }
+    ]
+  },
   {
     // `tested`: full bench pass of 2026-12-28 on 6c00425b, split over benches 1 and 2 (resume-2026-12-28-01-41-deux-bancs.md), without
     // the 49 arcana-* scenarios (played on demand only): 884 played, 866 held at first try, 16 at the second, 2 failed twice. Those two,

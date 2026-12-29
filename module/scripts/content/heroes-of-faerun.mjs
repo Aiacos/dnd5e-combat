@@ -102,8 +102,8 @@ export const HEROES_OF_FAERUN = Object.freeze({
   // ally's own reroll follows his yes (the same single answer, decision of 2026-12-17).
   "shared-resilience": { rollBonus: { activity: "odvr99wLYvE8pPWI", on: ["save", "concentration"], reroll: { bonus: "@classes.fighter.levels" },
     others: { range: 60, units: "ft", allies: true } } },
-  // Banneret 18, Inspiring Commander: immunity to Charmed and Frightened while the feature is on the sheet (the item carries no effect
-  // for it).
+  // Banneret 18, Inspiring Commander: immunity to Charmed and Frightened while the feature is on the sheet. The item's own Trait advancement
+  // already grants both to a character levelled the normal way; this is a safety net for a feature dropped on a sheet.
   "inspiring-commander": { grantsConditionImmunities: ["charmed", "frightened"] },
   // Oath of the Noble Genies, Elemental Rebuke: hit by an attack roll, the paladin may spend a Reaction: the damage is halved and the
   // attacker makes a Dexterity save (the same form as the Archfey's Beguiling Defenses).

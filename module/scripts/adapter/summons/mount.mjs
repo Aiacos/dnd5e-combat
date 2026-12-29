@@ -1,13 +1,13 @@
 /**
- * Monture et ordre à un compagnon (§490, brique B08), lus et écrits dans Foundry. Règles pures : core/summons/mount.mjs.
+ * Mount and order to a companion (§490, brick B08), read and written in Foundry. Pure rules: core/summons/mount.mjs.
  *
- * Le lien vit dans deux drapeaux de token, écrits par le MJ actif (runtime/summons/mount.mjs) :
- *  - sur le cavalier : `flags["dnd5e-combat"].mountedOn` = id du token de la monture ;
- *  - sur la monture : `flags["dnd5e-combat"].ridden` = id du token du cavalier.
- * Le cavalier garde aussi `flags["dnd5e-combat"].sortBeforeMount` : son ordre de dessin (`sort`) d'avant la selle, quand il a fallu le
- * relever au-dessus de sa monture ; il lui est rendu quand il la quitte.
- * L'ordre donné à un compagnon : `flags["dnd5e-combat"].commanded` = round de l'ordre, sur son acteur (comme le Compagnon primitif,
- * runtime/turn/turn.mjs C12-c).
+ * The link lives in two token flags, written by the active GM (runtime/summons/mount.mjs):
+ *  - on the rider: `flags["dnd5e-combat"].mountedOn` = id of the mount's token;
+ *  - on the mount: `flags["dnd5e-combat"].ridden` = id of the rider's token.
+ * The rider also keeps `flags["dnd5e-combat"].sortBeforeMount`: its draw order (`sort`) from before the saddle, when it had to be
+ * raised above its mount; it is given back when the rider leaves it.
+ * The order given to a companion: `flags["dnd5e-combat"].commanded` = round of the order, on its actor (like the Primal
+ * Companion, runtime/turn/turn.mjs C12-c).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -25,7 +25,7 @@ export const COMMANDED = "commanded";
 /** The rider's own draw order from before the saddle, kept on its token while it is drawn above its mount. */
 export const SEAT_SORT = "sortBeforeMount";
 
-/** La règle `mount` que porte un des items de cet acteur, ou null. */
+/** The `mount` rule carried by one of this actor's items, or null. */
 export function mountRuleOf(actor) {
   for ( const item of actor?.items ?? [] ) {
     const rule = contentOf(item).entry?.mount;
@@ -34,21 +34,21 @@ export function mountRuleOf(actor) {
   return null;
 }
 
-/** La règle `commands` d'un item, ou null. */
+/** The `commands` rule of an item, or null. */
 export const commandRuleOf = item => (item ? (contentOf(item).entry?.commands ?? null) : null);
 
-/** Les ids qui désignent l'acteur d'un token : l'acteur synthétique, l'acteur du monde. */
+/** The ids that designate a token's actor: the synthetic actor, the world actor. */
 export function actorIdsOf(token) {
   return [token?.actor?.id, token?.actorId, token?.baseActor?.id].filter(Boolean);
 }
 
-/** Le token de la monture de ce cavalier, sur sa scène, ou null. */
+/** The token of this rider's mount, on its scene, or null. */
 export function mountOf(token) {
   const id = token?.getFlag?.(MODULE_ID, MOUNTED_ON);
   return id ? (token.parent?.tokens.get(id) ?? null) : null;
 }
 
-/** Le token du cavalier de cette monture, sur sa scène, ou null. */
+/** The token of this mount's rider, on its scene, or null. */
 export function riderOf(token) {
   const id = token?.getFlag?.(MODULE_ID, RIDDEN);
   return id ? (token.parent?.tokens.get(id) ?? null) : null;
@@ -65,7 +65,7 @@ export function seatMates(token) {
 const statusesOf = token => Array.from(token?.actor?.statuses ?? []);
 const hpOf = token => token?.actor?.system?.attributes?.hp?.value ?? null;
 
-/** Pourquoi `rider` ne peut pas monter `mount` (clé de core/summons/mount.mjs `mountProblem`), ou null. */
+/** Why `rider` cannot mount `mount` (key of core/summons/mount.mjs `mountProblem`), or null. */
 export function mountProblemFor(rider, mount) {
   if ( !rider || !mount || (rider === mount) || (rider.parent !== mount.parent) ) return "notMount";
   return mountProblem({ rule: mountRuleOf(mount.actor), riderActorIds: actorIdsOf(rider),
@@ -74,19 +74,19 @@ export function mountProblemFor(rider, mount) {
     alreadyRidden: !!riderOf(mount), riding: !!mountOf(rider), riderStatuses: statusesOf(rider), mountStatuses: statusesOf(mount) });
 }
 
-/** Le lien de ce couple tombe-t-il (core/summons/mount.mjs `bondBroken`) ? */
+/** Does the bond of this pair drop (core/summons/mount.mjs `bondBroken`)? */
 export function bondBrokenFor(rider, mount) {
   return bondBroken({ rider: { statuses: statusesOf(rider), hp: hpOf(rider) }, mount: { statuses: statusesOf(mount), hp: hpOf(mount) } });
 }
 
-/** Le coin haut-gauche où asseoir le cavalier sur sa monture (position validée de la monture). */
+/** The top-left corner where to seat the rider on their mount (validated position of the mount). */
 export function seatOf(rider, mount, at=committedPosition(mount)) {
   return riderSeat(at, { w: mount.width, h: mount.height }, { w: rider.width, h: rider.height }, mount.parent.grid);
 }
 
 /**
- * Les compagnons que cette règle `commands` désigne, sur la scène du maître : `{ token, inRange }`. Un acteur par son id, ou tout
- * acteur qui porte un item de cet identifiant ; le maître lui-même exclu.
+ * The companions that this `commands` rule designates, on the master's scene: `{ token, inRange }`. An actor by its id, or any
+ * actor that carries an item of this identifier; the master themself excluded.
  */
 export function companionsOf(masterToken, rule) {
   if ( !masterToken?.parent || !rule ) return [];
@@ -104,14 +104,14 @@ export function companionsOf(masterToken, rule) {
   return out;
 }
 
-/** Le token du maître qui utilise cette activité (celui de la scène affichée d'abord). */
+/** The token of the master who uses this activity (the displayed scene's first). */
 export function masterTokenOf(actor) {
   const tokens = actor?.getActiveTokens?.(false, true) ?? [];
   return tokens.find(t => t.parent === canvas?.scene) ?? tokens[0] ?? null;
 }
 
 /**
- * §490 : une activité de cette monture contrôlée, montée, demande-t-elle l'ordre de ce round (core/summons/mount.mjs `needsCommand`) ?
+ * §490: does an activity of this controlled, ridden mount ask for this round's order (core/summons/mount.mjs `needsCommand`)?
  * @param {Activity} activity
  * @param {boolean} inCombat
  */
@@ -125,8 +125,8 @@ export function controlledMountUncommanded(activity, inCombat) {
 }
 
 /**
- * §490 : un ordre (`commands`) sans aucun compagnon désigné à portée — `{ distance, units }` pour le souci, ou null (pas d'ordre, ou au
- * moins un compagnon à portée, ou aucun compagnon sur la scène : rien à juger).
+ * §490: a command (`commands`) with no designated companion in range — `{ distance, units }` for the warning, or null
+ * (no command, or at least one companion in range, or no companion on the scene: nothing to judge).
  */
 export function commandOutOfRange(activity) {
   const rule = commandRuleOf(activity?.item);

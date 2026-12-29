@@ -1,7 +1,7 @@
 /**
- * §270 : Duel forcé — « le sort prend fin si vous effectuez un jet d'attaque contre une créature autre que la cible […] si un de vos
- * alliés inflige des dégâts à la cible ». Le Paladin défie le Zombi ; il attaque le Bandit : le duel tombe. Défié de nouveau, le Guerrier
- * (allié du Paladin) blesse le Zombi : le duel tombe.
+ * §270: Compelled Duel — "the spell ends if you make an attack roll against a creature other than the target […] if one of your
+ * allies deals damage to the target". The Paladin challenges the Zombie; it attacks the Bandit: the duel ends. Challenged
+ * again, the Fighter (the Paladin's ally) wounds the Zombie: the duel ends.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -11,7 +11,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Paladin", "Guerrier", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Guerrier, Zombi, Bandit requis : non applicable"); return; }
+    if ( !["Paladin", "Guerrier", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Guerrier, Zombi, Bandit required: not applicable"); return; }
     const [pal, guerrier, zombi, bandit] = await Promise.all(["Paladin", "Guerrier", "Zombi", "Bandit"].map(n => ctx.token(n)));
     const grid = await ctx.gridSize();
     for ( const t of [guerrier, zombi, bandit] ) {
@@ -45,18 +45,18 @@ export default {
     };
     const held = async () => (await ctx.effectsFrom(zombi, "compelled-duel")).length > 0 && (await concentrations()).length > 0;
 
-    if ( !ctx.expect(await duel(), "le Zombi est défié (20 essais au plus)") ) return;
+    if ( !ctx.expect(await duel(), "the Zombi is challenged (20 tries at most)") ) return;
     const z = await ctx.use({ tokenId: pal.id, itemId: sword, activityType: "attack", targetTokenIds: [zombi.id] });
     await ctx.settle(z.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(2500);
-    ctx.expect(await held(), "le Paladin attaque le Zombi, sa cible : le duel tient");
+    ctx.expect(await held(), "the Paladin attacks the Zombi, its target: the duel holds");
     const a =await ctx.use({ tokenId: pal.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id] });
     await ctx.settle(a.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(2500);
-    ctx.expect(!(await held()), "le Paladin attaque le Bandit : le duel prend fin");
+    ctx.expect(!(await held()), "the Paladin attacks the Bandit: the duel ends");
 
-    if ( !ctx.expect(await duel(), "le Zombi est défié de nouveau") ) return;
-    if ( !ctx.expect(!!gweapon, `le Guerrier a une arme (${gweapon?.name ?? "aucune"})`) ) return;
+    if ( !ctx.expect(await duel(), "the Zombi is challenged again") ) return;
+    if ( !ctx.expect(!!gweapon, `the Guerrier has a weapon (${gweapon?.name ?? "none"})`) ) return;
     let hurt = false;
     for ( let i = 0; (i < 10) && !hurt; i++ ) {
       const before = await ctx.hp(zombi);
@@ -65,8 +65,8 @@ export default {
       await pause(2000);
       hurt = (await ctx.hp(zombi)) < before;
     }
-    if ( !ctx.expect(hurt, "le Guerrier blesse le Zombi (10 essais au plus)") ) return;
+    if ( !ctx.expect(hurt, "the Guerrier wounds the Zombi (10 tries at most)") ) return;
     await pause(1500);
-    ctx.expect(!(await held()), "un allié du Paladin a blessé la cible : le duel prend fin");
+    ctx.expect(!(await held()), "an ally of the Paladin wounded the target: the duel ends");
   }
 };

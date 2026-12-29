@@ -1,27 +1,33 @@
 /**
- * Heroes of Faerun F7, brick 1: Spellfire Burst and Honed Spellfire (`spellfire-burst`, premium module `dnd-heroes-faerun` 2.1.1), brick
- * `afterItem.spends` (sorcery points) and the `selfOrCreature` target. « Arène des sorts », a combat with the Lanceur first. The Lanceur stands for
- * the sorcerer (Font of Magic with 10 points, Quickened Spell, Fire Bolt and Spellfire Burst lent, spell slots set, a Sorcerer class of level 13,
- * Charisma 14), the Allié stands 2 squares away, the Cible 4 squares away, the Cible lointaine 30 squares away. Activities are found by id (their
- * names are read from the lent item, so a French world plays the same).
- *  - Regain Spell Slot (Bonus Action, points spent): the question opens, "No" first, the two base versions only (level 13); "No": nothing given,
- *    the use kept;
- *  - Bolstering Flames asks WHO: the Lanceur himself, the Allié, the Cible and the other creatures in range, NOT the Cible lointaine (60 feet
- *    and more); chosen self: 1d4 + Cha temporary Hit Points (exact bounds), the Burst's use spent; chosen the Allié: they land on the Allié;
- *  - Radiant Fire asks a creature: the Cible and the Allié are offered, never the Lanceur; it rolls 1d4 and the total is what the Cible loses.
- *    Its type is the FIRST of the two (fire): dnd5e rolls a damage activity itself (core/engine/action.mjs, plan "system") and the Core's damage
- *    type window (Core#356) is not asked for it, so "fire or radiant at the player's choice" is not carried (partial; read on the bench);
+ * Heroes of Faerun F7, brick 1: Spellfire Burst and Honed Spellfire (`spellfire-burst`, premium module `dnd-heroes-faerun` 2.1.1),
+ * brick `afterItem.spends` (sorcery points) and the `selfOrCreature` target. "Arène des sorts", a combat with the Lanceur first.
+ * The Lanceur stands for the sorcerer (Font of Magic with 10 points, Quickened Spell, Fire Bolt and Spellfire Burst lent, spell
+ * slots set, a Sorcerer class of level 13, Charisma 14), the Allié stands 2 squares away, the Cible 4 squares away, the Cible
+ * lointaine 30 squares away. Activities are found by id (their names are read from the lent item, so a French world plays
+ * the same).
+ *  - Regain Spell Slot (Bonus Action, points spent): the question opens, "No" first, the two base versions only (level 13); "No":
+ *    nothing given, the use kept;
+ *  - Bolstering Flames asks WHO: the Lanceur himself, the Allié, the Cible and the other creatures in range, NOT the Cible
+ *    lointaine (60 feet and more); chosen self: 1d4 + Cha temporary Hit Points (exact bounds), the Burst's use spent; chosen the
+ *    Allié: they land on the Allié;
+ *  - Radiant Fire asks a creature: the Cible and the Allié are offered, never the Lanceur; it rolls 1d4 and the total is what the
+ *    Cible loses. Its type is the FIRST of the two (fire): dnd5e rolls a damage activity itself (core/engine/action.mjs, plan
+ *    "system") and the Core's damage type window (Core#356) is not asked for it, so "fire or radiant at the player's choice" is not
+ *    carried (partial; read on the bench);
  *  - the spell's own target may be named: Quickened Spell then Fire Bolt on the Cible, Radiant Fire offers the Cible;
- *  - once per turn: a second spend in the same turn finds the use spent, nothing is asked; the use comes back with the next turn and is asked again;
+ *  - once per turn: a second spend in the same turn finds the use spent, nothing is asked; the use comes back with the next turn
+ *    and is asked again;
  *  - a spend outside the bearer's own turn (the Allié's turn) asks nothing, the points being really spent;
- *  - Metamagic held for the next spell: the Quickened option alone asks nothing, the points wait on its card; the spell cast right after it (no
- *    wait between the two uses) asks once; a held option does not carry over to another turn; a held option REFUNDED (dnd5e's refund) leaves
- *    nothing behind: the next spell asks nothing;
+ *  - Metamagic held for the next spell: the Quickened option alone asks nothing, the points wait on its card; the spell cast right
+ *    after it (no wait between the two uses) asks once; a held option does not carry over to another turn; a held option REFUNDED
+ *    (dnd5e's refund) leaves nothing behind: the next spell asks nothing;
  *  - opposites: points regained (Regain Sorcery Points) and a spell that spends none (Fire Bolt) ask nothing;
  *  - level 14: only the two Honed versions (1d4 + Cha + sorcerer levels temporary Hit Points; 1d8 damage);
- *  - each « nothing » is read on the engine's own line « after <item>: N offer(s) asked » or on a window that never comes, not on a delay alone.
- * Not played: a Reaction spend (Bend Luck: the unit tests); Seeking Spell and Transmuted Spell (partial); the point spent by Empowered Spell's
- * reroll (wired, not played); Careful Spell with an area spell; the choice between fire and radiant (not asked, see above); fire resistance.
+ *  - each "nothing" is read on the engine's own line "after <item>: N offer(s) asked" or on a window that never comes, not on a
+ *    delay alone.
+ * Not played: a Reaction spend (Bend Luck: the unit tests); Seeking Spell and Transmuted Spell (partial); the point spent by
+ * Empowered Spell's reroll (wired, not played); Careful Spell with an area spell; the choice between fire and radiant (not asked,
+ * see above); fire resistance.
  * Restores: lent items, Hit Points, temporary Hit Points, positions, slots, Charisma, class level, combat.
  */
 import { answerChoice, buttonLike, lend, setSlots } from "../lib/arcana.mjs";

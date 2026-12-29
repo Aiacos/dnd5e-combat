@@ -1,13 +1,13 @@
 /**
- * §283 : chantiers du 2026-10-30, lot 1 (sorts courants), monde `dnd-6`, Arène de test. Le Clerc reçoit les sorts du Manuel des
- * joueurs (à volonté, rien de consommé) et les lance sur le Zombi. Vérifie :
- *  - Sphère glacée d'Otiluke : ses dégâts (sans type dans la donnée) sont roulés en froid ;
- *  - Contamination : sur une sauvegarde ratée, un effet de drain réduit le maximum de PV des dégâts nécrotiques subis, sans le faire
- *    descendre sous 1 ; sur une réussite, aucun drain ;
- *  - Lenteur : le Clerc porte l'effet de son propre sort ; chaque Trait de feu (composante somatique) passe par un d100 montré dans le
- *    chat — échec (1 à 25) : rien n'est lancé ; sinon l'attaque a lieu. Les deux issues vues en 30 essais au plus.
- * Éruption ensorcelée n'a rien à vérifier ici : la donnée du Manuel porte déjà le dé qui explose (`1d8x@mod=8`, dnd5e l'augmente avec
- * le niveau). Remet PV, effets, zones.
+ * §283: work items of 2026-10-30, batch 1 (common spells), world `dnd-6`, Test Arena. The Cleric receives the spells of the
+ * Player's Handbook (at will, nothing consumed) and casts them on the Zombie. Checks:
+ *  - Otiluke's Freezing Sphere: its damage (with no type in the data) is rolled as cold;
+ *  - Contagion: on a failed saving throw, a drain effect reduces the HP maximum by the necrotic damage taken, without
+ *    taking it below 1; on a success, no drain;
+ *  - Slow: the Cleric carries the effect of his own spell; each Fire Bolt (somatic component) goes through a d100 shown in the
+ *    chat — failure (1 to 25): nothing is cast; otherwise the attack happens. Both outcomes seen in 30 tries at most.
+ * "Enchanted Eruption" has nothing to check here: the Handbook's data already carries the exploding die (`1d8x@mod=8`,
+ * dnd5e increases it with the level). Puts back HP, effects, areas.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -19,7 +19,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc et Zombi requis : non applicable"); return; }
+    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Zombi required: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -42,19 +42,19 @@ export default {
       await clearZombi();
       await ctx.setHp(zombi, zhp);
     });
-    // Le maximum en vigueur : le drain passe par `hp.tempmax` (adapter/monsters/drain.mjs).
+    // The maximum in force: the drain goes through `hp.tempmax` (adapter/monsters/drain.mjs).
     const maxHp = async t => { const hp = (await ctx.engine("stats", { tokenId: t.id }))?.hp; return hp ? (hp.max + (hp.tempmax ?? 0)) : null; };
 
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await clearZombi(); await ctx.setHp(zombi, zhp); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       for ( const id of regions.splice(0) ) await ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {});
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
-    /** Lance un sort du Clerc ; `roll` : le jet de dégâts attendu de l'auteur (clic de la carte). */
+    /** Casts a Cleric spell; `roll`: the author's expected damage roll (card click). */
     const cast = async (key, { roll=false, ...extra }={}) => {
       const since = await ctx.lastMessageId();
       const used = await ctx.use({ tokenId: cleric.id, itemId: ids[key], consume: false, ...extra });
@@ -71,7 +71,7 @@ export default {
         area: { shape: "circle", x: z.x + grid / 2, y: z.y + grid / 2, radius: grid } });
       const damage = msgs.find(m => m.type === "damage");
       const types = (damage?.rolls ?? []).map(r => r.options?.type);
-      ctx.expect(!!damage && types.length && types.every(t => t === "cold"), `dégâts roulés en froid (${types.join(", ") || "aucun jet"})`);
+      ctx.expect(!!damage && types.length && types.every(t => t === "cold"), `damage rolled as cold (${types.join(", ") || "no roll"})`);
     });
 
     await part("Contamination", async () => {
@@ -91,20 +91,20 @@ export default {
         if ( t.save.success ) {
           if ( seen.saved ) continue;
           seen.saved = true;
-          ctx.expect(!drain, `sauvegarde réussie (${t.save.total}) : pas de drain (${taken} PV perdus)`);
+          ctx.expect(!drain, `successful save (${t.save.total}): no drain (${taken} HP lost)`);
         } else {
           if ( seen.failed ) continue;
           seen.failed = true;
           const total = drain?.flags?.[MODULE_ID]?.drain?.total;
-          ctx.expect(!!drain && (total === Math.min(taken, max0 - 1)), `sauvegarde ratée (${t.save.total}) : maximum réduit de ${total} = dégâts subis ${taken}`);
-          ctx.expect(Number.isFinite(max) && (max >= 1) && (max === max0 - (total ?? 0)), `maximum de PV ${max0} → ${max} (jamais sous 1)`);
+          ctx.expect(!!drain && (total === Math.min(taken, max0 - 1)), `failed save (${t.save.total}): maximum reduced by ${total} = damage taken ${taken}`);
+          ctx.expect(Number.isFinite(max) && (max >= 1) && (max === max0 - (total ?? 0)), `HP maximum ${max0} → ${max} (never below 1)`);
         }
       }
-      ctx.expect(seen.failed && seen.saved, `les deux issues vues (ratée : ${seen.failed}, réussie : ${seen.saved})`);
+      ctx.expect(seen.failed && seen.saved, `both outcomes seen (failed: ${seen.failed}, successful: ${seen.saved})`);
     });
 
     await part("Lenteur", async () => {
-      // L'effet de Lenteur sur le Clerc, venu de son propre sort.
+      // The Slow effect on the Clerc, coming from its own spell.
       const slowUuid = `Actor.${ctok.actorId}.Item.${ids.slow}`;
       const r = await ctx.call("upsert-embedded-effect", { documentType: "Actor", id: ctok.actorId, effectData: {
         name: "Essai : Lenteur", img: "icons/svg/clockwork.svg", origin: slowUuid, transfer: false } });
@@ -112,7 +112,7 @@ export default {
       ctx.restore(() => ctx.call("remove-embedded-effect", { documentType: "Actor", id: ctok.actorId, effectId }).catch(() => {}));
       const seen = { failed: false, passed: false };
       for ( let n = 1; (n <= 30) && !(seen.failed && seen.passed); n++ ) {
-        // Le connecteur rend la main dès que la porte suspend l'utilisation : la suite se lit dans le chat.
+        // The connector hands control back as soon as the gate suspends the use: the rest is read in the chat.
         const before = await ctx.lastMessageId();
         await ctx.use({ tokenId: cleric.id, itemId: ids.bolt, consume: false, targetTokenIds: [zombi.id] });
         let gate = null;
@@ -120,16 +120,16 @@ export default {
           await pause(700);
           gate = (await ctx.messagesSince(before)).map(m => m.flags?.[MODULE_ID]?.gate ?? m.flags?.gate).find(g => g?.kind === "spellFailure") ?? null;
         }
-        if ( !gate ) { ctx.expect(false, `essai ${n} : aucun d100 de Lenteur`); break; }
+        if ( !gate ) { ctx.expect(false, `try ${n}: no Lenteur d100`); break; }
         await pause(3000);
         const attack = (await ctx.messagesSince(before)).some(m => m.type === "attack");
         const key = gate.failed ? "failed" : "passed";
         if ( seen[key] ) continue;
         seen[key] = true;
-        ctx.expect(gate.failed === (gate.roll <= 25), `d100 ${gate.roll} : ${gate.failed ? "le sort échoue" : "le sort passe"} (échec jusqu'à ${gate.chance})`);
-        ctx.expect(attack === !gate.failed, `${gate.failed ? "aucune attaque" : "l'attaque a lieu"} (${attack ? "attaque vue" : "pas d'attaque"})`);
+        ctx.expect(gate.failed === (gate.roll <= 25), `d100 ${gate.roll}: ${gate.failed ? "the spell fails" : "the spell goes through"} (failure up to ${gate.chance})`);
+        ctx.expect(attack === !gate.failed, `${gate.failed ? "no attack" : "the attack happens"} (${attack ? "attack seen" : "no attack"})`);
       }
-      ctx.expect(seen.failed && seen.passed, `les deux issues vues (échec : ${seen.failed}, passe : ${seen.passed})`);
+      ctx.expect(seen.failed && seen.passed, `both outcomes seen (failure: ${seen.failed}, pass: ${seen.passed})`);
     });
   }
 };

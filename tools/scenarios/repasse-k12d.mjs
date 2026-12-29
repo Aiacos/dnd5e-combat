@@ -1,7 +1,7 @@
 /**
- * §333, lot K12 de la repasse des créatures (suite). Arène des sorts : le Lanceur (PNJ) et l'« Ennemi au contact ».
- *  - Posture défensive (Amiral pirate, « adds 4 to its AC against melee attack rolls (including the triggering attack) ») prêtée au
- *    Lanceur : l'Ennemi le frappe au contact, la réaction est prise (`autoReact: "first"`) et l'effet « +4 CA » posé.
+ * §333, batch K12 of the creature pass (continued). Spell arena: the Caster (NPC) and the "Enemy in contact".
+ *  - Defensive Stance (Pirate Admiral, "adds 4 to its AC against melee attack rolls (including the triggering attack)") lent to the
+ *    Caster: the Enemy hits it in melee, the Reaction is taken (`autoReact: "first"`) and the "+4 AC" effect placed.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const lent = [];
     const lend = async (token, uuid, extra={}) => {
@@ -60,6 +60,6 @@ export default {
       await pause(1500);
       reacted = (await ctx.effectsFrom(caster, "defensive-stance")).some(e => !e.disabled);
     }
-    ctx.expect(reacted, "touché au contact, le Lanceur prend sa Posture défensive : effet « +4 CA » posé (20 essais au plus)");
+    ctx.expect(reacted, "hit in melee, the Lanceur takes its Posture défensive: « +4 CA » effect placed (20 tries at most)");
   }
 };

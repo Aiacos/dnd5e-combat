@@ -1,15 +1,16 @@
 /**
- * Heroes of Faerun F1, part A, piece 3: « once per turn and per target » for a bonus damage part (`oncePerTurn: "target"`), here
- * Dreadful Strikes (Fey Wanderer: its bonus damage is limited for each target, one time a turn). « Arène de test », in combat; the Rôdeur
- * and the Guerrier carry the feature (lent from the Player's Handbook), the Bandit and the Mage are the targets (300 Hit Points):
+ * Heroes of Faerun F1, part A, piece 3: "once per turn and per target" for a bonus damage part (`oncePerTurn: "target"`), here
+ * Dreadful Strikes (Fey Wanderer: its bonus damage is limited for each target, one time a turn). "Arène de test", in combat; the
+ * Rôdeur and the Guerrier carry the feature (lent from the Player's Handbook), the Bandit and the Mage are the targets
+ * (300 Hit Points):
  *  - the Rôdeur hits the Bandit on his turn: the extra psychic damage is on the roll;
  *  - he hits the Bandit again the same turn: none;
- *  - he hits the Mage the same turn (another target): the extra damage is there — the defect: the part was limited once per turn for
- *    the attacker, whoever the target;
+ *  - he hits the Mage the same turn (another target): the extra damage is there — the defect: the part was limited once per turn
+ *    for the attacker, whoever the target;
  *  - the Guerrier, with his own copy of the feature, hits the Bandit the same turn: his own count, the extra damage is there;
  *  - on the Bandit's turn the Rôdeur hits the Bandit again (an attack outside his own turn, as an Opportunity Attack would be): the
  *    extra damage is there; a second hit on that turn: none.
- * Remet items prêtés, combat, positions, PV.
+ * Restores lent items, combat, positions, HP.
  */
 import { lend } from "../lib/arcana.mjs";
 
@@ -23,9 +24,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Rôdeur", "Bandit", "Mage", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const ranger = await ctx.token("Rôdeur");
     const bandit = await ctx.token("Bandit");
     const mage = await ctx.token("Mage");
@@ -62,7 +63,7 @@ export default {
     };
     const rangerWeapon = await weaponOf(ranger);
     const fighterWeapon = await weaponOf(fighter);
-    if ( !ctx.expect(!!rangerWeapon && !!fighterWeapon, `une arme à attaque sur le Rôdeur et le Guerrier (${rangerWeapon} / ${fighterWeapon})`) ) return;
+    if ( !ctx.expect(!!rangerWeapon && !!fighterWeapon, `a weapon with an attack on the Rôdeur and the Guerrier (${rangerWeapon} / ${fighterWeapon})`) ) return;
 
     // The Rôdeur between the Bandit and the Mage, the Guerrier next to the Bandit.
     await ctx.call("move-token", { tokenId: bandit.id, x: r0.x - grid, y: r0.y, elevation: 0 });
@@ -79,7 +80,7 @@ export default {
       await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat });
     }
     for ( let i = 0; (i < 5) && ((await current()) !== ranger.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }).catch(() => ctx.nextTurn()); await pause(1500); }
-    if ( !ctx.expect((await current()) === ranger.id, "combat : au tour du Rôdeur") ) return;
+    if ( !ctx.expect((await current()) === ranger.id, "combat: on the Rôdeur's turn") ) return;
 
     /** The parts of the last damage roll of an attack by `attacker` on `target`: [{ formula, type, part }], or null when it did not hit. */
     const strike = async (attacker, weapon, target) => {
@@ -99,28 +100,28 @@ export default {
 
     // 1-2. The same target twice on the Rôdeur's turn.
     const first = await strike(ranger, rangerWeapon, bandit);
-    ctx.expect(!!first && extra(first), `1er coup sur le Bandit : les dégâts psychiques en plus (${label(first)})`);
+    ctx.expect(!!first && extra(first), `1st hit on the Bandit: the extra psychic damage (${label(first)})`);
     const again = await strike(ranger, rangerWeapon, bandit);
-    ctx.expect(!!again && !extra(again), `2e coup sur le Bandit au même tour : rien en plus (${label(again)})`);
+    ctx.expect(!!again && !extra(again), `2nd hit on the Bandit in the same turn: nothing extra (${label(again)})`);
     // 3. Another target, the same turn.
     const other = await strike(ranger, rangerWeapon, mage);
-    ctx.expect(!!other && extra(other), `un autre coup sur le Mage au même tour : les dégâts en plus (${label(other)})`);
+    ctx.expect(!!other && extra(other), `another hit on the Mage in the same turn: the extra damage (${label(other)})`);
     const otherAgain = await strike(ranger, rangerWeapon, mage);
-    ctx.expect(!!otherAgain && !extra(otherAgain), `2e coup sur le Mage au même tour : rien en plus (${label(otherAgain)})`);
+    ctx.expect(!!otherAgain && !extra(otherAgain), `2nd hit on the Mage in the same turn: nothing extra (${label(otherAgain)})`);
     // 4. Another attacker with the feature, the same turn, the same target: his own count.
     const second = await strike(fighter, fighterWeapon, bandit);
-    ctx.expect(!!second && extra(second), `le Guerrier, avec sa propre aptitude, frappe le Bandit au même tour : les dégâts en plus (${label(second)})`);
+    ctx.expect(!!second && extra(second), `the Guerrier, with their own feature, hits the Bandit in the same turn: the extra damage (${label(second)})`);
 
     // 5. On someone else's turn (the Bandit's): the Rôdeur hits the Bandit again — a new turn.
     await ctx.nextTurn();
     await pause(2000);
-    ctx.expect((await current()) === bandit.id, "combat : au tour du Bandit");
+    ctx.expect((await current()) === bandit.id, "combat: on the Bandit's turn");
     const offTurn = await strike(ranger, rangerWeapon, bandit);
-    ctx.expect(!!offTurn && extra(offTurn), `un coup du Rôdeur sur le Bandit pendant le tour du Bandit : les dégâts en plus (${label(offTurn)})`);
+    ctx.expect(!!offTurn && extra(offTurn), `a hit by the Rôdeur on the Bandit during the Bandit's turn: the extra damage (${label(offTurn)})`);
     const offAgain = await strike(ranger, rangerWeapon, bandit);
-    ctx.expect(!!offAgain && !extra(offAgain), `un second coup sur lui à ce tour-là : rien en plus (${label(offAgain)})`);
+    ctx.expect(!!offAgain && !extra(offAgain), `a second hit on it in that turn: nothing extra (${label(offAgain)})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

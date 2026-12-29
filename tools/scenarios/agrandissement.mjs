@@ -1,10 +1,10 @@
 /**
- * Changer de taille (SPEC §16.58) : Agrandissement/rapetissement du Clerc (ajouté à volonté), sauvegarde de Constitution
- * rejouée jusqu'à l'échec.
- *  1. Agrandi, le Guerrier passe de Moyen à Grand ; dnd5e (réglage « Autosize ») écrit la taille sur le token : 1×1 → 2×2.
- *     L'effet retiré, il redevient Moyen et le token reprend 1×1.
- *  2. Rapetissé, le Zombi passe de Moyen à Petit (le token reste sur une case : dnd5e donne une case à une créature Petite).
- * Remet effets, PV et tailles.
+ * Changing size (SPEC §16.58): the Cleric's Enlarge/Reduce (added at will), Constitution saving throw
+ * replayed until failure.
+ *  1. Enlarged, the Fighter goes from Medium to Large; dnd5e ("Autosize" setting) writes the size on the token: 1×1 → 2×2.
+ *     With the effect removed, he is Medium again and the token returns to 1×1.
+ *  2. Reduced, the Zombie goes from Medium to Small (the token stays on one cell: dnd5e gives a Small creature one cell).
+ * Restores effects, HP and sizes.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -34,7 +34,7 @@ export default {
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: t.id });
       return `${data.width}×${data.height}`;
     };
-    /** Lancé jusqu'à une sauvegarde ratée ; rend true si l'effet choisi est posé. */
+    /** Cast until a failed save; returns true if the chosen effect is applied. */
     const shrinkOrGrow = async (target, choice, name) => {
       for ( let n = 1; n <= 20; n++ ) {
         const used = await ctx.use({ tokenId: cleric.id, identifier: "enlarge-reduce", activityType: "save", consume: false,
@@ -47,24 +47,24 @@ export default {
       return false;
     };
 
-    // 1. Agrandissement.
+    // 1. Enlarge.
     const before = { size: (await stats(fighter)).size, dims: await dims(fighter) };
     const grown = await shrinkOrGrow(fighter, ENLARGE, /Agrandissement|Enlarge/i);
-    if ( !ctx.expect(grown, "Agrandissement posé sur le Guerrier (sauvegarde ratée, 20 essais au plus)") ) return;
+    if ( !ctx.expect(grown, "Agrandissement placed on the Guerrier (failed save, 20 tries at most)") ) return;
     const after = { size: (await stats(fighter)).size, dims: await dims(fighter) };
-    ctx.expect((before.size === "med") && (after.size === "lg"), `taille ${before.size} → ${after.size}`);
+    ctx.expect((before.size === "med") && (after.size === "lg"), `size ${before.size} → ${after.size}`);
     ctx.expect((before.dims === "1×1") && (after.dims === "2×2"), `token ${before.dims} → ${after.dims}`);
     await ctx.removeEffectsNamed(fighter, /Agrandissement|Enlarge/i);
     await pause(2500);
     const back = { size: (await stats(fighter)).size, dims: await dims(fighter) };
-    ctx.expect((back.size === before.size) && (back.dims === before.dims), `effet retiré : taille ${back.size}, token ${back.dims}`);
+    ctx.expect((back.size === before.size) && (back.dims === before.dims), `effect removed: size ${back.size}, token ${back.dims}`);
     await cleanup();
 
-    // 2. Rapetissement.
+    // 2. Reduce.
     const zBefore = (await stats(zombi)).size;
     const shrunk = await shrinkOrGrow(zombi, REDUCE, /Rapetissement|Reduce/i);
-    if ( !ctx.expect(shrunk, "Rapetissement posé sur le Zombi (sauvegarde ratée, 20 essais au plus)") ) return;
+    if ( !ctx.expect(shrunk, "Rapetissement placed on the Zombi (failed save, 20 tries at most)") ) return;
     const zAfter = (await stats(zombi)).size;
-    ctx.expect((zBefore === "med") && (zAfter === "sm"), `Zombi : taille ${zBefore} → ${zAfter}`);
+    ctx.expect((zBefore === "med") && (zAfter === "sm"), `Zombi: size ${zBefore} → ${zAfter}`);
   }
 };

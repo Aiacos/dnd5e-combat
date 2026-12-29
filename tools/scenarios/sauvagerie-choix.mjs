@@ -1,10 +1,10 @@
 /**
- * §516 : Sauvagerie martiale au choix (question de Discord), monde `dnd-6`. Le Guerrier reçoit le don le temps du scénario s'il ne l'a
- * pas, le Bandit 300 PV, à côté de lui ; coups d'épée à deux mains.
- *  - réglage « demander », en combat : au premier coup, la fenêtre « Au toucher » propose la Sauvagerie ; « Rien de tout cela » la
- *    garde (dégâts sans elle) ; au second coup du tour, reproposée et acceptée ; au troisième, ni question ni Sauvagerie ;
- *  - réglage « automatique » : pas de question, le premier coup du tour l'a, le second non.
- * Remet le réglage, le don, positions, PV.
+ * §516: optional Savage Attacker (Discord question), world `dnd-6`. The Fighter receives the feat for the scenario if he does
+ * not have it, the Bandit 300 HP, next to him; greatsword hits.
+ *  - "ask" setting, in combat: on the first hit, the "On Hit" window offers Savage Attacker; "None of the above" keeps it
+ *    (damage without it); on the second hit of the turn, offered again and accepted; on the third, no question or Savage Attacker;
+ *  - "automatic" setting: no question, the first hit of the turn has it, the second does not.
+ * Puts back the setting, the feat, positions, HP.
  */
 const MODULE_ID = "dnd5e-combat";
 const HIT_TITLE = /Au toucher|On hit/i;
@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -38,7 +38,7 @@ export default {
     ctx.restore(remettre);
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); return r; };
 
-    // Le don, s'il manque (un don d'origine « savage-attacker », lu par son identifiant).
+    // The feat, if missing (an origin feat "savage-attacker", read by its identifier).
     const actor = await ctx.call("get-actor", { actorId: fighter.actorId });
     if ( !(actor.items ?? []).some(i => ["savage-attacker", "soldier-feature"].includes(i.system?.identifier)) ) {
       const made = await ctx.call("upsert-actor-item", { actorId: fighter.actorId,
@@ -48,15 +48,15 @@ export default {
     }
     await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { [`flags.${MODULE_ID}.-=savageAttacker`]: null } }).catch(() => {});
     const sword = await ctx.itemId(fighter.id, "greatsword");
-    if ( !ctx.expect(!!sword, "le Guerrier a son épée à deux mains") ) return;
+    if ( !ctx.expect(!!sword, "the Guerrier has its greatsword") ) return;
 
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const hitDialog = async (ids, waitMs) => {
@@ -67,7 +67,7 @@ export default {
       }
       return null;
     };
-    /** Un coup d'épée ; `answer` : "strike" (valider, case cochée), "none" (rien de tout cela) ou null (aucune fenêtre attendue). */
+    /** A sword hit; `answer`: "strike" (validate, box checked), "none" (none of the above) or null (no window expected). */
     const attack = async answer => {
       const since = await ctx.lastMessageId();
       const ids = await known();
@@ -111,32 +111,32 @@ export default {
       await pause(600);
     };
 
-    await part("demander : gardée, puis acceptée, une fois par tour", async () => {
+    await part("ask: kept, then accepted, once per turn", async () => {
       await setting("savageAttackerMode", "ask");
       await setup();
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const kept = await hitUntil("none");
-      if ( !ctx.expect(!!kept, "premier coup (20 essais au plus)") ) return;
-      ctx.expect(!!kept.dialog, `la question s'ouvre (${kept.dialog?.title ?? "aucune"})`);
-      ctx.expect(!kept.savage, `« Rien de tout cela » : pas de Sauvagerie sur ce coup (${kept.formula})`);
+      if ( !ctx.expect(!!kept, "first blow (20 tries at most)") ) return;
+      ctx.expect(!!kept.dialog, `the question opens (${kept.dialog?.title ?? "none"})`);
+      ctx.expect(!kept.savage, `« Rien de tout cela »: no Sauvagerie on this blow (${kept.formula})`);
       const taken = await hitUntil("strike");
-      if ( !ctx.expect(!!taken, "second coup (20 essais au plus)") ) return;
-      ctx.expect(!!taken.dialog && taken.savage, `second coup : reproposée et acceptée (${taken.dialog?.title ?? "aucune"}, ${taken.formula})`);
+      if ( !ctx.expect(!!taken, "second blow (20 tries at most)") ) return;
+      ctx.expect(!!taken.dialog && taken.savage, `second blow: offered again and accepted (${taken.dialog?.title ?? "none"}, ${taken.formula})`);
       const third = await hitUntil(null);
-      if ( !ctx.expect(!!third, "troisième coup (20 essais au plus)") ) return;
-      ctx.expect(!third.dialog && !third.savage, `troisième coup du tour : ni question ni Sauvagerie (${third.formula})`);
+      if ( !ctx.expect(!!third, "third blow (20 tries at most)") ) return;
+      ctx.expect(!third.dialog && !third.savage, `third blow of the turn: neither question nor Sauvagerie (${third.formula})`);
     });
 
-    await part("automatique : le premier coup du tour, sans question", async () => {
+    await part("automatic: the first blow of the turn, without a question", async () => {
       await setting("savageAttackerMode", "auto");
       await setup();
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const first = await hitUntil(null);
-      if ( !ctx.expect(!!first, "premier coup (20 essais au plus)") ) return;
-      ctx.expect(!first.dialog && first.savage, `premier coup : sans question, avec la Sauvagerie (${first.formula})`);
+      if ( !ctx.expect(!!first, "first blow (20 tries at most)") ) return;
+      ctx.expect(!first.dialog && first.savage, `first blow: without a question, with the Sauvagerie (${first.formula})`);
       const second = await hitUntil(null);
-      if ( !ctx.expect(!!second, "second coup (20 essais au plus)") ) return;
-      ctx.expect(!second.dialog && !second.savage, `second coup : ni question ni Sauvagerie (${second.formula})`);
+      if ( !ctx.expect(!!second, "second blow (20 tries at most)") ) return;
+      ctx.expect(!second.dialog && !second.savage, `second blow: neither question nor Sauvagerie (${second.formula})`);
     });
   }
 };

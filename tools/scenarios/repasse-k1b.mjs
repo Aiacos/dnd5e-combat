@@ -1,8 +1,8 @@
 /**
- * §334, restes des lots K1 et K9 de la repasse des créatures. Arène des sorts : le Lanceur (PNJ), la Cible (999 PV), le Mort-vivant.
- *  - Regard soporifique du Chacal-garou (« Success: The target is immune to this jackalwere's Sleep Gaze for 24 hours ») : une réussite
- *    pose la marque d'immunité ; l'utilisation suivante laisse la Cible hors d'atteinte (ni sauvegarde, ni effet) ;
- *  - Gémissement funeste de la Banshie (« each creature … that isn't a Construct or an Undead ») : le Mort-vivant n'est pas affecté.
+ * §334, leftovers of batches K1 and K9 of the creature pass. Spell arena: the Caster (NPC), the Target (999 HP), the Undead.
+ *  - Jackalwere's Sleep Gaze ("Success: The target is immune to this jackalwere's Sleep Gaze for 24 hours"): a success
+ *    places the immunity mark; the next use leaves the Target out of reach (neither saving throw nor effect);
+ *  - Banshee's Wail ("each creature … that isn't a Construct or an Undead"): the Undead is not affected.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -45,7 +45,7 @@ export default {
     const clear = async t => {
       const w = await where(t);
       for ( const e of (await ctx.engine("effectOrigins", { tokenId: t.id })) ?? [] ) {
-        if ( ["sleep-gaze", "deathly-wail"].includes(e.identifier) ) await ctx.call("remove-embedded-effect", { ...w, effectId: e.id }).catch(() => {});
+        if ( ["sleep-gaze", "xmm-banshee-deathly-wail"].includes(e.identifier) ) await ctx.call("remove-embedded-effect", { ...w, effectId: e.id }).catch(() => {});
       }
       await ctx.call("set-status", { tokenId: t.id, statusId: "unconscious", active: false }).catch(() => {});
     };
@@ -60,7 +60,7 @@ export default {
       await pause(800);
     };
 
-    // Regard soporifique : réussite → immunité.
+    // Sleep Gaze: success → immunity.
     await beside(target);
     const gaze = await lend(`${MM}.mmJackalwere0000.Item.mmSleepGaze00000`);
     let saved = false;
@@ -72,10 +72,10 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== true ) continue;
       saved = true;
     }
-    if ( ctx.expect(saved, "la Cible réussit la sauvegarde du Regard soporifique (20 essais au plus)") ) {
+    if ( ctx.expect(saved, "the Cible succeeds on the Regard soporifique save (20 tries at most)") ) {
       await pause(1500);
       const marks = ((await ctx.engine("effectOrigins", { tokenId: target.id })) ?? []).filter(e => e.identifier === "sleep-gaze");
-      ctx.expect(marks.length > 0, `réussite : marque d'immunité posée (${marks.map(e => e.effect).join(", ") || "aucune"})`);
+      ctx.expect(marks.length > 0, `success: immunity mark placed (${marks.map(e => e.effect).join(", ") || "none"})`);
       let slept = false;
       for ( let i = 0; i < 4; i++ ) {
         const u = await ctx.use({ tokenId: caster.id, itemId: gaze, activityId: "TXstlDE42CZicPAk", activityType: "save", targetTokenIds: [target.id], consume: false });
@@ -84,10 +84,10 @@ export default {
         const entry = r?.targets?.find(x => x.name === "Cible");
         if ( entry?.save || (await ctx.engine("stats", { tokenId: target.id }))?.statuses?.includes("unconscious") ) slept = true;
       }
-      ctx.expect(!slept, "immunisée : ni sauvegarde ni sommeil sur 4 nouveaux regards");
+      ctx.expect(!slept, "immune: neither save nor sleep on 4 new gazes");
     }
 
-    // Gémissement funeste : le Mort-vivant n'est pas affecté.
+    // Wail: the Undead is not affected.
     await beside(undead);
     const wail = await lend(`${MM}.mmBanshee0000000.Item.PgG2vKHFrfCXVlQZ`);
     await ctx.setHp(undead, 999);
@@ -96,6 +96,6 @@ export default {
     const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(1500);
     const hp = await ctx.hp(undead);
-    ctx.expect(hp === 999 && !r?.targets?.find(x => x.name === "Mort-vivant")?.save, `Gémissement funeste : le Mort-vivant n'est pas affecté (PV ${hp})`);
+    ctx.expect(hp === 999 && !r?.targets?.find(x => x.name === "Mort-vivant")?.save, `Gémissement funeste: the Undead is not affected (HP ${hp})`);
   }
 };

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-980 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1007 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -27,6 +27,13 @@ la sélection sans rien jouer.
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
 | `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
 | `agrandissement` |  | §16.58 | Agrandissement (token 2×2), Rapetissement, retour à la taille d'origine |
+| `aiacos-484-inspiring-commander` | Arène des refus |  | Inspiring Commander: immune to Charmed and Frightened, on the GM's side and the player's |
+| `aiacos-485-gm` |  |  | eleven magic items of the Dungeon Master's Guide, on the GM's side |
+| `aiacos-485-player` | Arène des refus |  | magic items of the Dungeon Master's Guide used by a player |
+| `aiacos-486-caster` |  |  | Player's Handbook, second lot: Tandem Footwork, Tides of Chaos, Expert Divination |
+| `aiacos-486-combat` |  |  | Player's Handbook, second lot: the combat features, on the GM's side |
+| `aiacos-486-places` |  |  | Player's Handbook, second lot: teleports, light, huts, summons, 0 Hit Points |
+| `aiacos-486-player` | Arène des refus |  | Player's Handbook, second lot: used by a player |
 | `aim-stack-flier` |  |  | a creature under a flier: Tab chooses it, the frame, the banner and the Armor Class follow, the click takes it, GM and player |
 | `aim-stack-group` |  |  | a spell for several creatures over a pile: a click adds the chosen token, a second click removes it, Enter launches, GM and player |
 | `aim-stack-keys` |  |  | Tab over a pile and its limits: one token, no aim, Ctrl, a text field, a window's button, a door's icon, the dead last, a refused creature, the choice forgotten, GM and player |
@@ -49,6 +56,8 @@ la sélection sans rien jouer.
 | `applicateur-favoris` |  | §629 | favourites (effects per user, statuses shared with the drawer), recents, a favourite whose source is gone |
 | `aptitudes-generiques` |  | §278 §281 §279 | regain à l'initiative, fin d'état au début du tour, dégâts maximaux, empoignade (§278–§281) |
 | `arc-energie` |  |  | Energy Bow: Arrow of Restraint instead of the damage, chosen before the attack roll |
+| `arcana-aiacos-483-dragon` |  |  | Illusory Dragon: appearance free, breath with the Bonus Action, 60 ft move |
+| `arcana-aiacos-483-items` | Arène des refus |  | Master Transmuter's Panacea and Mage's Manacle, used by a player |
 | `arcana-benign-transposition` |  |  | Benign Transposition échange les places par téléportation (V2) |
 | `arcana-c1-aiguille` |  |  | Namer's Needle : Named Target rend le coup critique, une fois, avec l'aiguille, pas contre l'adamantium |
 | `arcana-c1-apres-sort` |  |  | après son sort : Modify Magic (Conduit divin) et Dispelling Recovery (soin, état retiré, cible) |
@@ -133,7 +142,7 @@ la sélection sans rien jouer.
 | `bait-and-switch` |  |  | sizes, refused, forced, the ally moved meanwhile; GM and player |
 | `balayage-aptitudes` |  |  | balayage des dons et aptitudes du Manuel des joueurs (Arène des sorts) |
 | `balayage-enchantements` |  | §391 §77 §16.39 | balayage des enchantements et transformations à plusieurs profils (barre, sans emplacement) |
-| `balayage-invocations` |  | §389 §77 §384 §386 | §389 (issue #38) : balayage des invocations par les VRAIS chemins de lancement — les balayages de sorts et d'aptitudes (`tools/lib/balayage.mjs`) sautent les activités « summon »… |
+| `balayage-invocations` |  | §389 §77 §384 §386 | §389 (issue #38): sweep of summons through the REAL casting paths — the spell and feature sweeps (`tools/lib/balayage.mjs`) skip "summon" activities and cast everything with `conf… |
 | `balayage-sorts` |  | §406 | balayage des sorts du Manuel des joueurs (Arène des sorts) |
 | `bannissement` |  | §265 | la cible disparaît, puis revient (au plus proche si sa case est prise) |
 | `barbare` |  | §22 | Rage (entretien, fin), Bond instinctif, Témérité, Frénésie, Fureur divine, Rage implacable |
@@ -243,6 +252,7 @@ la sélection sans rien jouer.
 | `diagnostic-traduction` |  | §203 | textes restés en anglais, traduction du compendium reprise |
 | `diagnostic-window` |  | §729 | the diagnostic window in English and French, light and dark: option, preview lines, a red failure line |
 | `diagnostic` |  | §177 | analyse, réparation sauvegardée, restauration exacte |
+| `dispel-area-aim` |  |  | Dispel Magic cast by hand: the area of a spell can be chosen before the use, spell and scroll, GM and player |
 | `dissipation-bornee` |  | §496 | rien au-delà du niveau 3 (pas de test), la créature concentrée garde son sort par sa Réaction et un emplacement (§496, brique B16) |
 | `dissipation` |  | §37.2 | d'office, par un test, par l'emplacement |
 | `donnees-sanctuaire-nature` |  | §454 §456 | Sanctuaire de dame Nature (effets perdus recréés) |
@@ -442,6 +452,7 @@ la sélection sans rien jouer.
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
+| `heroic-before-verdict` |  | §282 | Heroic Inspiration before the verdict: reading a scroll, Dispel Magic's check, Hide (player and GM) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
 | `huile-au-sol` |  | §188 | lancer, flaque, embrasement, toile qui brûle |
@@ -816,6 +827,15 @@ la sélection sans rien jouer.
 | `resistances` |  | §18.9 | à la magie, légendaire |
 | `ressources-forcees` | Arène des refus | §410 | emplacement, préparation, utilisations |
 | `revele` |  | §16.36 | Poussière d'étoile annule Invisible |
+| `review-478-gates` |  |  | Ravenloft creature features: who they reach, what lands |
+| `review-478-offers-player` |  |  | Ravenloft: offers and saves, GM's side and player's side |
+| `review-478-plans` |  |  | Ravenloft creatures: Multiattack plans and their swaps, the summoned shadow |
+| `review-478-turns` |  |  | Ravenloft creature features: ends, turn moments, zones |
+| `review-480-ends` |  |  | Monster Manual features: when their effects end |
+| `review-480-holds` |  |  | Monster Manual features: holds, sizes, forced moves |
+| `review-480-moments` |  |  | Monster Manual features: offers, light, conditions of the target |
+| `review-480-player` |  |  | Monster Manual features on a player's character, seen from the player's client |
+| `review-480-vortex` |  |  | Monster Manual features: the Invisible Stalker's Vortex |
 | `rider-above-mount` |  |  | a rider is drawn above its mount: an aim at the centre of the pair reaches the rider, GM and player |
 | `riposte` |  | §16.9 | Bouclier de feu (chaud), Armure d'Agathys |
 | `robustesse` |  | §61 | sauvegarde à 0 PV, DD 5 + dégâts, pas sur un critique |
@@ -1001,4 +1021,11 @@ la sélection sans rien jouer.
 
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
+| `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
+| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
+| `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
+| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
+| `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
+| `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
+| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |
