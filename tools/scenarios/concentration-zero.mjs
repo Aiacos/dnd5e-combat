@@ -51,7 +51,7 @@ export default {
     const until = async test => { for ( let i = 0; i < 24; i++ ) { if ( await test() ) return true; await pause(500); } return false; };
     const checkGone = async (label) => {
       ctx.expect(await until(async () => (await concentrating()) === 0), `${label}: Concentration drops`);
-      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `${label}: no area of the spell left (${[...await regionIds()].filter(id => !baseRegions.has(id)).length} restante(s))`);
+      ctx.expect(await until(async () => [...await regionIds()].every(id => baseRegions.has(id))), `${label}: no area of the spell left (${[...await regionIds()].filter(id => !baseRegions.has(id)).length} remaining)`);
       ctx.expect(await until(async () => (await wallCount()) === baseWalls), `${label}: walls of the core removed (${await wallCount()} / ${baseWalls})`);
       ctx.expect(await until(async () => (await lightCount()) === baseLights), `${label}: lights removed (${await lightCount()} / ${baseLights})`);
     };

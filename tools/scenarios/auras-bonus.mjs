@@ -69,7 +69,7 @@ export default {
     // 1. Leadership.
     const removeAuthority = await lend(CAPTAIN, "aura-of-authority");
     const authority = await copyOf(zombi, "aura-of-authority");
-    ctx.expect(!!authority, "Autorité: the Zombi, an ally within 1,50 m, receives the copy");
+    ctx.expect(!!authority, "Autorité: the Zombi, an ally within 1.50 m, receives the copy");
     ctx.expect(changesOf(authority).length === 12 && !(authority?.statuses ?? []).length, `copy: 12 changes, no status (${changesOf(authority).length}, ${JSON.stringify(authority?.statuses)})`);
     ctx.expect(!!(await copyOf(wolf, "aura-of-authority")), "Autorité: the Loup itself too (« le hobgobelin et ses alliés »)");
     ctx.expect(!(await copyOf(bramo, "aura-of-authority")), "Autorité: not Bramo (enemy)");
@@ -81,7 +81,7 @@ export default {
     ctx.expect(/^2d20/.test(attack), `hit of the Zombi in the aura: Advantage (${attack})`);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 5 * grid, y: at.y, elevation: at.elevation });
     await sleep(1500);
-    ctx.expect(!(await copyOf(zombi, "aura-of-authority")), "the Zombi at 7,50 m: the copy drops");
+    ctx.expect(!(await copyOf(zombi, "aura-of-authority")), "the Zombi at 7.50 m: the copy drops");
     ctx.expect(/^1d20/.test(await saveFormula()), "save outside the aura: 1d20");
     await removeAuthority();
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y, elevation: at.elevation });
