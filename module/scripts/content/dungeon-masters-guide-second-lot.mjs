@@ -17,7 +17,7 @@ export const DUNGEON_MASTERS_GUIDE_SECOND_LOT = Object.freeze({
     ]
   },
   // Book of Exalted Deeds: The manifested halo lights its bearer (10 ft bright, 10 ft more dim), and Fiends or Undead within 10 ft attack that bearer
-  // with Disadvantage.
+  // with Disadvantage. Left to the table: the halo's Advantage on Persuasion checks.
   "book-of-exalted-deeds": {
     triggers: [
       {
@@ -39,7 +39,7 @@ export const DUNGEON_MASTERS_GUIDE_SECOND_LOT = Object.freeze({
   // Dark Shard Amulet: Gives the amulet's single use a full recovery on a long rest, which the official item lacks, so the attempt comes back.
   "dark-shard-amulet": { dataFixes: [{ path: "system.uses.recovery", from: [], value: [{ period: "lr", type: "recoverAll" }] }] },
   // Potion of Fire Breath: The fire breath is refused (forceable) while the potion's single use is unspent, so it opens only after the Drink
-  // activity.
+  // activity. Left to the table: its end after 1 hour.
   "potion-of-fire-breath": { usageLimits: { tDobVPzjRHCozb5g: { whenEmpty: "potion-of-fire-breath" } } },
   // Quaal's Feather Token, Whip: The summoned whip joins the combat right after its user, is commanded with the user's Bonus Action (a 20 ft move
   // then one attack), and goes away once the user is Incapacitated or dead.
@@ -47,6 +47,7 @@ export const DUNGEON_MASTERS_GUIDE_SECOND_LOT = Object.freeze({
   // Sphere of Annihilation: A creature brought to 0 HP by the sphere's Dexterity save damage dies outright, with no death saves.
   "sphere-of-annihilation": { killsAtZero: { activities: ["eA2EcW8p6IoxeM4n"] } },
   // Sword of Answering: Hurt by an adjacent creature, the wielder is offered the sword's reaction attack on it, rolled with Advantage.
+  // Left to the table: that attack ignoring Immunity and Resistance.
   "sword-of-answering": {
     triggers: [
       {
@@ -59,7 +60,7 @@ export const DUNGEON_MASTERS_GUIDE_SECOND_LOT = Object.freeze({
   // Thunderous Greatclub: A creature that fails the Earthquake Constitution save loses the concentration it was holding.
   "thunderous-greatclub": { triggers: [{ on: "failedSave", if: { "activity.id": "yLcHX3mcjhGVnbPj" }, do: [{ type: "breakConcentration" }] }] },
   // Tome of the Stilled Tongue: Using the book's bonus-action power holds a free cast: the next leveled spell goes off with no slot and no further
-  // action cost.
+  // action cost. Left to the table: the components it waives.
   "tome-of-the-stilled-tongue": { freeCast: { activity: "0rgdvjQJsCN1p2Fa", maxLevel: 9 } },
   // Wave: The trident's beast-command casting leaves unaffected any Beast that has no swimming speed.
   "wave": { spellTargets: { YtGNeczELIMudLQB: { unaffectedIf: { not: { "target.hasSpeed": "swim" } } } } }
