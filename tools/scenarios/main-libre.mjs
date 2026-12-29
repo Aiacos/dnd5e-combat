@@ -51,18 +51,18 @@ export default {
 
     // 1. Mace and shield.
     let d = await attempt(cleric, flame, "save", dummy);
-    ctx.expect(!!d, "Clerc, masse et bouclier : la fenêtre s'ouvre");
+    ctx.expect(!!d, "Clerc, mace and shield: the window opens");
     const said = textOf(d);
-    ctx.expect(/free hand|main libre/i.test(said) && /Mace|Masse/.test(said) && /Shield|Bouclier/.test(said), `elle dit « pas de main libre » et nomme les objets (${said.slice(0, 200)})`);
+    ctx.expect(/free hand|main libre/i.test(said) && /Mace|Masse/.test(said) && /Shield|Bouclier/.test(said), `it says « pas de main libre » and names the objects (${said.slice(0, 200)})`);
 
     // 2. Quarterstaff in one hand.
     d = await attempt(mage, ray, "attack", dummy);
-    ctx.expect(!d, `Mage, bâton d'une main : aucune fenêtre${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
+    ctx.expect(!d, `Mage, one-handed staff: no window${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
 
     // 3. War Caster.
     await ctx.ensureItem(cleric, PHB + "feats.Item.phbftWarCaster00");
     d = await attempt(cleric, flame, "save", dummy);
-    ctx.expect(!d, `Mage de guerre : Flamme sacrée sans fenêtre${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
+    ctx.expect(!d, `Mage de guerre: Flamme sacrée without a window${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: (await ctx.call("get-scene-object", { type: "Token", objectId: cleric.id })).data.actorId,
       itemId: await ctx.itemId(cleric.id, "war-caster") }).catch(() => {});
 
@@ -70,7 +70,7 @@ export default {
     await ctx.call("set-setting", { namespace: MODULE_ID, key: "somaticHands", value: "off" });
     ctx.restore(() => ctx.call("set-setting", { namespace: MODULE_ID, key: "somaticHands", value: "pc" }).catch(() => {}));
     d = await attempt(cleric, flame, "save", dummy);
-    ctx.expect(!d, `« pas de contrôle » : Flamme sacrée sans fenêtre${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
+    ctx.expect(!d, `« pas de contrôle »: Flamme sacrée without a window${d ? ` (${textOf(d).slice(0, 160)})` : ""}`);
     await ctx.call("set-setting", { namespace: MODULE_ID, key: "somaticHands", value: "pc" });
 
     // 5. Incapacitated, one-minute spell (ritual).
@@ -79,10 +79,10 @@ export default {
     ctx.restore(() => ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false }).catch(() => {}));
     d = await attempt(mage, alarm, "utility", null);
     const why = textOf(d);
-    ctx.expect(!!d && /Incapacitated|Neutralisé/.test(why) && /spell|sort/i.test(why), `Neutralisé, Alarme (1 minute) : refusé (${why.slice(0, 200)})`);
+    ctx.expect(!!d && /Incapacitated|Neutralisé/.test(why) && /spell|sort/i.test(why), `Neutralisé, Alarme (1 minute): refused (${why.slice(0, 200)})`);
     await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false });
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -13,7 +13,7 @@ export default {
   async run(ctx) {
     const bard = await ctx.token("Barde").catch(() => null);
     const zombi = await ctx.token("Zombi").catch(() => null);
-    if ( !bard || !zombi ) { ctx.log("Barde ou Zombi absent : non applicable"); return; }
+    if ( !bard || !zombi ) { ctx.log("Barde or Zombi absent: not applicable"); return; }
     const grid = await ctx.gridSize();
     const homes = new Map();
     for ( const t of [bard, zombi] ) homes.set(t.id, { ...(await ctx.position(t)), hp: await ctx.hp(t) });

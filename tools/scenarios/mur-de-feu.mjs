@@ -21,7 +21,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Zombi absent: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -53,7 +53,7 @@ export default {
       for ( let i = 0; (i < 3) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await pause(1200); }
       return (await current()) === token.id;
     };
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn") ) return;
     // The end of the turn goes through the active GM's resolution (roll, card, animation): wait for the damage, 15 s at most.
     const burnt = async before => {
       let hp = await ctx.hp(zombi);
@@ -64,104 +64,104 @@ export default {
     // 1. L-shaped, one point off the axis.
     await ctx.engineLog();
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(11, 33), { x: 17 * grid, y: 33.4 * grid }, P(17, 35)] });
-    if ( !ctx.expect(!!placed?.regionId, "Mur de feu : région posée") ) return;
+    if ( !ctx.expect(!!placed?.regionId, "Mur de feu: region placed") ) return;
     regions.push(placed.regionId);
     let s = null;
     for ( let i = 0; (i < 20) && !s?.burning; i++ ) { await pause(500); s = await state(placed.regionId); }
     const lines = s.shapes.filter(x => x.type === "line");
     ctx.expect((lines.length === 2) && lines.every(l => (Math.round(l.rotation) % 90) === 0) && (Math.round(lines[0].y) === 33 * grid),
-      `sans diagonale : ${lines.map(l => `${Math.round(l.rotation)}° ${Math.round(l.length / grid * 5)} ft`).join(", ")}`);
-    ctx.expect((s.walls.length === 2) && s.walls.every(w => (w.move === 0) && (w.sight === 20)), `opaque : ${s.walls.length} murs, déplacement ${s.walls.map(w => w.move).join("/")}, vue ${s.walls.map(w => w.sight).join("/")}`);
-    ctx.expect(s.side === -1, `côté brûlant à l'opposé du Magicien (côté ${s.side})`);
+      `without diagonal: ${lines.map(l => `${Math.round(l.rotation)}° ${Math.round(l.length / grid * 5)} ft`).join(", ")}`);
+    ctx.expect((s.walls.length === 2) && s.walls.every(w => (w.move === 0) && (w.sight === 20)), `opaque: ${s.walls.length} walls, movement ${s.walls.map(w => w.move).join("/")}, sight ${s.walls.map(w => w.sight).join("/")}`);
+    ctx.expect(s.side === -1, `burning side away from the Magicien (side ${s.side})`);
     // §170: the light, on both sides; the sound (darsh-animations, if active).
     const above = s.lights.filter(l => l.y < 33 * grid).length, below = s.lights.filter(l => l.y > 33 * grid).length;
-    ctx.expect((above > 0) && (below > 0) && s.lights.every(l => (l.bright === 10) && (l.dim === 20)), `lumière : ${s.lights.length} sources (${above} au nord, ${below} au sud), 10/20 ft`);
-    ctx.log(`bruit de feu : ${s.sounds} son(s) d'ambiance`);
+    ctx.expect((above > 0) && (below > 0) && s.lights.every(l => (l.bright === 10) && (l.dim === 20)), `light: ${s.lights.length} sources (${above} to the north, ${below} to the south), 10/20 ft`);
+    ctx.log(`fire noise: ${s.sounds} ambient sound(s)`);
     const south = (s.burning?.shapes ?? []).find(x => x.type === "polygon" && x.points.some((v, i) => (i % 2) && (v > 33 * grid)));
-    ctx.expect(!!south && (Math.max(...south.points.filter((_, i) => i % 2)) === 35 * grid), `face brûlante au sud, 10 ft (${JSON.stringify(s.burning?.shapes?.map(x => x.points))})`);
+    ctx.expect(!!south && (Math.max(...south.points.filter((_, i) => i % 2)) === 35 * grid), `burning face to the south, 10 ft (${JSON.stringify(s.burning?.shapes?.map(x => x.points))})`);
     await pause(2500);
     const posed = await hits(/area placed: \d+ token\(s\) covered, \d+ affected/);
-    ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `apparition : le Zombi, contre le mur, est dans la zone (${posed.at(-1) ?? "rien"})`);
+    ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `appearance: the Zombi, against the wall, is in the area (${posed.at(-1) ?? "nothing"})`);
     await pause(2500);
     let hp = await ctx.hp(zombi);
-    ctx.expect(hp < 100, `apparition : le Zombi subit le feu (${100 - hp} PV)`);
+    ctx.expect(hp < 100, `appearance: the Zombi takes the fire (${100 - hp} HP)`);
 
     // 2. Crossing, once per turn; end of turn on the burning side.
-    if ( !ctx.expect(await turnOf(zombi), "tour du Zombi") ) return;
+    if ( !ctx.expect(await turnOf(zombi), "the Zombi's turn") ) return;
     await ctx.engineLog();
     let before = await ctx.hp(zombi);
     await ctx.engine("move", { tokenId: zombi.id, point: { x: 14.5 * grid, y: 31.5 * grid } });
     await pause(4000);
     hp = await ctx.hp(zombi);
     const crossed = await hits(/Zombi \(enter\)/);
-    ctx.expect(crossed.length && (hp < before), `traversée vers le nord : dégâts (${before - hp} PV, ${crossed.length} rejeu)`);
+    ctx.expect(crossed.length && (hp < before), `crossing northward: damage (${before - hp} HP, ${crossed.length} replay)`);
     before = hp;
     await ctx.engine("move", { tokenId: zombi.id, point: { x: 14.5 * grid, y: 33.5 * grid } });
     await pause(3000);
     hp = await ctx.hp(zombi);
-    ctx.expect(hp === before, `traversée retour, même tour : rien (${before - hp} PV)`);
+    ctx.expect(hp === before, `crossing back, same turn: nothing (${before - hp} HP)`);
     const cards = (await ctx.call("list-chat-messages", { limit: 6, flagScope: MODULE_ID })).messages ?? [];
     const noSave = cards.map(m => m.flags?.[MODULE_ID]?.resolution).filter(r => r?.targets?.length)
       .flatMap(r => r.targets).filter(t => t.save?.auto === "noSave");
-    ctx.expect(noSave.length > 0, `la traversée : sans sauvegarde, dégâts pleins (${noSave.map(t => t.damage?.applied).join(", ")})`);
+    ctx.expect(noSave.length > 0, `the crossing: no save, full damage (${noSave.map(t => t.damage?.applied).join(", ")})`);
     let t0 = Date.now();
     await ctx.nextTurn();
     hp = await burnt(before);
-    ctx.log(`fin de tour : dégâts lus après ${Date.now() - t0} ms`);
+    ctx.log(`end of turn: damage read after ${Date.now() - t0} ms`);
     const ended = await hits(/face brûlante|burning side.*Zombi \(turnEnd\)|Zombi \(turnEnd\)/);
-    ctx.expect(ended.length && (hp < before), `fin de tour du côté brûlant : dégâts (${before - hp} PV)`);
+    ctx.expect(ended.length && (hp < before), `end of turn on the burning side: damage (${before - hp} HP)`);
 
     // 3. Flipped.
     s = await ctx.engine("wallSide", { regionId: placed.regionId, flip: true });
     const north = (s.burning?.shapes ?? []).some(x => x.type === "polygon" && x.points.some((v, i) => (i % 2) && (v < 33 * grid)));
-    ctx.expect((s.side === 1) && north, `retournée : la face brûlante au nord (côté ${s.side})`);
+    ctx.expect((s.side === 1) && north, `flipped: the burning face to the north (side ${s.side})`);
     // The outer corner (northeast of the L's corner): covered by the square that joins the two bands.
     const covers = (poly, x, y) => { const xs = poly.points.filter((_, i) => !(i % 2)), ys = poly.points.filter((_, i) => i % 2);
       return (x > Math.min(...xs)) && (x < Math.max(...xs)) && (y > Math.min(...ys)) && (y < Math.max(...ys)); };
-    ctx.expect((s.burning?.shapes ?? []).some(x => (x.type === "polygon") && covers(x, 18 * grid, 32 * grid)), "retournée : le coin extérieur du L est couvert");
+    ctx.expect((s.burning?.shapes ?? []).some(x => (x.type === "polygon") && covers(x, 18 * grid, 32 * grid)), "flipped: the outer corner of the L is covered");
     await ctx.call("delete-scene-object", { type: "Region", objectId: placed.regionId }).catch(() => {});
     await pause(1500);
-    ctx.expect(!(await sceneObjects("Region")).some(r => [placed.regionId, s.burning?.id].includes(r.id ?? r._id)), "le mur retiré, sa face brûlante aussi");
+    ctx.expect(!(await sceneObjects("Region")).some(r => [placed.regionId, s.burning?.id].includes(r.id ?? r._id)), "the wall removed, its burning face too");
     const lightsLeft = (await sceneObjects("AmbientLight")).filter(l => s.lights.some(x => (x.x === l.x) && (x.y === l.y))).length;
-    ctx.expect(!lightsLeft, `le mur retiré, ses lumières aussi (${lightsLeft} restante(s))`);
+    ctx.expect(!lightsLeft, `the wall removed, its lights too (${lightsLeft} left)`);
 
     // 4. As a ring around the Zombie, the Wizard outside.
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien (anneau)") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn (ring)") ) return;
     await place(zombi, 14, 34);
     const centre = { x: 14.5 * grid, y: 34.5 * grid };
     const item = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === fire);
     // The Player's Handbook places a disc ("cylinder"), dnd5e a ring ("ring"); placing by coordinates, a disc.
     const ring = Object.entries(item?.system?.activities ?? {}).find(([, a]) => ["cylinder", "ring"].includes(a.target?.template?.type))?.[0];
-    if ( !ctx.expect(!!ring, "anneau : activité trouvée") ) return;
+    if ( !ctx.expect(!!ring, "ring: activity found") ) return;
     const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const used = await ctx.use({ tokenId: mage.id, itemId: fire, activityId: ring, consume: false, area: { shape: "circle", ...centre, radius: 2 * grid } });
-    if ( !ctx.expect(!!used.regionId, "anneau : région posée") ) return;
+    if ( !ctx.expect(!!used.regionId, "ring: region placed") ) return;
     regions.push(used.regionId);
     // §171: the "which side" window opens for whoever placed it (here the GM) — outward.
     let asked = null;
     for ( let i = 0; (i < 10) && !asked; i++ ) {
       asked = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 1000 }).catch(() => null))?.windows?.[0] ?? null;
     }
-    if ( ctx.expect(!!asked, `anneau : on demande de quel côté il brûle (« ${asked?.title ?? "aucune fenêtre"} »)`) ) {
+    if ( ctx.expect(!!asked, `ring: the side it burns on is asked (« ${asked?.title ?? "no window"} »)`) ) {
       await ctx.call("answer-dialog", { id: asked.id, button: "outward" });
     }
     s = null;
     for ( let i = 0; (i < 20) && !((s?.side === -1) && s?.burning); i++ ) { await pause(500); s = await state(used.regionId); }
-    ctx.expect((s.side === -1) && (s.burning?.shapes?.[0]?.type === "ring"), `anneau : vers l'extérieur — la couronne autour brûle (côté ${s.side}, ${s.burning?.shapes?.map(x => x.type).join(", ")})`);
+    ctx.expect((s.side === -1) && (s.burning?.shapes?.[0]?.type === "ring"), `ring: outward — the crown around it burns (side ${s.side}, ${s.burning?.shapes?.map(x => x.type).join(", ")})`);
     s = await ctx.engine("wallSide", { regionId: used.regionId, flip: true });
     const ringShape = s.shapes.find(x => x.type === "ring");
     ctx.expect((s.shapes.length === 1) && !!ringShape && (ringShape.innerWidth + ringShape.outerWidth < grid),
-      `anneau fin : ${s.shapes.map(x => `${x.type} ${Math.round(x.radius)} (${Math.round(x.innerWidth ?? 0)} + ${Math.round(x.outerWidth ?? 0)})`).join(", ")}`);
-    ctx.expect((s.walls.length === 24) && s.walls.every(w => w.sight === 20), `anneau : ${s.walls.length} murs sur le rayon`);
-    ctx.expect((s.side === 1) && (s.burning?.shapes?.[0]?.type === "circle"), `anneau retourné : vers l'intérieur (côté ${s.side})`);
-    ctx.expect(s.lights.length > 0, `anneau : ${s.lights.length} lumières, ${s.sounds} son(s)`);
+      `thin ring: ${s.shapes.map(x => `${x.type} ${Math.round(x.radius)} (${Math.round(x.innerWidth ?? 0)} + ${Math.round(x.outerWidth ?? 0)})`).join(", ")}`);
+    ctx.expect((s.walls.length === 24) && s.walls.every(w => w.sight === 20), `ring: ${s.walls.length} walls on the radius`);
+    ctx.expect((s.side === 1) && (s.burning?.shapes?.[0]?.type === "circle"), `ring flipped: inward (side ${s.side})`);
+    ctx.expect(s.lights.length > 0, `ring: ${s.lights.length} lights, ${s.sounds} sound(s)`);
     await pause(3000);
-    if ( !ctx.expect(await turnOf(zombi), "tour du Zombi (anneau)") ) return;
+    if ( !ctx.expect(await turnOf(zombi), "the Zombi's turn (ring)") ) return;
     before = await ctx.hp(zombi);
     t0 = Date.now();
     await ctx.nextTurn();
     hp = await burnt(before);
-    ctx.log(`anneau, fin de tour : dégâts lus après ${Date.now() - t0} ms`);
-    ctx.expect(hp < before, `anneau : le Zombi finit son tour dedans — dégâts (${before - hp} PV)`);
+    ctx.log(`ring, end of turn: damage read after ${Date.now() - t0} ms`);
+    ctx.expect(hp < before, `ring: the Zombi ends its turn inside — damage (${before - hp} HP)`);
   }
 };

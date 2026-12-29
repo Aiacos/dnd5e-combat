@@ -18,7 +18,7 @@ export default {
   async run(ctx) {
     const mage = await ctx.token("Magicien").catch(() => null);
     const bard = await ctx.token("Barde").catch(() => null);
-    if ( !mage || !bard ) { ctx.log("Magicien ou Barde absent : non applicable"); return; }
+    if ( !mage || !bard ) { ctx.log("Magicien or Barde absent: not applicable"); return; }
     const grid = await ctx.gridSize();
     const at = { x: 2900, y: 1900 };
     const center = (dx, dy) => ({ x: at.x + (dx * grid) + (grid / 2), y: at.y + (dy * grid) + (grid / 2) });
@@ -37,14 +37,14 @@ export default {
     await pause(1000);
     const start = await ctx.engine("movement", { tokenId: mage.id });
     const speed = start.combat?.speed;
-    ctx.expect(start.combat?.units === "m", `unité du déplacement : ${start.combat?.units}`);
+    ctx.expect(start.combat?.units === "m", `movement unit: ${start.combat?.units}`);
     ctx.expect(Number.isFinite(speed) && close(speed % 1.5, 0) && (speed < 20),
-      `Vitesse convertie en mètres (multiple de 1,5) : ${speed}`);
-    ctx.expect(close(start.cap, speed), `plafond du tour = la Vitesse : ${start.cap} m`);
+      `Speed converted to meters (multiple of 1.5): ${speed}`);
+    ctx.expect(close(start.cap, speed), `turn cap = the Speed: ${start.cap} m`);
     await ctx.engine("move", { tokenId: mage.id, point: center(-4, 0) });
     await pause(1500);
     const walked = await ctx.engine("movement", { tokenId: mage.id });
-    ctx.expect(close(walked.combat?.spent ?? NaN, 6), `quatre cases à pied : ${walked.combat?.spent} m dépensés (attendu 6)`);
+    ctx.expect(close(walked.combat?.spent ?? NaN, 6), `four squares on foot: ${walked.combat?.spent} m spent (expected 6)`);
     await ctx.call("move-token", { tokenId: mage.id, x: at.x, y: at.y, elevation: 0 });
     await pause(800);
 
@@ -53,11 +53,11 @@ export default {
     await ctx.call("move-token", { tokenId: bard.id, x: at.x + (3 * grid), y: at.y, elevation: 0 });
     await pause(800);
     const near = await reasons();
-    ctx.expect(!near.disadvantage.includes("situation.longRange"), `à 4,5 m : pas de portée longue (${near.disadvantage.join(", ") || "aucun Désavantage"})`);
+    ctx.expect(!near.disadvantage.includes("situation.longRange"), `at 4.5 m: no long range (${near.disadvantage.join(", ") || "no Disadvantage"})`);
     await ctx.call("move-token", { tokenId: bard.id, x: at.x + (6 * grid), y: at.y, elevation: 0 });
     await pause(800);
     const far = await reasons();
-    ctx.expect(far.disadvantage.includes("situation.longRange"), `à 9 m : portée longue (${far.disadvantage.join(", ") || "aucun Désavantage"})`);
+    ctx.expect(far.disadvantage.includes("situation.longRange"), `at 9 m: long range (${far.disadvantage.join(", ") || "no Disadvantage"})`);
 
     // 3. The Bard's reach (1.5 m), made Hostile for the duration of the test.
     const { data: bardData } = await ctx.call("get-scene-object", { type: "Token", objectId: bard.id });
@@ -66,12 +66,12 @@ export default {
     await ctx.call("move-token", { tokenId: bard.id, x: at.x + grid, y: at.y, elevation: 0 });
     await pause(800);
     const adjacent = await reasons();
-    ctx.expect(adjacent.adjacentHostiles.includes(bard.name), `au contact : le Barde est un ennemi adjacent (${adjacent.adjacentHostiles.join(", ") || "personne"})`);
+    ctx.expect(adjacent.adjacentHostiles.includes(bard.name), `in contact: the Barde is an adjacent enemy (${adjacent.adjacentHostiles.join(", ") || "nobody"})`);
     ctx.expect(adjacent.disadvantage.includes("situation.closeCombat"),
-      `au contact : Désavantage du corps à corps (${adjacent.disadvantage.join(", ") || "aucun"})`);
+      `in contact: melee Disadvantage (${adjacent.disadvantage.join(", ") || "none"})`);
     const away = await ctx.engine("threats", { tokenId: mage.id, point: center(-3, 0) });
-    ctx.expect(away.some(n => n.startsWith(bard.name)), `quitter l'allonge (4,5 m plus loin) : menace du Barde (${away.join(", ") || "aucune"})`);
+    ctx.expect(away.some(n => n.startsWith(bard.name)), `leaving the reach (4.5 m further): threat from the Barde (${away.join(", ") || "none"})`);
     const stay = await ctx.engine("threats", { tokenId: mage.id, point: center(0, 1) });
-    ctx.expect(!stay.some(n => n.startsWith(bard.name)), `rester au contact (en diagonale) : pas de menace (${stay.join(", ") || "aucune"})`);
+    ctx.expect(!stay.some(n => n.startsWith(bard.name)), `staying in contact (diagonally): no threat (${stay.join(", ") || "none"})`);
   }
 };

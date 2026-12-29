@@ -23,7 +23,7 @@ export default {
 
     const move = async (token, x, y) => {
       const r = await ctx.call("move-token", { tokenId: token.id, x, y });
-      if ( !r?.moved && ((r?.after?.x !== x) || (r?.after?.y !== y)) ) throw new Error(`${token.name} non déplacé en ${x},${y}`);
+      if ( !r?.moved && ((r?.after?.x !== x) || (r?.after?.y !== y)) ) throw new Error(`${token.name} not moved to ${x},${y}`);
     };
     const posOf = async token => (await ctx.call("get-scene-object", { type: "Token", objectId: token.id })).data;
     ctx.restore(() => move(mage, mage.x, mage.y));
@@ -36,7 +36,7 @@ export default {
     for ( const until = Date.now() + 6000; !unarmed && (Date.now() < until); await sleep(400) ) {
       unarmed = basics(await itemsOf()).find(i => i.flags[MODULE_ID].basicAction === "unarmed");
     }
-    ctx.expect(!!unarmed, `attaque à mains nues posée sur le Magicien (${unarmed?.name ?? "absente"})`);
+    ctx.expect(!!unarmed, `unarmed attack put on the Magicien (${unarmed?.name ?? "absent"})`);
     if ( !unarmed ) return;
 
     /** A Grapple / Shove, the effect chosen in advance. */
@@ -52,20 +52,20 @@ export default {
     let pushed = false;
     for ( let i = 0; (i < 8) && !pushed; i++ ) {
       const { r, t, failed } = await attempt("dnd5eCombatPush0");
-      if ( !t ) { ctx.expect(false, "résolution de la Bousculade"); return; }
-      ctx.expect(r.choice === "dnd5eCombatPush0", `essai ${i + 1} : choix fait d'avance, aucune question (${r.choice})`);
+      if ( !t ) { ctx.expect(false, "resolution of the Bousculade"); return; }
+      ctx.expect(r.choice === "dnd5eCombatPush0", `try ${i + 1}: choice made beforehand, no question (${r.choice})`);
       await sleep(1200);
       const pos = await posOf(zombi);
       if ( failed ) {
         ctx.expect((pos.x === zombi.x - size) && (pos.y === zombi.y),
-          `Bousculade ratée (${t.save.total} contre DD ${r.plan.save.dc}, ${t.save.ability ?? "sauvegarde"}) : Zombi repoussé d'une case vers l'ouest (${zombi.x},${zombi.y} → ${pos.x},${pos.y})`);
+          `Bousculade failed (${t.save.total} against DC ${r.plan.save.dc}, ${t.save.ability ?? "save"}): Zombi pushed one square west (${zombi.x},${zombi.y} → ${pos.x},${pos.y})`);
         pushed = true;
         await move(zombi, zombi.x, zombi.y);
       } else if ( i === 0 ) {
-        ctx.expect((pos.x === zombi.x) && (pos.y === zombi.y), `Bousculade réussie par le Zombi (${t.save.total}) : il ne bouge pas`);
+        ctx.expect((pos.x === zombi.x) && (pos.y === zombi.y), `Bousculade saved against by the Zombi (${t.save.total}): it does not move`);
       }
     }
-    if ( !pushed ) ctx.log("le Zombi a réussi 8 sauvegardes de suite : poussée non observée");
+    if ( !pushed ) ctx.log("the Zombi made 8 saves in a row: push not observed");
 
     // 3. Grapple: grappled.
     let grappled = false;
@@ -73,13 +73,13 @@ export default {
       const { r, t, failed } = await attempt("dnd5eCombatGrapl");
       if ( !failed ) continue;
       grappled = true;
-      ctx.expect((t.effects?.length ?? 0) === 1, `Lutte ratée (${t.save.total} contre DD ${r.plan.save.dc}) : un effet posé sur le Zombi`);
+      ctx.expect((t.effects?.length ?? 0) === 1, `Lutte, save failed (${t.save.total} against DC ${r.plan.save.dc}): one effect put on the Zombi`);
       const token = await posOf(zombi);
       const statuses = [...(token.actorData?.effects ?? token.delta?.effects ?? [])].flatMap(e => e.statuses ?? []);
       const actor = token.actorLink ? await ctx.call("get-actor", { actorId: token.actorId }) : null;
       const all = [...statuses, ...(actor?.effects ?? []).flatMap(e => e.statuses ?? [])];
-      ctx.expect(all.includes("grappled"), `le Zombi est Agrippé (${all.join(", ") || "aucun état lu"})`);
+      ctx.expect(all.includes("grappled"), `the Zombi is Agrippé (${all.join(", ") || "no status read"})`);
     }
-    if ( !grappled ) ctx.log("le Zombi a réussi 8 sauvegardes de suite : Lutte non observée");
+    if ( !grappled ) ctx.log("the Zombi made 8 saves in a row: Lutte not observed");
   }
 };

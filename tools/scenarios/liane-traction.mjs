@@ -78,7 +78,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -92,7 +92,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`« ${w.title} » window: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -102,7 +102,7 @@ export default {
     await clear();
     ctx.restore(clear);
     const set = await script(SETUP, { attacker: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME, activity: ACTIVITY, effect: EFFECT, vine: VINE });
-    if ( !ctx.expect(!!set?.vineToken, `trait prêté au Zombi, liane posée (${JSON.stringify(set)})`) ) return;
+    if ( !ctx.expect(!!set?.vineToken, `trait lent to the Zombi, vine placed (${JSON.stringify(set)})`) ) return;
     ctx.restore(() => script(CLEANUP, { attacker: zombie.id, identifier: IDENTIFIER, ...set }).catch(() => {}));
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
@@ -119,7 +119,7 @@ export default {
         await pause(2500);
         await sweep(300);
         if ( r?.targets?.[0]?.hit ) return true;
-        ctx.log(`attaque ${shot} sur ${target.name} : ratée (${r?.attack?.roll?.total ?? "?"})`);
+        ctx.log(`attack ${shot} on ${target.name}: missed (${r?.attack?.roll?.total ?? "?"})`);
       }
       return false;
     };
@@ -127,28 +127,28 @@ export default {
     try {
       const s0 = await read();
       const hitF = await strike(fighter);
-      if ( !ctx.expect(hitF, "le Zombi touche le Guerrier") ) return;
+      if ( !ctx.expect(hitF, "the Zombi hits the Guerrier") ) return;
       const s1 = await read();
-      ctx.expect(s1[fighter.id].held, "le Guerrier est agrippé");
-      ctx.expect(s1[fighter.id].toVine < s0[fighter.id].toVine, `tiré vers la liane : ${s0[fighter.id].toVine} → ${s1[fighter.id].toVine} cases`);
+      ctx.expect(s1[fighter.id].held, "the Guerrier is grappled");
+      ctx.expect(s1[fighter.id].toVine < s0[fighter.id].toVine, `pulled toward the vine: ${s0[fighter.id].toVine} → ${s1[fighter.id].toVine} squares`);
       await pause(2000);
-      ctx.expect((await read())[fighter.id].held, "l'empoignade tient (tenue par la liane, loin de l'allonge du Zombi)");
+      ctx.expect((await read())[fighter.id].held, "the grapple holds (held by the vine, out of the Zombi's reach)");
 
       const hitB = await strike(bandit);
-      if ( !ctx.expect(hitB, "le Zombi touche le Bandit") ) return;
+      if ( !ctx.expect(hitB, "the Zombi hits the Bandit") ) return;
       const s2 = await read();
-      ctx.expect(s2[bandit.id].held, "le Bandit est agrippé");
-      ctx.expect(!s2[fighter.id].held, "le Guerrier est relâché (une seule créature à la fois)");
+      ctx.expect(s2[bandit.id].held, "the Bandit is grappled");
+      ctx.expect(!s2[fighter.id].held, "the Guerrier is released (only one creature at a time)");
       const log = await ctx.engineLog().catch(() => []);
-      ctx.expect(log.some(l => /holds only one creature/.test(l)), `le moteur l'a dit (${log.filter(l => /grapple/.test(l)).slice(-2).join(" | ")})`);
+      ctx.expect(log.some(l => /holds only one creature/.test(l)), `the engine said so (${log.filter(l => /grapple/.test(l)).slice(-2).join(" | ")})`);
 
       await script(REMOVE_VINE, { vineToken: set.vineToken });
       await pause(2500);
-      ctx.expect(!(await read())[bandit.id].held, "la liane retirée : l'empoignade cesse");
+      ctx.expect(!(await read())[bandit.id].held, "the vine removed: the grapple ends");
     } finally {
       await clear();
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

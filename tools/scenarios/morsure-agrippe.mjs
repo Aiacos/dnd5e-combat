@@ -52,7 +52,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const fighter = await ctx.token("Guerrier");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result ?? null;
@@ -65,7 +65,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`« ${w.title} » window: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -82,7 +82,7 @@ export default {
     ctx.restore(() => ctx.setHp(fighter, hp0).catch(() => {}));
     const lent = await script(LEND, { attacker: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME, activity: ACTIVITY });
     ctx.restore(() => script(LEND, { attacker: zombie.id, identifier: IDENTIFIER, remove: true }).catch(() => {}));
-    if ( !ctx.expect(!!lent?.itemId, "trait d'attaque prêté au Zombi") ) return;
+    if ( !ctx.expect(!!lent?.itemId, "attack trait lent to the Zombi") ) return;
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     await pause(800);
@@ -97,7 +97,7 @@ export default {
         await pause(2000);
         await sweep(300);
         if ( r?.targets?.[0]?.hit ) return r;
-        ctx.log(`attaque ${shot} : ratée (${r?.attack?.roll?.total ?? "?"})`);
+        ctx.log(`attack ${shot}: missed (${r?.attack?.roll?.total ?? "?"})`);
       }
       return null;
     };
@@ -106,25 +106,25 @@ export default {
       await ctx.setHp(fighter, hp0);
       const s0 = await script(READ, { target: fighter.id, attacker: zombie.id });
       const r1 = await bite(GRAPPLE);
-      if ( !ctx.expect(!!r1, "le Zombi touche le Guerrier (empoignade choisie)") ) return;
+      if ( !ctx.expect(!!r1, "the Zombi hits the Guerrier (grapple chosen)") ) return;
       const s1 = await script(READ, { target: fighter.id, attacker: zombie.id });
-      ctx.expect(r1.choice === GRAPPLE, `la résolution note l'empoignade (${JSON.stringify(r1.choice)})`);
-      ctx.expect(s1.hp === s0.hp, `aucun dégât : PV ${s0.hp} → ${s1.hp}`);
-      ctx.expect(s1.grappled && (s1.escapeDc === 11), `Agrippé, DD d'évasion 11 (${JSON.stringify(s1)})`);
-      ctx.expect(s1.mark, `la marque « Agrippe : Guerrier » est sur le Zombi (marques : ${JSON.stringify(s1.marks)})`);
+      ctx.expect(r1.choice === GRAPPLE, `the resolution notes the grapple (${JSON.stringify(r1.choice)})`);
+      ctx.expect(s1.hp === s0.hp, `no damage: HP ${s0.hp} → ${s1.hp}`);
+      ctx.expect(s1.grappled && (s1.escapeDc === 11), `Agrippé, escape DC 11 (${JSON.stringify(s1)})`);
+      ctx.expect(s1.mark, `the « Agrippe : Guerrier » mark is on the Zombi (marks: ${JSON.stringify(s1.marks)})`);
       if ( !s1.grappled ) ctx.log((await ctx.engineLog().catch(() => [])).filter(l => /grapple|grappled|condition/.test(l)).slice(-4).join(" | "));
 
       await clear();
       await pause(800);
       const r2 = await bite(DAMAGE);
-      if ( !ctx.expect(!!r2, "le Zombi touche le Guerrier (dégâts choisis)") ) return;
+      if ( !ctx.expect(!!r2, "the Zombi hits the Guerrier (damage chosen)") ) return;
       const s2 = await script(READ, { target: fighter.id, attacker: zombie.id });
-      ctx.expect(s1.hp - s2.hp === 3, `3 dégâts : PV ${s1.hp} → ${s2.hp}`);
-      ctx.expect(!s2.grappled, "pas d'empoignade");
+      ctx.expect(s1.hp - s2.hp === 3, `3 damage: HP ${s1.hp} → ${s2.hp}`);
+      ctx.expect(!s2.grappled, "no grapple");
     } finally {
       await clear();
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
