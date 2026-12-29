@@ -17,9 +17,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -54,30 +54,30 @@ export default {
     await set(rod, { system: { equipped: true, attuned: true, uses: { spent: 0 } } });
     await pause(400);
     await cast(ray, "save");
-    ctx.expect(!(await ctx.effectsFrom(fighter, "ray-of-enfeeblement")).length, "Sceptre : Rayon affaiblissant absorbé, aucun effet");
-    ctx.expect((await spent(rod)) === 2, `Sceptre : 2 niveaux d'énergie stockés (utilisations dépensées : ${await spent(rod)})`);
+    ctx.expect(!(await ctx.effectsFrom(fighter, "ray-of-enfeeblement")).length, "Sceptre: Rayon affaiblissant absorbed, no effect");
+    ctx.expect((await spent(rod)) === 2, `Sceptre: 2 levels of energy stored (uses spent: ${await spent(rod)})`);
     await set(rod, { system: { uses: { spent: 0 } } });
     let lost = await cast(bolt, "attack");
-    ctx.expect(lost === 0, `Sceptre : Éclair traçant absorbé, aucun dégât (${lost})`);
-    ctx.expect((await spent(rod)) === 1, `Sceptre : 1 niveau stocké (utilisations dépensées : ${await spent(rod)})`);
+    ctx.expect(lost === 0, `Sceptre: Éclair traçant absorbed, no damage (${lost})`);
+    ctx.expect((await spent(rod)) === 1, `Sceptre: 1 level stored (uses spent: ${await spent(rod)})`);
 
     // 2. An area is not absorbed.
     await set(rod, { system: { uses: { spent: 0 } } });
     lost = await cast(hands, "save");
-    ctx.expect((await spent(rod)) === 0, `Sceptre : Mains brûlantes (zone) n'est pas absorbé (utilisations : ${await spent(rod)}, PV perdus : ${lost})`);
+    ctx.expect((await spent(rod)) === 0, `Sceptre: Mains brûlantes (area) is not absorbed (uses: ${await spent(rod)}, HP lost: ${lost})`);
 
     // 3. Rod stowed (the staff too).
     await set(rod, { system: { equipped: false, attuned: false, uses: { spent: 0 } } });
     await pause(400);
     lost = await cast(bolt, "attack");
-    ctx.expect((await spent(rod)) === 0, `Sceptre rangé : rien d'absorbé (utilisations : ${await spent(rod)}, PV perdus : ${lost})`);
+    ctx.expect((await spent(rod)) === 0, `Sceptre stowed: nothing absorbed (uses: ${await spent(rod)}, HP lost: ${lost})`);
 
     // 4. Staff of the Magi held: charges gained.
     await set(staff, { system: { equipped: true, attuned: true, uses: { spent: 10 } } });
     await pause(400);
     lost = await cast(wounds, "save");
-    ctx.expect(lost === 0, `Bâton : Blessure absorbée, aucun dégât (${lost})`);
-    ctx.expect((await spent(staff)) === 9, `Bâton : 1 charge gagnée (dépensées 10 → ${await spent(staff)})`);
+    ctx.expect(lost === 0, `Bâton: Blessure absorbed, no damage (${lost})`);
+    ctx.expect((await spent(staff)) === 9, `Bâton: 1 charge gained (spent 10 → ${await spent(staff)})`);
     await set(staff, { system: { equipped: false, attuned: false } });
   }
 };

@@ -24,9 +24,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -68,10 +68,10 @@ export default {
           if ( r?.targets?.find(x => x.name === t.name)?.save?.success !== false ) continue;
           await pause(1500);
           const stunned = (await statuses(t)).includes("stunned");
-          ctx.expect(stunned === stunnedExpected, `Protection ésotérique, échec du ${t.name} : ${stunned ? "Étourdi" : "pas Étourdi"} (${stunnedExpected ? "Étourdi" : "pas Étourdi"} attendu)`);
+          ctx.expect(stunned === stunnedExpected, `Protection ésotérique, failure of ${t.name}: ${stunned ? "Étourdi" : "not Étourdi"} (${stunnedExpected ? "Étourdi" : "not Étourdi"} expected)`);
           checked = true;
         }
-        ctx.expect(checked, `${t.name} rate la sauvegarde de la Protection ésotérique (20 essais au plus)`);
+        ctx.expect(checked, `${t.name} fails the Protection ésotérique save (20 tries at most)`);
       }
     }
 
@@ -84,11 +84,11 @@ export default {
     const club = await lend(`${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
     await ctx.use({ tokenId: caster.id, itemId: vanish, activityId: "RYoAjqR06oGKDiVC", activityType: "utility", targetTokenIds: [caster.id] });
     await pause(2000);
-    if ( ctx.expect((await statuses(caster)).includes("invisible"), "Disparition : le Lanceur est Invisible") ) {
+    if ( ctx.expect((await statuses(caster)).includes("invisible"), "Disparition: the Lanceur is Invisible") ) {
       const u = await ctx.use({ tokenId: caster.id, itemId: club, activityType: "attack", targetTokenIds: [target.id], rollDamage: true });
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2000);
-      ctx.expect(!(await statuses(caster)).includes("invisible"), "après son jet d'attaque : plus Invisible");
+      ctx.expect(!(await statuses(caster)).includes("invisible"), "after its attack roll: no longer Invisible");
     }
   }
 };

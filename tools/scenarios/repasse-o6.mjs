@@ -16,9 +16,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Guerrier absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Guerrier missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
@@ -52,26 +52,26 @@ export default {
     await wear(true);
     await pause(400);
     const worn = await failOnce("pick1");
-    ctx.expect(worn?.asked === true, "Anneau porté : la sauvegarde de Dextérité ratée ouvre la fenêtre de l'anneau");
-    if ( worn?.asked ) ctx.expect(worn.success === true, `accepté, la sauvegarde est réussie (${worn.success})`);
+    ctx.expect(worn?.asked === true, "Anneau worn: the failed Dexterity save opens the ring window");
+    if ( worn?.asked ) ctx.expect(worn.success === true, `accepted, the save succeeds (${worn.success})`);
 
     // 2. Stowed.
     await wear(false);
     await pause(400);
     const stored = await failOnce("pick0");
-    ctx.expect(stored && (stored.asked === false), "Anneau rangé : un échec n'ouvre aucune fenêtre");
+    ctx.expect(stored && (stored.asked === false), "Anneau stowed: a failure opens no window");
 
     // 3. Attached rules.
     for ( const id of ["dmgQuarterstaffO", "dmgGlovesOfMissi", "dmgAbsorptionIou", "dmgRingOfFeather"] ) await ctx.ensureItem(fighter, `${DMG}${id}`).catch(() => null);
     const rules = Object.fromEntries(((await ctx.engine("identify", { tokenId: fighter.id })) ?? []).map(r => [r.identifier, r]));
     for ( const [id, key] of [["quarterstaff-of-the-acrobat", "triggers"], ["gloves-of-missile-snaring", "triggers"], ["absorption-ioun-stone", "counter"],
       ["ring-of-feather-falling", "triggers"]] ) {
-      ctx.expect((rules[id]?.rules ?? []).includes(key), `${id} : ${key} (${(rules[id]?.rules ?? []).join(", ") || "absent"})`);
+      ctx.expect((rules[id]?.rules ?? []).includes(key), `${id}: ${key} (${(rules[id]?.rules ?? []).join(", ") || "missing"})`);
     }
     const feather = rules["ring-of-feather-falling"];
     if ( feather ) {
       const data = await ctx.engine("itemData", { tokenId: fighter.id, itemId: feather.id, paths: ["system.activities.dasFeatherFall00.name"] });
-      ctx.expect(data?.["system.activities.dasFeatherFall00.name"] === "Feather Fall", "Anneau de feuille morte : activité ajoutée à la création");
+      ctx.expect(data?.["system.activities.dasFeatherFall00.name"] === "Feather Fall", "Anneau de feuille morte: activity added on creation");
     }
   }
 };

@@ -23,7 +23,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
 
     const lent = [];
@@ -45,7 +45,7 @@ export default {
 
     const boon = await lend(caster, `${PHB}.feats.Item.phbBoonofFate000`, { "system.uses.spent": 1 });
     const spent = async () => Number(((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === boon)?.system?.uses?.spent) || 0;
-    ctx.expect((await spent()) === 1, "Faveur du destin dépensée avant le combat");
+    ctx.expect((await spent()) === 1, "Faveur du destin spent before combat");
     await ctx.startCombat([caster, target]);
     const c = await state();
     for ( const [i, t] of [caster, target].entries() ) {
@@ -53,6 +53,6 @@ export default {
       await pause(600);
     }
     await pause(1500);
-    ctx.expect((await spent()) === 0, `à l'initiative, l'utilisation revient (dépensées : ${await spent()})`);
+    ctx.expect((await spent()) === 0, `on initiative, the use comes back (spent: ${await spent()})`);
   }
 };

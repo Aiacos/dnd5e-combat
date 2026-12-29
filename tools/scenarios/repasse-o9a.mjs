@@ -22,9 +22,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi ou Clerc absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi or Clerc missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -69,7 +69,7 @@ export default {
     const { used } = await play(torch, "SouNhSdWdnznKCam", fighter, zombi);
     const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
     const formula = attack?.rolls?.[0]?.formula ?? "";
-    ctx.expect(/\+ 2\b|\+ 3 \+ 2/.test(formula) && !/\+ 0$/.test(formula), `Torche : la maîtrise est ajoutée (${formula})`);
+    ctx.expect(/\+ 2\b|\+ 3 \+ 2/.test(formula) && !/\+ 0$/.test(formula), `Torche: the mastery is added (${formula})`);
     await clean();
 
     // 2. Poisons.
@@ -78,29 +78,29 @@ export default {
     const walk0 = await walkOf(cleric);
     let t = await untilFail(torpor, "xcXSxZbXxxjJhaUF", cleric, clean);
     const walk1 = await walkOf(cleric);
-    ctx.expect(!!t && (await has(cleric, "poisoned")) && (walk1 === Math.floor(walk0 / 2) || walk1 === walk0 / 2), `Torpeur ratée : Empoisonné, Vitesse ${walk0} → ${walk1}`);
+    ctx.expect(!!t && (await has(cleric, "poisoned")) && (walk1 === Math.floor(walk0 / 2) || walk1 === walk0 / 2), `Torpeur failed: Empoisonné, Speed ${walk0} → ${walk1}`);
     await clean();
     const pale = await ctx.ensureItem(fighter, `${DMG}dmgPaleTincture0`);
     // The Cleric at 20 HP first (its world HP may be low): the poison's 1d6 do not put it at 0.
     t = await untilFail(pale, "Xm0k8JLnz00jgCg7", cleric, async () => { await clean(); await ctx.setHp(cleric, 20); });
-    if ( ctx.expect(!!t, "Teinture pâle ratée") ) {
+    if ( ctx.expect(!!t, "Teinture pâle failed") ) {
       // The poison damage was just taken: the Cleric is not at its maximum.
       const healed = await ctx.engine("heal", { tokenId: cleric.id, amount: 2 });
-      ctx.expect((healed.before > 0) && (healed.after === healed.before), `Teinture pâle : pas de soin tant qu'Empoisonné (${healed.before} → ${healed.after})`);
+      ctx.expect((healed.before > 0) && (healed.after === healed.before), `Teinture pâle: no healing while Empoisonné (${healed.before} → ${healed.after})`);
     }
     await clean();
 
     // 3. Rolling Stone.
     const stone = await ctx.ensureItem(fighter, `${DMG}dmgRollingStone0`);
     t = await untilFail(stone, "MLbhL4DqA54XPO0N", zombi, clean);
-    ctx.expect(!!t && (await has(zombi, "prone")), "Pierre roulante ratée : À terre");
+    ctx.expect(!!t && (await has(zombi, "prone")), "Pierre roulante failed: À terre");
     await clean();
 
     // 4. Talisman of Ultimate Evil.
     // Guide 3.0.0: the activities of attunement items are only visible when attuned (`ready`: lent equipped and attuned).
     const evil = await ctx.ensureItem(fighter, `${DMG}dmgTalismanOfUlt`, { ready: true });
     t = await untilFail(evil, "zknPGzuSFtET9BIe", zombi, clean);
-    ctx.expect(!!t && (await has(zombi, "dead")) && ((await ctx.hp(zombi)) === 0), `Fin ultime ratée : Mort, 0 PV (${await ctx.hp(zombi)})`);
+    ctx.expect(!!t && (await has(zombi, "dead")) && ((await ctx.hp(zombi)) === 0), `Fin ultime failed: Mort, 0 HP (${await ctx.hp(zombi)})`);
     await clean();
 
     // 5. Life Stealing, placed on a Dagger lent to the Fighter (enchantment removed at the end).
@@ -114,24 +114,24 @@ export default {
     await pause(500);
     const acts = Object.values((await ctx.engine("itemData", { tokenId: fighter.id, itemId: stealer, paths: ["system.activities"] }))?.["system.activities"] ?? {});
     const life = acts.find(a => a.type === "save")?._id;
-    ctx.expect(!!life, `la Voleuse de vie est posée sur la Dague (${nine?.error ?? `« Life Stealing » ${life ?? "absente"}`})`);
+    ctx.expect(!!life, `the Voleuse de vie is placed on the Dague (${nine?.error ?? `« Life Stealing » ${life ?? "missing"}`})`);
     t = await untilFail(stealer, life, cleric, clean);
-    ctx.expect(!!t && (await has(cleric, "dead")), "Voleuse de vie : le Clerc rate et meurt");
+    ctx.expect(!!t && (await has(cleric, "dead")), "Voleuse de vie: the Clerc fails and dies");
     await clean();
     t = await untilFail(stealer, life, zombi, clean);
-    ctx.expect(!t || !(await has(zombi, "dead")), "Voleuse de vie : le Zombi (Mort-vivant) ne meurt pas");
+    ctx.expect(!t || !(await has(zombi, "dead")), "Voleuse de vie: the Zombi (Undead) does not die");
     await clean();
 
     // 6. Rod of Lordly Might.
     const rod = await ctx.ensureItem(fighter, `${DMG}dmgRodOfRulershi`, { ready: true });
     t = await untilFail(rod, "DowAEvSCeMqJMEoR", zombi, clean);
-    if ( ctx.expect(!!t && (await has(zombi, "charmed")), "Sceptre : le Zombi est Charmé") ) {
+    if ( ctx.expect(!!t && (await has(zombi, "charmed")), "Sceptre: the Zombi is Charmé") ) {
       const sword = await ctx.ensureItem(fighter, `${PHB}phbwepLongsword0`);
       for ( let i = 0; (i < 10) && (await has(zombi, "charmed")); i++ ) {
         const { t: hit } = await play(sword, null, zombi);
         if ( hit?.hit ) await pause(1500);
       }
-      ctx.expect(!(await has(zombi, "charmed")), "blessé par le Guerrier : plus Charmé");
+      ctx.expect(!(await has(zombi, "charmed")), "wounded by the Guerrier: no longer Charmé");
     }
     await clean();
 
@@ -145,18 +145,18 @@ export default {
       if ( s?.save?.success === false ) dead = dead || ((await has(zombi, "dead")) && !(await has(zombi, "frightened")));
       if ( s?.save?.success === true ) scared = scared || ((await has(zombi, "frightened")) && !(await has(zombi, "dead")));
     }
-    ctx.expect(dead, "Masse : sauvegarde ratée à 20 PV → Mort (pas Effrayé)");
-    ctx.expect(scared, "Masse : sauvegarde réussie → Effrayé");
+    ctx.expect(dead, "Masse: failed save at 20 HP → Mort (not Effrayé)");
+    ctx.expect(scared, "Masse: successful save → Effrayé");
     await clean();
 
     // 8. Iron Bands.
     const bands = await ctx.ensureItem(fighter, `${DMG}dmgIronBandsOfBi`);
     let bound = false;
     for ( let i = 0; (i < 10) && !bound; i++ ) { await play(bands, "YvxUL75GlG2OoFMg", zombi); bound = await has(zombi, "restrained"); }
-    if ( ctx.expect(bound, "Liens de fer : le Zombi est Entravé") ) {
+    if ( ctx.expect(bound, "Liens de fer: the Zombi is Entravé") ) {
       const e = await ctx.engine("endings", { tokenId: zombi.id });
       const own = (e?.own ?? []).find(x => /Iron|fer/i.test(x.item));
-      ctx.expect(!!own && (own.roll === "check") && (own.dc === 20), `le Zombi peut tenter de s'en libérer : ${JSON.stringify(own ?? e)}`);
+      ctx.expect(!!own && (own.roll === "check") && (own.dc === 20), `the Zombi can try to break free: ${JSON.stringify(own ?? e)}`);
     }
     await clean();
 
@@ -168,7 +168,7 @@ export default {
     ctx.restore(() => ctx.call("upsert-actor-item", { actorId: tok.actorId, itemData: { system: { equipped: was?.["system.equipped"] ?? false } }, match: { path: "_id", value: mail } }).catch(() => {}));
     const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId: ada, activityId: "C5NIsXGUzK4QmD9U", targetItemId: mail }).catch(err => ({ error: err.message }));
     if ( done?.effectId ) ctx.restore(() => ctx.engine("removeItemEffect", { actorId: tok.actorId, itemId: mail, effectId: done.effectId }).catch(() => {}));
-    if ( ctx.expect(!!done?.effectId, `l'adamantium est posé sur la Cotte de mailles (${done?.error ?? "ok"})`) ) {
+    if ( ctx.expect(!!done?.effectId, `the adamantine is placed on the Cotte de mailles (${done?.error ?? "ok"})`) ) {
       await ctx.call("upsert-actor-item", { actorId: tok.actorId, itemData: { system: { equipped: true } }, match: { path: "_id", value: mail } });
       await ctx.call("set-status", { tokenId: fighter.id, statusId: "paralyzed", active: true });
       const slam = await ctx.itemId(zombi.id, "slam");
@@ -178,7 +178,7 @@ export default {
         const { t: hit } = await play(slam, null, fighter, zombi);
         if ( hit?.hit ) judged = hit;
       }
-      ctx.expect(!!judged && !judged.critical && judged.uncritted === true, `Guerrier Paralysé en adamantium : coup normal (${JSON.stringify(judged && { critical: judged.critical, uncritted: judged.uncritted, reason: judged.reason })})`);
+      ctx.expect(!!judged && !judged.critical && judged.uncritted === true, `Paralysé Guerrier in adamantine: normal hit (${JSON.stringify(judged && { critical: judged.critical, uncritted: judged.uncritted, reason: judged.reason })})`);
     }
   }
 };

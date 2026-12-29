@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -54,21 +54,21 @@ export default {
     await pause(800);
     const t = await ctx.position(target);
     const near = await jumpTo(pursuit, { x: t.x, y: t.y - grid });
-    ctx.expect(!near.error, `la Poursuite est reconnue comme téléportation de soi${near.error ? ` (${near.error})` : ""}`);
-    ctx.expect(near.accepted && near.arrived, "au contact de la Cible : téléporté");
+    ctx.expect(!near.error, `the Poursuite is recognised as self teleport${near.error ? ` (${near.error})` : ""}`);
+    ctx.expect(near.accepted && near.arrived, "next to the Cible: teleported");
     // A cell set apart (row 18, column 20 of the arena): more than 3 m from any creature, within 120 ft.
     const lonely = await jumpTo(pursuit, { x: 20 * grid, y: 18 * grid });
-    ctx.expect(!lonely.accepted && lonely.still, "loin de toute créature : refusé, reste sur place");
+    ctx.expect(!lonely.accepted && lonely.still, "far from any creature: refused, stays in place");
 
     // Tree Stride: 70 ft at most.
     const tree = await lend(TREE);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
     const ok = await jumpTo(tree, { x: start.x + 13 * grid, y: start.y });
-    ctx.expect(!ok.error, `la Marche des arbres est reconnue${ok.error ? ` (${ok.error})` : ""}`);
-    ctx.expect(ok.accepted && ok.arrived, "13 cases (65 ft, limite 70 ft) : téléporté");
+    ctx.expect(!ok.error, `the Marche des arbres is recognised${ok.error ? ` (${ok.error})` : ""}`);
+    ctx.expect(ok.accepted && ok.arrived, "13 squares (65 ft, limit 70 ft): teleported");
     const from = await ctx.position(caster);
     const tooFar = await jumpTo(tree, { x: from.x + 15 * grid, y: from.y });
-    ctx.expect(!tooFar.accepted && tooFar.still, "15 cases (75 ft) : refusé, reste sur place");
+    ctx.expect(!tooFar.accepted && tooFar.still, "15 squares (75 ft): refused, stays in place");
   }
 };

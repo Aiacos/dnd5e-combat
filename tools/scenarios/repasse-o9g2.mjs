@@ -10,9 +10,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const { data: ftok } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });
@@ -25,7 +25,7 @@ export default {
     await set(cloak, { system: { equipped: true, attuned: true } });
     await pause(400);
     const cloaked = await passive();
-    ctx.expect(Number.isFinite(plain) && (cloaked === plain - 5), `Perception passive du Zombi : ${plain} → ${cloaked} avec la cape`);
+    ctx.expect(Number.isFinite(plain) && (cloaked === plain - 5), `passive Perception of the Zombi: ${plain} → ${cloaked} with the cape`);
     await set(cloak, { system: { equipped: false, attuned: false } });
   }
 };

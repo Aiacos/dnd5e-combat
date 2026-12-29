@@ -20,7 +20,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur requis (tools/arene-sorts.mjs) : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur required (tools/arene-sorts.mjs): not applicable"); return; }
     const caster = await ctx.token("Lanceur");
     const lent = [];
     const lend = async (uuid, extra={}) => {

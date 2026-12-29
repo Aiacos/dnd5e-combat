@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") || !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Monster Manual ou Ravenloft absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") || !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Monster Manual or Ravenloft missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const IDENTS = ["xmm-death-slaad-chaos-blade", "scimitar", "dominate-mind", "death-curse"];
     const lent = [];
@@ -54,7 +54,7 @@ export default {
       for ( const id of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: id }).catch(() => {});
     });
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await clear();
       await pause(600);
     };
@@ -94,38 +94,38 @@ export default {
     await part("Lame du chaos", async () => {
       const blade = await lend("Compendium.dnd-monster-manual.actors.Actor.mmDeathSlaad0000.Item.yDu5v2Fj4bPhdXgS");
       const hit = await hitWith(blade, "5crQOQ7WFvdEx8FM");
-      if ( !ctx.expect(!!hit, "la Lame du chaos touche (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!hit, "the Lame du chaos hits (20 tries at most)") ) return;
       const st = (await fromIdent("xmm-death-slaad-chaos-blade")).flatMap(e => e.statuses).filter(s => CONDITIONS.includes(s));
-      ctx.expect(st.length === 1, `un seul état tiré (${st.join(", ") || "aucun"})`);
+      ctx.expect(st.length === 1, `a single status drawn (${st.join(", ") || "none"})`);
       const rolled = (await ctx.messagesSince(hit.usage)).some(m => (m.rolls ?? []).some(r => /^1d4$/.test(String(r.formula ?? "").trim())));
-      ctx.expect(rolled, "le d4 est lancé dans le chat");
+      ctx.expect(rolled, "the d4 is rolled in chat");
     });
 
     await part("Cimeterre de l'Amiral", async () => {
       const blade = await lend("Compendium.dnd-monster-manual.actors.Actor.mmPirateAdmiral0.Item.mn8aFoITI9CPUN4B");
       const hit = await hitWith(blade, "YOx3cikY6oPu6Ojh", { answer: true });
-      if ( !ctx.expect(!!hit, "le Cimeterre touche (20 essais au plus)") ) return;
-      ctx.expect(!!hit.answered, `la fenêtre de choix s'ouvre (« ${hit.answered ?? "aucune"} » choisi)`);
+      if ( !ctx.expect(!!hit, "the Cimeterre hits (20 tries at most)") ) return;
+      ctx.expect(!!hit.answered, `the choice window opens (« ${hit.answered ?? "none"} » chosen)`);
       const st = (await fromIdent("scimitar")).flatMap(e => e.statuses).filter(s => ["charmed", "poisoned"].includes(s));
-      ctx.expect(st.length === 1, `un seul état au choix (${st.join(", ") || "aucun"})`);
+      ctx.expect(st.length === 1, `a single status of choice (${st.join(", ") || "none"})`);
     });
 
     await part("Domination d'esprit", async () => {
       const dominate = await lend("Compendium.dnd-monster-manual.actors.Actor.mmAboleth0000000.Item.yiiKNaJ2svcUWqLi");
       // The data carries a template: the area is placed on the Enemy.
       const since = await untilFail(dominate, "zdXAMnjaOcsVmLZP", { area: { shape: "rectangle", ...(await ctx.box(target)) } });
-      if ( !ctx.expect(!!since, "l'Ennemi rate la sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Ennemi fails the save (20 tries at most)") ) return;
       const st = (await fromIdent("dominate-mind")).flatMap(e => e.statuses);
-      ctx.expect(st.includes("charmed"), `sauvegarde ratée : Charmé posé (${st.join(", ") || "rien"})`);
+      ctx.expect(st.includes("charmed"), `failed save: Charmé placed (${st.join(", ") || "nothing"})`);
     });
 
     await part("Malédiction funeste", async () => {
       const curse = await lend("Compendium.dnd-ravenloft-horrors-within.actors.Actor.rhwMistWanderer0.Item.l6d1OBt43z55RdbY");
       const box = await ctx.box(target);
       const since = await untilFail(curse, "97fLrn5B9O40FbQM", { area: { shape: "rectangle", ...box } });
-      if ( !ctx.expect(!!since, "l'Ennemi rate la sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Ennemi fails the save (20 tries at most)") ) return;
       const st = (await fromIdent("death-curse")).flatMap(e => e.statuses);
-      ctx.expect(st.includes("blinded") && st.includes("deafened"), `Aveuglé et Assourdi (${st.join(", ") || "rien"})`);
+      ctx.expect(st.includes("blinded") && st.includes("deafened"), `Aveuglé and Assourdi (${st.join(", ") || "nothing"})`);
     });
   }
 };

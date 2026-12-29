@@ -25,7 +25,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -48,7 +48,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     /** The attack item of a summoned token (unlinked): the first that carries an attack activity. */
@@ -65,30 +65,30 @@ export default {
       await pause(1000);
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: companion, x: home.x + grid, y: home.y + 2 * grid }).catch(err => ({ error: err.message }));
       const beast = s?.tokens?.[0];
-      if ( !ctx.expect(!!beast, `la bête est invoquée${s?.error ? ` (${s.error})` : ""}`) ) return;
+      if ( !ctx.expect(!!beast, `the beast is summoned${s?.error ? ` (${s.error})` : ""}`) ) return;
       summoned.push(beast.id);
       await pause(2000);
       const strike = await attackOf(beast.id);
-      if ( !ctx.expect(!!strike, "la bête a une attaque") ) return;
+      if ( !ctx.expect(!!strike, "the beast has an attack") ) return;
       const before = await ctx.engine("issues", { tokenId: beast.id, itemId: strike, activityType: "attack" });
-      ctx.expect(before.some(l => /ordre|command/i.test(l)), `sans ordre : « sur ordre seulement » (${before.join(" | ") || "rien"})`);
+      ctx.expect(before.some(l => /ordre|command/i.test(l)), `without a command: « sur ordre seulement » (${before.join(" | ") || "nothing"})`);
       await ctx.use({ tokenId: caster.id, itemId: companion, activityId: "Jtr7GXnCHb85xHg8", targetTokenIds: [beast.id], consume: false });
       await pause(2500);
       const after = await ctx.engine("issues", { tokenId: beast.id, itemId: strike, activityType: "attack" });
-      ctx.expect(!after.some(l => /ordre|command/i.test(l)), `commandée : plus de souci d'ordre (${after.join(" | ") || "rien"})`);
+      ctx.expect(!after.some(l => /ordre|command/i.test(l)), `commanded: no more command problem (${after.join(" | ") || "nothing"})`);
     });
 
     await part("Appel de familier", async () => {
       const familiar = await lend(`${PHB}.spells.Item.phbsplFindFamili`, { "system.method": "atwill" });
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: familiar, x: home.x + grid, y: home.y + 2 * grid, actorUuid: "Actor.mmStirge00000000" }).catch(err => ({ error: err.message }));
       const pet = s?.tokens?.[0];
-      if ( !ctx.expect(!!pet, `le familier est invoqué${s?.error ? ` (${s.error})` : ""}`) ) return;
+      if ( !ctx.expect(!!pet, `the familiar is summoned${s?.error ? ` (${s.error})` : ""}`) ) return;
       summoned.push(pet.id);
       await pause(2000);
       const bite = await attackOf(pet.id);
-      if ( !ctx.expect(!!bite, "le familier a une attaque sur sa fiche") ) return;
+      if ( !ctx.expect(!!bite, "the familiar has an attack on its sheet") ) return;
       const issues = await ctx.engine("issues", { tokenId: pet.id, itemId: bite, activityType: "attack" });
-      ctx.expect(issues.some(l => /familier|familiar/i.test(l)), `son attaque est refusée (${issues.join(" | ") || "rien"})`);
+      ctx.expect(issues.some(l => /familier|familiar/i.test(l)), `its attack is refused (${issues.join(" | ") || "nothing"})`);
     });
 
     await part("Plénitude stellaire", async () => {
@@ -107,32 +107,32 @@ export default {
           return ["bludgeoning", "piercing", "slashing"].every(t => r.includes(t));
         };
         const shown = async () => ((await ctx.engine("stats", { tokenId: caster.id }))?.resistances ?? []).join(", ") || "aucune";
-        ctx.expect(!(await resists()), `forme 3.0.0, hors de la Forme stellaire : pas de résistances (${await shown()})`);
+        ctx.expect(!(await resists()), `3.0.0 form, outside the Forme stellaire: no resistances (${await shown()})`);
         await ctx.engine("placeItemEffect", { tokenId: caster.id, casterId: caster.id, itemId: starry, effectId: "orMzu14BYojAQkUm" });
         let on3 = false;
         for ( let n = 0; (n < 20) && !on3; n++ ) { await pause(500); on3 = await resists(); }
-        ctx.expect(on3, `forme 3.0.0, sous la Forme stellaire : résistances contondantes, perforantes, tranchantes (${await shown()})`);
+        ctx.expect(on3, `3.0.0 form, under the Forme stellaire: bludgeoning, piercing, slashing resistances (${await shown()})`);
         for ( const e of await ctx.effects(caster) ) {
           if ( /Starry|stellaire/i.test(e.name) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: caster.actorId, effectId: e._id }).catch(() => {});
         }
         let off3 = false;
         for ( let n = 0; (n < 20) && !off3; n++ ) { await pause(500); off3 = !(await resists()); }
-        ctx.expect(off3, `forme 3.0.0, la Forme stellaire finie : elles tombent (${await shown()})`);
+        ctx.expect(off3, `3.0.0 form, the Forme stellaire over: they drop (${await shown()})`);
         return;
       }
-      ctx.expect((await fullEffect())?.disabled === true, "hors de la Forme stellaire : pas de résistances");
+      ctx.expect((await fullEffect())?.disabled === true, "outside the Forme stellaire: no resistances");
       // "Consume Wild Shape" places on the druid a copy of the "Starry Form" effect (an activity effect: turning on the item's one
       // does not apply to the actor in dnd5e 6).
       await ctx.engine("placeItemEffect", { tokenId: caster.id, casterId: caster.id, itemId: starry, effectId: "orMzu14BYojAQkUm" });
       let on = false;
       for ( let n = 0; (n < 20) && !on; n++ ) { await pause(500); on = (await fullEffect())?.disabled === false; }
-      ctx.expect(on, "sous la Forme stellaire : résistances contondantes, perforantes, tranchantes");
+      ctx.expect(on, "under the Forme stellaire: bludgeoning, piercing, slashing resistances");
       for ( const e of await ctx.effects(caster) ) {
         if ( /Starry|stellaire/i.test(e.name) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: caster.actorId, effectId: e._id }).catch(() => {});
       }
       let off = false;
       for ( let n = 0; (n < 20) && !off; n++ ) { await pause(500); off = (await fullEffect())?.disabled === true; }
-      ctx.expect(off, "la Forme stellaire finie : elles tombent");
+      ctx.expect(off, "the Forme stellaire over: they drop");
     });
   }
 };

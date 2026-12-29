@@ -16,9 +16,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -47,9 +47,9 @@ export default {
     // dnd5e refuses "Using this activity isn't currently possible") — items lent equipped and attuned (`ready`).
     const avenger = await ctx.ensureItem(fighter, `${DMG}dmgHolyAvenger00`, { ready: true });
     const { effectId } = await ctx.engine("enchant", { tokenId: fighter.id, itemId: avenger, activityId: "IMVUc41lxWG8Hyq3", targetItemId: sword });
-    if ( !ctx.expect(!!effectId, "la Vengeresse sacrée enchante l'Épée longue") ) return;
+    if ( !ctx.expect(!!effectId, "the Vengeresse sacrée enchants the Épée longue") ) return;
     const enchanted = await hitFormula(sword);
-    ctx.expect(/2d10/.test(enchanted ?? ""), `touché, le Zombi prend 2d10 radiants de plus (${enchanted})`);
+    ctx.expect(/2d10/.test(enchanted ?? ""), `hit: the Zombi takes 2d10 more radiant (${enchanted})`);
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });
     // The enchanted sword removed; a new Longsword, without enchantment.
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: tok.actorId, itemId: sword }).catch(() => null);
@@ -58,12 +58,12 @@ export default {
 
     // 3. Without the enchantment.
     const plain = await hitFormula(fresh);
-    ctx.expect(plain !== null && !/2d10/.test(plain), `sans l'enchantement, rien de plus (${plain})`);
+    ctx.expect(plain !== null && !/2d10/.test(plain), `without the enchantment, nothing more (${plain})`);
 
     // 2. Radiant Blade.
     const sun = await ctx.ensureItem(fighter, `${DMG}dmgSunBlade00000`, { ready: true });
     const radiant = await hitFormula(sun);
     // 1d8 extra, doubled to 2d8 on a Critical Hit.
-    ctx.expect(/\+ [12]d8$/.test(radiant ?? ""), `Épée radieuse : 1d8 radiant de plus (${radiant})`);
+    ctx.expect(/\+ [12]d8$/.test(radiant ?? ""), `Épée radieuse: 1d8 more radiant (${radiant})`);
   }
 };

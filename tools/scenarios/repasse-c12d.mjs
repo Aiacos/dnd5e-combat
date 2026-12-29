@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally] = await Promise.all(names.map(n => ctx.token(n)));
     const granted = async () => ((await ctx.call("get-actor", { actorId: ally.actorId })).items ?? []).find(i => i.flags?.[MODULE_ID]?.granted);
     const concentration = async () => (await ctx.effects(caster)).filter(e => (e.statuses ?? []).includes("concentrating"));
@@ -27,23 +27,23 @@ export default {
     });
     const spell = await ctx.ensureItem(caster, `${PHB}.spells.Item.phbsplDragonsBre`, { system: { method: "atwill" } });
     const used = await ctx.use({ tokenId: caster.id, itemId: spell, activityId: "dnd5eactivity000", targetTokenIds: [ally.id], consume: false });
-    ctx.log(`lancé : ${used.used ? "oui" : "non"}`);
+    ctx.log(`cast: ${used.used ? "yes" : "no"}`);
     let g = null;
     for ( let n = 0; (n < 20) && !g; n++ ) { await pause(500); g = await granted(); }
-    if ( !ctx.expect(!!g, "l'Allié reçoit « Exhale » sur sa fiche") ) return;
+    if ( !ctx.expect(!!g, "the Allié receives « Exhale » on its sheet") ) return;
     const exhale = Object.values(g.system?.activities ?? {})[0];
     // The Caster's computed spell save DC (the connector's reading of the sheet only returns the source data).
     const dc = (await ctx.engine("stats", { tokenId: caster.id }))?.spellDc ?? null;
-    ctx.expect(Object.keys(g.system?.activities ?? {}).length === 1, "une seule activité : Exhale");
+    ctx.expect(Object.keys(g.system?.activities ?? {}).length === 1, "a single activity: Exhale");
     ctx.expect((dc === null) ? (Number(exhale?.save?.dc?.formula) >= 10) : (exhale?.save?.dc?.formula === String(dc)),
-      `un DD fixe, celui du Lanceur (${exhale?.save?.dc?.formula} ; Lanceur ${dc ?? "non lu"})`);
-    ctx.log(`dés : ${JSON.stringify((exhale?.damage?.parts ?? []).map(p => `${p.number}d${p.denomination}`))}`);
-    ctx.expect(exhale?.activation?.type === "action", `par une action de l'Allié (${exhale?.activation?.type})`);
+      `a fixed DC, the Lanceur's (${exhale?.save?.dc?.formula}; Lanceur ${dc ?? "not read"})`);
+    ctx.log(`dice: ${JSON.stringify((exhale?.damage?.parts ?? []).map(p => `${p.number}d${p.denomination}`))}`);
+    ctx.expect(exhale?.activation?.type === "action", `through an action of the Allié (${exhale?.activation?.type})`);
     const conc = await concentration();
-    if ( !ctx.expect(conc.length > 0, "le Lanceur se concentre") ) return;
+    if ( !ctx.expect(conc.length > 0, "the Lanceur concentrates") ) return;
     for ( const e of conc ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: caster.actorId, effectId: e._id }).catch(() => {});
     let gone = false;
     for ( let n = 0; (n < 20) && !gone; n++ ) { await pause(500); gone = !(await granted()); }
-    ctx.expect(gone, "la concentration finie, la copie part");
+    ctx.expect(gone, "concentration over, the copy leaves");
   }
 };

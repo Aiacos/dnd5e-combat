@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -60,8 +60,8 @@ export default {
       return { formula: f, advantage: /2d20(?:kh|adv)/.test(f) };
     };
     const wounded = await attackDice(900);
-    ctx.expect(wounded.advantage, `Cible blessée : attaque avec l'Avantage (${wounded.formula})`);
+    ctx.expect(wounded.advantage, `Cible wounded: attack with Advantage (${wounded.formula})`);
     const healthy = await attackDice(999);
-    ctx.expect(!healthy.advantage, `Cible indemne : sans Avantage (${healthy.formula})`);
+    ctx.expect(!healthy.advantage, `Cible unhurt: without Advantage (${healthy.formula})`);
   }
 };

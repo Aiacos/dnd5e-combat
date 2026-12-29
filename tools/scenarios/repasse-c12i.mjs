@@ -21,7 +21,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -69,16 +69,16 @@ export default {
           transfer: false, disabled: false, flags: { "dnd5e-combat": { hidden: { dc: 30 } } } }, match: { path: "name", value: "Caché (essai)" } });
       }
       await pause(800);
-      if ( !(await ctx.engine("stealth", { tokenId: caster.id })).hidden ) { ctx.expect(false, "le Lanceur n'a pas pu se cacher"); return; }
+      if ( !(await ctx.engine("stealth", { tokenId: caster.id })).hidden ) { ctx.expect(false, "the Lanceur could not hide"); return; }
       const u = await ctx.use({ tokenId: caster.id, itemId: club, activityType: "attack", targetTokenIds: [target.id] });
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2500);
       const hit = r?.targets?.find(x => x.name === "Cible")?.hit;
       if ( typeof hit !== "boolean" ) continue;
       const hidden = (await ctx.engine("stealth", { tokenId: caster.id })).hidden;
-      if ( !hit && !seen.missed ) { seen.missed = true; ctx.expect(hidden, `raté depuis la cachette : toujours caché (${hidden})`); }
-      if ( hit && !seen.hit ) { seen.hit = true; ctx.expect(!hidden, `touché : plus caché (${hidden})`); }
+      if ( !hit && !seen.missed ) { seen.missed = true; ctx.expect(hidden, `miss from hiding: still hidden (${hidden})`); }
+      if ( hit && !seen.hit ) { seen.hit = true; ctx.expect(!hidden, `hit: no longer hidden (${hidden})`); }
     }
-    ctx.expect(seen.missed && seen.hit, `les deux issues vues (raté ${seen.missed}, touché ${seen.hit})`);
+    ctx.expect(seen.missed && seen.hit, `both outcomes seen (miss ${seen.missed}, hit ${seen.hit})`);
   }
 };

@@ -24,9 +24,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Héros", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") || !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Monster Manual ou Ravenloft absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") || !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Monster Manual or Ravenloft missing: not applicable"); return; }
     const [caster, hero, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -59,7 +59,7 @@ export default {
       for ( const id of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: id }).catch(() => {});
     });
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     // The Caster in contact with the Hero.
@@ -81,11 +81,11 @@ export default {
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
         hit = r?.targets?.find(t => t.name === "Héros")?.hit === true;
       }
-      if ( !ctx.expect(hit, "le Poing touche le Héros (20 essais au plus)") ) return;
+      if ( !ctx.expect(hit, "the Poing hits the Héros (20 tries at most)") ) return;
       await pause(2500);
       const st = await statuses(hero);
       // The 0 HP rule may have placed Unconscious just before: Dead is enough (no death saving throws).
-      ctx.expect(st.includes("dead"), `Héros réduit à 0 PV par le Poing : Mort (${st.join(", ")})`);
+      ctx.expect(st.includes("dead"), `Héros reduced to 0 HP by the Poing: Mort (${st.join(", ")})`);
     });
 
     await part("Regard mortel", async () => {
@@ -99,11 +99,11 @@ export default {
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
         failed = r?.targets?.find(t => t.name === "Héros")?.save?.success === false;
       }
-      if ( !ctx.expect(failed, "le Héros rate la sauvegarde du Regard (20 essais au plus)") ) return;
+      if ( !ctx.expect(failed, "the Héros fails the Regard save (20 tries at most)") ) return;
       await pause(2500);
       const hp = await ctx.hp(hero);
       const st = await statuses(hero);
-      ctx.expect((hp === 0) && st.includes("unconscious") && !st.includes("dead"), `à 15 PV : tombe à 0 PV, Inconscient, pas Mort (${hp} PV ; ${st.join(", ")})`);
+      ctx.expect((hp === 0) && st.includes("unconscious") && !st.includes("dead"), `at 15 HP: drops to 0 HP, Inconscient, not Mort (${hp} HP; ${st.join(", ")})`);
     });
 
     await part("Toucher de la mort", async () => {
@@ -115,7 +115,7 @@ export default {
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2500);
       const st = await statuses(hero);
-      ctx.expect(st.includes("dead"), `Héros à 50 PV : Mort (${st.join(", ")})`);
+      ctx.expect(st.includes("dead"), `Héros at 50 HP: Mort (${st.join(", ")})`);
       // The Target (999 HP): the damage alone.
       const t = await ctx.position(target);
       await ctx.call("move-token", { tokenId: caster.id, x: t.x - grid, y: t.y, elevation: 0 });
@@ -125,7 +125,7 @@ export default {
       await pause(2500);
       const hp = await ctx.hp(target);
       const ts = await statuses(target);
-      ctx.expect((hp < 999) && !ts.includes("dead"), `Cible à 999 PV : dégâts seuls (${hp} PV ; ${ts.join(", ") || "aucun état"})`);
+      ctx.expect((hp < 999) && !ts.includes("dead"), `Cible at 999 HP: damage only (${hp} HP; ${ts.join(", ") || "no status"})`);
     });
   }
 };

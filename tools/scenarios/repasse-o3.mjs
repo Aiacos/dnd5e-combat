@@ -13,9 +13,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
@@ -49,9 +49,9 @@ export default {
 
     // 1. Wand of Paralysis.
     const para = await until(wand, zombi);
-    if ( ctx.expect(!!para, "Baguette de paralysie : le Zombi rate sa sauvegarde (20 essais au plus)") ) {
+    if ( ctx.expect(!!para, "Baguette de paralysie: the Zombi fails its save (20 tries at most)") ) {
       const effect = (await ctx.effects(zombi)).find(e => (e.statuses ?? []).includes("paralyzed"));
-      ctx.expect(effect?.duration?.seconds === 60 || effect?.duration?.value === 60, `Paralysé pour une minute (${JSON.stringify(effect?.duration ?? null)})`);
+      ctx.expect(effect?.duration?.seconds === 60 || effect?.duration?.value === 60, `Paralysé for one minute (${JSON.stringify(effect?.duration ?? null)})`);
       await ctx.startCombat([cleric, zombi]);
       let resave = null;
       for ( let i = 0; (i < 4) && !resave; i++ ) {
@@ -60,7 +60,7 @@ export default {
         await pause(2500);
         resave = (await ctx.messagesSince(since)).find(m => (m.flags?.[MODULE_ID]?.resave?.moment === "endOfTurn"));
       }
-      ctx.expect(!!resave, "à la fin du tour du Zombi, la sauvegarde contre la paralysie est rejouée");
+      ctx.expect(!!resave, "at the end of the Zombi's turn, the save against paralysis is repeated");
       if ( resave ) await ctx.settle(resave.id).catch(() => null);
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => null); ctx.ownCombat = null; }
     }
@@ -68,17 +68,17 @@ export default {
 
     // 2. Oil of Taggit.
     const sleep = await until(oil, fighter);
-    if ( ctx.expect(!!sleep, "Huile de taggit : le Guerrier rate sa sauvegarde (20 essais au plus)") ) {
+    if ( ctx.expect(!!sleep, "Huile de taggit: the Guerrier fails its save (20 tries at most)") ) {
       const effects = await ctx.effects(fighter);
       const asleep = effects.find(e => (e.statuses ?? []).includes("unconscious"));
       const poisoned = effects.find(e => (e.statuses ?? []).includes("poisoned"));
       ctx.expect(!!asleep && !!poisoned && (asleep !== poisoned) && !(asleep.statuses ?? []).includes("poisoned"),
-        `Inconscient et Empoisonné en deux effets (${effects.map(e => `${e.name}:${(e.statuses ?? []).join("+")}`).join(", ")})`);
+        `Inconscient and Empoisonné in two effects (${effects.map(e => `${e.name}:${(e.statuses ?? []).join("+")}`).join(", ")})`);
       await ctx.engine("hurt", { tokenId: fighter.id, amount: 1 });
       await pause(2500);
       const after = await ctx.effects(fighter);
-      ctx.expect(!after.some(e => (e.statuses ?? []).includes("unconscious")), "blessé, le Guerrier se réveille");
-      ctx.expect(after.some(e => (e.statuses ?? []).includes("poisoned")), "et reste Empoisonné");
+      ctx.expect(!after.some(e => (e.statuses ?? []).includes("unconscious")), "wounded, the Guerrier wakes up");
+      ctx.expect(after.some(e => (e.statuses ?? []).includes("poisoned")), "and stays Empoisonné");
     }
   }
 };

@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Magicien", "Roublard", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Magicien, Roublard ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Magicien", "Roublard", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Magicien, Roublard or Zombi missing: not applicable"); return; }
     const [fighter, mage, rogue, zombi] = await Promise.all(["Guerrier", "Magicien", "Roublard", "Zombi"].map(n => ctx.token(n)));
     const hpZ = await ctx.hp(zombi);
     ctx.restore(() => ctx.setHp(zombi, hpZ));
@@ -44,13 +44,13 @@ export default {
     // 1. The Guerrier.
     const mmF = await scroll(fighter, "phbsplMagicMissi");
     let log = await read(fighter, mmF);
-    ctx.expect(/unintelligible/.test(log), `Guerrier : Projectile magique inintelligible (${/unintelligible/.test(log) ? "refusé" : "lu"})`);
-    ctx.expect((await quantity(fighter, mmF)) === 1, "le parchemin du Guerrier reste");
+    ctx.expect(/unintelligible/.test(log), `Guerrier: Projectile magique unintelligible (${/unintelligible/.test(log) ? "refused" : "read"})`);
+    ctx.expect((await quantity(fighter, mmF)) === 1, "the Guerrier's scroll stays");
 
     // 2. The Magicien, level 1.
     const mmM = await scroll(mage, "phbsplMagicMissi");
     log = await read(mage, mmM);
-    ctx.expect(!/unintelligible|reads .* check/.test(log), `Magicien : Projectile magique part sans test (${log.split("\n").find(l => /unintelligible|check/.test(l)) ?? "ok"})`);
+    ctx.expect(!/unintelligible|reads .* check/.test(log), `Magicien: Projectile magique goes off without a check (${log.split("\n").find(l => /unintelligible|check/.test(l)) ?? "ok"})`);
 
     // 3. The Magicien, level 2.
     const ray = await scroll(mage, "phbsplHoldMonste", 10);
@@ -60,11 +60,11 @@ export default {
       log = await read(mage, ray);
       if ( /reads .* check .* DC 15/.test(log) ) checked++;
       lost = /vanishes from the scroll/.test(log);
-      if ( lost ) ctx.expect((await quantity(mage, ray)) === q - 1, `test raté : un parchemin de moins (${q} → ${await quantity(mage, ray)})`);
+      if ( lost ) ctx.expect((await quantity(mage, ray)) === q - 1, `check failed: one scroll fewer (${q} → ${await quantity(mage, ray)})`);
       await ctx.removeEffectsFrom(zombi, "hold-monster");
     }
-    ctx.expect(checked > 0, `Immobilisation de monstre (niveau 5) : test DD 15 avant de lancer (${checked} test(s))`);
-    ctx.expect(lost, "un test raté efface le sort");
+    ctx.expect(checked > 0, `Immobilisation de monstre (level 5): DC 15 check before casting (${checked} check(s))`);
+    ctx.expect(lost, "a failed check erases the spell");
 
     // 4. The Roublard, Use Magic Device.
     const device = await ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { name: "Use Magic Device (test)", type: "feat", system: { identifier: "use-magic-device" } },
@@ -73,9 +73,9 @@ export default {
     if ( device.action === "created" || device.created ) ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: rogue.actorId, itemId: deviceId }).catch(() => {}));
     const cure = await scroll(rogue, "phbsplCureWounds");
     log = await read(rogue, cure);
-    ctx.expect(!/unintelligible|reads .* check/.test(log), `Roublard : Soins part sans test (${log.split("\n").find(l => /unintelligible|check/.test(l)) ?? "ok"})`);
+    ctx.expect(!/unintelligible|reads .* check/.test(log), `Roublard: Soins goes off without a check (${log.split("\n").find(l => /unintelligible|check/.test(l)) ?? "ok"})`);
     const hold = await scroll(rogue, "phbsplHoldPerson");
     log = await read(rogue, hold);
-    ctx.expect(/reads .* check .* DC 12/.test(log), `Roublard : Immobilisation de personne (niveau 2) demande un test DD 12 (${log.split("\n").find(l => /check|unintelligible/.test(l)) ?? "aucun test"})`);
+    ctx.expect(/reads .* check .* DC 12/.test(log), `Roublard: Immobilisation de personne (level 2) asks for a DC 12 check (${log.split("\n").find(l => /check|unintelligible/.test(l)) ?? "no check"})`);
   }
 };

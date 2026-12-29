@@ -16,9 +16,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft absent : non applicable"); return; }
+    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const home = await ctx.position(caster);
     const casterHp = await ctx.hp(caster);
@@ -43,12 +43,12 @@ export default {
     await pause(800);
 
     const u = await ctx.use({ tokenId: caster.id, itemId: lent.id, activityId: SAVE, activityType: "save", targetTokenIds: [target.id], consume: false });
-    if ( !ctx.expect(u.used, "Absorption d'énergie utilisée") ) return;
+    if ( !ctx.expect(u.used, "Absorption d'énergie used") ) return;
     await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(2000);
     const dealt = 999 - await ctx.hp(target);
     const healed = await ctx.hp(caster) - 1;
-    ctx.expect(dealt > 0, `la Cible subit des dégâts nécrotiques (${dealt})`);
-    ctx.expect(healed === Math.min(dealt, max - 1), `le Lanceur regagne autant de PV que les dégâts subis (+${healed} pour ${dealt}, maximum ${max})`);
+    ctx.expect(dealt > 0, `the Cible takes necrotic damage (${dealt})`);
+    ctx.expect(healed === Math.min(dealt, max - 1), `the Lanceur regains as many HP as the damage taken (+${healed} for ${dealt}, maximum ${max})`);
   }
 };

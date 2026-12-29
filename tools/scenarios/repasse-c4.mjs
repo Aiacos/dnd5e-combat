@@ -30,7 +30,7 @@ export default {
   async run(ctx) {
     const names = ["Héros", "Lanceur", "Mort-vivant", "Allié"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [, caster, undead, ally] = await Promise.all(names.map(n => ctx.token(n)));
     const hero = ally;   // the barbarian of the test
     const all = [caster, undead, ally];
@@ -98,7 +98,7 @@ export default {
     await barbarian();
     await calm();
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const statuses = async t => (await ctx.engine("stats", { tokenId: t.id }))?.statuses ?? [];
@@ -110,12 +110,12 @@ export default {
       const item = await lend(hero, `${PHB}.classes.Item.phbbrbMindlessRa`);
       await pause(1500);
       await ctx.call("set-status", { tokenId: hero.id, statusId: "frightened", active: true });
-      ctx.expect(await until(async () => (await statuses(hero)).includes("frightened")), `le Héros est Effrayé avant la Rage (${(await statuses(hero)).join(", ")})`);
+      ctx.expect(await until(async () => (await statuses(hero)).includes("frightened")), `the Héros is Effrayé before the Rage (${(await statuses(hero)).join(", ")})`);
       await enrage();
-      ctx.expect(await until(async () => !(await statuses(hero)).includes("frightened")), `en Rage, l'Effroi cesse (${(await statuses(hero)).join(", ")})`);
-      ctx.expect(await until(async () => (await itemEffect(hero, item, "Y9LOXK6Q4vot2cxi"))?.disabled === false), "en Rage, l'immunité de Rage aveugle est active");
+      ctx.expect(await until(async () => !(await statuses(hero)).includes("frightened")), `in Rage, the fright ends (${(await statuses(hero)).join(", ")})`);
+      ctx.expect(await until(async () => (await itemEffect(hero, item, "Y9LOXK6Q4vot2cxi"))?.disabled === false), "in Rage, the Rage aveugle immunity is active");
       await calm();
-      ctx.expect(await until(async () => (await itemEffect(hero, item, "Y9LOXK6Q4vot2cxi"))?.disabled === true), "la Rage finie, l'immunité se désactive");
+      ctx.expect(await until(async () => (await itemEffect(hero, item, "Y9LOXK6Q4vot2cxi"))?.disabled === true), "Rage over, the immunity is deactivated");
     });
 
     await part("Rage du prédateur", async () => {
@@ -124,16 +124,16 @@ export default {
       // §509 (Core#98): the "only one option per Rage" issue, read through legality (api.mcp.issues).
       const second = async () => (await ctx.engine("issues", { tokenId: hero.id, itemId: item })).filter(l => /One option per Rage|Une seule option par Rage/i.test(l));
       await enrage();
-      ctx.expect(!(await second()).length, "en Rage, avant toute option : pas de souci d'option");
+      ctx.expect(!(await second()).length, "in Rage, before any option: no option problem");
       await ctx.use({ tokenId: hero.id, itemId: item, activityId: "vbZbZ5Hcu5SfsYnd", targetTokenIds: [hero.id] });
       await pause(2500);
       const bearCopies = async () => ((await actorOf(hero)).effects ?? []).filter(e => /Bear|Ours/i.test(e.name ?? "") && !e.disabled).length;
-      ctx.expect(await until(async () => (await bearCopies()) >= 1), "en Rage, l'Ours choisi : sa copie est sur le Héros");
+      ctx.expect(await until(async () => (await bearCopies()) >= 1), "in Rage, the Bear chosen: its copy is on the Héros");
       const lines = await second();
-      ctx.expect(lines.length === 1, `même Rage, une seconde option : le souci est relevé (${lines.join(" | ") || "aucun"})`);
+      ctx.expect(lines.length === 1, `same Rage, a second option: the problem is raised (${lines.join(" | ") || "none"})`);
       await calm();
-      ctx.expect(await until(async () => (await bearCopies()) === 0), "la Rage finie, la copie de l'Ours tombe");
-      ctx.expect(!(await second()).length, "la Rage finie : plus de souci d'option");
+      ctx.expect(await until(async () => (await bearCopies()) === 0), "Rage over, the Bear copy drops");
+      ctx.expect(!(await second()).length, "Rage over: no more option problem");
     });
 
     await part("Vitalité de l'Arbre", async () => {
@@ -141,10 +141,10 @@ export default {
       await ctx.call("update-actor", { actorId: hero.actorId, actorData: { "system.attributes.hp.temp": 0 } });
       await enrage();
       const temp = async () => Number((await actorOf(hero)).system?.attributes?.hp?.temp) || 0;
-      ctx.expect(await until(async () => (await temp()) > 0), `l'entrée en Rage donne des PV temporaires (${await temp()})`);
+      ctx.expect(await until(async () => (await temp()) > 0), `entering Rage gives temporary HP (${await temp()})`);
     });
 
-    await part("Renvoi des morts-vivants, lanceur Neutralisé", async () => {
+    await part("Renvoi des morts-vivants, Neutralisé caster", async () => {
       await lend(caster, `${PHB}.classes.Item.phbclcChannelDiv`, { "system.uses.max": "9", "system.uses.spent": 0 });
       // §438: `channel-divinity` (Handbook 2.2.0), `channel-divinity-cleric` (Handbook 3.0.0, SRD of dnd5e 6.1).
       const channelItem = (await actorOf(caster)).items.find(i => ["channel-divinity", "channel-divinity-cleric"].includes(i.system?.identifier));
@@ -157,20 +157,20 @@ export default {
         await pause(1200);
         turned = (await turnedOn()) > 0;
       }
-      if ( !ctx.expect(turned, "le Mort-vivant est Renvoyé (15 essais au plus)") ) return;
+      if ( !ctx.expect(turned, "the Undead is Renvoyé (15 tries at most)") ) return;
       await ctx.call("set-status", { tokenId: caster.id, statusId: "incapacitated", active: true });
       await pause(3000);
-      ctx.expect((await turnedOn()) === 0, "le Lanceur Neutralisé : le Renvoi prend fin");
+      ctx.expect((await turnedOn()) === 0, "the Lanceur Neutralisé: the Renvoi ends");
     });
 
-    await part("Vol draconique, porteur Neutralisé", async () => {
+    await part("Vol draconique, Neutralisé bearer", async () => {
       const item = await lend(ally, `${PHB}.origins.Item.phbsptDraconicFl`, { "system.uses.spent": 0 });
       await ctx.use({ tokenId: ally.id, itemId: item, activityId: "FrsJbUcch66Cr7OZ", targetTokenIds: [ally.id] });
       await pause(2000);
-      ctx.expect((await ctx.effectsFrom(ally, "draconic-flight")).length > 0, "Vol draconique posé sur l'Allié");
+      ctx.expect((await ctx.effectsFrom(ally, "draconic-flight")).length > 0, "Vol draconique placed on the Allié");
       await ctx.call("set-status", { tokenId: ally.id, statusId: "incapacitated", active: true });
       await pause(3000);
-      ctx.expect((await ctx.effectsFrom(ally, "draconic-flight")).length === 0, "l'Allié Neutralisé : le vol prend fin");
+      ctx.expect((await ctx.effectsFrom(ally, "draconic-flight")).length === 0, "the Allié Neutralisé: the flight ends");
     });
   }
 };

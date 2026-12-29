@@ -17,9 +17,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi", "Clerc", "Ensorceleur"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi, Clerc ou Ensorceleur absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi", "Clerc", "Ensorceleur"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi, Clerc or Ensorceleur missing: not applicable"); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Guide du maître absent : non applicable"); return; }
+    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Dungeon Master's Guide missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
     const at = await ctx.position(fighter);
@@ -59,26 +59,26 @@ export default {
     if ( packs.includes("dnd-ravenloft-horrors-within.items") ) {
       const ebon = await ctx.ensureItem(fighter, `${RAV}rhwEbonbane00000`);
       let h = await hit(ebon, zombi, clean);
-      ctx.expect(!!h && !/3d6/.test(h.formulas), `Fléau d'ébène sur le Zombi : pas de 3d6 nécrotiques (${h?.formulas ?? "raté"})`);
+      ctx.expect(!!h && !/3d6/.test(h.formulas), `Fléau d'ébène on the Zombi: no 3d6 necrotic (${h?.formulas ?? "miss"})`);
       h = await hit(ebon, cleric, clean);
-      ctx.expect(!!h && /3d6/.test(h.formulas), `Fléau d'ébène sur le Clerc : 3d6 nécrotiques (${h?.formulas ?? "raté"})`);
+      ctx.expect(!!h && /3d6/.test(h.formulas), `Fléau d'ébène on the Clerc: 3d6 necrotic (${h?.formulas ?? "miss"})`);
       // Known defect of the data (not the engine's): the description carries "[[/damage twoHanded average]]", which dnd5e's
       // enricher reads as a formula ("twohanded" is not an attack mode once lowercased) — an error on every render. Only that
       // one is tolerated here.
       const errors = (await ctx.clientErrors()).map(e => JSON.stringify(e));
-      ctx.expect(errors.every(e => /twoHanded/.test(e)), `Fléau d'ébène : aucune autre erreur que celle de sa description (${errors.length} vue(s))`);
-    } else ctx.log("Ravenloft absent : Fléau d'ébène sauté");
+      ctx.expect(errors.every(e => /twoHanded/.test(e)), `Fléau d'ébène: no error other than its description's (${errors.length} seen)`);
+    } else ctx.log("Ravenloft missing: Fléau d'ébène skipped");
     await clean();
 
     // 2. Blackrazor.
     const black = await ctx.ensureItem(fighter, `${DMG}dmgBlackrazor000`);
     const maxC = (await ctx.engine("stats", { tokenId: cleric.id }))?.hp?.max ?? 0;
     const fell = await hit(black, cleric, async () => { await clean(); await ctx.setHp(cleric, 1); });
-    if ( ctx.expect(!!fell, "Noirtranchant touche le Clerc à 1 PV") ) {
+    if ( ctx.expect(!!fell, "Noirtranchant hits the Clerc at 1 HP") ) {
       await pause(1500);
       const dead = ((await ctx.engine("stats", { tokenId: cleric.id }))?.statuses ?? []).includes("dead");
-      ctx.expect(dead, "le Clerc est tué (âme dévorée)");
-      ctx.expect((await tempOf()) === maxC, `le Guerrier gagne ${maxC} PV temporaires (${await tempOf()})`);
+      ctx.expect(dead, "the Clerc is killed (soul devoured)");
+      ctx.expect((await tempOf()) === maxC, `the Guerrier gains ${maxC} temporary HP (${await tempOf()})`);
     }
     await clean();
 
@@ -87,11 +87,11 @@ export default {
     const sword = await ctx.ensureItem(fighter, `${PHB}phbwepLongsword0`);
     const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId: source, activityId: "IvHRnKPwz1WWjFkN", targetItemId: sword }).catch(err => ({ error: err.message }));
     if ( done?.effectId ) ctx.restore(() => ctx.engine("removeItemEffect", { actorId: ftok.actorId, itemId: sword, effectId: done.effectId }).catch(() => {}));
-    if ( ctx.expect(!!done?.effectId, `l'Épée voleuse de vie est posée sur l'Épée longue (${done?.error ?? "ok"})`) ) {
+    if ( ctx.expect(!!done?.effectId, `the Épée voleuse de vie is placed on the Épée longue (${done?.error ?? "ok"})`) ) {
       const crit = await hit(sword, cleric, async () => { await clean(); await ctx.call("set-status", { tokenId: cleric.id, statusId: "paralyzed", active: true }); });
-      ctx.expect(!!crit && crit.t.critical, `coup critique sur le Clerc Paralysé (${crit?.t?.reason ?? "raté"})`);
+      ctx.expect(!!crit && crit.t.critical, `critical hit on the Paralysé Clerc (${crit?.t?.reason ?? "miss"})`);
       await pause(1500);
-      ctx.expect((await tempOf()) === 15, `15 PV temporaires (${await tempOf()})`);
+      ctx.expect((await tempOf()) === 15, `15 temporary HP (${await tempOf()})`);
     }
     await clean();
 
@@ -114,6 +114,6 @@ export default {
       const dice = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "damage")?.rolls?.[0]?.formula ?? "?";
       maxed = { lost, dice, critical: r.targets[0].critical };
     }
-    ctx.expect(!!maxed && (maxed.lost === (maxed.critical ? 20 : 10)), `Trait de feu sur un Fiélon : dégâts au maximum (${JSON.stringify(maxed)})`);
+    ctx.expect(!!maxed && (maxed.lost === (maxed.critical ? 20 : 10)), `Trait de feu on a Fiend: maximum damage (${JSON.stringify(maxed)})`);
   }
 };

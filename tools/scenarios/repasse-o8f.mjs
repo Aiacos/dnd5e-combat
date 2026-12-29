@@ -13,9 +13,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const paladin = await ctx.token("Paladin");
     const summoned = [];
@@ -33,24 +33,24 @@ export default {
     const skull = await ctx.ensureItem(paladin, `${DMG}dmgDmtSkull00000`);
     const a = await ctx.engine("summonAt", { tokenId: paladin.id, itemId: skull, x: pos.x + (2 * grid), y: pos.y });
     const avatar = a.tokens?.[0];
-    if ( !ctx.expect(!!avatar, `l'Avatar de la mort apparaît (${avatar?.name ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!avatar, `the Avatar de la mort appears (${avatar?.name ?? "nothing"})`) ) return;
     summoned.push(avatar.id);
     await pause(2500);
     let s = await state(avatar.id);
-    ctx.expect(s.disposition === -1, `Avatar : Hostile (disposition ${s.disposition})`);
-    ctx.expect(!s.players.length && s.gmOwned, `Avatar : aucun joueur propriétaire, le MJ seul (${s.players.join(", ") || "aucun"})`);
+    ctx.expect(s.disposition === -1, `Avatar: Hostile (disposition ${s.disposition})`);
+    ctx.expect(!s.players.length && s.gmOwned, `Avatar: no player owner, the GM only (${s.players.join(", ") || "none"})`);
     await ctx.engine("hurt", { tokenId: avatar.id, amount: 999, type: "force" });
     await pause(3000);
-    ctx.expect(!(await present(avatar.id)), "Avatar à 0 PV : il disparaît");
+    ctx.expect(!(await present(avatar.id)), "Avatar at 0 HP: it disappears");
 
     // 2. Scroll of Titan Summoning.
     const scroll = await ctx.ensureItem(paladin, `${DMG}dmgScrollOfTitan`);
     const t = await ctx.engine("summonAt", { tokenId: paladin.id, itemId: scroll, x: pos.x + (4 * grid), y: pos.y });
     const titan = t.tokens?.[0];
-    if ( !ctx.expect(!!titan, `le titan apparaît (${titan?.name ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!titan, `the titan appears (${titan?.name ?? "nothing"})`) ) return;
     summoned.push(titan.id);
     await pause(2500);
     s = await state(titan.id);
-    ctx.expect((s.disposition === -1) && !s.players.length, `Titan : Hostile, aucun joueur propriétaire (disposition ${s.disposition}, ${s.players.join(", ") || "aucun"})`);
+    ctx.expect((s.disposition === -1) && !s.players.length, `Titan: Hostile, no player owner (disposition ${s.disposition}, ${s.players.join(", ") || "none"})`);
   }
 };

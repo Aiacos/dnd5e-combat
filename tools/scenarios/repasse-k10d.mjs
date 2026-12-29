@@ -22,8 +22,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -52,6 +52,6 @@ export default {
     await pause(1200);
     const attack = (await ctx.messagesSince(u.usageMessageId)).find(m => m.type === "attack") ?? (await ctx.call("list-chat-messages", { limit: 6 })).messages.find(m => m.type === "attack");
     const formula = String(attack?.rolls?.[0]?.formula ?? "");
-    ctx.expect(/2d20(?:kl|dis)/.test(formula), `au soleil : attaque avec le Désavantage (${formula})`);
+    ctx.expect(/2d20(?:kl|dis)/.test(formula), `in sunlight: attack with Disadvantage (${formula})`);
   }
 };

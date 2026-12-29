@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const lent = [];
     const lend = async (uuid, extra={}) => {
@@ -61,7 +61,7 @@ export default {
       for ( const id of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: id }).catch(() => {});
     });
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     /** Uses the saving throw until the target fails (20 tries); returns the id of the use message. */
@@ -89,59 +89,59 @@ export default {
 
     await part("Spores pacificatrices", async () => {
       const item = await lend(`${MM}.mmMyconidAdult00.Item.mmPacifyingSpore`);
-      if ( !ctx.expect(await fight(), "combat : au tour du Lanceur") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Lanceur's turn") ) return;
       const since = await untilFail(item, "6c9CieCQWV7XsKLy");
-      if ( !ctx.expect(!!since, "l'Ennemi rate la sauvegarde des spores (20 essais au plus)") ) return;
-      ctx.expect((await fromIdent("pacifying-spores")).some(e => e.statuses.includes("stunned")), "Étourdi posé");
+      if ( !ctx.expect(!!since, "the Ennemi fails the save against the spores (20 tries at most)") ) return;
+      ctx.expect((await fromIdent("pacifying-spores")).some(e => e.statuses.includes("stunned")), "Étourdi placed");
       let resave = null;
       for ( let turn = 0; (turn < 3) && !resave; turn++ ) {
         await ctx.nextTurn();
         await pause(3000);
         resave = (await resavesSince(since))[0] ?? null;
       }
-      if ( !ctx.expect(!!resave, "la sauvegarde est rejouée à la fin du tour de l'Ennemi") ) return;
-      ctx.expect(resave.flags[MODULE_ID].resave.moment === "endOfTurn", `moment : ${resave.flags[MODULE_ID].resave.moment}`);
+      if ( !ctx.expect(!!resave, "the save is repeated at the end of the Ennemi's turn") ) return;
+      ctx.expect(resave.flags[MODULE_ID].resave.moment === "endOfTurn", `moment: ${resave.flags[MODULE_ID].resave.moment}`);
       const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);
       const save = r?.targets?.find(t => t.name === target.name)?.save;
       await pause(1500);
       const still = (await fromIdent("pacifying-spores")).some(e => e.statuses.includes("stunned"));
-      if ( save ) ctx.expect(save.success ? !still : still, `${save.success ? "réussie" : "ratée"} (${save.total}) : Étourdi ${still ? "reste" : "tombe"}`);
+      if ( save ) ctx.expect(save.success ? !still : still, `${save.success ? "succeeded" : "failed"} (${save.total}): Étourdi ${still ? "stays" : "drops"}`);
     });
 
     await part("Regard soporifique", async () => {
       const item = await lend(`${MM}.mmJackalwere0000.Item.mmSleepGaze00000`);
       const since = await untilFail(item, "TXstlDE42CZicPAk");
-      if ( !ctx.expect(!!since, "l'Ennemi rate la sauvegarde du regard (20 essais au plus)") ) return;
-      ctx.expect((await fromIdent("sleep-gaze")).some(e => e.statuses.includes("unconscious")), "Inconscient posé");
+      if ( !ctx.expect(!!since, "the Ennemi fails the save against the gaze (20 tries at most)") ) return;
+      ctx.expect((await fromIdent("sleep-gaze")).some(e => e.statuses.includes("unconscious")), "Inconscient placed");
       await ctx.engine("hurt", { tokenId: target.id, amount: 3 });
       let gone = false;
       for ( let i = 0; (i < 10) && !gone; i++ ) { await pause(500); gone = !(await fromIdent("sleep-gaze")).length; }
-      ctx.expect(gone, "dégâts subis : l'Inconscient tombe");
+      ctx.expect(gone, "damage taken: Inconscient drops");
     });
 
     await part("Regard pétrifiant", async () => {
       const item = await lend(`${MM}.mmBasilisk000000.Item.mmPetrifyingGaze`);
-      if ( !ctx.expect(await fight(), "combat : au tour du Lanceur") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Lanceur's turn") ) return;
       const box = await ctx.box(target);
       const since = await untilFail(item, "mN9aF1WkHQWLIN4B", { area: { shape: "rectangle", ...box } });
-      if ( !ctx.expect(!!since, "l'Ennemi rate le premier jet (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!since, "the Ennemi fails the first roll (20 tries at most)") ) return;
       const first = await fromIdent("petrifying-gaze");
-      ctx.expect(first.some(e => (e.statuses ?? []).includes("restrained")), `premier échec : Entravé (${first.flatMap(e => e.statuses ?? []).join(", ")})`);
+      ctx.expect(first.some(e => (e.statuses ?? []).includes("restrained")), `first failure: Entravé (${first.flatMap(e => e.statuses ?? []).join(", ")})`);
       let resave = null;
       for ( let turn = 0; (turn < 3) && !resave; turn++ ) {
         await ctx.nextTurn();
         await pause(3000);
         resave = (await resavesSince(since))[0] ?? null;
       }
-      if ( !ctx.expect(!!resave, "la seconde sauvegarde est rejouée à la fin du tour de l'Ennemi") ) return;
-      ctx.expect(!!resave.flags[MODULE_ID].resave.tally, "sauvegarde comptée (second échec)");
+      if ( !ctx.expect(!!resave, "the second save is repeated at the end of the Ennemi's turn") ) return;
+      ctx.expect(!!resave.flags[MODULE_ID].resave.tally, "save counted (second failure)");
       const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);
       const save = r?.targets?.find(t => t.name === target.name)?.save;
       await pause(1500);
       const now = (await fromIdent("petrifying-gaze")).filter(e => !e.disabled);
       const statuses = now.flatMap(e => e.statuses ?? []);
-      if ( save?.success ) ctx.expect(!now.length || !statuses.includes("restrained"), `seconde sauvegarde réussie (${save.total}) : l'effet tombe`);
-      else if ( save ) ctx.expect(statuses.includes("petrified"), `second échec (${save.total}) : Pétrifié (${statuses.join(", ")})`);
+      if ( save?.success ) ctx.expect(!now.length || !statuses.includes("restrained"), `second save succeeded (${save.total}): the effect drops`);
+      else if ( save ) ctx.expect(statuses.includes("petrified"), `second failure (${save.total}): Pétrifié (${statuses.join(", ")})`);
     });
   }
 };
