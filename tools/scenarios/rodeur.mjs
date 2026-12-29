@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -72,12 +72,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -149,37 +149,37 @@ export default {
 
     await part("Marque, Frappe effroyable, Tueur de colosses", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
-      ctx.expect(await markBandit(), "le Bandit porte la Marque du chasseur");
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
+      ctx.expect(await markBandit(), "the Bandit carries the Marque du chasseur");
       const spent0 = await dreadUses();
       // Refused on the first hit: no psychic damage and no use spent.
       const declined = await hit({ fresh: true, dread: false });
-      if ( !ctx.expect(!!declined, "coup refusé (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!declined, "declined blow (10 tries at most)") ) return;
       ctx.expect(!!declined.dialog && !declined.bonuses.some(b => /dreadful-strike| psychic$/.test(b)) && declined.bonuses.includes("1d6 force"),
-        `Frappe effroyable proposée (${declined.dialog?.title ?? "aucune fenêtre"}) et refusée : ${declined.bonuses.join(", ")}`);
-      ctx.expect((await dreadUses()) === spent0, `refusée : aucune utilisation dépensée (${spent0})`);
+        `Frappe effroyable offered (${declined.dialog?.title ?? "no window"}) and declined: ${declined.bonuses.join(", ")}`);
+      ctx.expect((await dreadUses()) === spent0, `declined: no use spent (${spent0})`);
       // Accepted on the next hit of the same turn: +2d6 psychic, one use spent.
       const first = await hit({ fresh: true, dread: true });
-      if ( !ctx.expect(!!first, "premier coup (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!first, "first blow (10 tries at most)") ) return;
       ctx.expect(first.bonuses.includes("1d6 force") && first.bonuses.some(b => /dreadful-strike psychic|^2d6 psychic$/.test(b)) && first.rolls.includes("2d6") && !first.bonuses.includes("1d8 slashing"),
-        `Frappe effroyable acceptée, Bandit indemne : ${first.bonuses.join(", ")} ; jets ${first.rolls.join(" + ")}`);
+        `Frappe effroyable accepted, Bandit unharmed: ${first.bonuses.join(", ")}; rolls ${first.rolls.join(" + ")}`);
       await pause(1000);
-      ctx.expect((await dreadUses()) === (spent0 ?? 0) + 1, `une utilisation dépensée (${spent0} → ${await dreadUses()})`);
+      ctx.expect((await dreadUses()) === (spent0 ?? 0) + 1, `one use spent (${spent0} → ${await dreadUses()})`);
       const second = await hit();
-      if ( !ctx.expect(!!second, "second coup (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!second, "second blow (10 tries at most)") ) return;
       ctx.expect(!second.dialog && second.bonuses.includes("1d6 force") && !second.bonuses.some(b => /dreadful-strike| psychic$/.test(b)) && second.bonuses.includes("1d8 slashing"),
-        `second coup du tour, sans question, Bandit blessé : ${second.bonuses.join(", ")}`);
+        `second blow of the turn, without a question, Bandit wounded: ${second.bonuses.join(", ")}`);
     });
 
     await part("Tueur implacable, Chasseur précis", async () => {
       await lend(CLASSES, "phbrgrFoeSlayer0");
       await lend(CLASSES, "phbrgrPreciseHun");
       await tough(); await place(bandit, g.x + grid, g.y);
-      ctx.expect(await markBandit(), "le Bandit porte la Marque du chasseur");
+      ctx.expect(await markBandit(), "the Bandit carries the Marque du chasseur");
       const res = await hit({ dread: false });
-      if ( !ctx.expect(!!res, "un coup (10 essais au plus)") ) return;
-      ctx.expect(res.bonuses.includes("1d10 force") && !res.bonuses.includes("1d6 force"), `Tueur implacable : ${res.bonuses.join(", ")}`);
-      ctx.expect(/adv|kh/.test(res.attack), `Chasseur précis : ${res.attack}`);
+      if ( !ctx.expect(!!res, "a blow (10 tries at most)") ) return;
+      ctx.expect(res.bonuses.includes("1d10 force") && !res.bonuses.includes("1d6 force"), `Tueur implacable: ${res.bonuses.join(", ")}`);
+      ctx.expect(/adv|kh/.test(res.attack), `Chasseur précis: ${res.attack}`);
     });
   }
 };

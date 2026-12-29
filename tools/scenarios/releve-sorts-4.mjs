@@ -19,7 +19,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Paladin", "Guerrier", "Clerc", "Magicien", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [pal, fighter, cleric, mage, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [pal, fighter, cleric, mage, zombi];
     const grid = await ctx.gridSize();
@@ -61,7 +61,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const lend = (t, id) => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
@@ -110,7 +110,7 @@ export default {
       const item = ((await ctx.call("get-actor", { actorId: pal.actorId })).items ?? []).find(i => i._id === itemId);
       const v3 = Object.values(item?.system?.activities ?? {}).some(a => (a.behaviors ?? []).some(b => b.type === "applyActiveEffect"));
       if ( !v3 ) return ctx.use({ tokenId: pal.id, itemId, targetTokenIds: [pal.id], consume: false, ...rest });
-      ctx.log("forme 3.0.0 : l'aura est la zone de dnd5e");
+      ctx.log("3.0.0 form: the aura is dnd5e's area");
       const used = await ctx.engine("use", { tokenId: pal.id, itemId });
       for ( const r of used?.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
       return used;
@@ -123,13 +123,13 @@ export default {
       await castAura(itemId);
       await pause(2500);
       const on = async () => (await ctx.effectsFrom(fighter, identifier)).length > 0;
-      ctx.expect(!(await on()), `${label} : rien sur le Guerrier hors de l'aura`);
+      ctx.expect(!(await on()), `${label}: nothing on the Guerrier outside the aura`);
       await place(fighter, p.x - grid, p.y);
       await pause(2000);
-      ctx.expect(await on(), `${label} : le Guerrier entre dans l'aura → l'effet`);
+      ctx.expect(await on(), `${label}: the Guerrier enters the aura → the effect`);
       await place(fighter, p.x - 10 * grid, p.y);
       await pause(2000);
-      ctx.expect(!(await on()), `${label} : le Guerrier en sort → l'effet part`);
+      ctx.expect(!(await on()), `${label}: the Guerrier leaves it → the effect drops`);
     });
     await auraCase("Aura du croisé", "phbsplCrusadersM", "crusaders-mantle");
     await auraCase("Aura de pureté", "phbsplAuraofPuri", "aura-of-purity");
@@ -138,34 +138,34 @@ export default {
       const itemId = await lend(pal, "phbsplAuraofLife");
       const p = await ctx.position(pal);
       await place(fighter, p.x - grid, p.y);
-      if ( !ctx.expect(await fight([pal, fighter]), "Aura de vie : tour du Paladin") ) return;
+      if ( !ctx.expect(await fight([pal, fighter]), "Aura de vie: the Paladin's turn") ) return;
       await castAura(itemId);
       await pause(2500);
       await ctx.setHp(fighter, 0);
       await pause(1500);
       await next();
       await pause(2000);
-      ctx.expect((await ctx.hp(fighter)) >= 1, `Aura de vie : le Guerrier à 0 PV commence son tour dans l'aura → ${await ctx.hp(fighter)} PV`);
+      ctx.expect((await ctx.hp(fighter)) >= 1, `Aura de vie: the Guerrier at 0 HP starts its turn in the aura → ${await ctx.hp(fighter)} HP`);
     });
 
     await part("Appel de destrier", async () => {
       const itemId = await lend(pal, "phbsplFindSteed0");
-      if ( !ctx.expect(await fight([pal, zombi]), "Appel de destrier : tour du Paladin") ) return;
+      if ( !ctx.expect(await fight([pal, zombi]), "Appel de destrier: the Paladin's turn") ) return;
       const p = await ctx.position(pal);
       const steed = await summon(pal, itemId, p.x + 2 * grid, p.y);
-      if ( !ctx.expect(!!steed, `Appel de destrier : le destrier est là (${steed?.name ?? "rien"})`) ) return;
+      if ( !ctx.expect(!!steed, `Appel de destrier: the steed is there (${steed?.name ?? "nothing"})`) ) return;
       const init = await initiativeOf(steed);
-      ctx.expect((init !== null) && (init < 20) && (init > 10), `Appel de destrier : juste après le Paladin (initiative ${init})`);
+      ctx.expect((init !== null) && (init < 20) && (init > 10), `Appel de destrier: right after the Paladin (initiative ${init})`);
     });
 
     await part("Épée de Mordenkainen", async () => {
       const itemId = await lend(mage, "phbswdMordenkain");
-      if ( !ctx.expect(await fight([mage, zombi]), "Épée : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([mage, zombi]), "Épée: the Magicien's turn") ) return;
       const z = await ctx.position(zombi);
       const sword = await summon(mage, itemId, z.x + grid, z.y);
-      if ( !ctx.expect(!!sword, `Épée : invoquée (${sword?.name ?? "rien"})`) ) return;
+      if ( !ctx.expect(!!sword, `Épée: summoned (${sword?.name ?? "nothing"})`) ) return;
       const init = await initiativeOf(sword);
-      ctx.expect((init !== null) && (init < 20) && (init > 10), `Épée : juste après le Magicien (initiative ${init})`);
+      ctx.expect((init !== null) && (init < 20) && (init > 10), `Épée: right after the Magicien (initiative ${init})`);
     });
 
     await part("Gardien de la foi", async () => {
@@ -173,17 +173,17 @@ export default {
       // The Zombie (15 HP) died under the pulse: no more target on the next turn, and a Death that dnd5e and the restoration
       // each removed on their own ("ActiveEffect dnd5edead0000000 does not exist"). HP restored by `reset`.
       await ctx.setHp(zombi, 100);
-      if ( !ctx.expect(await fight([cleric, zombi]), "Gardien : tour du Clerc") ) return;
+      if ( !ctx.expect(await fight([cleric, zombi]), "Gardien: the Clerc's turn") ) return;
       const z = await ctx.position(zombi);
       const guardian = await summon(cleric, itemId, z.x + 2 * grid, z.y);
-      if ( !ctx.expect(!!guardian, `Gardien : invoqué (${guardian?.name ?? "rien"})`) ) return;
+      if ( !ctx.expect(!!guardian, `Gardien: summoned (${guardian?.name ?? "nothing"})`) ) return;
       // §259: "it disappears when it has dealt 60 damage in total" — 59 already counted, the next pulse (at least 1) finishes it.
       await ctx.call("update-scene-object", { type: "Token", objectId: guardian.id, data: { "flags.dnd5e-combat.pulseDamage": 59 } });
       const r = await pulseOn(zombi, 2);
-      ctx.expect(!!r, "Gardien : le Zombi commence son tour à 3 m → sa sauvegarde");
+      ctx.expect(!!r, "Gardien: the Zombi starts its turn at 3 m → its save");
       await new Promise(res => setTimeout(res, 2500));
       const live = (await ctx.call("list-scene-objects", { type: "Token" })).objects.Token.some(t => t.id === guardian.id);
-      ctx.expect(!live, "Gardien : 60 dégâts atteints, il a disparu");
+      ctx.expect(!live, "Gardien: 60 damage reached, it has disappeared");
     });
 
     await part("Chien de garde", async () => {
@@ -191,12 +191,12 @@ export default {
       // The Zombie (15 HP) died under the pulse: no more target on the next turn, and a Death that dnd5e and the restoration
       // each removed on their own ("ActiveEffect dnd5edead0000000 does not exist"). HP restored by `reset`.
       await ctx.setHp(zombi, 100);
-      if ( !ctx.expect(await fight([mage, zombi]), "Chien : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([mage, zombi]), "Chien: the Magicien's turn") ) return;
       const z = await ctx.position(zombi);
       const hound = await summon(mage, itemId, z.x + grid, z.y);
-      if ( !ctx.expect(!!hound, `Chien : invoqué (${hound?.name ?? "rien"})`) ) return;
+      if ( !ctx.expect(!!hound, `Chien: summoned (${hound?.name ?? "nothing"})`) ) return;
       const r = await pulseOn(zombi, 3);
-      ctx.expect(!!r, "Chien : au début du tour du Magicien, il mord le Zombi");
+      ctx.expect(!!r, "Chien: at the start of the Magicien's turn, it bites the Zombi");
     });
   }
 };

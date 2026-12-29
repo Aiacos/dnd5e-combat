@@ -87,7 +87,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const zombie = await ctx.token("Zombi");
     const mage = tokens.some(t => t.name === "Magicien") ? await ctx.token("Magicien") : null;
@@ -102,7 +102,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`window « ${w.title} »: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -111,7 +111,7 @@ export default {
     const ids = [fighter.id, zombie.id];
     const read = () => script(READ, { tokenIds: ids, name: ITEM_NAME, melee: fighter.id, ranged: mage?.id ?? null });
     const start = await read();
-    if ( !ctx.expect(!!start?.melee, `le Guerrier a une attaque de corps à corps (${start?.melee})`) ) return;
+    if ( !ctx.expect(!!start?.melee, `the Guerrier has a melee attack (${start?.melee})`) ) return;
     ctx.restore(() => ctx.setHp(fighter, start[fighter.id].hp).catch(() => {}));
     ctx.restore(() => ctx.setHp(zombie, start[zombie.id].hp).catch(() => {}));
     await script(CLEANUP, args);
@@ -119,7 +119,7 @@ export default {
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     const lent = await script(SETUP, args);
-    if ( !ctx.expect(!!lent?.effectId, `trait prêté au Zombi, effet posé (${JSON.stringify(lent)})`) ) return;
+    if ( !ctx.expect(!!lent?.effectId, `trait lent to the Zombi, effect placed (${JSON.stringify(lent)})`) ) return;
     await pause(800);
 
     /** One blow: `damages` applied to the Zombie; returns each one's lost HP and the return card, if there is one. */
@@ -140,34 +140,34 @@ export default {
     };
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await sweep(300);
     };
 
-    await part("corps à corps, tranchant résisté", async () => {
+    await part("melee, slashing resisted", async () => {
       const r = await hit([{ value: 10, type: "slashing" }], fighter.id, start.melee);
-      ctx.expect(r.bearerLost === 5, `le Zombi subit 5 (résistance) : ${r.bearerLost}`);
-      ctx.expect(r.card?.amount === 5 && r.card.damages?.[0]?.type === "slashing", `carte : 5 tranchants renvoyés (${JSON.stringify(r.card)})`);
-      ctx.expect(r.attackerLost > 0 && r.attackerLost <= 5, `le Guerrier perd ses PV en retour (${r.attackerLost} sur 5, ses propres résistances comprises)`);
+      ctx.expect(r.bearerLost === 5, `the Zombi takes 5 (resistance): ${r.bearerLost}`);
+      ctx.expect(r.card?.amount === 5 && r.card.damages?.[0]?.type === "slashing", `card: 5 slashing sent back (${JSON.stringify(r.card)})`);
+      ctx.expect(r.attackerLost > 0 && r.attackerLost <= 5, `the Guerrier loses its HP in return (${r.attackerLost} out of 5, its own resistances included)`);
     });
-    await part("corps à corps, feu non résisté", async () => {
+    await part("melee, fire not resisted", async () => {
       const r = await hit([{ value: 6, type: "fire" }], fighter.id, start.melee);
-      ctx.expect(r.bearerLost === 6 && !r.card && r.attackerLost === 0, `rien n'est renvoyé (${JSON.stringify(r)})`);
+      ctx.expect(r.bearerLost === 6 && !r.card && r.attackerLost === 0, `nothing is sent back (${JSON.stringify(r)})`);
     });
-    await part("sans auteur", async () => {
+    await part("no author", async () => {
       const r = await hit([{ value: 10, type: "slashing" }]);
-      ctx.expect(r.bearerLost === 5 && !r.card && r.attackerLost === 0, `rien n'est renvoyé (${JSON.stringify(r)})`);
+      ctx.expect(r.bearerLost === 5 && !r.card && r.attackerLost === 0, `nothing is sent back (${JSON.stringify(r)})`);
     });
-    if ( start.ranged ) await part("attaque à distance", async () => {
+    if ( start.ranged ) await part("ranged attack", async () => {
       const r = await hit([{ value: 10, type: "slashing" }], mage.id, start.ranged);
-      ctx.expect(r.bearerLost === 5 && !r.card, `rien n'est renvoyé (${JSON.stringify(r)})`);
+      ctx.expect(r.bearerLost === 5 && !r.card, `nothing is sent back (${JSON.stringify(r)})`);
     });
-    else ctx.log("pas d'attaque à distance au Magicien : cas 4 sauté");
-    await part("dégâts radiants", async () => {
+    else ctx.log("no ranged attack on the Magicien: case 4 skipped");
+    await part("radiant damage", async () => {
       const r = await hit([{ value: 1, type: "radiant" }], fighter.id, start.melee);
-      ctx.expect(r.effect === false && !r.card, `l'effet disparaît, rien n'est renvoyé (${JSON.stringify(r)})`);
+      ctx.expect(r.effect === false && !r.card, `the effect disappears, nothing is sent back (${JSON.stringify(r)})`);
     });
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
