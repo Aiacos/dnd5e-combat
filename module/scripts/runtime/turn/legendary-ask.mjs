@@ -8,10 +8,14 @@
  *    GM, no answer, a refusal: the turn passes as before.
  *  - Active GM: for each such creature in the tracker's order, a combat window (`timedWait`) with one button per action it may
  *    take, and "None" (also what no answer in time means). The chosen activity is used as from the sheet; `onLegendaryUsed`
- *    (runtime/turn/turn.mjs) spends it. The turn stays held until that use is settled, then this client writes the update that was
- *    cancelled, marked so that it goes through.
- *  - Asked again for the same turn while an action is under way (the GM presses "next turn"): the action is no longer waited for.
- *  - The client that asked writes the update itself if the GM leaves meanwhile (`userConnected`): the turn is never left held.
+ *    (runtime/turn/turn.mjs) spends it. The turn stays held until that use is settled.
+ *  - Nobody took an action: this client writes the update that was cancelled, marked so that it goes through.
+ *  - An action was taken: nothing is written. The GM is told that it is done, the turn end is noted on the combat (`WAIT`, which a
+ *    reload keeps), and the GM's next "next turn" passes as on any other turn. A player's waits for it.
+ *  - Asked again for the same turn while an action is under way (the GM presses "next turn"): the action is no longer waited for, and
+ *    that press is the GM's: the turn passes without another one.
+ *  - The client that asked writes the update itself if the GM leaves while the turn is held (`userConnected`), unless it waits for the GM's
+ *    press. Without an active GM every "next turn" passes: the turn is never stuck.
  *
  * The hold comes before the write of the turn: the end-of-turn rules of the creature whose turn ends (`combatTurnChange`) are played after
  * the legendary action, as when the GM takes it by hand before "next turn".
@@ -19,10 +23,11 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor } from "../../core/engine/requests.mjs";
-import { HOLD_MAX_MS, holdKey, stillAt, holdable, askedAbout, offered, changesNow, startOutcome, settleState, asksAgain }
-  from "../../core/turn/legendary-ask.mjs";
+import { HOLD_MAX_MS, holdKey, stillAt, holdable, askedAbout, offered, changesNow, startOutcome, settleState,
+  asksAgain, actionTaken, concernsGM, waitsForPress, pressPasses } from "../../core/turn/legendary-ask.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { isPilotedCombatant } from "../../adapter/summons/pilot.mjs";
+import { markAwaiting } from "../../adapter/table/awaiting.mjs";
 import { timedWait, inLine, combatWindowSeconds, localPrompts, answerPrompt } from "../../adapter/table/dialogs.mjs";
 import { playerWaits } from "../../adapter/table/player-wait.mjs";
 import { currentTurnKey } from "../../adapter/turn/turn.mjs";
@@ -39,8 +44,13 @@ const LEGENDARY_ACTIONS = "legendaryActions";
 const QUERY = `${MODULE_ID}.legendaryHold`;
 /** The option that marks the update written once the question is answered: it goes through. */
 const ASKED = "legendaryAsked";
+/** The combat's flag: the key of the turn end whose legendary actions are done, and that waits for the GM's "next turn". */
+const WAIT = "legendaryWait";
 
-/** Active GM: the holds in progress, by turn (`<combat>.<round>.<combatant>`). */
+/**
+ * Active GM: the holds in progress, by turn (`<combat>.<round>.<combatant>`) — `{ asked, playing, release, played, waits, free }`. `played`: the
+ * actions chosen (`waitsForPress`); `waits`: the questions are over, the turn waits for the GM's press; `free`: ends the table's wait mark.
+ */
 const holds = new Map();
 /** Client that asked: the updates it cancelled and has not seen written yet, by the same key. */
 const waiting = new Map();
@@ -52,6 +62,9 @@ let action = null;
 const asks = () => game.settings.get(MODULE_ID, LEGENDARY_ACTIONS) === "ask";
 /** Where a fight is now, for `stillAt`; null when it is gone. */
 const placeOf = combat => combat ? { started: combat.started, round: combat.round, combatantId: combat.combatant?.id ?? null } : null;
+
+/** Does this turn end wait for the GM's "next turn"? The flag says it on every client; the hold, on the active GM's until the flag has landed. */
+const waitsForGM = (combat, key) => !!holds.get(key)?.waits || (combat.getFlag(MODULE_ID, WAIT) === key);
 
 /** The legendary actions a creature may take now, `[{ activity, name, cost }]`: what `legendaryIssues` lets through. */
 function optionsOf(combatant) {
@@ -82,6 +95,9 @@ function candidatesOf(combat) {
     options: optionsOf(c).length }))).map(id => combat.combatants.get(id));
 }
 
+/** Has a creature taken a legendary action at this turn end (`legendaryTurn`, noted by runtime/turn/turn.mjs, read on every client)? */
+const hasActed = combat => combat.turns.some(c => c.actor?.getFlag(MODULE_ID, "legendaryTurn") === currentTurnKey());
+
 /* -------------------------------------------- */
 /*  Client that asks for the next turn           */
 /* -------------------------------------------- */
@@ -95,8 +111,13 @@ function onPreUpdateCombat(combat, changes, options) {
   const asked = { combatId: combat.id, combatantId: combat.combatant.id, round: combat.round, turn: combat.turn, gm: game.users.activeGM.id,
     changes: { ...("round" in changes ? { round: changes.round } : {}), ...("turn" in changes ? { turn: changes.turn } : {}) } };
   const key = holdKey(asked);
+  if ( waitsForGM(combat, key) ) {
+    if ( pressPasses({ byGM: game.user.isGM, gm: true }) ) return true;   // the update goes as it is, nothing is asked again
+    ui.notifications.info(loc("ActionLegendaire.Patience"));
+    return false;
+  }
   // Asked already (End Turn pressed twice): the GM's client is asked again, which knows whether the turn is still held.
-  if ( !waiting.has(key) && !candidatesOf(combat).length ) return true;
+  if ( !concernsGM({ asked: waiting.has(key), candidates: candidatesOf(combat).length, acted: hasActed(combat), byGM: game.user.isGM }) ) return true;
   waiting.set(key, asked);
   viaActiveGM(QUERY, holdTurn, asked, { fallback: false, label: "legendary actions: turn not held" })
     .then(held => { if ( !held && waiting.delete(key) ) return pass(asked); })
@@ -118,17 +139,30 @@ async function pass(asked) {
 function onTurnGone() {
   const gone = asked => !stillAt(placeOf(game.combats.get(asked.combatId)), asked);
   for ( const [key, asked] of waiting ) if ( gone(asked) ) waiting.delete(key);
+  for ( const [key, hold] of holds ) {
+    if ( !hold.waits || !gone(hold.asked) ) continue;
+    hold.free();
+    holds.delete(key);
+  }
   if ( !question || !gone(question.asked) ) return;
   const prompt = localPrompts().find(p => (p.actor === question.actor) && (p.title === question.title));
   if ( prompt ) answerPrompt(prompt.id, "none");
 }
 
-/** The GM that held the turn leaves: this client writes what it had asked for. */
+/** Active GM: the tracker came back to a turn that had waited ("previous turn"). It is played again, so its end is asked about again. */
+async function onTurnBack(combat, prior, current) {
+  const keyOf = at => holdKey({ combatId: combat.id, round: at?.round, combatantId: at?.combatantId });
+  if ( (keyOf(prior) === keyOf(current)) || (combat.getFlag(MODULE_ID, WAIT) !== keyOf(current)) ) return;   // same turn: only its rank changed
+  await combat.unsetFlag(MODULE_ID, WAIT);
+}
+
+/** The GM that held the turn leaves: this client writes what it had asked for, unless the turn waits for the GM's own press. */
 function onUserConnected(user, connected) {
   if ( connected || !waiting.size ) return;
   for ( const [key, asked] of [...waiting] ) {
     if ( asked.gm !== user?.id ) continue;   // another GM leaving holds nothing
     waiting.delete(key);
+    if ( game.combats.get(asked.combatId)?.getFlag(MODULE_ID, WAIT) === key ) continue;
     pass(asked).then(done => { if ( done ) log("legendary actions: the GM left, the turn passes"); })
       .catch(err => console.error(`${MODULE_ID} | legendary actions: turn not passed`, err));
   }
@@ -139,8 +173,8 @@ function onUserConnected(user, connected) {
 /* -------------------------------------------- */
 
 /**
- * Active GM: holds the turn and asks. Answers at once (true: held, this client will write the update; false: nothing to ask, the
- * client that asked writes it), the question goes on by itself.
+ * Active GM: holds the turn and asks. Answers at once (true: held, by the questions or until the GM's press; false: nothing to ask, the
+ * client that asked writes the update), the question goes on by itself.
  */
 async function holdTurn(asked={}, { user=null }={}) {
   const combat = game.combats.get(asked.combatId);
@@ -151,19 +185,36 @@ async function holdTurn(asked={}, { user=null }={}) {
   }
   if ( !stillAt(placeOf(combat), asked) || !asks() || (combat !== game.combat) ) return false;
   const key = holdKey(asked);
+  const byGM = !user || user.isGM;
+  if ( waitsForGM(combat, key) ) return !pressPasses({ byGM, gm: true });
   const held = holds.get(key);
   if ( held ) {
-    if ( held.playing && (!user || user.isGM) ) held.release();   // a GM presses again while an action is under way: "enough"
+    if ( held.playing && byGM ) {   // a GM presses again while an action is under way: "enough"
+      held.played.at(-1).pressed = true;
+      held.release();
+    }
     return true;
   }
   if ( !candidatesOf(combat).length ) return false;
-  const hold = { playing: false, release: () => {} };
+  const hold = { asked, playing: false, release: () => {}, played: [], waits: false, free: () => {} };
   holds.set(key, hold);
   askEach(combat, asked, hold)
     .catch(err => console.error(`${MODULE_ID} | legendary actions`, err))
-    .finally(() => { holds.delete(key); return pass(asked); })
-    .catch(err => console.error(`${MODULE_ID} | legendary actions: turn not passed`, err));
+    .then(() => finish(asked, hold))
+    .catch(err => console.error(`${MODULE_ID} | legendary actions: turn not passed`, err))
+    .finally(() => { if ( !hold.waits ) holds.delete(key); });   // kept while the turn is written: a press meanwhile asks nothing again
   return true;
+}
+
+/** The questions are over: the turn passes, or after an action waits for the GM's "next turn" (the players keep seeing that the GM is busy). */
+async function finish(asked, hold) {
+  const combat = game.combats.get(asked.combatId);
+  if ( !waitsForPress(hold.played) || !stillAt(placeOf(combat), asked) ) return pass(asked);
+  const { combatant } = hold.played.findLast(p => actionTaken(p.outcome));
+  hold.waits = true;
+  hold.free = markAwaiting(combatant.actor, "choice", { token: combatant.token ?? null, label: loc("ActionLegendaire.Titre", { name: combatant.name }) });
+  ui.notifications.info(loc("ActionLegendaire.Faite", { name: combat.combatant.name }));
+  await combat.setFlag(MODULE_ID, WAIT, holdKey(asked));
 }
 
 /** Each creature in turn: the question, the action, its end. */
@@ -176,8 +227,10 @@ async function askEach(combat, asked, hold) {
       if ( !options.length ) break;
       const option = await askLegendaryAction(combat, asked, combatant, options);
       if ( !option || !stillAt(placeOf(combat), asked) ) break;
+      const played = { combatant, outcome: null, pressed: false };
+      hold.played.push(played);
       hold.playing = true;
-      const outcome = await play(combat, asked, combatant, option, hold);
+      const outcome = played.outcome = await play(combat, asked, combatant, option, hold);
       hold.playing = false;
       log(`${combatant.name}: legendary action ${option.name} after ${ended}'s turn — ${outcome}`);
       if ( !asksAgain(outcome, times) ) break;
@@ -287,6 +340,7 @@ export function registerLegendaryAsk() {
   route("updateCombat", onTurnGone, { label: "legendary actions: wait not cleared" });
   route(`${MODULE_ID}.usage`, onUsage, { label: "legendary actions: use not followed" });
   route(`${MODULE_ID}.resolution`, onResolution, { label: "legendary actions: resolution not followed" });
+  route("combatTurnChange", onTurnBack, { executor: true, label: "legendary actions: wait not cleared (previous turn)" });
   route("userConnected", onUserConnected, { label: "legendary actions: turn not passed when the GM left" });
   route("deleteCombat", onTurnGone, { label: "legendary actions: wait not cleared (combat ended)" });
 }

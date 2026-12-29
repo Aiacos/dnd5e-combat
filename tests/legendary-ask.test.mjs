@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STEPS } from "../module/scripts/core/engine/action.mjs";
-import { SETTLE_MS, NO_CARD_MS, BEGIN_MS, holdKey, stillAt, holdable, askedAbout, offered, changesNow, startOutcome, settleState, asksAgain }
-  from "../module/scripts/core/turn/legendary-ask.mjs";
+import { SETTLE_MS, NO_CARD_MS, BEGIN_MS, holdKey, stillAt, holdable, askedAbout, offered, changesNow, startOutcome, settleState, asksAgain,
+  actionTaken, concernsGM, waitsForPress, pressPasses } from "../module/scripts/core/turn/legendary-ask.mjs";
 
 describe("legendary actions between turns: which turn ends are held", () => {
   const next = { ask: true, gm: true, direction: 1 };
@@ -146,5 +146,53 @@ describe("legendary actions between turns: when the action is over", () => {
     expect(asksAgain("not started", 2)).toBe(false);
     expect(asksAgain("settled", 1)).toBe(false);
     expect(asksAgain("released", 1)).toBe(false);
+  });
+});
+
+describe("legendary actions between turns: whose press passes the turn", () => {
+  const taken = { outcome: "settled", pressed: false };
+  const givenUp = { outcome: "not started", pressed: false };
+  const enough = { outcome: "released", pressed: true };
+
+  it("an action settled, let go of or waited for too long was taken; one given up, or whose turn is gone, was not", () => {
+    expect(["settled", "released", "long"].map(actionTaken)).toEqual([true, true, true]);
+    expect(["not started", "moved", null].map(actionTaken)).toEqual([false, false, false]);
+  });
+
+  it("a player's press goes through the GM's client while an action may be under way there, also when nobody is left to ask about", () => {
+    const press = { asked: false, candidates: 0, acted: false, byGM: false };
+    expect(concernsGM(press)).toBe(false);
+    expect(concernsGM({ ...press, asked: true })).toBe(true);
+    expect(concernsGM({ ...press, candidates: 1 })).toBe(true);
+    expect(concernsGM({ ...press, acted: true })).toBe(true);
+    expect(concernsGM({ ...press, acted: true, byGM: true })).toBe(false);
+  });
+
+  it("nobody took an action: the turn passes at once", () => {
+    expect(waitsForPress([])).toBe(false);
+    expect(waitsForPress([givenUp, givenUp])).toBe(false);
+  });
+
+  it("after an action the turn waits for the GM, whoever said \"None\" or gave up besides", () => {
+    expect(waitsForPress([taken])).toBe(true);
+    expect(waitsForPress([{ ...taken, outcome: "long" }])).toBe(true);
+    expect(waitsForPress([givenUp, taken])).toBe(true);
+    expect(waitsForPress([taken, givenUp])).toBe(true);
+  });
+
+  it("a press during the action is the GM's press: no second one", () => {
+    expect(waitsForPress([enough])).toBe(false);
+    expect(waitsForPress([taken, enough])).toBe(false);
+    expect(waitsForPress([enough, givenUp])).toBe(false);
+  });
+
+  it("another action taken after that press needs its own", () => {
+    expect(waitsForPress([enough, taken])).toBe(true);
+  });
+
+  it("during the wait the GM's press passes; a player's only when no GM is there", () => {
+    expect(pressPasses({ byGM: true, gm: true })).toBe(true);
+    expect(pressPasses({ byGM: false, gm: true })).toBe(false);
+    expect(pressPasses({ byGM: false, gm: false })).toBe(true);
   });
 });

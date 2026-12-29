@@ -1,13 +1,14 @@
 /**
  * Legendary actions asked of the GM between turns (world setting `legendaryActions` on "ask", runtime/turn/legendary-ask.mjs). A legendary
- * action is taken "immediately after another creature's turn": the turn that ends is held, the GM is asked, the turn passes once the action
- * is settled. What decides — which turn ends are held, who is asked, about what, when the action is over — is here. Pure functions.
+ * action is taken "immediately after another creature's turn": the turn that ends is held and the GM is asked. Nobody acts: the turn passes. An
+ * action is taken: once it is settled, the turn waits for the GM's "next turn". What decides — which turn ends are held, who is asked, about
+ * what, when the action is over, whose press passes the turn — is here. Pure functions.
  */
 
 import { STEPS, settled } from "../engine/action.mjs";
 import { cannotReact } from "./reaction-loss.mjs";
 
-/** Once everything is quiet, the turn passes after this long (the next ray, a reaction window, start sooner). */
+/** Once everything is quiet, the action is over after this long (the next ray, a reaction window, start sooner). */
 export const SETTLE_MS = 1800;
 /** After a use, this long without a resolution means there is nothing to resolve. */
 export const NO_CARD_MS = 2500;
@@ -109,3 +110,30 @@ export function settleState({ openUses=0, steps=[], windows=0, questions=0, tele
 
 /** Given up before it left (aiming cancelled, window closed): the question comes back, once. `asked`: how many times it was put. */
 export const asksAgain = (outcome, asked) => (outcome === "not started") && (asked < 2);
+
+/** Was the legendary action taken? Not when it was given up before it left, nor when the turn went on without it. */
+export const actionTaken = outcome => ["settled", "released", "long"].includes(outcome);
+
+/**
+ * Is the GM's client asked about this "next turn"? When it was already (End Turn pressed twice), when a creature may act, and, for a player,
+ * when one has just acted: the action may still be under way there, and a player's press must not pass the turn before the GM's.
+ * @param {{asked: boolean, candidates: number, acted: boolean, byGM: boolean}} press
+ */
+export const concernsGM = ({ asked, candidates, acted, byGM }) => asked || (candidates > 0) || (acted && !byGM);
+
+/**
+ * The questions are over: does the turn wait for a "next turn" of the GM? Only after an action, and not when the GM pressed since the last one
+ * began ("enough"): that press is the one that passes the turn. So one press moves one turn, whenever it comes.
+ * @param {Array<{outcome: string|null, pressed: boolean}>} played  The actions chosen, in order; `pressed`: the GM pressed "next turn" meanwhile.
+ */
+export function waitsForPress(played) {
+  const last = played.findLastIndex(p => actionTaken(p.outcome));
+  return (last >= 0) && !played.slice(last).some(p => p.pressed);
+}
+
+/**
+ * "Next turn" while the turn waits after an action: the GM's passes it. A player's does not (a double click on "End Turn" would pass the turn
+ * just before the GM's own press, which would then end the next creature's), unless no GM is there to press.
+ * @param {{byGM: boolean, gm: boolean}} press  `byGM`: a GM presses; `gm`: a GM is connected and active.
+ */
+export const pressPasses = ({ byGM, gm }) => byGM || !gm;
