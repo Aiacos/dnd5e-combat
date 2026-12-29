@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Bandit absent: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -34,7 +34,7 @@ export default {
     // Fighter level 3, for the duration of the scenario.
     const actor = await ctx.call("get-actor", { actorId: fighter.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "fighter"));
-    if ( !ctx.expect(!!cls, "le Guerrier a sa classe de guerrier") ) return;
+    if ( !ctx.expect(!!cls, "the Guerrier has its fighter class") ) return;
     const levels0 = cls.system.levels;
     ctx.restore(() => ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.levels": levels0 }, match: { path: "_id", value: cls._id } }).catch(() => {}));
     await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.levels": Math.max(3, levels0) }, match: { path: "_id", value: cls._id } });
@@ -104,31 +104,31 @@ export default {
 
     // 1. Trip Attack.
     const trip = await maneuver(/Croc|Trip/i);
-    if ( ctx.expect(!!trip, "le Guerrier touche le Bandit (15 essais au plus)") ) {
+    if ( ctx.expect(!!trip, "the Guerrier hits the Bandit (15 tries at most)") ) {
       ctx.expect((trip.asked?.labels ?? []).some(l => /Croc|Trip/i.test(l)) && (trip.asked?.labels ?? []).some(l => /provoc|Goading/i.test(l)),
-        `la question propose les manœuvres (${(trip.asked?.labels ?? []).join(", ")})`);
+        `the question offers the maneuvers (${(trip.asked?.labels ?? []).join(", ")})`);
       const formula = (trip.damage?.rolls ?? []).map(x => x.formula).join(" | ");
-      ctx.expect(/[12]d8/.test(formula), `+1d8 au jet de dégâts, 2d8 sur un critique (${formula})`);
-      ctx.expect(trip.after === trip.before + 1, `un dé de supériorité dépensé (${trip.before} → ${trip.after})`);
+      ctx.expect(/[12]d8/.test(formula), `+1d8 to the damage roll, 2d8 on a critical (${formula})`);
+      ctx.expect(trip.after === trip.before + 1, `one superiority die spent (${trip.before} → ${trip.after})`);
       const res = trip.save ? await ctx.settle(trip.save.id).catch(() => null) : null;
       const t = res?.targets?.find(x => x.name === "Bandit");
       await pause(1200);
       const prone = (await ctx.effects(bandit)).some(e => !e.disabled && (e.statuses ?? []).includes("prone"));
-      ctx.expect(res?.plan?.save?.ability === "str" && !!t?.save, `sauvegarde de Force du Bandit : ${t?.save?.total} contre DD ${res?.plan?.save?.dc}`);
-      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(res?.plan?.save?.ability === "str" && !!t?.save, `the Bandit's Strength save: ${t?.save?.total} against DC ${res?.plan?.save?.dc}`);
+      ctx.expect(prone === (t?.save?.success === false), `À terre ${prone ? "applied" : "absent"}, consistent with the save (${t?.save?.success ? "made" : "failed"})`);
     }
 
     // 2. Goading Attack.
     const goad = await maneuver(/provoc|Goading/i);
-    if ( ctx.expect(!!goad, "le Guerrier touche le Bandit (Attaque provocante)") ) {
+    if ( ctx.expect(!!goad, "the Guerrier hits the Bandit (Attaque provocante)") ) {
       const res = goad.save ? await ctx.settle(goad.save.id).catch(() => null) : null;
       const t = res?.targets?.find(x => x.name === "Bandit");
       await pause(1500);
       const goaded = (await ctx.effects(bandit)).some(e => !e.disabled && /Goaded|Provoqu/i.test(e.name ?? ""));
-      ctx.expect(res?.plan?.save?.ability === "wis" && !!t?.save, `sauvegarde de Sagesse du Bandit : ${t?.save?.total} contre DD ${res?.plan?.save?.dc}`);
-      ctx.expect(goaded === (t?.save?.success === false), `Provoqué ${goaded ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(res?.plan?.save?.ability === "wis" && !!t?.save, `the Bandit's Wisdom save: ${t?.save?.total} against DC ${res?.plan?.save?.dc}`);
+      ctx.expect(goaded === (t?.save?.success === false), `Provoqué ${goaded ? "applied" : "absent"}, consistent with the save (${t?.save?.success ? "made" : "failed"})`);
       const damages = (await ctx.messagesSince(goad.damage?.id ?? goad.save?.id)).filter(m => m.type === "damage");
-      ctx.expect(!damages.length, `la sauvegarde n'ajoute pas de dégâts (${damages.length} jet(s) de plus)`);
+      ctx.expect(!damages.length, `the save adds no damage (${damages.length} extra roll(s))`);
     }
 
     // 3. §88: Parry and Riposte, as Reactions to the Bandit's attacks (taken automatically: `autoReact: "first"`).
@@ -181,14 +181,14 @@ export default {
     // Parry: a hit — a die spent, the damage reduced by the Parry roll.
     let parried = null;
     for ( let n = 0; (n < 20) && !parried; n++ ) { const a = await banditAttack(); if ( a.hit === true ) parried = a; }
-    if ( ctx.expect(!!parried, "le Bandit touche le Guerrier (20 essais au plus)") ) {
+    if ( ctx.expect(!!parried, "the Bandit hits the Guerrier (20 tries at most)") ) {
       const msgs = await ctx.messagesSince(parried.since);
       const reaction = msgs.find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.reaction && /Parade|Parry/i.test(m.flavor ?? m.speaker?.alias ?? JSON.stringify(m.system?.activity ?? "")));
       const t = parried.r?.targets?.find(x => x.name === "Guerrier");
-      ctx.expect(parried.after === parried.before + 1, `Parade : un dé de supériorité dépensé (${parried.before} → ${parried.after})`);
+      ctx.expect(parried.after === parried.before + 1, `Parade: one superiority die spent (${parried.before} → ${parried.after})`);
       ctx.expect((t?.damage?.reduced ?? t?.reduced ?? 0) > 0 || (t?.damage?.applied ?? 99) < (t?.damage?.total ?? 0),
-        `Parade : dégâts réduits (${JSON.stringify(t?.damage ?? null)})`);
-      ctx.log(`carte de réaction : ${reaction ? "présente" : "non trouvée par le libellé"}`);
+        `Parade: damage reduced (${JSON.stringify(t?.damage ?? null)})`);
+      ctx.log(`reaction card: ${reaction ? "present" : "not found by its label"}`);
     }
 
     // Riposte: a miss — a die spent, an attack by the Fighter against the Bandit; on a hit, +1d8 damage.
@@ -201,17 +201,17 @@ export default {
       if ( riposteOf(await ctx.messagesSince(a.since)).dmg ) break;
       await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.uses.spent": 0 }, match: { path: "_id", value: superiority } });
     }
-    if ( ctx.expect(!!riposted, "le Bandit rate le Guerrier (20 essais au plus)") ) {
-      ctx.expect(riposted.after === riposted.before + 1, `Riposte : un dé de supériorité dépensé (${riposted.before} → ${riposted.after})`);
+    if ( ctx.expect(!!riposted, "the Bandit misses the Guerrier (20 tries at most)") ) {
+      ctx.expect(riposted.after === riposted.before + 1, `Riposte: one superiority die spent (${riposted.before} → ${riposted.after})`);
       const { counter, dmg } = riposteOf(await ctx.messagesSince(riposted.since));
-      ctx.expect(!!counter, "Riposte : le Guerrier attaque le Bandit avec son arme");
+      ctx.expect(!!counter, "Riposte: the Guerrier attacks the Bandit with its weapon");
       if ( dmg ) {
         const formula = (dmg.rolls ?? []).map(x => x.formula).join(" | ");
         // The die alone, doubled when the Riposte's own attack roll is a critical hit (read on the roll, not deduced from the damage).
         const critical = (await ctx.call("run-script", { args: { id: counter.id }, code: "return game.messages.get(args.id)?.rolls[0]?.isCritical ?? null;" }))?.result;
         const die = (dmg.rolls ?? []).at(-1)?.formula ?? null;
         ctx.expect((typeof critical === "boolean") && (die === (critical ? "2d8" : "1d8")), `Riposte that hits: ${critical ? "critical, 2d8" : "1d8"} added to the damage (${formula})`);
-      } else ctx.log("la Riposte a raté : pas de jet de dégâts à contrôler");
+      } else ctx.log("the Riposte missed: no damage roll to check");
     }
 
     // 4. §89: Bonus Action maneuvers (out of combat: the turn budget is not at stake here).
@@ -252,17 +252,17 @@ export default {
       const marked = (await ctx.effects(bandit)).some(e => /Feint/i.test(e.name ?? ""));
       const hpAfter = await ctx.hp(bandit);
       if ( n === 0 ) {
-        ctx.expect(marked, "Feinte : l'effet est posé sur le Bandit");
-        ctx.expect(hpAfter === hpBefore, `Feinte : aucun dégât à l'utilisation (${hpBefore} → ${hpAfter})`);
-        ctx.expect((await pendingFlag())?.against === "target", "Feinte : le dé est promis contre le Bandit");
+        ctx.expect(marked, "Feinte: the effect is put on the Bandit");
+        ctx.expect(hpAfter === hpBefore, `Feinte: no damage at use (${hpBefore} → ${hpAfter})`);
+        ctx.expect((await pendingFlag())?.against === "target", "Feinte: the die is promised against the Bandit");
       }
       const a = await swing();
-      if ( n === 0 ) ctx.expect(a.mode === 1, `Feinte : l'attaque suivante a l'Avantage (mode ${a.mode})`);
+      if ( n === 0 ) ctx.expect(a.mode === 1, `Feinte: the next attack has Advantage (mode ${a.mode})`);
       if ( a.hit === true ) feinted = a;
-      else if ( n === 0 ) ctx.expect(!(await pendingFlag()), "Feinte : l'attaque a raté, le dé promis est perdu");
+      else if ( n === 0 ) ctx.expect(!(await pendingFlag()), "Feinte: the attack missed, the promised die is lost");
     }
-    if ( ctx.expect(!!feinted, "Feinte suivie d'un coup qui touche (15 essais au plus)") ) {
-      ctx.expect(/[12]d8/.test(feinted.damage), `Feinte : +1d8 aux dégâts, 2d8 sur un critique (${feinted.damage})`);
+    if ( ctx.expect(!!feinted, "Feinte followed by a blow that hits (15 tries at most)") ) {
+      ctx.expect(/[12]d8/.test(feinted.damage), `Feinte: +1d8 to the damage, 2d8 on a critical (${feinted.damage})`);
     }
     await ctx.removeEffectsNamed(bandit, /Feint/i);
 
@@ -273,13 +273,13 @@ export default {
       await tough(); await refill();
       if ( !(await pendingFlag()) ) await ctx.use({ tokenId: fighter.id, itemId: lunge });
       await pause(1500);
-      if ( n === 0 ) ctx.expect((await pendingFlag())?.against === "melee", "Fente : le dé est promis au prochain coup au corps à corps");
+      if ( n === 0 ) ctx.expect((await pendingFlag())?.against === "melee", "Fente: the die is promised to the next melee hit");
       const a = await swing();
       if ( a.hit === true ) lunged = a;
     }
-    if ( ctx.expect(!!lunged, "Fente suivie d'un coup qui touche (15 essais au plus)") ) {
-      ctx.expect(/[12]d8/.test(lunged.damage), `Fente : +1d8 aux dégâts, 2d8 sur un critique (${lunged.damage})`);
-      ctx.expect(!(await pendingFlag()), "Fente : la promesse est consommée");
+    if ( ctx.expect(!!lunged, "Fente followed by a blow that hits (15 tries at most)") ) {
+      ctx.expect(/[12]d8/.test(lunged.damage), `Fente: +1d8 to the damage, 2d8 on a critical (${lunged.damage})`);
+      ctx.expect(!(await pendingFlag()), "Fente: the promise is used up");
     }
 
     // Evasive Footwork: the AC increases by the die.
@@ -289,7 +289,7 @@ export default {
     await ctx.use({ tokenId: fighter.id, itemId: await ctx.itemId(fighter.id, "evasive-footwork") });
     await pause(4000);
     const ac1 = (await ctx.engine("stats", { tokenId: fighter.id }))?.ac ?? null;
-    ctx.expect((ac0 !== null) && (ac1 > ac0) && (ac1 - ac0 <= 8), `Jeu de jambes évasif : CA ${ac0} → ${ac1} (+1d8)`);
+    ctx.expect((ac0 !== null) && (ac1 > ac0) && (ac1 - ac0 <= 8), `Jeu de jambes évasif: AC ${ac0} → ${ac1} (+1d8)`);
 
     // Rally: Temporary Hit Points to the Cleric (ally).
     const ally = tokens.find(t => t.name === "Clerc") ? await ctx.token("Clerc") : null;
@@ -310,8 +310,8 @@ export default {
       const tempNow = async () => (await ctx.call("get-actor", { actorId: ally.actorId })).system?.attributes?.hp?.temp ?? 0;
       for ( let n = 0; (n < 24) && !((await tempNow()) > 0); n++ ) await pause(500);
       const temp1 = await tempNow();
-      ctx.expect(temp1 > 0, `Ralliement : PV temporaires du Clerc 0 → ${temp1}`);
-      ctx.expect((await spent()) === before + 1, "Ralliement : un dé de supériorité dépensé");
+      ctx.expect(temp1 > 0, `Ralliement: the Clerc's temporary HP 0 → ${temp1}`);
+      ctx.expect((await spent()) === before + 1, "Ralliement: one superiority die spent");
     }
   }
 };

@@ -14,7 +14,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const victimName = [VICTIM, "Zombi"].find(n => tokens.some(t => t.name === n));
-    if ( !tokens.some(t => t.name === "Kaalisti") || !victimName ) { ctx.log("Kaalisti, ou Rahadin et le Zombi, absents : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") || !victimName ) { ctx.log("Kaalisti, or Rahadin and the Zombi, absent: not applicable"); return; }
     const kaalisti = await ctx.token("Kaalisti");
     const victim = await ctx.token(victimName);
     const grid = await ctx.gridSize();
@@ -46,9 +46,9 @@ export default {
     };
     const first = await swing();
     ctx.expect(first?.after?.action === 0 && first?.after?.attacks?.granted === 2 && first?.after?.attacks?.used === 1,
-      `1re attaque : action ${first?.before?.action} → ${first?.after?.action}, attaques ${first?.after?.attacks?.used}/${first?.after?.attacks?.granted}`);
+      `1st attack: action ${first?.before?.action} → ${first?.after?.action}, attacks ${first?.after?.attacks?.used}/${first?.after?.attacks?.granted}`);
     const second = await swing();
     ctx.expect(second?.after?.attacks?.used === 2 && second?.before?.action === 0,
-      `2e attaque dans la même action : attaques ${second?.after?.attacks?.used}/${second?.after?.attacks?.granted}`);
+      `2nd attack within the same action: attacks ${second?.after?.attacks?.used}/${second?.after?.attacks?.granted}`);
   }
 };
