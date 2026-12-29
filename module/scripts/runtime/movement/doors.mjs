@@ -238,7 +238,7 @@ async function handleLockQuery({ wall: wallUuid, token: tokUuid, method, total }
   await wall.update({ ds, [`flags.${MODULE_ID}.${LOCK_TRIES_FLAG}`]: new foundry.data.operators.ForcedDeletion() });
   const text = { pick: "Serrure.Crochetee", force: "Serrure.Forcee", key: "Serrure.OuverteCle" }[method];
   await say(speaker, loc(text, { name, key: esc(key?.name ?? "") }));
-  notice(token, { key: "Serrure.Deverrouillee" }, "gain", { all: true, action: method, outcome: "success" });   // §252 : chez tous, avec son
+  notice(token, { key: "Serrure.Deverrouillee" }, "gain", { all: true, action: method, outcome: "success" });   // §252: on every client, with sound
   log(`${token.name}: door unlocked (${method}${shown})`);
   announceAttempt(wall, token, method, outcome, value);
   Hooks.callAll(DOOR_UNLOCKED_HOOK, { door: wall, token, method });
@@ -260,5 +260,5 @@ export function registerDoors() {
   CONFIG.queries[LOCK_QUERY] = handleLockQuery;
 }
 
-/** Pour les fonctions de test (runtime/testing/testing-moves.mjs). */
+/** For the test functions (runtime/testing/testing-moves.mjs). */
 export { handleLockQuery };

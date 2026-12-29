@@ -83,7 +83,7 @@ export function strongerCover(a, b) {
 
 /**
  * @typedef {object} Rect
- * @property {number} x  Coin haut-gauche.
+ * @property {number} x  Top-left corner.
  * @property {number} y
  * @property {number} width
  * @property {number} height
@@ -96,7 +96,7 @@ export function shrink(rect, inset) {
   return { x: rect.x + dx, y: rect.y + dy, width: rect.width - 2 * dx, height: rect.height - 2 * dy };
 }
 
-/** Les quatre coins d'un rectangle. */
+/** The four corners of a rectangle. */
 export function corners({ x, y, width, height }) {
   return [{ x, y }, { x: x + width, y }, { x, y: y + height }, { x: x + width, y: y + height }];
 }

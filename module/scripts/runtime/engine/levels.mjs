@@ -18,7 +18,7 @@ export const LEVEL_SETTING = "automationLevel";
 
 let current = DEFAULT_LEVEL;
 
-/** Le niveau en vigueur sur ce client. */
+/** The level in force on this client. */
 export function automationLevel() {
   return current;
 }

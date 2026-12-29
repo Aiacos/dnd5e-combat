@@ -131,7 +131,7 @@ export async function onAttackMessage(message) {
     return { type: "attackRolled", roll: await inspiredAttack(message, attack.roll, targets), messageId: message.id, targets, critMargin: critMargin(),
       atCost: atCostMarginOf(attacker) };
   };
-  // Le message d'utilisation attend ce jet : c'est lui le porteur.
+  // The usage message is waiting for this roll: it is the carrier.
   const awaited = attack.origin && await dispatcher.send(attack.origin, resolution =>
     ((resolution.step === STEPS.AWAITING_ATTACK) && (resolution.activity === attack.activity)) ? rolled(resolution.plan) : null);
   if ( awaited ) return;
@@ -198,7 +198,7 @@ export async function onDamageMessage(message) {
   log("damage with no pending resolution: left to the system's tray");
 }
 
-/** Le porteur auquel se rapporte un jet de sauvegarde. */
+/** The carrier a saving throw relates to. */
 /** Issue #32: is this save awaited by an engine resolution (which has its own pause)? */
 export function saveInResolution(message) {
   const save = readSaveMessage(message);

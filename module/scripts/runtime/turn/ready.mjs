@@ -183,7 +183,7 @@ async function onUsage(message) {
 }
 
 /* -------------------------------------------- */
-/*  Fin du plan                                 */
+/*  End of the plan                             */
 /* -------------------------------------------- */
 
 /** Active GM, at the start of a combatant's turn: its unreleased readied spell is lost (the budget, though, is reset). */

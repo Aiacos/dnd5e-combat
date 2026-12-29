@@ -531,7 +531,7 @@ async function resume() {
     }
     for ( const { token } of resolution.pending ) {
       const target = resolution.targets.find(t => t.token === token);
-      const ac = await currentAc(token, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0);   // l'abri du verdict reste acquis
+      const ac = await currentAc(token, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0);   // the cover of the verdict stays acquired
       const before = target?.ac;
       await dispatcher.send(message.id, { type: "reactionResolved", token, ac, used: (ac !== before) ? game.i18n.localize("DND5ECOMBAT.ReactionReprise") : null });
     }

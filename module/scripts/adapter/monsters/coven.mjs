@@ -279,7 +279,7 @@ export function expiredFormTokens(now=game.time.worldTime) {
 export const markReminded = document => document.setFlag(MODULE_ID, FORM_REVERT, { ...formRevertOf(document), expiresAt: null, reminded: true });
 
 /* -------------------------------------------- */
-/*  Dernier rempart (§19.6)                     */
+/*  Last stand (§19.6)                          */
 /* -------------------------------------------- */
 
 /** The last-stand item of an actor (content `lastStand`) that still has a use, or null. */

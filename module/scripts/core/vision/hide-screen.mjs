@@ -29,7 +29,7 @@ export function segmentRectTimes(p, q, rect) {
   return { t0, t1 };
 }
 
-/** Le segment [p, q] traverse-t-il le rectangle (bords compris) ? Liang–Barsky. */
+/** Does the segment [p, q] cross the rectangle (edges included)? Liang–Barsky. */
 export function segmentCrossesRect(p, q, rect) {
   return segmentRectTimes(p, q, rect) !== null;
 }

@@ -117,7 +117,7 @@ export function boundsUnder(token, pos=committedPosition(token)) {
   const height = (positionOf({ ...token._source, ...pos }).depth ?? 1) * scene.grid.distance;
   let points = [point];
   try { points = [point, ...token.getContainmentTestPoints({ ...token._source, ...pos })]; }
-  catch { /* API absente : le centre */ }
+  catch { /* API missing: the centre */ }
   return { ground, ceiling: ceilingAt(scene, points, ground) - height };
 }
 

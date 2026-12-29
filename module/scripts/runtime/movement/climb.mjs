@@ -86,7 +86,7 @@ function tokensOf(actor) {
 const climbFlag = token => token.getFlag(MODULE_ID, CLIMB_FLAG) ?? null;
 
 /* -------------------------------------------- */
-/*  Grimper                                     */
+/*  Climbing                                    */
 /* -------------------------------------------- */
 
 /** Can this token climb (or climb more): its own, on ground or wall (not ceiling), near a wall, not Grappled, not speedless. */
@@ -182,7 +182,7 @@ export async function grabEdge(token, edge, { forced=false }={}) {
 /*  The "How many cells?" window (§215)          */
 /* -------------------------------------------- */
 
-const GAUGE_HEIGHT = 240;   // hauteur de la colonne de cases, en pixels
+const GAUGE_HEIGHT = 240;   // height of the column of cells, in pixels
 const GAUGE_WIDTH = 250;   // the left margin carries the level names (§216)
 
 /** Is the top of the wall seen by the climber (light and senses: `perceivedAt`)? Blinded, no; without a canvas, yes. */
@@ -394,7 +394,7 @@ export async function startClimb(token, { cells=null, acrobatic=false, forced=fa
 }
 
 /* -------------------------------------------- */
-/*  Le plafond (lot 2)                          */
+/*  The ceiling (batch 2)                       */
 /* -------------------------------------------- */
 
 /**
@@ -611,7 +611,7 @@ function holdsWallAt(token, pos) {
 }
 
 /* -------------------------------------------- */
-/*  Tomber, atterrir                            */
+/*  Falling, landing                            */
 /* -------------------------------------------- */
 
 /** The ground mode a climber resumes: the one from before the climb (a flight granted in between: walking). */
@@ -927,7 +927,7 @@ function entriesOf(token) {
 }
 
 /* -------------------------------------------- */
-/*  API publique (§196, lot 4 : les voisins)    */
+/*  Public API (§196, batch 4: the neighbours)  */
 /* -------------------------------------------- */
 
 const docOf = token => token?.document ?? token ?? null;

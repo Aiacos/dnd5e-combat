@@ -353,20 +353,20 @@ const state = {
   sneak: stealthApi,
   searchDie: searchDieApi,   // VIS-177: « Search: add a die? » for a neighbour that rolls for a search — `available`, `ask`, `roll`
   climb: climbApi,
-  ethereal: etherealApi,   // §225 : `is(token)`, `perceives(observer, target)`, `toggle(tokens?, active?)`
-  correction: { ...correctionApi, open: openCorrection },   // §396 : `apply({ activity, level, targets, damage, attack, save, concentration, effects, consume, zone, public })`, `shape(activity)`, `open(item|activity)`
-  combatLaunch: { ...launchApi, open: openCombatLaunch },   // §397 : `open()`, `candidates()`, `launch({ participants, npcAuto, grouped, playlist })`, `pending()`
+  ethereal: etherealApi,   // §225: `is(token)`, `perceives(observer, target)`, `toggle(tokens?, active?)`
+  correction: { ...correctionApi, open: openCorrection },   // §396: `apply({ activity, level, targets, damage, attack, save, concentration, effects, consume, zone, public })`, `shape(activity)`, `open(item|activity)`
+  combatLaunch: { ...launchApi, open: openCombatLaunch },   // §397: `open()`, `candidates()`, `launch({ participants, npcAuto, grouped, playlist })`, `pending()`
   // §436: `use(itemOrActivity, usage, dialog, message)` — like dnd5e, but a spell refused by the antimagic field alone
   // offers "do it anyway" (alert to the GM); `blocks(activity)`: refused by the field alone?
   antimagic: antimagicApi,
-  vanilla: vanillaApi,   // §395 : `use(itemOrActivity, { event })` — lancer par dnd5e seul ; `is(docOrConfig)` — vient-il d'un tel lancement ?
+  vanilla: vanillaApi,   // §395: `use(itemOrActivity, { event })` — cast through dnd5e alone; `is(docOrConfig)` — does it come from such a cast?
   theater: theaterApi,   // §220: Theater of the Mind — `active()`, `set(on)`; hook `dnd5e-combat.theater`
-  gm: { alert: alertGM, forced: reportForced },   // §408 : `api.gm.forced({ actor, item, reasons, targets, token })` ; hook `dnd5e-combat.forced`
-    // §364 : alerte MJ (`api.gm.alert({ text, item, actor })`) ; hook `dnd5e-combat.gmAlert`
+  gm: { alert: alertGM, forced: reportForced },   // §408: `api.gm.forced({ actor, item, reasons, targets, token })`; hook `dnd5e-combat.forced`
+    // §364: GM alert (`api.gm.alert({ text, item, actor })`); hook `dnd5e-combat.gmAlert`
   rolls: { ...rollsApi, open: openGroupRoll, tracker: openTracker },   // §242: GM-requested rolls — hooks `groupRoll`, `groupRollPrompt`
   combat: combatApi,   // §250: events in the initiative — `addEvent`, `removeEvent`, `events`, `isEvent`; hook `dnd5e-combat.eventTurn`
   gap: publicGap,
-  // §400 : textes flottants — `play(token, kind, text, { roll, mode })`, `open()`, `import(json)`, `export()`, `reset()`, `try(kind)`, `fonts()`, `hpTrace()`,
+  // §400: floating texts — `play(token, kind, text, { roll, mode })`, `open()`, `import(json)`, `export()`, `reset()`, `try(kind)`, `fonts()`, `hpTrace()`,
   // `hpChangeSilent({ byGM, source, gmSilent })` (2026-12-06: its presence also tells a neighbour that the hook `dnd5e-combat.hpChange` is published)
   floats: { play: playFloat, open: openFloatTheme, import: importTheme, export: exportTheme, reset: resetTheme, try: tryKind, fonts: floatFonts, hpTrace: hpFloatTrace,
     hpChangeSilent },
@@ -539,13 +539,13 @@ Hooks.once("init", () => {
   gated(registerCriticals);   // §207: Critical Hit options (AC margin, critical table), disabled by default   // §204: translation reapplied at creation (items and creatures left in the original language)
   gated(registerReactions);
   gated(registerPortent);   // §36: Portent (Long Rest, diviner's request)
-  gated(registerGrimoire);   // §139 : rituels sans emplacement, Restauration magique
+  gated(registerGrimoire);   // §139: rituals without a slot, Arcane Recovery
   gated(registerLeaves);   // §456: an item removed from the sheet leaves its declared effects on it ("Mark of Sacrifice")
   gated(registerUsesSpent);   // §458: an item with spent uses (book read for 48 hours) applies its declared effects
   gated(registerFlee);   // §147: Dissonant Whispers, the flight by Reaction
   gated(registerReactionLoss);   // §501 (B21): "it only loses one reaction"
   gated(registerDodgeLoss);   // §728 (#395): Dodge lost while Incapacitated or at Speed 0
-  gated(registerDispel);   // §37.2 : Dissipation de la magie
+  gated(registerDispel);   // §37.2: Dispel Magic
   gated(registerInlineChecks);   // §536: inline journal checks to the requested-roll flow — before every other pre-roll listener
   gated(registerTriggers);
   gated(registerWillingMove);   // §594: the bearer of an effect moves of its own accord (movesWillingly)
@@ -560,7 +560,7 @@ Hooks.once("init", () => {
   gated(registerPolymorph);   // #463: the form after a failed save, the true form at the end of the spell
   gated(registerPassengers);   // §264: passengers of a teleportation (Dimension Door), placed by the active GM
   gated(registerLingering);   // §261: the terrain left by an instantaneous area (Ice Storm)
-  gated(registerContest);   // §72 : test en opposition (Combat perspicace)
+  gated(registerContest);   // §72: contest (Insightful Fighting)
   gated(registerStorm);   // §70: Call Lightning, the storm die already there
   gated(registerSelfAreas);   // §47: a "self" area is placed on the caster automatically
   gated(registerBursts);
@@ -571,7 +571,7 @@ Hooks.once("init", () => {
   gated(registerWrath);
   gated(registerBackfire);   // O9h (§363): Horn of Blasting
   gated(registerSpentEnchantments);   // Arcana: Prismatic Rune, an enchantment spent by one casting
-  gated(registerProtection);   // O9h (§363) : Parchemin de protection
+  gated(registerProtection);   // O9h (§363): Scroll of Protection
   gated(registerZones);
   gated(registerAuras);
   gated(registerEmanations);
@@ -587,11 +587,11 @@ Hooks.once("init", () => {
   gated(registerSpaceSharing);
   gated(registerObjectPassage);   // §255
   gated(registerSharedSpace);   // MOV-178: Prone at the end of a turn in another creature's space
-  gated(registerEmpower);   // §19.9 : Morsure vampirique (Dhampir)
-  gated(registerLifesteal);   // §120 : Caresse du vampire
+  gated(registerEmpower);   // §19.9: Vampiric Bite (Dhampir)
+  gated(registerLifesteal);   // §120: Vampiric Touch
   gated(registerDischarge);   // §19.9: Path to the Grave, early end of the curse
   gated(registerMastery);   // §21: weapon mastery properties (after registerTriggers: marks consumed on the same attack message)
-  gated(registerMasteryChoices);   // §222 : bottes choisies — limite, changement au Repos long
+  gated(registerMasteryChoices);   // §222: chosen weapon masteries — limit, change on a Long Rest
   gated(registerSneak);   // §20: Sneak Attack (after registerAreas: the chosen damage type is already set), Cunning Strike
   gated(registerFighter);   // §21: "Hero of the Field of Honor", Great Weapon Fighting and Thrown Weapon Fighting styles
   gated(registerFeats);   // §129: "Savage Attacker", Healer
@@ -630,8 +630,8 @@ Hooks.once("init", () => {
   gated(registerAwaiting);   // §381: who the table is waiting for — settings, request between clients, disconnections
   gated(registerGmQueue);   // §421: the GM Queue — forcing any player window, rolling for an absent author
   gated(registerPlayerWaits);   // §290: combat windows without delay — the setting, and the "force" request on each player
-  gated(registerAnimations);   // §112 : l'application attend la fin de l'animation (Sequencer / BLFX)
-  gated(registerFamiliars);   // §107 : vision et poche dimensionnelle des familiers (leurs actions de base : registerBasics)
+  gated(registerAnimations);   // §112: applying waits for the end of the animation (Sequencer / BLFX)
+  gated(registerFamiliars);   // §107: sight and pocket dimension of familiars (their basic actions: registerBasics)
   gated(registerGrapple);
   gated(registerProne);
   gated(registerClimb);   // §192: climbing walls, fall of a climber who no longer holds
@@ -650,9 +650,9 @@ Hooks.once("init", () => {
   gated(registerWalls);
   gated(registerWallSide);   // §169: Wall of Fire — burning side, thin ring, burning face
   gated(registerElevationSpells);
-  gated(registerStabilize);   // §50 : trousse de soins
+  gated(registerStabilize);   // §50: Healer's Kit
   gated(registerPotions);   // §53: spell of a potion without Concentration
-  gated(registerOil);   // §54 : l'huile s'enflamme
+  gated(registerOil);   // §54: the oil catches fire
   gated(registerScatter);   // §187: caltrops and ball bearings scattered on the ground
   gated(registerFlammable);   // §188: oil on the ground, web — areas that ignite
   gated(registerHelp);
@@ -677,13 +677,13 @@ Hooks.once("init", () => {
   gated(registerCompulsion);   // §403: Compulsion, the direction and the walk (after the budget, like orders)
   gated(registerOrders);   // after the budget (registerTurn): an order finishes the turn that the reset has just opened
   gated(registerControl);   // §285: control spells (panic, Confusion, Crown of Madness), same place as orders
-  gated(registerCatalyst);   // §289 : Seconde peau, le changement involontaire
+  gated(registerCatalyst);   // §289: Second Skin, the involuntary change
   gated(registerCompact);   // §58: before registerChat — the dice summary precedes the verdict
   gated(registerChat);
   gated(registerGmAlert);   // §364: GM alert — the whispered card
   gated(registerHpCost);   // issue #276: an item whose use costs hit points
   gated(registerForced);   // §408: a rule overridden — the GM and the table notified
-  gated(registerGmAlertUi);   // §364 : son bandeau chez le MJ
+  gated(registerGmAlertUi);   // §364: its banner on the GM's side
   gated(registerSummonPermissions);   // §542 (issue #43): a player who cannot summon is told why, and so is the GM
   gated(registerSummonPermissionsUi);   // §542: at load, the GM is told when players cannot summon
   gated(registerPurge);
@@ -699,7 +699,7 @@ Hooks.once("init", () => {
   gated(registerCureUi);
   gated(registerWallSideUi);   // §171: ring of fire — inward or outward
   gated(registerKindleUi);   // §52: tinderbox
-  gated(registerStandingMasteryUi);   // §537 : standing weapon mastery (Tactical Master)
+  gated(registerStandingMasteryUi);   // §537: standing weapon mastery (Tactical Master)
   gated(registerSkillAidUi);   // §113: "Aids" section of a check's roll window
   gated(registerGroupRollUI);   // §242: request window, toolbar die, token HUD, card
   gated(registerSuccessAtCostUI);   // issue #32: GM badge, card buttons and marks

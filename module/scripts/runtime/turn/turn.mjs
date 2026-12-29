@@ -283,7 +283,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // Arcana F10: a spell cast at will (consume.spellSlot false, set after usage.mjs) no longer lacks its slot.
   const lacking = lackingAfterWaivers(usageConfig?.[MODULE_ID]?.lacking ?? null, usageConfig?.consume);
   if ( lacking && !missing.keys.some(k => ["noSlot", "noUses", "noQuantity"].includes(k)) ) missing.keys.unshift(lacking);
-  // §409 (issue #44) : composante somatique sans main libre.
+  // §409 (issue #44): Somatic component without a free hand.
   // §567: the object put away for a spell weapon (asked before the cast) frees its hand for the somatic component too.
   // §642: a spell weapon cast anyway with no hand to free — the rule is already overridden, no second window for the same hands.
   const handsFull = (casting && !pilot && !usageConfig?.[MODULE_ID]?.spellHand?.forced) ? somaticBlockOf(activity, { setAside: usageConfig?.[MODULE_ID]?.spellHand?.setAside ?? null, usageConfig }) : null;
@@ -407,7 +407,7 @@ export function legendaryIssues(activity, combatant, own) {
   if ( own ) out.push(loc("Souci.legendaryOwnTurn", { name }));
   if ( (legact.value ?? 0) < cost ) out.push(loc("Souci.legendarySpent", { name, left: legact.value ?? 0 }));
   if ( activity.actor.getFlag(MODULE_ID, "legendaryTurn") === currentTurnKey() ) out.push(loc("Souci.legendaryOnce", { name }));
-  // K12 (§333) : « can't take this action again until the start of its next turn ». Arcana bench C6: the lock is the creature's own
+  // K12 (§333): « can't take this action again until the start of its next turn ». Arcana bench C6: the lock is the creature's own
   // feature's, also when the use is the spell its "cast" activity casts (Baelnorn, Frightening Glance → Fear: a cached copy of Fear).
   const owner = legendaryOwnerOf(activity);
   if ( activity.actor.getFlag(MODULE_ID, `legendaryLocked.${owner.id}`) ) out.push(loc("Souci.legendaryAgain", { name, item: owner.name }));
@@ -669,7 +669,7 @@ function gripFacts(item, { mode, explicit }) {
   const auto = levelAtLeast("full");
   return { mode, modes: (item.system.attackModes ?? []).map(m => m.value), explicit, twoHandedDamage, auto,
     otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id),
-    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") };   // §295 : style Duel
+    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") };   // §295: Dueling style
 }
 
 /**
@@ -896,7 +896,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
-  after = servedMarks(after, request);   // §90 : l'ordre est servi ; Song of Victory: so is the permission
+  after = servedMarks(after, request);   // §90: the order is served; Song of Victory: so is the permission
   // §211: the readied action is released — the plan is served with the Reaction (written here, in a single write,
   // so that writes do not cross).
   if ( message.getFlag(MODULE_ID, "readiedRelease") ) after = { ...after, readied: false };

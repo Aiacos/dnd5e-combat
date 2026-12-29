@@ -9,7 +9,7 @@
  * Light (Daylight: bright within 18 m and dim for 18 m more → bright 60, dim 120).
  */
 
-/** Les modes de `light.on`. */
+/** The modes of `light.on`. */
 export const LIGHT_ON = Object.freeze(["area", "effect", "summon", "wall", "caster"]);
 
 /**

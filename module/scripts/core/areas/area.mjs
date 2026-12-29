@@ -35,7 +35,7 @@ export function selectAreaTargets(candidates, { origin, originDisposition, origi
     if ( (affects !== "ally") && (affects !== "enemy") ) return true;
     // With no known side for the caster, we do not guess: everyone is affected, the GM will cancel if needed.
     if ( (originDisposition === null) || (originDisposition === undefined) ) return true;
-    const sameSide = alliedSides(c, originSide ?? { disposition: originDisposition });   // §181 : factions, sinon dispositions
+    const sameSide = alliedSides(c, originSide ?? { disposition: originDisposition });   // §181: factions, otherwise dispositions
     return affects === "ally" ? sameSide : !sameSide;
   });
   // §296 (pass C2): "up to six creatures of your choice" (Slow, "Mass Cure Wounds") — `max`, those closest to the area's center.
@@ -109,7 +109,7 @@ export function carriedEffectTakes(creature, area, state=null) {
 }
 
 /* -------------------------------------------- */
-/*  Zones qui durent                            */
+/*  Areas that last                             */
 /* -------------------------------------------- */
 
 /**

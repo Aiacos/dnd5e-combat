@@ -11,7 +11,7 @@ const HEALERS_KIT_ACTIVITIES = ["bsWqOT06BB3Vb2hg", "1jlZEx9V2TITY9OT"];
 /** Open flame: orange light that flickers (the core's "torch" animation). */
 const FLAME = { type: "torch", speed: 2, intensity: 2 };
 
-/** §121 : une heure (torche, bougie) ; une flasque d'huile, 6 heures. */
+/** §121: one hour (torch, candle); a flask of oil, 6 hours. */
 const HOUR = { value: 1, units: "hour" };
 const OIL = { value: 6, units: "hour" };
 /** §346: the Hooded Lantern, hood lowered — Dim Light out to 1.50 m. */

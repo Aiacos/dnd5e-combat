@@ -6,7 +6,7 @@
  */
 
 export const GM_ALERTS = Object.freeze({
-  // Sorts.
+  // Spells.
   "earthquake": { key: "Seisme" },
   "delayed-blast-fireball": { key: "BouleRetardement" },
   "tsunami": { key: "Tsunami" },
@@ -25,13 +25,13 @@ export const GM_ALERTS = Object.freeze({
   "greater-restoration": { key: "RestaurationSup" },
   "abjure-foes": { key: "AbjurationEnnemis" },
   "conjure-elemental": { key: "InvocationElementaire" },
-  // Classes, dons, objets courants.
+  // Classes, feats, common items.
   "boon-of-fate": { key: "Destin" },
   "maneuvering-attack": { key: "AttaqueManoeuvrante" },
   "steps-of-the-fey": { key: "FouleeFees" },
   "potion-of-vitality": { key: "PotionVitalite" },
   "lantern-of-revealing": { key: "LanterneRevelation" },
-  // Monstres.
+  // Monsters.
   "gibbering": { key: "Babil" },
   "toxic-escape": { key: "FuiteToxique" },
   "ice-spear": { key: "LanceGlace" },

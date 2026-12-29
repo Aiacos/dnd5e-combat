@@ -44,7 +44,7 @@ export function sneakDiceOf(item) {
     try {
       const dice = parseDice(Roll.replaceFormulaData(formula, item.getRollData(), { missing: "0" }));
       if ( dice?.number > 0 ) return dice;
-    } catch(err) { logQuiet(err); /* formule illisible : le niveau */ }
+    } catch(err) { logQuiet(err); /* unreadable formula: the level */ }
   }
   return sneakDiceAtLevel(item?.actor?.classes?.rogue?.system?.levels ?? 0);
 }
@@ -104,7 +104,7 @@ export function sneakAttackFor(activity, attackMessage) {
   return { item, dice, issue, source, target };
 }
 
-/** Les parts de plus de l'Attaque sournoise (Assassinat au premier round) : `{ name, formula }`. */
+/** The extra parts of the Sneak Attack (Assassinate in the first round): `{ name, formula }`. */
 export function sneakBonusesOf(actor) {
   const firstRound = !!game.combat?.started && (game.combat.round === 1);
   return Array.from(actor?.items ?? []).flatMap(i => {
@@ -113,12 +113,12 @@ export function sneakBonusesOf(actor) {
   });
 }
 
-/** L'acteur a-t-il un item de cet identifiant (la trousse d'empoisonneur : `poisoners-kit`) ? */
+/** Does the actor have an item with this identifier (the Poisoner's Kit: `poisoners-kit`)? */
 function owns(actor, requires) {
   return Array.from(actor?.items ?? []).some(i => (identifierOf(i).id === requires) || (i.system?.identifier === requires));
 }
 
-/** Rang de taille de dnd5e. */
+/** dnd5e's size rank. */
 const sizeRank = size => SIZES.indexOf(size);
 
 /**
@@ -149,7 +149,7 @@ export function strikeMaxOf(actor) {
 }
 
 /* -------------------------------------------- */
-/*  §223 : automatique ou au choix              */
+/*  §223: automatic or by choice                */
 /* -------------------------------------------- */
 
 /** World setting: the Sneak Attack applies by itself to the first eligible hit of the turn ("auto") or the author chooses ("ask"). */

@@ -62,7 +62,7 @@ const open = new Map();
 const openKey = (messageId, actorUuid) => `${messageId}|${actorUuid}`;
 
 /* -------------------------------------------- */
-/*  Demande                                     */
+/*  Request                                     */
 /* -------------------------------------------- */
 
 /** Actors, tokens or uuids → distinct actors (an unlinked token keeps its synthetic actor). */
@@ -71,7 +71,7 @@ function actorsOf(list) {
   for ( const entry of list ?? [] ) {
     let actor = entry;
     if ( typeof entry === "string" ) actor = fromUuidSync(entry);
-    if ( actor?.actor ) actor = actor.actor;   // Token ou TokenDocument
+    if ( actor?.actor ) actor = actor.actor;   // Token or TokenDocument
     if ( (actor instanceof Actor) && !out.has(actor.uuid) ) out.set(actor.uuid, actor);
   }
   return [...out.values()];
@@ -252,7 +252,7 @@ async function decideBonus(message, actor, posted) {
 }
 
 /* -------------------------------------------- */
-/*  Chez celui qui lance                        */
+/*  On the roller's side                        */
 /* -------------------------------------------- */
 
 /** Waits for an aid's effect to be placed (the resolution goes through the active GM). */

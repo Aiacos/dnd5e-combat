@@ -62,7 +62,7 @@ export function setVisionAvailable(value) { available = !!value; }
 export function isVisionAvailable() { return available; }
 
 /* -------------------------------------------- */
-/*  Sources jetables                            */
+/*  Disposable sources                          */
 /* -------------------------------------------- */
 
 const sources = new Map();   // token id (or token id and corner) → { source, key }
@@ -672,7 +672,7 @@ export function visionFacts(attacker, target) {
 }
 
 /* -------------------------------------------- */
-/*  Depuis un acteur, depuis un point           */
+/*  From an actor, from a point                 */
 /* -------------------------------------------- */
 
 /** An actor's token on the displayed scene: its own (unlinked), otherwise the first of its tokens. */

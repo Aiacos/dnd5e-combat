@@ -145,7 +145,7 @@ export async function offerHeroicDamage(actor, rolls) {
 }
 
 /* -------------------------------------------- */
-/*  Tests libres et initiative                  */
+/*  Unprompted checks and initiative            */
 /* -------------------------------------------- */
 
 function checkName({ skill, tool, ability }) {
@@ -192,7 +192,7 @@ function onInitiativeMessage(message) {
 }
 
 /* -------------------------------------------- */
-/*  Donner l'Inspiration (MJ)                   */
+/*  Giving Inspiration (GM)                     */
 /* -------------------------------------------- */
 
 /** The GM gives or removes Inspiration (engine menu, `api.heroic.set`); a card tells the table. */

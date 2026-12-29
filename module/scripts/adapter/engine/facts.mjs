@@ -310,7 +310,7 @@ export function comesFromItemEffect(effect, id) {
  * `spec`: the identifier, or `{ item, effect }` for ONE effect of the item (§37: Bestow Curse — "Cursed Resilience", not the
  * other curses of the same spell).
  */
-/** §95 : l'acteur porte-t-il un effet actif d'un item de cet identifiant (Forme d'effroi, Courroux sauvage) ? */
+/** §95: does the actor carry an active effect of an item with this identifier (Form of Dread, Wild Wrath)? */
 export const carriesEffectFrom = (actor, identifier) => hasEffectFrom(actor, identifier);
 
 /** dnd5e's concentration effect (active-effect.mjs `createConcentrationEffectData`: status `concentrating`, `system.type`). */
@@ -617,7 +617,7 @@ export function factsFor({ source=null, target=null, activity=null, sourceToken=
     "activity.isSpell": isSpellCast(activity?.item),   // §48: a scroll too
     "activity.isWeapon": activity?.item?.type === "weapon",
     "activity.isMelee": isMelee,
-    // §279 : le genre d'arme (`weaponKind` : "unarmed", "simpleM", "martialM", "improv"…), null hors arme — { "activity.weaponKind": ["unarmed", "simpleM"] }.
+    // §279: the kind of weapon (`weaponKind`: "unarmed", "simpleM", "martialM", "improv"…), null without a weapon — { "activity.weaponKind": ["unarmed", "simpleM"] }.
     "activity.weaponKind": weaponKind(activity),
     // The base weapon (`system.type.baseItem`: "longbow", "shortbow"…), null for a non-weapon or without a base — a magic weapon
     // keeps its own, whatever its name: { "activity.baseItem": ["longbow", "shortbow"] } (Bracers of Archery).

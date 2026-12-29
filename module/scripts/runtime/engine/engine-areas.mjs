@@ -24,7 +24,7 @@ import { LOOKBACK, TRANSIENT_LINGER_MS, dispatcher, openingFor } from "./engine.
 import { tokenArt } from "../../adapter/support/token-art.mjs";
 
 /* -------------------------------------------- */
-/*  Zones d'effet                               */
+/*  Areas of effect                             */
 /* -------------------------------------------- */
 
 /** The latest use message of this activity; `unresolved`: which does not yet have a resolution. */
@@ -115,7 +115,7 @@ export async function onRegionCreated(region) {
         activity: rules.activity ?? null,
         ...(rules.activities ? { activities: rules.activities } : {}),
         exclude: area.excludeOrigin ? area.origin : null,
-        // §91 : le lanceur, dont le tour fait agir la zone (`casterPulse`).
+        // §91: the caster, whose turn makes the area act (`casterPulse`).
         source: area.origin ?? null,
         // §16.23: the area's replays respect whom it affects (Spirit Guardians spare allies).
         affects: area.affects ?? "", originDisposition: area.originDisposition ?? null, originSide: area.originSide ?? null,

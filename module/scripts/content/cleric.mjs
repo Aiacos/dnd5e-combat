@@ -78,7 +78,7 @@ export const CLERIC = Object.freeze({
   // Supreme Healing (level 17): "use the maximum value for each die" of a spell or a Channel Divinity that heals.
   "supreme-healing": { supremeHealing: true },
   // §295: Trickster's Favor (Trickery Domain) — "until you finish a Long Rest" (the data: one round).
-  // §296: Survivance — "5 × Cleric level HP divided among Bloodied creatures within 9 m (yourself included), not beyond half
+  // §296: Preserve Life — "5 × Cleric level HP divided among Bloodied creatures within 9 m (yourself included), not beyond half
   // their maximum HP": the list of Bloodied creatures, then the shared pool.
   "preserve-life": { pickTargets: { activities: ["dnd5eactivity000"], radius: 30, units: "ft", self: true, check: "allies", filter: "bloodied" },
     healPool: { activities: ["dnd5eactivity000"], cap: "halfMax", choose: true } },

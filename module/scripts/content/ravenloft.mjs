@@ -54,7 +54,7 @@ export const RAVENLOFT = Object.freeze({
   // (j3fPDd7Xi1nx6Xk4) carries the Constitution modifier: the engine applies it with the actual amount.
   "vampiric-bite": { empower: { damageType: "piercing", effect: "j3fPDd7Xi1nx6Xk4", excludeTypes: ["construct", "undead"] } },
 
-  /* Domaine de la Tombe (clerc) */
+  /* Grave Domain (Cleric) */
 
   // Circle of Mortality. Touch of Death: 1d4, 1d6 at Cleric level 11 (the item's scale value is stored under its
   // identifier — so under its translated name: `@scale.circle-of-mortality` cannot be read in French). Return to Life: the
@@ -165,7 +165,7 @@ export const RAVENLOFT = Object.freeze({
   // Dexterity), Prone on a failure; pushing 1.50 m instead: left to the GM.
   "feral-pounce": { hitRider: { save: "rW3uaSjC7gS5YQnM", item: "feral-pounce", oncePerTurn: true } },
 
-  /* §95 : sous-classes. */
+  /* §95: subclasses. */
 
   // Undead Patron, Form of Dread — Frightful Avatar: "once per turn, when you hit a creature with an attack roll,
   // you can force it to make a Wisdom save; Frightened until the end of your next turn" — under the Form (its effect on you).

@@ -556,7 +556,7 @@ export function monsterMissingStatus(html, { activities=[], effects=[] }={}) {
     const m = sentence.match(/\b(?:it|the target) has the (Prone|Restrained|Blinded|Deafened|Frightened|Poisoned|Stunned|Incapacitated|Paralyzed) condition\b/i)
       ?? sentence.match(/\b(?:it|the target) starts (burning)\b/i);
     if ( !m || /\b(?:While|until it takes damage|If this damage|reduces the target to 0)\b/i.test(sentence) ) continue;
-    // A condition applied by the engine has no duration: the only duration read is one turn (`effectEnds` "status:<état>", §334)
+    // A condition applied by the engine has no duration: the only duration read is one turn (`effectEnds` "status:<status>", §334)
     // — "until the start of the wyvern's next turn" (the caster), "until the end of its next turn" (the target).
     const turn = sentence.match(/\buntil the (start|end) of (?:the \S+?['’]s|its) next turn\b/i);
     const ends = turn ? `${/\bof its next turn/i.test(turn[0]) ? "bearer" : "caster"}Turn${(turn[1].toLowerCase() === "start") ? "Start" : "End"}` : null;

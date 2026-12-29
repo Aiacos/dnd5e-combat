@@ -42,7 +42,7 @@ function rageEffects(actor) {
   return ownActive ? [...copies, rage.effect] : copies;
 }
 
-/** L'acteur est-il en Rage ? */
+/** Is the actor raging? */
 export function isRaging(actor) {
   return rageEffects(actor).length > 0;
 }

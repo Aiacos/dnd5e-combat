@@ -60,7 +60,7 @@ export function sightingOf(observer, target) {
   // Devil's Sight and Truesight never spotted a creature hidden in Darkness.
   const lineFrom = (point, zone, end=null) => hasLineOfSight(point, target, observer.parent.levels?.get?.(observer.level), { end,
     throughDarkness: zone.darkness ? throughDarkness : zone.ownDarkness, externalRadius: observer.object?.externalRadius ?? 0 });
-  if ( outsideCone(observer, target) ) return { sensed, seeable: false, disadvantage: false };   // §182 : dans son dos
+  if ( outsideCone(observer, target) ) return { sensed, seeable: false, disadvantage: false };   // §182: behind its back
   // Along the clear lines between corners of the two spaces: the best lit of the parts that show. Failing that, from its eyes, as what
   // covers them allows.
   let shown = null;
@@ -96,7 +96,7 @@ export function passiveObservers(hidden) {
     if ( (token === hidden) || token.hidden || !actor || isObjectToken(token) ) continue;
     if ( !areEnemies(hidden, token) ) continue;
     if ( OUT_OF_ACTION.some(s => actor.statuses.has(s)) || actor.statuses.has(defeated) ) continue;
-    // O9g (§361) : contre un porteur de Cape elfique, la Perception passive perd 5.
+    // O9g (§361): against a wearer of a Cloak of Elvenkind, Passive Perception loses 5.
     const passive = Number(actor.system?.skills?.prc?.passive) - (hardToPerceive(hidden.actor) ? 5 : 0);
     out.push({ token, passive, ...sightingOf(token, hidden) });
   }

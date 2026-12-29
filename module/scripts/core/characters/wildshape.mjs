@@ -6,7 +6,7 @@
  * Pure functions.
  */
 
-/** Le nombre de formes connues d'un druide de ce niveau. */
+/** The number of forms known by a Druid of this level. */
 export function knownFormsMax(druidLevel) {
   if ( druidLevel >= 8 ) return 8;
   if ( druidLevel >= 4 ) return 6;
@@ -34,7 +34,7 @@ export function formMustEnd({ hp, statuses=[] }, incapacitating=[]) {
 }
 
 /* -------------------------------------------- */
-/*  Cercle de la Lune : deux identifiants (§432) */
+/*  Circle of the Moon: two identifiers (§432) */
 /* -------------------------------------------- */
 
 /** The two identifiers of the subclass: `moon` (Player's Handbook 2.2.0), `circle-moon` (dnd5e 6.1 preset). */

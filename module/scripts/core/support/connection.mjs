@@ -12,7 +12,7 @@ import { hash } from "./debug.mjs";
 
 export const LEVELS = Object.freeze(["ok", "info", "warn", "bad"]);
 
-/** Les seuils, en millisecondes sauf mention. */
+/** The thresholds, in milliseconds unless stated. */
 export const THRESHOLDS = Object.freeze({
   pingWarn: 300, pingBad: 1000,
   jitterWarn: 400,
@@ -121,7 +121,7 @@ export function diagnose({ pings, probe=null, reference={}, thresholds=THRESHOLD
   const add = (id, level, data={}) => out.push({ id, level, data });
   const T = thresholds;
 
-  // Connexion
+  // Connection
   if ( !pings?.median && (pings?.median !== 0) ) add("noAnswer", "bad", { lost: pings?.lost ?? 0, count: pings?.count ?? 0 });
   else {
     const level = (pings.median >= T.pingBad) ? "bad" : (pings.median >= T.pingWarn) ? "warn" : "ok";
@@ -140,7 +140,7 @@ export function diagnose({ pings, probe=null, reference={}, thresholds=THRESHOLD
     return sortFindings(out);
   }
 
-  // Versions et cache
+  // Versions and cache
   const diff = compareClients(reference, probe);
   if ( diff.foundry ) add("foundryVersion", "bad", diff.foundry);
   if ( diff.system ) add("systemVersion", "bad", diff.system);
@@ -165,7 +165,7 @@ export function diagnose({ pings, probe=null, reference={}, thresholds=THRESHOLD
   else if ( probe.character === "notOwned" ) add("characterNotOwned", "warn");
   if ( probe.diceSoNice ) add("diceSoNice", "info");
 
-  // Machine et affichage
+  // Machine and display
   if ( probe.gpu && SOFTWARE_GPU.test(probe.gpu) ) add("softwareGpu", "bad", { gpu: probe.gpu });
   if ( probe.webgl2 === false ) add("webgl2", "bad");
   if ( Number.isFinite(probe.maxTextureSize) && (probe.maxTextureSize <= T.textureWarn) ) add("texture", "warn", { size: probe.maxTextureSize });

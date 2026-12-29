@@ -11,7 +11,7 @@ export const BURNING = "burning";
 /** "1d4 fire damage at the start of each of its turns". */
 export const BURN_DAMAGE = Object.freeze({ formula: "1d4", type: "fire" });
 
-/** Cet effet met-il en feu son porteur ? */
+/** Does this effect set its bearer on fire? */
 export function isBurningEffect(effect) {
   if ( !effect || effect.disabled || effect.isSuppressed ) return false;
   if ( effect.statuses?.has?.(BURNING) ) return true;
@@ -22,7 +22,7 @@ export function isBurningEffect(effect) {
 /** The effects that set this actor on fire. */
 export const burningEffectsOf = actor => (actor?.effects ?? []).filter(isBurningEffect);
 
-/** L'acteur est-il en feu ? */
+/** Is the actor on fire? */
 export const isBurning = actor => burningEffectsOf(actor).length > 0;
 
 /** Immune to fire (it does not catch fire by spreading)? */

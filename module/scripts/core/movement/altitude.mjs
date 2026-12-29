@@ -15,7 +15,7 @@ const PLACEMENT = { walk: "ground", crawl: "ground", fly: "air", burrow: "under"
 
 export const placementOf = action => PLACEMENT[action] ?? null;
 
-/** La vitesse de la fiche qu'un mode demande (null : aucune). */
+/** The sheet speed a mode requires (null: none). */
 const SPEED = { fly: "fly", burrow: "burrow" };
 
 export const speedFor = action => SPEED[action] ?? null;

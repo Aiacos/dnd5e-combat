@@ -133,7 +133,7 @@ const router = createRouter({
   },
   // Who cancels what: a move stopped along the way is read like this in the console (get-client-errors, watch).
   refused: entry => {
-    noteRefused(entry);   // §380 : un geste de la piste
+    noteRefused(entry);   // §380: one gesture of the trail
     console.log(`${MODULE_ID} | ${entry.hook} cancelled by "${entry.label}"`);
   },
   // §98: survey of the times (runtime/support/perf.mjs).

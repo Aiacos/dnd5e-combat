@@ -725,7 +725,7 @@ async function aimBolt(activity, cloud) {
 /** §59: the "Place the zone" button of the card of a Cone or Line with personal range — the same aiming. */
 function onPreTemplate(activity) {
   if ( lineDashOf(activity) ) return;
-  // §162 : un mur, par points.
+  // §162: a wall, by points.
   const wall = wallAreaOf(activity);
   if ( wall?.token.object && wall.token.isOwner ) {
     aimWall(activity, wall, points => placeWall(activity, points)).catch(err => console.error(`${MODULE_ID} | wall placement`, err));

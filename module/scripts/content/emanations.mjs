@@ -21,7 +21,7 @@ export const EMANATIONS = Object.freeze({
   "stench": { on: "turnStart" },             // Ghast, Hezrou, Troglodyte
   "fetid-aura": { on: "turnStart" },         // Swarm of Dretches
   "fear-aura": { on: "turnStart", affects: "enemy" },   // Pit Fiend: "any enemy that starts its turn in the aura"
-  "gibbering": { on: "turnStart" },          // Bouche gibbering : la sauvegarde seule, la table d1d8 reste au MJ
+  "gibbering": { on: "turnStart" },          // Gibbering Mouther: the save only, the d1d8 table stays with the GM
   "vile-appearance": { on: "turnStart", sees: true },   // Sea Hag: "and can see the hag's true form"
   // K1 (§322), Ravenloft creatures: same form, "any creature (any enemy) that starts its turn in the Emanation" — Zombie Clot,
   // Unspeakable Horror ("while it is not Incapacitated", 24-hour Immunity, read in the text), Plague Spreader.
@@ -68,11 +68,11 @@ export const SPACE_SHARERS = Object.freeze({
   "swarm": "mutual", "misty-form": "mutual"
 });
 
-/** M8 (§18.17) : Avaler / Engloutir (adapter/monsters/swallow.mjs). */
+/** M8 (§18.17): Swallow / Engulf (adapter/monsters/swallow.mjs). */
 export const SWALLOWS = Object.freeze(["swallow", "engulf"]);
 
 export const NO_OPPORTUNITY = Object.freeze({
-  "agile": "always",                 // Cerf, Rat
+  "agile": "always",                 // Deer, Rat
   "flyby": "flying",                 // Owl, Giant Owl, Gargoyle, Hippogriff, Giant Wasp, Peryton, Pteranodon…
   // Actions: "moves up to its Speed without provoking Opportunity Attacks" (the text must say so, see Engulf).
   "feral-strike": "afterUse", "frenzied-rush": "afterUse", "smelting-charge": "afterUse", "trampling-charge": "afterUse",

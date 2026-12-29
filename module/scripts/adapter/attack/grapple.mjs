@@ -156,7 +156,7 @@ export function grappleFacts(effect, grappledToken, factors) {
 }
 
 /* -------------------------------------------- */
-/*  L'agrippeur : sa marque, ses victimes       */
+/*  The grappler: its mark, its victims         */
 /* -------------------------------------------- */
 
 /** The "Grapples: …" marks of a grappler actor (one per victim). */

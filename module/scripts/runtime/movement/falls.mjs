@@ -34,7 +34,7 @@ const wanted = actor => (mode() === "always") || ((mode() === "combat") && !!com
 /** This actor's tokens on the displayed scene (the active GM sees the combat's scene). */
 const tokensOf = actor => (actor?.getActiveTokens?.(false, true) ?? []).filter(t => t.parent === canvas?.scene);
 
-/** Un token en l'air, au-dessus de son sol. */
+/** A token in the air, above its floor. */
 const aloft = token => (token._source.elevation ?? 0) > groundUnder(token, committedPosition(token)) + 1e-6;
 
 /** A flying creature that can no longer move: Grappled or Restrained (its Speed is 0), without hover. */
@@ -45,9 +45,9 @@ function grounded(token) {
   if ( actor.statuses?.has?.("ethereal") ) return false;   // §225: no gravity in the Ethereal Plane
   // Without flight (or flight reduced to 0 by an effect): this is dnd5e's ordinary rule, which already makes it fall.
   if ( !((movement.speeds?.fly ?? movement.fly ?? 0) > 0) ) return false;
-  if ( ["climb"].includes(token._source.movementAction) ) return false;      // l'escalade a ses propres chutes (runtime/movement/climb.mjs)
+  if ( ["climb"].includes(token._source.movementAction) ) return false;      // climbing has its own falls (runtime/movement/climb.mjs)
   const statuses = actor.statuses ?? new Set();
-  if ( statuses.has("falling") || statuses.has("prone") || statuses.has("incapacitated") ) return false;   // dnd5e s'en charge
+  if ( statuses.has("falling") || statuses.has("prone") || statuses.has("incapacitated") ) return false;   // dnd5e takes care of it
   return statuses.has("grappled") || statuses.has("restrained");
 }
 

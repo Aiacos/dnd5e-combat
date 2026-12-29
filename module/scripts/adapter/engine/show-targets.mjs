@@ -7,7 +7,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 
 /* -------------------------------------------- */
-/*  §125 : the targets an action holds          */
+/*  §125: the targets an action holds           */
 /* -------------------------------------------- */
 
 /**

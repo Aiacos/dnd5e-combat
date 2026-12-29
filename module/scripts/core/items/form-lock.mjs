@@ -47,7 +47,7 @@ export function validateFormLock(value, damageTypes=null) {
   return errors;
 }
 
-/** Les erreurs de `suspends` (vide = valide). */
+/** The errors of `suspends` (empty = valid). */
 export function validateSuspends(value) {
   const ok = Array.isArray(value) && value.length && value.every(k => SUSPENDABLE.includes(k)) && (new Set(value).size === value.length);
   return ok ? [] : [`suspends: non-empty list among ${SUSPENDABLE.join(", ")}`];

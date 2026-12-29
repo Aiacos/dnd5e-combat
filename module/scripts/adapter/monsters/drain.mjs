@@ -31,7 +31,7 @@ export function damageSourceMessage(options) {
   return options?.originatingMessage ?? options?.origin ?? null;
 }
 
-/** Le maximum de PV en vigueur : `hp.effectiveMax` = `max` + `tempmax` (attributes.mjs:468) — `hp.max` reste celui de base. */
+/** The HP maximum in force: `hp.effectiveMax` = `max` + `tempmax` (attributes.mjs:468) — `hp.max` stays the base one. */
 export function effectiveMax(actor) {
   const hp = actor.system.attributes.hp;
   return hp.effectiveMax ?? (hp.max + (hp.tempmax ?? 0));

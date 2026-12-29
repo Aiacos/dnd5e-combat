@@ -3,7 +3,7 @@
  *  - `armor`: the bearer dons armor ("any": Mage Armor) or heavy armor ("heavy": Rage);
  *  - `apart`: the bearer and the caster are separated by more than the distance (Warding Bond: 18 m; Compelled Duel: 9 m at the
  *    end of the caster's turn);
- *  - `zeroHp` : the bearer and/or the caster drops to 0 HP (`true` = either; `"caster"`: Warding Bond, issue #150) ;
+ *  - `zeroHp`: the bearer and/or the caster drops to 0 HP (`true` = either; `"caster"`: Warding Bond, issue #150) ;
  *  - `unaffected`: the use affected nobody (all the saves succeeded, no hit landed) — the concentration drops,
  *    the spell has nothing left to hold (Hold Person, Banishment…). Table comfort, world setting.
  *

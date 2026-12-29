@@ -32,7 +32,7 @@ function lastStandAtZero(actor, updates) {
   return null;
 }
 
-/** L'item d'Acharnement de l'acteur, s'il lui reste une utilisation ; sinon null. */
+/** The actor's Relentless Endurance item, if it has a use left; otherwise null. */
 export function enduranceOf(actor) {
   const item = (actor?.items ?? []).find(i => !!contentOf(i).entry?.endurance);
   if ( !item ) return null;

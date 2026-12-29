@@ -380,9 +380,9 @@ export const ITEM_FIXES = Object.freeze({
     dataFixes: [{ path: "system.activities.L5OnUjZIn27NHd2E.effects", from: [{ _id: "9npFjYvEL3twc99F" }], value: [] }] },
   "tome-of-clear-thought": { onUsesSpent: { activity: "OCFufJcLGbTJqDqS", effects: ["nDtcdGVAy36CP4Wn"] },  // Intelligence
     dataFixes: [{ path: "system.activities.OCFufJcLGbTJqDqS.effects", from: [{ _id: "jXvtCEBoDCydH8fa" }], value: [] }] },
-  "tome-of-leadership-and-influence": { onUsesSpent: { activity: "3dQNGt7ALqZaPgkD", effects: ["9npFjYvEL3twc99F"] },  // Charisme
+  "tome-of-leadership-and-influence": { onUsesSpent: { activity: "3dQNGt7ALqZaPgkD", effects: ["9npFjYvEL3twc99F"] },  // Charisma
     dataFixes: [{ path: "system.activities.3dQNGt7ALqZaPgkD.effects", from: [{ _id: "9npFjYvEL3twc99F" }], value: [] }] },
-  "tome-of-understanding": { onUsesSpent: { activity: "5cPQGohyjYHSemQF", effects: ["jXvtCEBoDCydH8fa"] },  // Sagesse
+  "tome-of-understanding": { onUsesSpent: { activity: "5cPQGohyjYHSemQF", effects: ["jXvtCEBoDCydH8fa"] },  // Wisdom
     dataFixes: [{ path: "system.activities.5cPQGohyjYHSemQF.effects", from: [{ _id: "jXvtCEBoDCydH8fa" }], value: [] }] },
   // §457: Horseshoes of a Zephyr — "Attach Horseshoes" applies the "Faster" effect of the Horseshoes of Speed (`9lS2…`,
   // absent from the item), and the item lost its own. Recreated from SRD 6.1 (`equipment24`): ignore Difficult Terrain.
@@ -631,7 +631,7 @@ export const ITEM_FIXES = Object.freeze({
   "sun-blade": { ...BANE("sun-blade", ["undead"], "1d8", "radiant"), carriedLight: { bright: 15, dim: 30, units: "ft", sunlight: true } },  // Core#289: "The light is sunlight"
   "sword-of-kas": BANE("sword-of-kas", ["undead"], "2d10", "slashing"),
 
-  /* ---- O5c (§341) : options au toucher, critiques ---- */
+  /* ---- O5c (§341): on-hit options, Critical Hits ---- */
 
   // Sword of Sharpness (enchantment): "on a 20, an extra 14 slashing damage and one level of Exhaustion"
   // (the 14: the data's Critical Hit, batch O1).

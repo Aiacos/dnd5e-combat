@@ -291,7 +291,7 @@ export async function settleDamageAtZero(actor, amount, options) {
 }
 
 /* -------------------------------------------- */
-/*  Jet contre la mort                          */
+/*  Death saving throw                          */
 /* -------------------------------------------- */
 
 /**

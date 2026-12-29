@@ -114,7 +114,7 @@ export function dataFixPlan(source, fixes) {
   return plan;
 }
 
-/** Le plan change-t-il quelque chose ? */
+/** Does the plan change anything? */
 export const planIsEmpty = plan => !plan || (!Object.keys(plan.item).length && !plan.effects.length && !plan.create.length);
 
 /** Writes a value at a dotted path of a plain object, creating the intermediate objects. */

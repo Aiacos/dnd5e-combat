@@ -49,7 +49,7 @@ export { afterTeleport, currentTeleport, selfTeleportOf, teleportClick, teleport
 export { dashLimit, dashPreview, dashProblem, dashRefusal, dashStrike, dashTargets, lineDashOf, transpose } from "../movement/dash.mjs";
 
 /* -------------------------------------------- */
-/*  Ce que le tour permet                       */
+/*  What the turn allows                        */
 /* -------------------------------------------- */
 
 /**
@@ -632,7 +632,7 @@ export async function fleeFrom(token, anchor, { extra=0, dryRun=false }={}) {
   const distance = token.parent.grid.distance || 5;
   const cap = movementCap(token);
   const history = historyCosts(token);
-  const speed = speedOf(token.actor, readUnitFactors(), token._source?.movementAction ?? null, token.parent)?.speed ?? 0;   // §229 : vol, nage…
+  const speed = speedOf(token.actor, readUnitFactors(), token._source?.movementAction ?? null, token.parent)?.speed ?? 0;   // §229: flying, swimming…
   const left = Number.isFinite(cap) ? (cap - history.spent - history.excluded) : speed;
   const maxCost = (Number.isFinite(cap) ? cap : (history.spent + history.excluded + speed)) + (Number(extra) || 0);
   const cells = Math.floor((Math.max(0, left) + (Number(extra) || 0)) / distance);
@@ -756,7 +756,7 @@ export function contactRefusal(token, target, activity) {
   if ( !contactAction(activity) ) return null;
   if ( target === token ) return loc("Retour.PasSoi");
   if ( (basicActionOf(activity.item) === "help") && !hostileTo(token, target) ) return loc("Retour.PasEnnemi");
-  // §281 : `grappleSize.bonus` — l'auteur compte comme plus grand pour Agripper et Pousser (Poids lourd).
+  // §281: `grappleSize.bonus` — the author counts as larger for Grapple and Shove ("Poids lourd").
   if ( (activity.type === "save") && (sizeRankOf(target.actor) > sizeRankOf(token.actor) + 1 + grappleRulesOf(token.actor).bonus) ) return loc("Retour.TropGrand");
   return null;
 }
@@ -852,7 +852,7 @@ export async function engage(token, target, activity, { mode=null, fast=false, u
     // The widened Help does not need the helper to see the enemy: only the enemy must perceive him (sheet, Harper Agent).
     const ranged = (reach.normal > 1) && !rangeOf(activity, mode).helpReach;
     const seeing = ranged;
-    const blind = ranged && (gap <= reach.normal) && !lineOfSightThrough(token, target);   // issue #42 : comme `rangeStatus`
+    const blind = ranged && (gap <= reach.normal) && !lineOfSightThrough(token, target);   // issue #42: like `rangeStatus`
     if ( (gap > reach.normal) || blind ) {
       const plan = planPath(token, { target, reachCells: reach.normal, seeing }, { maxCost: movementCap(token) });
       const withinLong = !blind && (gap <= reach.long);

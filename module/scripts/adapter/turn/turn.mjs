@@ -311,7 +311,7 @@ function isUnarmedOption(activity) {
   return (activity.type === "save") && (item.type === "weapon") && (id === "unarmed-strike");
 }
 
-/** Les objets dont l'usage est l'action Utiliser (PHB 2024) : ni arme, ni sort, ni aptitude. */
+/** The objects whose use is the Utilize action (PHB 2024): neither weapon, nor spell, nor feature. */
 const UTILIZE_TYPES = new Set(["consumable", "tool", "loot", "equipment", "container"]);
 
 /**
@@ -375,7 +375,7 @@ export function rangeOf(activity, attackMode=null) {
   const weapon = (activity.type === "attack") && (activity.item?.type === "weapon") ? activity.item.system.range : null;
   if ( !weapon ) {
     const range = { value: prepared.value ?? prepared.reach ?? null, long: prepared.long ?? null, units: prepared.units };
-    // §32 : Sort ample, retenu pour ce sort.
+    // §32: Distant Spell, held for this spell.
     const distant = (activity.item?.type === "spell") && (range.units !== "self") && pendingMetamagic(activity.actor).includes("distant");
     return attunedReach(activity, cantripRange(activity, spellSniperRange(activity, distant ? distantRange(range) : range)));
   }

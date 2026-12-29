@@ -121,7 +121,7 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
 }
 
 /* -------------------------------------------- */
-/*  Engloutir en marchant (Cube, Blob)          */
+/*  Engulfing while moving (Cube, Blob)         */
 /* -------------------------------------------- */
 
 /** Swallower → { turn, done }: the engulf action was used this turn; `done`: already targeted during this move. */

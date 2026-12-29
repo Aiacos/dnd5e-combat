@@ -5,7 +5,7 @@
  * migration would.
  */
 
-/** L'identifiant du statut de dnd5e 6.1 (`CONFIG.DND5E.statusEffects.antimagic`). */
+/** The identifier of the dnd5e 6.1 status (`CONFIG.DND5E.statusEffects.antimagic`). */
 export const ANTIMAGIC_STATUS = "antimagic";
 
 /** The type of the dnd5e 6.1 region behavior that applies the status. */

@@ -152,7 +152,7 @@ export function factionRelation(a, b, table=TABLE) {
   return RELATIONS.includes(value) ? value : null;
 }
 
-/** Ennemis ? Sans relation de faction : Amical contre Hostile, comme `areHostile`. */
+/** Enemies? Without a faction relation: Friendly against Hostile, like `areHostile`. */
 export function hostileSides(a, b) {
   const r = factionRelation(a, b);
   return r ? r === "hostile" : areHostile(a?.disposition, b?.disposition);

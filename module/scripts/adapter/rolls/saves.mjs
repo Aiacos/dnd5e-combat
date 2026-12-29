@@ -125,12 +125,12 @@ export async function readActivityRegion(region) {
 }
 
 /**
- * @param {ChatMessage} message  Message de type "save".
+ * @param {ChatMessage} message  Message of type "save".
  * @returns {{origin: string|null, request: string|null, actor: string|null, total: number}|null}
  */
 export function readSaveMessage(message) {
   const roll = message.rolls?.[0];
-  if ( !roll || (message.system?.type && (message.system.type !== "ability")) ) return null;   // ni concentration ni mort
+  if ( !roll || (message.system?.type && (message.system.type !== "ability")) ) return null;   // neither concentration nor death
   return {
     origin: message._source.system?.origin ?? null,
     request: message.getFlag("dnd5e", "requestResult")?.requestId ?? null,

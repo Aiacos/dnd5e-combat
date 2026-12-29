@@ -68,7 +68,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("height", "fa-solid fa-arrows-up-down", ["altitude", "volumes"]),
       g("mouseMove", "fa-solid fa-route", ["clickToMove", "pathPreview", "teleportPlanning", "allySpaceOutOfCombat", "sharedSpaceProne"]),
       g("fire", "fa-solid fa-fire", ["fireSpread"], { tag: "house" }),
-      g("doors", "fa-solid fa-door-closed", ["doorReach", "lockFailure", "grateWalls"])   // §476 : murs grilles
+      g("doors", "fa-solid fa-door-closed", ["doorReach", "lockFailure", "grateWalls"])   // §476: grate walls
     ] },
   { id: "vision", icon: "fa-solid fa-eye",
     keys: ["vision", "passivePerception", "twilightDarkness", "unconsciousSenses", "hearingRange", "anonymousLocated", "visionCones", "coneAngles", "stealthRules", "surpriseFromStealth", "factionRules", "factionIcons",

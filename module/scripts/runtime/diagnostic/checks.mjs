@@ -304,7 +304,7 @@ const phbEffects = {
 };
 
 /* -------------------------------------------- */
-/*  3. Objets aux effets perdus                  */
+/*  3. Items with lost effects                   */
 /* -------------------------------------------- */
 
 const lostEffects = {
@@ -381,7 +381,7 @@ const lostTemplates = {
 };
 
 /* -------------------------------------------- */
-/*  4. Parchemins de sort                        */
+/*  4. Spell scrolls                             */
 /* -------------------------------------------- */
 
 const scrolls = {
@@ -604,7 +604,7 @@ function importedCheck(def) {
 }
 
 /* -------------------------------------------- */
-/*  5. Actions de base sur les tas d'Item Piles   */
+/*  5. Basic actions on Item Piles piles          */
 /* -------------------------------------------- */
 
 const pileBasics = {
@@ -776,7 +776,7 @@ const magicalEffects = {
 };
 
 /* -------------------------------------------- */
-/*  10. Manuel des joueurs 3.0.0                  */
+/*  10. Player's Handbook 3.0.0                   */
 /* -------------------------------------------- */
 
 /**
@@ -916,7 +916,7 @@ const phb3Items = {
 };
 
 /* -------------------------------------------- */
-/*  Sorts en double (doublons-sorts.js)          */
+/*  Duplicate spells (doublons-sorts.js)         */
 /* -------------------------------------------- */
 
 /**

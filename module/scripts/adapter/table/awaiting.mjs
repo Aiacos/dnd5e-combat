@@ -27,7 +27,7 @@ export const AWAITING_HOOK = `${MODULE_ID}.awaiting`;
 
 /** The waits open on THIS client (those it broadcasts): id → entry. */
 const mine = new Map();
-/** Toutes les attentes connues de ce client, la sienne comprise. */
+/** All the waits this client knows of, its own included. */
 let known = [];
 
 const publish = () => Hooks.callAll(AWAITING_HOOK, awaitingList());
@@ -45,7 +45,7 @@ export function pruneKnown() {
   if ( known.length !== before ) publish();
 }
 
-/** Changer le tableau de ce client et le publier. */
+/** Change this client's board and publish it. */
 export function changeAwaiting(change) {
   known = applyAwaiting(known, change);
   publish();
@@ -177,7 +177,7 @@ export function receiveAwaiting(payload={}, { user }={}) {
     publish();
     return true;
   }
-  // Un client ne parle que de ses propres attentes.
+  // A client only speaks for its own waits.
   const from = user?.id ?? null;
   if ( payload.type === "add" ) {
     if ( from && (payload.entry?.userId !== from) ) return false;

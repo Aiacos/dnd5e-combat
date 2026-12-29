@@ -215,7 +215,7 @@ export function sameActivity(a, b) {
 export function damagedByOriginSide({ damager, origin, damagerDisposition=null, originDisposition=null, damagerSide=null, originSide=null }) {
   if ( !damager || !origin ) return false;
   if ( damager === origin ) return true;
-  // §181 : quand les factions disent quelque chose de ce couple, elles l'emportent sur les dispositions.
+  // §181: when the factions say something about this pair, they prevail over the dispositions.
   const relation = (damagerSide && originSide) ? factionRelation(damagerSide, originSide) : null;
   if ( relation ) return relation === "allied";
   return (damagerDisposition !== null) && (damagerDisposition === originDisposition) && [1, -1].includes(damagerDisposition);

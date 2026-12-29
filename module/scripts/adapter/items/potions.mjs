@@ -120,7 +120,7 @@ export function completeEffectChanges(effect) {
 }
 
 /* -------------------------------------------- */
-/*  Issue #31 : action Bonus ou action           */
+/*  Issue #31: Bonus Action or action            */
 /* -------------------------------------------- */
 
 /**

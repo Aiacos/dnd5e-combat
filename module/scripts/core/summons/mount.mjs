@@ -81,7 +81,7 @@ export function bondBreaker(statuses=[]) {
 }
 
 /**
- * Le lien tombe-t-il ? Rend `{ who: "rider"|"mount", status }` (ou `status: "zeroHp"`), ou null.
+ * Does the bond drop? Returns `{ who: "rider"|"mount", status }` (or `status: "zeroHp"`), or null.
  * @param {{rider: {statuses: string[], hp: number|null}, mount: {statuses: string[], hp: number|null}}} p
  */
 export function bondBroken({ rider, mount }) {

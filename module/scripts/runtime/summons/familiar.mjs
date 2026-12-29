@@ -134,7 +134,7 @@ export async function handleRecall({ token: tokenUuid, point }, { user }={}) {
   try { [created] = await masterToken.parent.createEmbeddedDocuments("Token", [data]); }
   catch(err) {
     console.error(`${MODULE_ID} | familiar not recalled`, err);
-    await master.setFlag(MODULE_ID, "pocket", pocket);   // rien n'est perdu
+    await master.setFlag(MODULE_ID, "pocket", pocket);   // nothing is lost
     return false;
   }
   if ( !created ) { await master.setFlag(MODULE_ID, "pocket", pocket); return false; }

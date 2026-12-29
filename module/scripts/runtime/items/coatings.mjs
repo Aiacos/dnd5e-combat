@@ -35,7 +35,7 @@ async function onResolution(resolution) {
 }
 
 /* -------------------------------------------- */
-/*  O9h : enduits (Poison standard)             */
+/*  O9h: coatings (Basic Poison)                */
 /* -------------------------------------------- */
 
 /** What the actor can coat according to the rule (weapons, ammunition). */

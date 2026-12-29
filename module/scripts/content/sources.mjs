@@ -60,12 +60,12 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // Dhampir species (Ravenloft: The Horrors Within).
   rhwVampiricBitnE: "vampiric-bite",
   rhwSpiderClimb7F: "spider-climb",
-  // Domaine de la Tombe (clerc).
+  // Grave Domain (Cleric).
   rhwCSCircleofMOG: "circle-of-mortality",
   rhwCSPathtotheCb: "path-to-the-grave",
   rhwCSSentinelaOa: "sentinel-at-deaths-door",
   rhwCSDivineRea8I: "divine-reaper",
-  // §93 : Dons sombres.
+  // §93: Dark Gifts.
   rhwAberrantAnato: "aberrant-anatomy",
   rhwEchoingSoulGK: "echoing-soul",
   rhwLivingShadow2: "living-shadow",

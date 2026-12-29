@@ -39,7 +39,7 @@ export function scatterZones(scene) {
 }
 
 /* -------------------------------------------- */
-/*  Pose                                        */
+/*  Placing                                     */
 /* -------------------------------------------- */
 
 /** The rectangle that contains a region's shapes (pixels). */
@@ -132,7 +132,7 @@ export function scatterStop(token, movement, operation) {
 }
 
 /* -------------------------------------------- */
-/*  Ramasser                                    */
+/*  Picking up                                  */
 /* -------------------------------------------- */
 
 /** The scattered-object areas this token can pick up: out of combat, on the area or in contact. */

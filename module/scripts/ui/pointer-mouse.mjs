@@ -48,7 +48,7 @@ import { clickAttackTarget, hoverStrike } from "./click-attack.mjs";
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
 
 /* -------------------------------------------- */
-/*  Souris                                      */
+/*  Mouse                                       */
 /* -------------------------------------------- */
 
 const onBoard = event => !!canvas.ready && (event.target === canvas.app?.view);
@@ -416,7 +416,7 @@ export function setCursor(kind) {
   else delete document.body.dataset.dnd5eCombatCursor;
 }
 
-/** Le token sous la souris. */
+/** The token under the mouse. */
 /**
  * GM: a double right click on a token opens its configuration — the core's gesture (Token#_onClickRight2), which the engine's menu
  * intercepted as soon as a token was in hand (user's request, 2026-10-18). The first click opens the menu as before;

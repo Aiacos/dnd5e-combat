@@ -41,7 +41,7 @@ import { log, loc, notice, rolledAndShown, tokenOfActor } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
 
 /* -------------------------------------------- */
-/*  Tient-elle encore ?                         */
+/*  Does it still hold?                         */
 /* -------------------------------------------- */
 
 /** Grapples whose grappler cannot be found: reported once, not at every check. */
@@ -96,7 +96,7 @@ function scenesOf(actor) {
 }
 
 /* -------------------------------------------- */
-/*  La marque de l'agrippeur                    */
+/*  The grappler's mark                         */
 /* -------------------------------------------- */
 
 /** A Grappled placed with a known grappler: the mark "Grapples: <victim>" on the grappler. */

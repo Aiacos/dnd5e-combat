@@ -29,7 +29,7 @@ import { placeArrivalArea } from "../../adapter/areas/self-area.mjs";
 /* -------------------------------------------- */
 
 /** Refusal of the last destination, per token: the intention asks whether to force, else resumes the aiming instead of giving up. */
-const refusedTeleports = new Map();   // §411 : uuid du token → `{ to, lines }`, de quoi forcer
+const refusedTeleports = new Map();   // §411: token uuid → `{ to, lines }`, what is needed to force it
 
 /**
  * The range of a teleportation, in the scene's unit: that of the native activity (`teleport.value`, prepared by

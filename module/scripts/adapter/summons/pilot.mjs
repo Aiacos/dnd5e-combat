@@ -230,7 +230,7 @@ export function pulseOf(tokenDoc) {
   return activity ? { rule, activity } : null;
 }
 
-/** L'objet n'occupe-t-il pas son espace (Main de Bigby) ? */
+/** Does the object not occupy its space (Bigby's Hand)? */
 export function isIntangible(tokenDoc) {
   const pilot = pilotOf(tokenDoc);
   if ( pilot ) return pilot.rule.occupies === false;

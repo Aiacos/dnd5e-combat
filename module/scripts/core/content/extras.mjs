@@ -54,7 +54,7 @@ export function validateExtras(entry, at, errors) {
     && entry.grantsConditionImmunities.every(s => (typeof s === "string") && /^[a-z]+$/.test(s))) ) {
     errors.push(`${at}grantsConditionImmunities: list of condition ids`);
   }
-  // §299 : aptitudes tenues par la Rage.
+  // §299: features held by the Rage.
   if ( "duringRage" in entry ) {
     const d = entry.duringRage;
     const ids = k => !(k in d) || (Array.isArray(d[k]) && d[k].length && d[k].every(isId));

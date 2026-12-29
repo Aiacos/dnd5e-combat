@@ -57,7 +57,7 @@ export async function onMarkSplashResolution(resolution) {
   const range = lengthIn(rule.range.value, rule.range.units, scene.grid.units, readUnitFactors());
   const alive = t => t.actor && !t.hidden && !isObjectToken(t) && (t.id !== self.id) && ((t.actor.system?.attributes?.hp?.value ?? 0) > 0);
   const tokens = scene.tokens.filter(alive).map(t => ({ id: t.id, name: t.name, first: t.id === first.id,
-    enemy: areEnemies(self, t), seen: canSee(self, t) !== false,   // des documents de token (adapter/vision/vision.mjs)
+    enemy: areEnemies(self, t), seen: canSee(self, t) !== false,   // token documents (adapter/vision/vision.mjs)
     distance: (t.id === first.id) ? 0 : distanceBetween(first, t).value }));   // in the scene's unit
   const choices = splashTargets(tokens, range);
   if ( !choices.length ) return;

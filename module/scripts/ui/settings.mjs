@@ -104,7 +104,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
 
   #module = MODULE_ID;
   #scroll = {};            // scroll kept from one render to the next (ui/scroll.mjs)
-  #tab = new Map();        // module → sous-onglet ouvert
+  #tab = new Map();        // module → open sub-tab
   #query = "";
   #hiddenList = false;     // #386 step 3: the reminder's list is open
   #opened = new Set();     // help unfolded by hand ("module.key")
@@ -539,7 +539,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     await this.close();
     ui.notifications.info(loc("Reglages.Enregistre"));
     if ( !reload ) return;
-    // Comme l'accueil (niveau d'automatisation) : on confirme, puis tout le monde recharge (le MJ) ou ce poste seul.
+    // Like the welcome window (automation level): we ask for confirmation, then everyone reloads (the GM) or this station alone.
     const yes = await foundry.applications.api.DialogV2.confirm({
       classes: ["das-themed"],
       window: { title: tr("DND5ECOMBAT.Reglages.Titre") }, content: `<p>${esc(loc("Reglages.RechargerQuestion"))}</p>`, rejectClose: false
@@ -608,7 +608,7 @@ export function registerWindow(def) {
     advanced: def.advanced ?? [], houseRules: def.houseRules ?? [], gmOnly: def.gmOnly ?? [] }, def.menu ?? {});
 }
 
-/** Le moteur : ses outils. */
+/** The engine: its tools. */
 const ENGINE_TOOLS = Object.freeze({
   welcome: () => openWelcome(),
   releaseNotes: () => openReleaseNotes(),

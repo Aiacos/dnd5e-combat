@@ -43,7 +43,7 @@ import { log, loc, notice, logQuiet } from "../shared.mjs";
 export const TOPPLE_QUERY = `${MODULE_ID}.toppleSave`;
 const TOPPLE_TIMEOUT_MS = 40000;
 
-/** The key of the current combat turn ("combat.round.tour"), or null out of combat. */
+/** The key of the current combat turn ("combat.round.turn"), or null out of combat. */
 const turnKey = () => currentTurnKey();
 
 /** Physical properties of the weapon that a damage part keeps (magical, silvered, adamantine). */
@@ -270,7 +270,7 @@ async function onCleaveUsed(message) {
 /* -------------------------------------------- */
 
 /**
- * §537 : on every attack roll (`dnd5e.preRollAttackV2`, before the configuration window, which dnd5e skips with fast attacks), the
+ * §537: on every attack roll (`dnd5e.preRollAttackV2`, before the configuration window, which dnd5e skips with fast attacks), the
  * weapon's standing choice becomes `config.mastery`; dnd5e reads it in `_buildAttackConfig` (documents/activity/attack.mjs) and records
  * it on the attack message (`system.mastery`), which the rest of this file plays. dnd5e has already set `config.mastery` to its default
  * (the weapon's own, or the last one used) before this hook, so the standing choice always replaces it. With fast attacks off, dnd5e's
@@ -313,7 +313,7 @@ function onAttackRolledLocally(rolls, { subject, ammoUpdate }={}) {
 }
 
 /**
- * §537 : store the standing mastery of a weapon (menu of the token or of the sheet), with feedback for the whole table. Returns the
+ * §537: store the standing mastery of a weapon (menu of the token or of the sheet), with feedback for the whole table. Returns the
  * mastery now used, or null when the weapon does not offer `choice`.
  * @param {Item5e} item
  * @param {string} choice   A mastery key among the weapon's options.

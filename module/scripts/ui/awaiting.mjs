@@ -19,7 +19,7 @@ import { route } from "../runtime/router.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { applyTheme } from "./theme.mjs";
 
-/** Le sablier de Font Awesome 6 (`hourglass-half`). */
+/** The Font Awesome 6 hourglass (`hourglass-half`). */
 const HOURGLASS = "";
 const BANNER_ID = "das-awaiting-banner";
 /** Size, as a fraction of a cell; duration of a cycle (the hourglass flips, then runs out). */

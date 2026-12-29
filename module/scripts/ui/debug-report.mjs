@@ -240,7 +240,7 @@ export function debugMenuEntry(target) {
 }
 
 /* -------------------------------------------- */
-/*  Retour visuel                               */
+/*  Visual feedback                             */
 /* -------------------------------------------- */
 
 /**

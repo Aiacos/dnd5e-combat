@@ -184,7 +184,7 @@ async function handleWindowQuery({ actor: uuid }) {
 }
 
 /* -------------------------------------------- */
-/*  Fiche                                       */
+/*  Sheet                                       */
 /* -------------------------------------------- */
 
 function badgeTooltip(item, active) {
@@ -223,7 +223,7 @@ function decorate(app, element) {
 }
 
 /* -------------------------------------------- */
-/*  Aptitude, repos                             */
+/*  Feature, rest                               */
 /* -------------------------------------------- */
 
 function onPreDisplayCard(item) {

@@ -497,7 +497,7 @@ export function registerAreas() {
     const at = await noteSummonExpiry(tokenDoc);
     if ( at !== null ) log(`${tokenDoc.name}: dismissed at world time ${at} (in ${at - game.time.worldTime} s)`);
   }), { executor: true, label: "summon: duration not recorded" });
-  // §230 : Appel de destrier — le nouveau destrier remplace l'ancien.
+  // §230: Find Steed — the new steed replaces the old one.
   route("createToken", async tokenDoc => {
     for ( const token of replacedSummons(tokenDoc) ) await dismissSummon(token, `replaced by ${tokenDoc.name}`);
   }, { executor: true, label: "summon: previous one not replaced" });

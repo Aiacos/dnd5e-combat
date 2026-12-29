@@ -80,7 +80,7 @@ export async function applySuggested() {
 }
 
 /* -------------------------------------------- */
-/*  Affectation                                  */
+/*  Assignment                                   */
 /* -------------------------------------------- */
 
 const docOf = t => t?.document ?? t ?? null;
@@ -131,7 +131,7 @@ function onPreCreateToken(token, data) {
 }
 
 /* -------------------------------------------- */
-/*  Rancunes                                     */
+/*  Grudges                                      */
 /* -------------------------------------------- */
 
 /** Make two sides hostile on a scene (faction ids or token uuid); `clear`: lift that grudge (or all of them). */
@@ -174,7 +174,7 @@ async function onResolution(resolution) {
 }
 
 /* -------------------------------------------- */
-/*  API et inscription                           */
+/*  API and registration                         */
 /* -------------------------------------------- */
 
 /** `api.factions` (§181): read for everyone, write for the GM. */
@@ -208,7 +208,7 @@ export const factionsApi = Object.freeze({
   grudge: (a, b, { clear=false, scene=canvas?.scene }={}) => grudge(scene, a, b, { clear }),
   /** A scene's grudges (the displayed scene by default): `[[a, b], …]`. */
   grudges: (scene=canvas?.scene) => scene?.getFlag(MODULE_ID, "grudges") ?? [],
-  /** Poser ou lever l'attitude d'un token (`"neutral"` : rendu, l'ennemi de personne hors de sa faction). */
+  /** Set or lift the attitude of a token (`"neutral"`: given back, nobody's enemy outside its faction). */
   stance: async (token, stance=null) => {
     const d = docOf(token);
     if ( stance ) await d.setFlag(MODULE_ID, "stance", stance);

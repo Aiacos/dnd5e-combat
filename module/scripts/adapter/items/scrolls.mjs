@@ -45,7 +45,7 @@ export async function buildSpellIndex() {
   return known.size;
 }
 
-/** Est-ce un parchemin de sort ? */
+/** Is it a spell scroll? */
 export const isScroll = item => (item?.type === "consumable") && (item.system?.type?.value === "scroll");
 
 /**

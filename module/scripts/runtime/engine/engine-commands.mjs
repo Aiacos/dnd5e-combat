@@ -104,7 +104,7 @@ import { braceCut } from "../../core/movement/forced-move.mjs";
 import { applyPassiveReductions } from "../damage/passive-reductions.mjs";
 
 /* -------------------------------------------- */
-/*  Commandes de la machine d'action            */
+/*  Commands of the action machine              */
 /* -------------------------------------------- */
 
 /**

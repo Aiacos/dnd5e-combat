@@ -14,7 +14,7 @@ import { log } from "../shared.mjs";
 
 const ETHEREAL = "ethereal";
 
-/** L'effet de Clignotement que porte l'acteur, ou null. */
+/** The Blink effect the actor carries, or null. */
 function blinkOf(actor) {
   return Array.from(actor?.effects ?? []).find(e => {
     if ( e.disabled || e.isSuppressed ) return false;

@@ -11,12 +11,12 @@ import { contentOf } from "../content/content.mjs";
 
 const FLAG = "fortitude";
 
-/** L'item de Robustesse de la non-vie de l'acteur, ou null. */
+/** The actor's Undead Fortitude item, or null. */
 export function fortitudeOf(actor) {
   return (actor?.items ?? []).find(i => !!contentOf(i).entry?.fortitude) ?? null;
 }
 
-/** La sauvegarde en attente : `{ dc, item }`, ou null. */
+/** The pending save: `{ dc, item }`, or null. */
 export const pendingFortitude = actor => actor?.getFlag(MODULE_ID, FLAG) ?? null;
 
 /**

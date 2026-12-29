@@ -117,7 +117,7 @@ function onRender(app, element) {
     });
   }
   section._aids = aids;
-  lockRoll(app);   // un rendu complet refait les boutons de jet
+  lockRoll(app);   // a full render makes the roll buttons again
   section.innerHTML = `<legend>${esc(loc("AideTest.Titre"))}</legend>${buttons}`;
 }
 

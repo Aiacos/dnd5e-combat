@@ -58,7 +58,7 @@ const tokenDoc = t => t?.document ?? t ?? null;
 const scenesTokens = scene => scene?.tokens?.contents ?? [];
 
 /* -------------------------------------------- */
-/*  Monter, descendre                           */
+/*  Mounting, dismounting                       */
 /* -------------------------------------------- */
 
 /** The movement the rider has left this turn (null out of combat) and what mounting or dismounting costs, or the issue. */
@@ -189,7 +189,7 @@ async function seatedRiders() {
   }
 }
 
-/** Assied le cavalier au centre de l'espace de sa monture (MJ actif). */
+/** Seats the rider at the centre of its mount's space (active GM). */
 async function seat(rider, mount) {
   await drawAbove(rider, mount);
   const at = committedPosition(mount);
@@ -280,7 +280,7 @@ async function onMoveToken(token, movement, operation) {
 }
 
 /* -------------------------------------------- */
-/*  Chute                                        */
+/*  Falling                                      */
 /* -------------------------------------------- */
 
 /** Active GM: a condition or HP changed on this actor — does the link of its pairs drop? */

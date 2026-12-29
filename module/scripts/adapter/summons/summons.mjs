@@ -102,7 +102,7 @@ export function applyPreferredActors(activity) {
 export function summonCountAt(activity, profile, level, formula=null) {
   try {
     const data = activity.getRollData?.() ?? {};
-    // §387 : the profile's own count, read with `@scaling` at that level; the content's formula (`summon.chooseCount`) for a profile
+    // §387: the profile's own count, read with `@scaling` at that level; the content's formula (`summon.chooseCount`) for a profile
     // without one (Arcana Unleashed, Undead Thralls: its fixed profiles count 3 and 5 undead where the content's formula says 1 and 3).
     const count = summonCountFormula(profile?.count, formula, level, activity?.item?.system?.level);
     const rollData = { ...data, item: { ...(data.item ?? {}), level }, scaling: count.scaling };
@@ -245,7 +245,7 @@ export async function makeSummonHostile(tokenDoc) {
   return true;
 }
 
-/** L'effet de concentration de l'invocateur sur cet item, ou null. */
+/** The summoner's concentration effect on this item, or null. */
 export function concentrationOn(item) {
   const actor = item?.actor;
   for ( const effect of actor?.effects ?? [] ) {

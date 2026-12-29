@@ -74,7 +74,7 @@ export function mountProblemFor(rider, mount) {
     alreadyRidden: !!riderOf(mount), riding: !!mountOf(rider), riderStatuses: statusesOf(rider), mountStatuses: statusesOf(mount) });
 }
 
-/** Le lien de ce couple tombe-t-il (core/summons/mount.mjs `bondBroken`) ? */
+/** Does the bond of this pair drop (core/summons/mount.mjs `bondBroken`)? */
 export function bondBrokenFor(rider, mount) {
   return bondBroken({ rider: { statuses: statusesOf(rider), hp: hpOf(rider) }, mount: { statuses: statusesOf(mount), hp: hpOf(mount) } });
 }

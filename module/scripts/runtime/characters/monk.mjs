@@ -89,7 +89,7 @@ function dexterousDamage(config) {
   return true;
 }
 
-/** Les utilisations restantes de l'item de cet identifiant, et l'item. */
+/** The remaining uses of the item with this identifier, and the item. */
 function focusOf(actor, identifier) {
   const item = actor?.items?.find(i => identifierOf(i).id === identifier);
   const left = Number(item?.system?.uses?.value);

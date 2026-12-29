@@ -32,12 +32,12 @@ export function variantPlanOf(item) {
 
 const bloodied = isBloodiedActor;
 
-/** Centre d'un token en cases. */
+/** Centre of a token, in cells. */
 function centerCells(p, size) {
   return { x: (p.x / size) + ((p.width ?? 1) / 2), y: (p.y / size) + ((p.height ?? 1) / 2) };
 }
 
-/** Pieds parcourus en ligne droite vers la cible juste avant l'attaque (core/monsters/variants.mjs, `straightChargeFeet`). */
+/** Feet travelled in a straight line toward the target just before the attack (core/monsters/variants.mjs, `straightChargeFeet`). */
 export function chargedFeet(attacker, target) {
   const scene = attacker?.parent;
   const grid = scene?.grid;

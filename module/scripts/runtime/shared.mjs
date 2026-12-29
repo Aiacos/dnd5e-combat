@@ -78,7 +78,7 @@ export function say(speaker, lines, flags=null, { whisper=null }={}) {
   return ChatMessage.implementation.create(data);
 }
 
-/** Attendre `ms` millisecondes. */
+/** Wait `ms` milliseconds. */
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const loc = (key, data) => data ? game.i18n.format(`DND5ECOMBAT.${key}`, data) : game.i18n.localize(`DND5ECOMBAT.${key}`);
@@ -208,5 +208,5 @@ export async function rolledAndShown(roll) {
   return [Object.create(rolls[0], { total: { value: total } }), ...rolls.slice(1)];
 }
 
-/** Le token (document) d'un acteur : celui d'un acteur de token, sinon le premier actif. */
+/** The token (document) of an actor: that of a token actor, otherwise the first active one. */
 export const tokenOfActor = actor => actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;

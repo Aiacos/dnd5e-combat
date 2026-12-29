@@ -64,7 +64,7 @@ const ON_SAVE_MULTIPLIER = Object.freeze({ half: 0.5, none: 0, full: 1 });
 const same = resolution => ({ resolution, commands: [] });
 
 /* -------------------------------------------- */
-/*  Lecture                                     */
+/*  Reading                                     */
 /* -------------------------------------------- */
 
 /** A resolution of this schema, or null. */
@@ -94,7 +94,7 @@ export function affectedTargets(resolution) {
   return resolution.plan.attack ? reachable.filter(t => (t.hit === true) || (resolution.plan.potent && missed(t))) : reachable;
 }
 
-/** Les cibles atteintes dont on attend encore la sauvegarde. */
+/** The targets hit whose save is still awaited. */
 export function pendingSaves(resolution) {
   if ( !resolution.plan.save ) return [];
   return affectedTargets(resolution).filter(t => t.save === null);
@@ -213,7 +213,7 @@ const withinMargin = (margin, failed) => !margin || ((failed !== null) && (faile
  */
 export function applicationPlan(resolution) {
   const { plan } = resolution;
-  const exclusive = new Set((plan.choice?.options ?? []).map(o => o.id));   // parmi eux, seul l'effet choisi passe
+  const exclusive = new Set((plan.choice?.options ?? []).map(o => o.id));   // among them, only the chosen effect goes through
   // §401: one choice per target (`perTarget`) — `resolution.choice` is then { token: id }.
   const chosenFor = token => ((resolution.choice && (typeof resolution.choice === "object")) ? resolution.choice[token] : resolution.choice);
   return affectedTargets(resolution).map(t => {
@@ -231,7 +231,7 @@ export function applicationPlan(resolution) {
     // on a failure.
     if ( t.evasion && evasionApplies(plan, t.evasion) ) multiplier = saved ? 0 : 0.5;
     else if ( magicEvasionApplies(plan, t) ) multiplier = 0;
-    if ( saved && (t.save?.interposed === true) && plan.damage ) multiplier = 0;   // §133 : Interposer le bouclier
+    if ( saved && (t.save?.interposed === true) && plan.damage ) multiplier = 0;   // §133: Interpose Shield
     if ( t.halved ) multiplier *= 0.5;   // Uncanny Dodge (§16.11): half the attack's damage, rounded by dnd5e
     multiplier *= (t.times ?? 1);         // Magic Missile (§16.27): as many times the damage as projectiles received
     // §504 (B24): the grapple chosen in place of the damage — no damage, the Grappled condition (escape DC declared).
@@ -254,7 +254,7 @@ export function applicationPlan(resolution) {
 }
 
 /* -------------------------------------------- */
-/*  Ouverture                                   */
+/*  Opening                                     */
 /* -------------------------------------------- */
 
 /**

@@ -569,7 +569,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
   // K7 (§328): `absorbsDamage` — damage types the bearer turns into healing (Acid Absorption of the Clay Golem).
   if ( ("absorbsDamage" in entry) && !(Array.isArray(entry.absorbsDamage) && entry.absorbsDamage.length
     && entry.absorbsDamage.every(s => (typeof s === "string") && /^[a-z]+$/.test(s))) ) errors.push(`${at}absorbsDamage: list of damage types`);
-  // C12-j : `regainOnShortRest` — identifiants d'items dont les utilisations reviennent au Repos court.
+  // C12-j: `regainOnShortRest` — identifiers of items whose uses come back on a Short Rest.
   if ( "regainOnShortRest" in entry ) errors.push(...validateRegainOnShortRest(entry.regainOnShortRest, at));
   // C12-d: `grants` — the item's `activity` activity given to the targets of the `from` activity (Dragon's Breath).
   if ( ("grants" in entry) && !(isObject(entry.grants) && isId(entry.grants.from) && isId(entry.grants.activity)
@@ -877,7 +877,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       }
       // §298: "free" — the use costs the budget nothing (Sacred Weapon: "when you take the Attack action").
       if ( ("cost" in rule) && !["action", "bonus", "reaction", "free"].includes(rule.cost) ) errors.push(`${at}usageLimits.${id}.cost: action, bonus, reaction, free`);
-      // §486 : seulement sous un effet, ou hors de lui — identifiant d'item ou id d'effet, seul ou en liste non vide.
+      // §486: only under an effect, or outside it — item identifier or effect id, alone or in a non-empty list.
       for ( const key of ["whileEffect", "unlessEffect"] ) {
         if ( !(key in rule) ) continue;
         const v = rule[key];
@@ -1072,7 +1072,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     errors.push(`${at}concentrationBreaker: true, "item" or absent`);
   }
   if ( ("interposeShield" in entry) && (entry.interposeShield !== true) ) errors.push(`${at}interposeShield: true or absent`);
-  // §132 : coups.
+  // §132: hits.
   if ( ("piercer" in entry) && (entry.piercer !== true) ) errors.push(`${at}piercer: true or absent`);
   if ( ("critMark" in entry) && !(isObject(entry.critMark) && (typeof entry.critMark.damageType === "string") && entry.critMark.damageType
     && ["against", "by"].includes(entry.critMark.side) && Object.keys(entry.critMark).every(k => ["damageType", "side"].includes(k))) ) {
@@ -1084,7 +1084,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     && (!("grapplers" in entry.grappleDamage) || (entry.grappleDamage.grapplers === true))) ) {
     errors.push(`${at}grappleDamage: { formula, damageType, grapplers?: true }`);
   }
-  // §131 : dons de tir.
+  // §131: ranged feats.
   if ( "rangedFeat" in entry ) {
     const r = entry.rangedFeat;
     if ( !isObject(r) || !["weapon", "crossbow", "spell"].includes(r.kind)
@@ -1096,7 +1096,7 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
       errors.push(`${at}rangedFeat: { kind: weapon | crossbow | spell, cover?: true | "half", closeCombat?, longRange?, offhandModifier?: true, spellRange?: { value, units } }`);
     }
   }
-  // §130 : effets de don conditionnels.
+  // §130: conditional feat effects.
   if ( "effectWhile" in entry ) {
     const ARMORS = ["light", "medium", "heavy"];
     const okIf = c => isObject(c) && Object.keys(c).every(k => ["armor", "notArmor", "oneHanded", "inCombat", "abilityAtLeast", "light", "wildShaped", "hasEffect", "unarmored", "concentratingOn", "boosted", "bloodied", "disengaged"].includes(k))

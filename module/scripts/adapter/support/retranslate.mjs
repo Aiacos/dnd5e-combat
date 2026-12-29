@@ -8,7 +8,7 @@
 import { retranslateItem, retranslateActor } from "../../core/diagnostic/localize.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
-/** La source de compendium d'un document (`_stats.compendiumSource`, sinon l'ancien `flags.core.sourceId`). */
+/** The compendium source of a document (`_stats.compendiumSource`, otherwise the old `flags.core.sourceId`). */
 export const sourceOf = doc => doc?._stats?.compendiumSource ?? doc?.flags?.core?.sourceId ?? null;
 
 /** A reader of translated references, with its cache: returns the compendium document if it carries Babele's original payload. */

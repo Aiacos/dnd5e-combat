@@ -5,7 +5,7 @@
  * name of an area spell visible on the scene.
  */
 
-/** L'ordre d'affichage des sources. */
+/** The display order of the sources. */
 const ORDER = ["manual", "wall", "surface", "creature", "grapple", "zone", "earth"];
 
 /**

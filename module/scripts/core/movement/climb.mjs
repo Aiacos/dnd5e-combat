@@ -94,7 +94,7 @@ export function climbableCells({ remaining, gridDistance, multiplier, ceilingCel
 export const climbCheckDue = (lastAt, now, intervalMs) => !Number.isFinite(lastAt) || ((now - lastAt) >= intervalMs);
 
 /* -------------------------------------------- */
-/*  Plafonds (lot 2)                            */
+/*  Ceilings (batch 2)                          */
 /* -------------------------------------------- */
 
 /**
@@ -138,7 +138,7 @@ export function hangsFrom(elevation, depth, gridDistance, ceiling) {
 export const flippedScale = scaleY => -(Number(scaleY) || 1);
 
 /* -------------------------------------------- */
-/*  Contenu (lot 3)                             */
+/*  Content (batch 3)                           */
 /* -------------------------------------------- */
 
 /**
