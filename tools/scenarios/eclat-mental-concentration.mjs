@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
@@ -87,12 +87,12 @@ export default {
       await ctx.call("move-token", { tokenId: bandit.id, x: m.x, y: m.y - 3 * grid, elevation: 0 });
       await pause(700);
       // In combat: out of combat, V14 expires a "1 round" effect as soon as the world time moves (SPEC §23).
-      if ( !ctx.expect(await fight(), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Magicien's turn") ) return;
       let failed = null;
       for ( let i = 0; (i < 20) && !failed; i++ ) {
         await ctx.removeEffectsNamed(bandit, /Slivered|Éclat/i);
         if ( !(await concentrating()) ) await concentrate();
-        if ( !i && !ctx.expect((await concentrating()) > 0, "le Bandit se concentre sur Bénédiction") ) return;
+        if ( !i && !ctx.expect((await concentrating()) > 0, "the Bandit concentrates on Bénédiction") ) return;
         // The Foundry client's clock stamps the chat messages, so `since` comes from it, not from the bench's clock.
         const since = (await script("return Date.now();")) ?? (Date.now() - 2000);
         const u = await ctx.use({ tokenId: mage.id, itemId: sliver, targetTokenIds: [bandit.id], activityType: "save" });
@@ -108,30 +108,30 @@ export default {
           await pause(1000);
         }
       }
-      if ( !ctx.expect(!!failed, "Éclat mental : sauvegarde ratée (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!failed, "Éclat mental: save failed (20 tries at most)") ) return;
 
       // The damage asks for a Concentration save; the engine rolls it for the GM's Bandit.
       let saves = [];
       for ( const stop = Date.now() + 15000; !saves.length && (Date.now() < stop); await pause(500) ) saves = (await concentrationSaves(failed.since)) ?? [];
-      if ( !ctx.expect(saves.length > 0, "les dégâts demandent une sauvegarde de concentration, jouée") ) {
+      if ( !ctx.expect(saves.length > 0, "the damage asks for a concentration save, played") ) {
         for ( const l of (await ctx.engineLog()).slice(-15) ) ctx.log(l.slice(0, 200));
         return;
       }
       const conc = saves.at(-1); // nothing follows the failed try, so the last one is its own save
-      ctx.expect(/1d4/.test(conc.formula ?? ""), `la sauvegarde de concentration porte le −1d4 : « ${conc.formula} »`);
+      ctx.expect(/1d4/.test(conc.formula ?? ""), `the concentration save carries the −1d4: « ${conc.formula} »`);
       await pause(2000);
       const left = await sliverOn();
-      if ( left ) ctx.log(`effet encore là : créé à ${left._stats?.createdTime}, carte de concentration à ${conc.at} (écart ${conc.at - (left._stats?.createdTime ?? 0)} ms)`);
-      if ( !ctx.expect(!left, "l'Éclat mental tombe après la sauvegarde de concentration") ) {
+      if ( left ) ctx.log(`effect still there: created at ${left._stats?.createdTime}, concentration card at ${conc.at} (gap ${conc.at - (left._stats?.createdTime ?? 0)} ms)`);
+      if ( !ctx.expect(!left, "the Éclat mental drops after the concentration save") ) {
         for ( const l of (await ctx.engineLog()).slice(-15) ) ctx.log(l.slice(0, 200));
       }
       const next = await ctx.engine("rollSave", { tokenId: bandit.id, ability: "dex" });
-      ctx.expect(!/1d4/.test(next.formula ?? ""), `la sauvegarde suivante ne porte plus le d4 : « ${next.formula} »`);
+      ctx.expect(!/1d4/.test(next.formula ?? ""), `the next save no longer carries the d4: « ${next.formula} »`);
     } finally {
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
     }
     await pause(1000);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

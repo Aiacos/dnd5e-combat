@@ -752,6 +752,7 @@
   "DND5ECOMBAT.Amadou.Choisir": "要使用哪个光源？",
   "DND5ECOMBAT.Marque.MauvaisOeil": "已抵抗摄心目光",
   "DND5ECOMBAT.Marque.Huile": "沾满油",
+  "DND5ECOMBAT.Marque.Attache": "被附着（有生物攀附其上）",
   "DND5ECOMBAT.Marque.Immunite": "已免疫（豁免成功）",
   "DND5ECOMBAT.Huile.Enflammee": "覆盖{name}的油燃烧起来，造成 5 点火焰伤害。",
   "DND5ECOMBAT.Amadou.Allumer": "点燃：{item}",

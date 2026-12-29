@@ -1,6 +1,6 @@
 /**
- * §361, lot O9g de la repasse des objets : Cape elfique. Arène de test (Guerrier, Zombi).
- *  La Perception passive du Zombi contre le Guerrier perd 5 quand le Guerrier porte la cape harmonisée ; rangée, elle revient.
+ * §361, batch O9g of the item pass: Elven Cloak. Test arena (Fighter, Zombie).
+ *  The Zombie's passive Perception against the Fighter loses 5 when the Fighter wears the attuned cloak; stowed, it comes back.
  */
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -10,9 +10,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const { data: ftok } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });
@@ -25,7 +25,7 @@ export default {
     await set(cloak, { system: { equipped: true, attuned: true } });
     await pause(400);
     const cloaked = await passive();
-    ctx.expect(Number.isFinite(plain) && (cloaked === plain - 5), `Perception passive du Zombi : ${plain} → ${cloaked} avec la cape`);
+    ctx.expect(Number.isFinite(plain) && (cloaked === plain - 5), `passive Perception of the Zombi: ${plain} → ${cloaked} with the cape`);
     await set(cloak, { system: { equipped: false, attuned: false } });
   }
 };

@@ -1,6 +1,6 @@
 /**
- * §316, sous-lot C12-a de la repasse terme par terme : réactions et fenêtres. Arène des sorts (Lanceur, Cible).
- *  - Rage persistante : les Rages dépensées reviennent au jet d'initiative, une fois (l'utilisation de l'aptitude) ;
+ * §316, sub-batch C12-a of the term-by-term review: reactions and windows. Spells Arena (Caster, Target).
+ *  - Persistent Rage: the spent Rages return at the Initiative roll, once (the use of the feature);
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -21,7 +21,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const lent = [];
     const lend = async (uuid, extra={}) => {
@@ -43,7 +43,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const itemOf = async id => ((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === id);
@@ -62,8 +62,8 @@ export default {
       await pause(2500);
       const spent = Number((await itemOf(rage))?.system?.uses?.spent) || 0;
       const paid = Number((await itemOf(persistent))?.system?.uses?.spent) || 0;
-      ctx.expect(spent === 0, `au jet d'initiative, les Rages reviennent (dépensées : 3 → ${spent})`);
-      ctx.expect(paid === 1, `une utilisation de Rage persistante dépensée (${paid})`);
+      ctx.expect(spent === 0, `on the initiative roll, the Rages come back (spent: 3 → ${spent})`);
+      ctx.expect(paid === 1, `one use of Rage persistante spent (${paid})`);
     });
 
   }

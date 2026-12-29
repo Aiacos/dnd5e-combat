@@ -1,6 +1,6 @@
 /**
- * §263 : Vague destructrice — « chaque créature de votre choix prise dans l'Émanation » : le Paladin la lance avec le Guerrier (allié)
- * et le Bandit (ennemi) à côté de lui ; seul le Bandit fait la sauvegarde.
+ * §263: Destructive Wave — "each creature of your choice caught in the Emanation": the Paladin casts it with the Fighter
+ * (ally) and the Bandit (enemy) next to the Paladin; only the Bandit makes the saving throw.
  */
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -9,7 +9,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Paladin", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Guerrier, Bandit requis : non applicable"); return; }
+    if ( !["Paladin", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Guerrier, Bandit required: not applicable"); return; }
     const [pal, guerrier, bandit] = await Promise.all(["Paladin", "Guerrier", "Bandit"].map(n => ctx.token(n)));
     const grid = await ctx.gridSize();
     const homes = [];
@@ -32,8 +32,8 @@ export default {
     if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     const r = await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     const names = (r?.targets ?? []).map(t => t.name);
-    ctx.expect(names.includes("Bandit"), `le Bandit fait la sauvegarde (${names.join(", ") || "personne"})`);
-    ctx.expect(!names.includes("Guerrier"), "le Guerrier, allié du Paladin, est épargné");
-    ctx.expect(!names.includes("Paladin"), "le Paladin non plus");
+    ctx.expect(names.includes("Bandit"), `the Bandit makes the save (${names.join(", ") || "nobody"})`);
+    ctx.expect(!names.includes("Guerrier"), "the Guerrier, the Paladin's ally, is spared");
+    ctx.expect(!names.includes("Paladin"), "nor is the Paladin");
   }
 };

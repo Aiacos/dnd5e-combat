@@ -8,11 +8,11 @@
  *  Sneaky Casting:
  *  - hidden, Ray of Frost on the Bandit (a spell attack, Verbal component) → still hidden after the cast;
  *  - the turn ends in the Bandit's sight (no cover) → the hidden state ends;
- *  - hidden again, Mage Armor (Verbal) behind a wall between him and the Bandit (Total Cover) → still hidden after the cast and after the
- *    turn's end;
+ *  - hidden again, Mage Armor (Verbal) behind a wall between him and the Bandit (Total Cover) → still hidden after the cast and
+ *    after the turn's end;
  *  - without the feature, hidden, Mage Armor → the hidden state ends at once.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitude prêtée, emplacements, état caché, effets de Mage Armor, mur, positions, PV, combat.
+ * Restored: lent feature, slots, hidden state, Mage Armor effects, wall, positions, HP, combat.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, readItem, setSlots } from "../lib/arcana.mjs";
 
@@ -23,9 +23,9 @@ export default {
   name: "Arcana Unleashed C5 — Spell Subterfuge : Shrouding Spells (Foncer et se Cacher après un sort), Sneaky Casting (caché en lançant)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -92,34 +92,34 @@ export default {
     };
 
     // --- Shrouding Spells --------------------------------------------------------------------------------------------------------------
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn") ) return;
     const uses0 = (await readItem(ctx, mage, feat))?.uses;
     const s1 = await cast(missile, { slot: true, targets: [bandit], answer: /^Yes$|^Oui$/, face: 20 });
     const msgs1 = await ctx.messagesSince(s1.since);
     const budget = (await ctx.engine("budget", { tokenId: mage.id }).catch(() => null)) ?? {};
     const after = await hidden();
     const uses1 = (await readItem(ctx, mage, feat))?.uses;
-    ctx.log(`Shrouding Spells : ${JSON.stringify({ asked: s1.asked && { title: s1.asked.title, buttons: s1.asked.buttons }, uses: [uses0, uses1],
+    ctx.log(`Shrouding Spells: ${JSON.stringify({ asked: s1.asked && { title: s1.asked.title, buttons: s1.asked.buttons }, uses: [uses0, uses1],
       budget: { dashed: budget.dashed, dashes: budget.dashes, speed: budget.speed, stood: budget.stood }, hidden: after,
       cards: msgs1.map(m => `${m.type}:${m.alias}:${(m.flavor ?? "").slice(0, 30)}`) })}`);
-    ctx.expect(!!s1.asked, "Projectile magique (Action, emplacement) : Shrouding Spells proposé");
-    ctx.expect((uses1?.spent ?? 0) === (uses0?.spent ?? 0) + 1, `oui : une utilisation dépensée (${uses0?.spent} → ${uses1?.spent})`);
-    ctx.expect(!!budget.dashed || (Number(budget.dashes) > 0), "Foncer pris (le budget du tour)");
-    ctx.expect(msgs1.some(m => (m.type === "check") || /Stealth|Discrétion/i.test(m.flavor ?? "")) && (after.length > 0), "Se cacher joué : test de Discrétion, le Magicien caché (d20 forcé à 20)");
+    ctx.expect(!!s1.asked, "Projectile magique (Action, slot): Shrouding Spells offered");
+    ctx.expect((uses1?.spent ?? 0) === (uses0?.spent ?? 0) + 1, `yes: one use spent (${uses0?.spent} → ${uses1?.spent})`);
+    ctx.expect(!!budget.dashed || (Number(budget.dashes) > 0), "Foncer taken (the turn's budget)");
+    ctx.expect(msgs1.some(m => (m.type === "check") || /Stealth|Discrétion/i.test(m.flavor ?? "")) && (after.length > 0), "Se cacher played: Stealth check, the Magicien hidden (d20 forced to 20)");
     const s2 = await cast(ray, { targets: [bandit], ms: 6000 });
-    if ( s2.asked ) ctx.log(`après Rayon de givre : ${JSON.stringify({ title: s2.asked.title, text: s2.asked.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200), buttons: s2.asked.buttons })}`);
-    ctx.expect(!s2.asked, "Rayon de givre (tour de magie, sans emplacement) : aucune question");
+    if ( s2.asked ) ctx.log(`after Rayon de givre: ${JSON.stringify({ title: s2.asked.title, text: s2.asked.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200), buttons: s2.asked.buttons })}`);
+    ctx.expect(!s2.asked, "Rayon de givre (cantrip, no slot): no question");
 
     // --- Sneaky Casting ------------------------------------------------------------------------------------------------------------------
     if ( !(await hidden()).length ) await hide();
     await cast(ray, { targets: [bandit], face: 15, ms: 4000 });
     const h1 = await hidden();
-    ctx.log(`caché, Rayon de givre lancé : ${JSON.stringify(h1)}`);
-    ctx.expect(h1.length > 0, "caché, Rayon de givre (attaque de sort, composante verbale) : toujours caché après le sort");
+    ctx.log(`hidden, Rayon de givre cast: ${JSON.stringify(h1)}`);
+    ctx.expect(h1.length > 0, "hidden, Rayon de givre (spell attack, verbal component): still hidden after the spell");
     await endTurn();
     const h2 = await hidden();
-    ctx.log(`fin du tour à découvert : ${JSON.stringify(h2)}`);
-    ctx.expect(!h2.length, "le tour finit sous les yeux du Bandit (aucun abri) : plus caché");
+    ctx.log(`end of turn in the open: ${JSON.stringify(h2)}`);
+    ctx.expect(!h2.length, "the turn ends in plain view of the Bandit (no cover): no longer hidden");
 
     // Hidden again, a wall between the Magicien and the Bandit.
     const x = anchor.x + (3 * grid);
@@ -128,16 +128,16 @@ export default {
     if ( wallId ) walls.push(wallId);
     await pause(1000);
     const cover = await ctx.engine("cover", { attackerId: bandit.id, targetId: mage.id }).catch(() => null);
-    ctx.expect(cover?.degree === "total", `un mur entre eux : Abri total (${cover?.degree ?? "aucun"})`);
-    if ( !ctx.expect(await turnOf(mage), "tour suivant du Magicien") ) return;
+    ctx.expect(cover?.degree === "total", `a wall between them: total cover (${cover?.degree ?? "none"})`);
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's next turn") ) return;
     await hide();
     const s3 = await cast(armor, { slot: true, answer: /^No$|^Non$/, ms: 6000 });
     const h3 = await hidden();
-    ctx.log(`caché derrière le mur, Armure du mage : ${JSON.stringify({ hidden: h3, asked: !!s3.asked, error: s3.error })}`);
-    ctx.expect(h3.length > 0, "caché, Armure du mage (composante verbale) : toujours caché après le sort");
+    ctx.log(`hidden behind the wall, Armure du mage: ${JSON.stringify({ hidden: h3, asked: !!s3.asked, error: s3.error })}`);
+    ctx.expect(h3.length > 0, "hidden, Armure du mage (verbal component): still hidden after the spell");
     await endTurn();
     const h4 = await hidden();
-    ctx.expect(h4.length > 0, `le tour finit derrière l'Abri total : toujours caché (${JSON.stringify(h4)})`);
+    ctx.expect(h4.length > 0, `the turn ends behind total cover: still hidden (${JSON.stringify(h4)})`);
 
     // Without the feature.
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: feat }).catch(() => {});
@@ -146,10 +146,10 @@ export default {
       if ( !(await hidden()).length ) await hide();
       await cast(armor, { slot: true, ms: 4000 });
       const h5 = await hidden();
-      ctx.expect(!h5.length, `sans Spell Subterfuge, Armure du mage : plus caché aussitôt (${JSON.stringify(h5)})`);
+      ctx.expect(!h5.length, `without Spell Subterfuge, Armure du mage: no longer hidden right away (${JSON.stringify(h5)})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

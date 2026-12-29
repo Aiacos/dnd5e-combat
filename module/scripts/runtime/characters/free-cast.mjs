@@ -1,11 +1,11 @@
 /**
- * Un sort lancé « dans la même action », sans emplacement (clé `freeCast` : Intervention divine). L'activité de l'aptitude, qui
- * coûte l'action et l'utilisation, retient le lancement sur le lanceur (`flags["dnd5e-combat"].freeCast`) ; le sort suivant qui
- * convient part sans emplacement et sans coût d'action (core/characters/free-cast.mjs), puis la retenue est oubliée. Les composantes
- * matérielles ne sont pas vérifiées par le moteur : rien à lever. Inscrit avant registerTurn, comme la Métamagie.
+ * A spell cast "in the same action", without a slot (key `freeCast`: Divine Intervention). The feature's activity, which
+ * costs the action and the use, holds the casting on the caster (`flags["dnd5e-combat"].freeCast`); the next spell that
+ * fits goes without a slot and without action cost (core/characters/free-cast.mjs), then the hold is forgotten. Material
+ * components are not checked by the engine: nothing to lift. Registered before registerTurn, like Metamagic.
  * Heroes of Faerun F5, brick 6: the rule's filters (`spells`, `school`, `list`, `castTime`) and the cast level its `level` sets (a
- * character's level; an NPC has none, its spell keeps its own level), preset in the usage configuration (dnd5e reads `spell.slot` to
- * scale the spell, dnd5e.mjs `_prepareUsageScaling`, after this hook).
+ * character's level; an NPC has none, its spell keeps its own level), preset in the usage configuration (dnd5e reads
+ * `spell.slot` to scale the spell, dnd5e.mjs `_prepareUsageScaling`, after this hook).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -20,7 +20,7 @@ const ruleOf = activity => {
   return (rule && (rule.activity === activity.id)) ? rule : null;
 };
 
-/** Le lancement gratuit que cet acteur retient encore, avec sa règle, ou null. */
+/** The free cast this actor still holds, with its rule, or null. */
 function heldBy(actor) {
   const held = actor?.getFlag?.(MODULE_ID, "freeCast");
   if ( !freeCastHeld(held, { turn: currentTurnKey(), now: game.time?.worldTime ?? 0 }) ) return null;

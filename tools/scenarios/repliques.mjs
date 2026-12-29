@@ -1,9 +1,9 @@
 /**
- * Image miroir (SPEC §16.25) : le sort pose trois répliques sur le lanceur, sans cible ; une attaque qui le touche fait
- * lancer 1d6 par réplique — un 3 ou plus : la réplique prend le coup (raté, PV intacts, une réplique de moins) ; sinon le
- * coup porte. Un coup raté contre la CA ne fait rien lancer.
- * Monde `dnd-6` : le Magicien reçoit le sort du compendium, le Zombi attaque. Monde `ravenloft` : Kaalisti (qui le connaît),
- * attaqué par Rahadin au sabre.
+ * Mirror Image (SPEC §16.25): the spell places three duplicates on the caster, with no target; an attack that hits it makes
+ * it roll 1d6 per duplicate — a 3 or more: the duplicate takes the blow (miss, HP intact, one duplicate fewer); otherwise the
+ * blow lands. A miss against AC rolls nothing.
+ * World `dnd-6`: the Wizard receives the spell from the compendium, the Zombie attacks. World `ravenloft`: Kaalisti (who knows it),
+ * attacked by Rahadin with a saber.
  */
 const SPELL = "Compendium.dnd5e.spells24.Item.phbsplMirrorImag";
 const CASTERS = ["Kaalisti", "Magicien"];
@@ -16,30 +16,30 @@ export default {
     const { tokens } = await ctx.scene();
     const casterName = CASTERS.find(n => tokens.some(t => t.name === n));
     const attackerRule = ATTACKERS.find(a => tokens.some(t => t.name === a.name));
-    if ( !casterName || !attackerRule ) { ctx.log("ni lanceur ni attaquant connus sur la scène : non applicable"); return; }
+    if ( !casterName || !attackerRule ) { ctx.log("no known caster or attacker on the scene: not applicable"); return; }
     const caster = await ctx.token(casterName);
     const attacker = await ctx.token(attackerRule.name);
     await ctx.ensureItem(caster, SPELL);
 
-    // L'attaquant au contact du lanceur, à l'est (le filet de sécurité le remet à sa place).
+    // The attacker in contact with the caster, to the east (the safety net puts it back in place).
     const grid = await ctx.gridSize();
     const at = await ctx.position(caster);
     await ctx.call("move-token", { tokenId: attacker.id, x: at.x + grid, y: at.y });
 
     const before = new Set((await ctx.effects(caster)).map(e => e._id));
     const cast = await ctx.use({ tokenId: caster.id, identifier: "mirror-image" });
-    ctx.expect(cast.used, "Image miroir lancée");
+    ctx.expect(cast.used, "Image miroir cast");
     await ctx.settle(cast.usageMessageId).catch(() => null);
-    // Les effets d'Image miroir seulement : un coup qui porte peut ajouter « En péril » (dnd5e, `bloodied`), qui n'en est pas une
-    // (vu dans `dnd-6` le 2026-09-26 : « répliques intactes (4) »).
+    // Mirror Image's effects only: a hit that lands can add "Bloodied" (dnd5e, `bloodied`), which is not one of them
+    // (seen in `dnd-6` on 2026-09-26: "duplicates intact (4)").
     const duplicates = () => ctx.effects(caster).then(list => list.filter(e => !before.has(e._id) && !(e.statuses ?? []).length));
     let count = (await duplicates()).length;
-    ctx.expect(count === 3, `trois répliques posées sur ${casterName}, sans cible (${count})`);
+    ctx.expect(count === 3, `three duplicates placed on ${casterName}, without a target (${count})`);
 
     const items = (await ctx.call("get-actor", { actorId: attacker.actorId })).items ?? [];
     const weapon = items.find(i => (i.system?.identifier === attackerRule.identifier))
       ?? items.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    ctx.expect(!!weapon, `${attackerRule.name} a une attaque (${weapon?.name})`);
+    ctx.expect(!!weapon, `${attackerRule.name} has an attack (${weapon?.name})`);
     if ( !weapon ) return;
     let taken = 0, kept = 0;
     for ( let n = 1; (n <= 20) && (count > 0) && !(taken && kept); n++ ) {
@@ -51,21 +51,21 @@ export default {
       const beatsAc = isCritical || (!isFumble && (total >= t.ac));
       const now = (await duplicates()).length;
       if ( !beatsAc ) {
-        ctx.expect(!t.duplicate && (now === count), `attaque ${n} : ${total} contre CA ${t.ac}, ratée — aucun dé de réplique`);
+        ctx.expect(!t.duplicate && (now === count), `attack ${n}: ${total} against AC ${t.ac}, miss — no duplicate die`);
       } else if ( t.duplicate?.taken ) {
         taken++;
-        ctx.expect(t.duplicate.dice.length === count, `attaque ${n} : ${count} d6 lancés (${t.duplicate.dice.join(", ")})`);
-        ctx.expect(!t.hit && (r.step === "missed"), `attaque ${n} : une réplique prend le coup, ${casterName} est raté`);
-        ctx.expect(now === count - 1, `attaque ${n} : une réplique de moins (${count} → ${now})`);
-        ctx.expect((await ctx.hp(caster)) === hp, `attaque ${n} : PV intacts`);
+        ctx.expect(t.duplicate.dice.length === count, `attack ${n}: ${count} d6 rolled (${t.duplicate.dice.join(", ")})`);
+        ctx.expect(!t.hit && (r.step === "missed"), `attack ${n}: a duplicate takes the blow, ${casterName} is missed`);
+        ctx.expect(now === count - 1, `attack ${n}: one duplicate fewer (${count} → ${now})`);
+        ctx.expect((await ctx.hp(caster)) === hp, `attack ${n}: HP untouched`);
       } else {
         kept++;
-        ctx.expect(!!t.duplicate && t.duplicate.dice.every(d => d < 3), `attaque ${n} : dés ${t.duplicate?.dice?.join(", ")} sous 3, le coup porte`);
-        ctx.expect(t.hit && (now === count), `attaque ${n} : ${casterName} touché, répliques intactes (${now})`);
+        ctx.expect(!!t.duplicate && t.duplicate.dice.every(d => d < 3), `attack ${n}: dice ${t.duplicate?.dice?.join(", ")} under 3, the blow lands`);
+        ctx.expect(t.hit && (now === count), `attack ${n}: ${casterName} hit, duplicates intact (${now})`);
       }
       count = now;
     }
-    ctx.expect(taken > 0, "au moins une réplique a pris un coup");
-    if ( !kept ) ctx.log("aucun coup porté malgré les répliques (tirage) : branche non exercée");
+    ctx.expect(taken > 0, "at least one duplicate took a blow");
+    if ( !kept ) ctx.log("no blow taken despite the duplicates (luck of the dice): branch not exercised");
   }
 };

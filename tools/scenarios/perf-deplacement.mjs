@@ -91,7 +91,7 @@ export default {
       ctx.log(`[${label}] messages to the server: ${JSON.stringify(out.emits)}`);
       ctx.log(`[${label}] documents: ${JSON.stringify(out.docs)}`);
       ctx.log(`[${label}] long tasks: ${JSON.stringify(out.longTasks)}`);
-      for ( const r of out.perf ?? [] ) ctx.log(`  ${r.hook} « ${r.label} » : ${r.calls} calls, ${Math.round(r.totalMs)} ms, max ${Math.round(r.maxMs)} ms`);
+      for ( const r of out.perf ?? [] ) ctx.log(`  ${r.hook} « ${r.label} »: ${r.calls} calls, ${Math.round(r.totalMs)} ms, max ${Math.round(r.maxMs)} ms`);
       const writes = Object.entries(out.emits ?? {}).filter(([k]) => k.startsWith("modifyDocument") && !/^modifyDocument Token update$/.test(k))
         .reduce((sum, [, n]) => sum + n, 0);
       return { writes, out };

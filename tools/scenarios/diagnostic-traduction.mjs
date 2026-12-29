@@ -1,9 +1,9 @@
 /**
- * §203 : le diagnostic reprend la traduction des compendiums pour les textes restés dans la langue d'origine. Sur un acteur créé
- * pour le test, venu d'une créature traduite du Manuel des monstres mais resté en anglais (nom, token prototype), qui porte un
- * Projectile percutant tout en anglais (nom, description, activités, enchantement) et dont un texte a été modifié à la main :
- * « Textes restés dans la langue d'origine » les trouve ; réparé (sauvegarde d'abord), tout est en français sauf le texte modifié.
- * Remet tout : acteur, entrées de sauvegarde, et le compendium s'il n'existait pas avant.
+ * §203: the diagnostic redoes the compendium translation for texts left in the original language. On an actor created
+ * for the test, coming from a translated Monster Manual creature but left in English (name, prototype token), which carries a
+ * fully English Ammunition of Impact (name, description, activities, enchantment) and in which one text was edited by hand:
+ * "Texts left in the original language" finds them; repaired (backup first), everything is in French except the edited text.
+ * Restores everything: actor, backup entries, and the compendium if it did not exist before.
  */
 const MODULE_ID = "dnd5e-combat";
 const WALLOPING = "Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgWallopingAmmu";
@@ -19,17 +19,17 @@ export default {
     const creature = await ctx.call("get-compendium-entry", { uuid: SKIRMISHER }).catch(() => null);
     const itemOrig = item?.data?.flags?.babele?.originalPayload;
     const actorOrig = creature?.data?.flags?.babele?.originalPayload;
-    if ( !itemOrig || !actorOrig ) { ctx.log("compendiums non traduits sur ce client : non applicable"); return; }
+    if ( !itemOrig || !actorOrig ) { ctx.log("compendiums not translated on this client: not applicable"); return; }
     const packBefore = (await ctx.call("list-compendiums", {}).catch(() => [])) ?? [];
     const hadPack = JSON.stringify(packBefore).includes("world.das-backups");
     const backups = [];
     const actors = [];
     ctx.restore(() => api("diagnosticForget", { uuids: backups, dropPack: !hadPack, actors }));
-    // §204 : sans quoi la fiche serait traduite dès sa création, avant l'analyse.
+    // §204: otherwise the sheet would be translated as soon as it is created, before the analysis.
     const auto = await api("setting", { key: "autoTranslate", value: false });
     ctx.restore(() => api("setting", { key: "autoTranslate", value: auto.before }));
 
-    // L'objet remis dans sa langue d'origine, à partir des valeurs que Babele garde ; son texte de carte modifié à la main.
+    // The item put back in its original language, from the values Babele keeps; its card text edited by hand.
     const { _id, folder, ownership, _stats, ...itemData } = foundry_clone(item.data);
     itemData.name = itemOrig.name;
     itemData.system.description.value = itemOrig.description;
@@ -44,50 +44,51 @@ export default {
     const origEffect = Object.values(itemOrig.effects ?? {})[0];
     for ( const e of itemData.effects ?? [] ) if ( origEffect ) e.name = origEffect.name;
     itemData._stats = { compendiumSource: WALLOPING };
-    // Un second objet sans identifiant enregistré (dnd5e le tire du nom) : renommé, il doit garder celui tiré du nom anglais.
+    // A second item without a recorded identifier (dnd5e derives it from the name): renamed, it must keep the one
+    // derived from the English name.
     const bare = foundry_clone(itemData);
     bare.system.identifier = "";
     const bareId = slug(itemOrig.name);
 
     const created = await ctx.call("create-actor", { actorData: {
       name: actorOrig.name, type: "npc", prototypeToken: { name: actorOrig.name },
-      // La source par l'ancien drapeau, que la vérification lit aussi : le connecteur ne transmet pas `_stats` à la création.
+      // The source through the old flag, which the check also reads: the connector does not pass `_stats` on creation.
       flags: { core: { sourceId: SKIRMISHER }, [MODULE_ID]: { scenario: "diagnostic-traduction" } }, items: [itemData, bare]
     } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, `acteur de test créé en anglais (${actorOrig.name}, ${itemOrig.name})`) ) return;
+    if ( !ctx.expect(!!actorId, `test actor created in English (${actorOrig.name}, ${itemOrig.name})`) ) return;
     const root = `Actor.${actorId}`;
 
     const scan = await api("diagnosticScan", { checks: ["retranslate"] });
     const mine = (scan.retranslate ?? []).filter(t => t.root?.uuid === root);
-    ctx.expect(mine.length === 3 && mine.every(t => t.fixable), `analyse : l'acteur et l'objet sont trouvés (${mine.map(t => t.text).join(" | ") || "rien"})`);
+    ctx.expect(mine.length === 3 && mine.every(t => t.fixable), `analysis: the actor and the item are found (${mine.map(t => t.text).join(" | ") || "nothing"})`);
 
     const repaired = await api("diagnosticRepair", { checks: ["retranslate"], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(repaired.results.length === 3 && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line).join(" | ") || "aucune"}`);
+    ctx.expect(repaired.results.length === 3 && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line).join(" | ") || "none"}`);
 
     const after = await ctx.call("get-actor", { actorId });
-    ctx.expect(after.name === creature.data.name, `nom de la créature traduit (${after.name})`);
+    ctx.expect(after.name === creature.data.name, `creature name translated (${after.name})`);
     const it = (after.items ?? []).find(i => i.system?.identifier === item.data.system?.identifier);
     const pinned = (after.items ?? []).find(i => i !== it);
-    ctx.expect(pinned?.system?.identifier === bareId, `identifiant figé avant de renommer (${pinned?.name} : « ${pinned?.system?.identifier} », attendu « ${bareId} »)`);
-    ctx.expect(it?.name === item.data.name, `nom de l'objet traduit (${it?.name})`);
-    // Foundry nettoie le HTML à l'enregistrement : comparé par son début, et plus jamais l'anglais.
+    ctx.expect(pinned?.system?.identifier === bareId, `identifier frozen before renaming (${pinned?.name}: « ${pinned?.system?.identifier} », expected « ${bareId} »)`);
+    ctx.expect(it?.name === item.data.name, `item name translated (${it?.name})`);
+    // Foundry cleans the HTML on save: compared by its start, and never English again.
     const desc = it?.system?.description?.value ?? "";
-    ctx.expect((desc !== itemOrig.description) && desc.startsWith(item.data.system.description.value.slice(0, 30)), `description de l'objet traduite (${desc.slice(0, 50)})`);
-    ctx.expect(it?.system?.description?.chat === HAND, "le texte modifié à la main n'a pas bougé");
+    ctx.expect((desc !== itemOrig.description) && desc.startsWith(item.data.system.description.value.slice(0, 30)), `item description translated (${desc.slice(0, 50)})`);
+    ctx.expect(it?.system?.description?.chat === HAND, "the hand-edited text did not move");
     const acts = Object.entries(it?.system?.activities ?? {});
-    ctx.expect(acts.every(([id, a]) => a.name === item.data.system.activities[id]?.name), `activités traduites (${acts.map(([, a]) => a.name).join(", ")})`);
+    ctx.expect(acts.every(([id, a]) => a.name === item.data.system.activities[id]?.name), `activities translated (${acts.map(([, a]) => a.name).join(", ")})`);
     const names = (it?.effects ?? []).map(e => e.name);
-    ctx.expect(!!names.length && !names.includes(origEffect?.name), `enchantement traduit (${names.join(", ")})`);
+    ctx.expect(!!names.length && !names.includes(origEffect?.name), `enchantment translated (${names.join(", ")})`);
 
     const again = await api("diagnosticScan", { checks: ["retranslate"] });
-    ctx.expect(!(again.retranslate ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien sur cet acteur");
+    ctx.expect(!(again.retranslate ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing on this actor any more");
   }
 };
 
-/** Comme `formatIdentifier` de dnd5e (utils.mjs) : minuscules, sans accents, tirets. */
+/** Like dnd5e's `formatIdentifier` (utils.mjs): lowercase, without accents, hyphens. */
 function slug(name) {
   return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }

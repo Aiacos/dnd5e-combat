@@ -18,7 +18,7 @@ import { engageWith } from "./pointer.mjs";
 /** §16.15: the commands of a piloted object in hand (Spiritual Weapon's attack, the Hand's effects); `pilot`: what pilots it, or null. */
 export function commandEntries(token, target, pilot, { aggressive=true }={}) {
   const entries = [];
-  // Des dégâts sans jet (« Écraser » de la Main agrippante) ne valent que contre la créature que l'objet agrippe.
+  // Damage without a roll (Grasping Hand's "Crush") only applies against the creature that the object grapples.
   const heldByPilot = pilot && grappleEffectsOf(target.actor).some(e => grapplerOf(e)?.uuid === token.actor?.uuid);
   for ( const activity of pilot ? commandActivities(pilot) : [] ) {
     if ( (activity.type === "damage") && !heldByPilot ) continue;
@@ -41,7 +41,7 @@ export function strikeEntries(token, target) {
     entries.push({ icon: melee ? "fa-solid fa-sword" : "fa-solid fa-bow-arrow",
       label: loc("Menu.Attaquer", { name }), run: event => engageWith(token, target, activity, { event }),
       preview: { token, target, activity } });
-    // §15.2 : une arme Légère offre le mode « main secondaire » de dnd5e (action Bonus, ou Coup double).
+    // §15.2: a Light weapon offers dnd5e's "off hand" mode (Bonus Action, or Nick).
     if ( main.item.system.attackModes?.some(m => m.value === "offhand") ) {
       entries.push({ icon: "fa-solid fa-hand-back-fist",
         label: loc("Menu.MainSecondaire", { name: main.item.name }), run: event => engageWith(token, target, main, { mode: "offhand", event }),
@@ -51,8 +51,8 @@ export function strikeEntries(token, target) {
       entries.push({ icon: "fa-solid fa-hand-point-right",
         label: loc("Menu.Lancer", { name }), run: event => engageWith(token, target, activity, { mode: "thrown", event }),
         preview: { token, target, activity, mode: "thrown" } });
-      // §240 (issue #13) : une arme Légère et de Lancer offre aussi le lancer de la main secondaire (`thrown-offhand` de dnd5e,
-      // weapon.mjs:204) — même coût que la main secondaire (action Bonus, ou Coup double).
+      // §240 (issue #13): a Light and Thrown weapon also offers the off-hand throw (dnd5e's `thrown-offhand`,
+      // weapon.mjs:204) — same cost as the off hand (Bonus Action, or Nick).
       if ( main.item.system.attackModes?.some(m => m.value === "thrown-offhand") ) {
         entries.push({ icon: "fa-solid fa-hand-point-right",
           label: loc("Menu.LancerMainSecondaire", { name: main.item.name }),
@@ -61,7 +61,7 @@ export function strikeEntries(token, target) {
       }
     }
   }
-  // §16.43 : l'action suivante d'un lien (Trait ensorcelé : 1d12, action Bonus), sur la créature liée.
+  // §16.43: the next action of a link (Witch Bolt: 1d12, Bonus Action), on the linked creature.
   for ( const item of tetherItems(token.actor) ) {
     const activity = item.system.activities?.get(tetherRuleOf(item)?.activity ?? "");
     if ( activity && (tetheredToken(item) === target) ) {
@@ -69,7 +69,7 @@ export function strikeEntries(token, target) {
         preview: { token, target, activity } });
     }
   }
-  // §16.41 : une arme de sort invoquée (Lame de feu), tant que sa trace est là.
+  // §16.41: a weapon summoned by a spell (Flame Blade), as long as its trace is there.
   for ( const activity of traceAttacks(token.actor) ) {
     entries.push({ icon: "fa-solid fa-fire", label: loc("Menu.Attaquer", { name: activity.item.name }), run: event => engageWith(token, target, activity, { event }),
       preview: { token, target, activity } });

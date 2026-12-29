@@ -1,9 +1,9 @@
 /**
- * §353 : Arc du serment contre l'ennemi juré (reporté du lot O5 puis O8e). Arène de test (Guerrier, Zombi, Clerc). L'Arc est posé sur
- * un Arc court du Guerrier (portée 80/320 ft).
- *  1. Avant le serment : le Clerc entre le Guerrier et le Zombi donne un abri au Zombi ; pas d'Avantage.
- *  2. « Swear Oath » sur le Zombi : Avantage au tir de l'Arc, l'abri ignoré ; un tir de l'Arc sur le Clerc, pas d'Avantage.
- *  3. Le Zombi à 17 cases (85 ft, longue portée) : pas de Désavantage de longue portée contre l'ennemi juré.
+ * §353: Oathbow against the sworn enemy (carried over from batch O5 then O8e). Test arena (Fighter, Zombie, Cleric). The Bow is
+ * placed on a Shortbow of the Fighter (range 80/320 ft).
+ *  1. Before the oath: the Cleric between the Fighter and the Zombie gives the Zombie Cover; no Advantage.
+ *  2. "Swear Oath" on the Zombie: Advantage on the Bow's shot, the Cover ignored; a shot of the Bow at the Cleric, no Advantage.
+ *  3. The Zombie at 17 cells (85 ft, long range): no long-range Disadvantage against the sworn enemy.
  */
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
 const PHB = "Compendium.dnd-players-handbook.equipment.Item.";
@@ -14,9 +14,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi ou Clerc absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi or Clerc missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -29,43 +29,43 @@ export default {
 
     const oathbow = await ctx.ensureItem(fighter, `${DMG}dmgOathbow000000`);
     const bow = await ctx.ensureItem(fighter, `${PHB}phbwepShortbow00`);
-    // L'Arc court peut être celui du Guerrier : son état est noté, et l'enchantement retiré à la fin (ses ajouts partent avec lui).
+    // The Shortbow may be the Fighter's: its state is noted, and the enchantment removed at the end (its additions leave with it).
     const was = await ctx.engine("itemData", { tokenId: fighter.id, itemId: bow, paths: ["system.equipped", "system.attuned"] });
     ctx.restore(() => set(bow, { system: { equipped: was?.["system.equipped"] ?? false, attuned: was?.["system.attuned"] ?? false } }).catch(() => {}));
     const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId: oathbow, activityId: "hQyhQEtRT1J0ks2q", targetItemId: bow }).catch(err => ({ error: err.message }));
     if ( done?.effectId ) ctx.restore(() => ctx.engine("removeItemEffect", { actorId: tok.actorId, itemId: bow, effectId: done.effectId }).catch(() => {}));
-    if ( !ctx.expect(!!done?.effectId, `l'Arc du serment est posé sur l'Arc court (${done?.error ?? "ok"})`) ) return;
+    if ( !ctx.expect(!!done?.effectId, `the Arc du serment is placed on the Arc court (${done?.error ?? "ok"})`) ) return;
     await set(bow, { system: { equipped: true, attuned: true } });
     await pause(400);
     const reasons = target => ctx.engine("attackReasons", { attackerId: fighter.id, targetId: target.id, itemId: bow });
     const cover = () => ctx.engine("cover", { attackerId: fighter.id, targetId: zombi.id, itemId: bow, effective: true });
     const swornAdv = r => (r?.advantage ?? []).some(n => /Oathbow|serment/i.test(n));
 
-    // 1. Avant le serment.
+    // 1. Before the oath.
     let c = await cover();
-    if ( !ctx.expect(!!c, `avant le serment : le Clerc abrite le Zombi (${c?.degree ?? "aucun abri"})`) ) return;
-    ctx.expect(!swornAdv(await reasons(zombi)), "avant le serment : pas d'Avantage");
+    if ( !ctx.expect(!!c, `before the oath: the Clerc gives the Zombi cover (${c?.degree ?? "no cover"})`) ) return;
+    ctx.expect(!swornAdv(await reasons(zombi)), "before the oath: no Advantage");
 
-    // 2. Serment.
+    // 2. Oath.
     const oath = await ctx.use({ tokenId: fighter.id, itemId: bow, activityType: "utility", targetTokenIds: [zombi.id] });
     if ( oath.usageMessageId ) await ctx.settle(oath.usageMessageId).catch(() => null);
     await pause(1500);
     let r = await reasons(zombi);
-    ctx.expect(swornAdv(r), `ennemi juré : Avantage (${(r?.advantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect(swornAdv(r), `sworn enemy: Advantage (${(r?.advantage ?? []).join(", ") || "none"})`);
     c = await cover();
-    ctx.expect(!c, `ennemi juré : l'abri du Clerc ignoré (${c?.degree ?? "aucun"})`);
+    ctx.expect(!c, `sworn enemy: the Clerc's cover ignored (${c?.degree ?? "none"})`);
     r = await reasons(cleric);
-    ctx.expect(!swornAdv(r), `tir sur le Clerc : pas d'Avantage (${(r?.advantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect(!swornAdv(r), `shot at the Clerc: no Advantage (${(r?.advantage ?? []).join(", ") || "none"})`);
 
-    // 3. Longue portée.
+    // 3. Long range.
     await ctx.call("move-token", { tokenId: cleric.id, x: at.x, y: at.y + 3 * g, elevation: 0 });
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 17 * g, y: at.y, elevation: 0 });
     await pause(1000);
     r = await reasons(zombi);
-    ctx.expect(!(r?.disadvantage ?? []).some(n => /long/i.test(n)), `ennemi juré à 85 ft : pas de Désavantage de longue portée (${(r?.disadvantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect(!(r?.disadvantage ?? []).some(n => /long/i.test(n)), `sworn enemy at 85 ft: no long range Disadvantage (${(r?.disadvantage ?? []).join(", ") || "none"})`);
     await ctx.call("move-token", { tokenId: cleric.id, x: at.x + 17 * g, y: at.y + g, elevation: 0 });
     await pause(1000);
     r = await reasons(cleric);
-    ctx.expect((r?.disadvantage ?? []).some(n => /long/i.test(n)), `le Clerc à 85 ft : Désavantage de longue portée (${(r?.disadvantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect((r?.disadvantage ?? []).some(n => /long/i.test(n)), `the Clerc at 85 ft: long range Disadvantage (${(r?.disadvantage ?? []).join(", ") || "none"})`);
   }
 };

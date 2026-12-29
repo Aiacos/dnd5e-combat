@@ -1,12 +1,13 @@
 /**
- * §461 (tri « déplacement » de l'ATLAS) : la téléportation de soi des créatures, lue dans leur texte (`monsterSelfTeleport`) — la distance
- * est la portée de l'activité, ou celle que le texte donne quand l'activité n'en a pas. Arène des sorts : le Lanceur (PNJ) reçoit la
- * capacité prêtée depuis la fiche du compendium.
- *  - Téléportation du Chien clignotant (Monster Manual, portée de l'activité 40 ft) : 7 cases acceptées ; 10 cases refusées (trop loin) ;
- *    la case de la Cible refusée (occupée) ;
- *  - Fouet téléporteur de l'Émissaire mineur (Ravenloft, portée « soi », « up to 30 feet » dans le texte) : 6 cases acceptées, 8 refusées.
- * Le chemin est celui du clic du joueur (`teleportTo` : validation `dnd5e.teleport`, puis « blink ») ; seule la planification
- * interactive du cœur n'est pas jouée.
+ * §461 (ATLAS "movement" triage): the creatures' self-teleport, read from their text (`monsterSelfTeleport`) — the distance
+ * is the activity's range, or the one the text gives when the activity has none. Spell arena: the Caster (NPC) receives the
+ * ability lent from the compendium sheet.
+ *  - Blink Dog's Teleport (Monster Manual, activity range 40 ft): 7 cells accepted; 10 cells refused (too far);
+ *    the Target's cell refused (occupied);
+ *  - Teleporting Lash of the Lesser Star Spawn Emissary (Ravenloft, range "self", "up to 30 feet" in the text): 6 cells accepted,
+ *    8 refused.
+ * The path is the player's click (`teleportTo`: `dnd5e.teleport` validation, then "blink"); only the core's interactive
+ * planning is not played.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -21,9 +22,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -40,7 +41,7 @@ export default {
       await ctx.call("move-token", { tokenId: caster.id, x: home.x, y: home.y, elevation: 0 }).catch(() => {});
       for ( const id of lent.splice(0) ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: id }).catch(() => {});
     });
-    // Départ deux rangées sous la Cible : la rangée est libre vers l'est.
+    // Start two rows below the Target: the row is free toward the east.
     const start = { x: home.x, y: home.y + 2 * grid };
     const jump = async (itemId, cells, label) => {
       const from = await ctx.position(caster);
@@ -49,34 +50,34 @@ export default {
       await pause(1500);
       const at = await ctx.position(caster);
       const arrived = (at.x === to.x) && (at.y === to.y);
-      if ( r?.error ) ctx.log(`${label} : ${r.error}`);
+      if ( r?.error ) ctx.log(`${label}: ${r.error}`);
       return { accepted: !!r?.accepted, arrived, still: (at.x === from.x) && (at.y === from.y), error: r?.error ?? null };
     };
 
-    // Chien clignotant : portée de l'activité 40 ft.
+    // Blink Dog: activity range 40 ft.
     const dog = await lend(BLINK_DOG);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
-    const near = await jump(dog, 7, "7 cases");
-    ctx.expect(!near.error, "la Téléportation du Chien clignotant est reconnue comme téléportation de soi (portée de l'activité)");
-    ctx.expect(near.accepted && near.arrived, "7 cases (35 ft, portée 40 ft) : téléporté");
-    const far = await jump(dog, 10, "10 cases");
-    ctx.expect(!far.accepted && far.still, "10 cases (50 ft, portée 40 ft) : refusé, reste sur place");
+    const near = await jump(dog, 7, "7 squares");
+    ctx.expect(!near.error, "the Téléportation of the Chien clignotant is recognised as self teleport (range of the activity)");
+    ctx.expect(near.accepted && near.arrived, "7 squares (35 ft, range 40 ft): teleported");
+    const far = await jump(dog, 10, "10 squares");
+    ctx.expect(!far.accepted && far.still, "10 squares (50 ft, range 40 ft): refused, stays in place");
     const t = await ctx.position(target);
     const busy = await ctx.engine("teleport", { tokenId: caster.id, itemId: dog, x: t.x, y: t.y }).catch(err => ({ error: err.message }));
     await pause(1000);
     const after = await ctx.position(caster);
-    ctx.expect(!busy?.accepted && !((after.x === t.x) && (after.y === t.y)), "la case de la Cible : refusée (occupée)");
+    ctx.expect(!busy?.accepted && !((after.x === t.x) && (after.y === t.y)), "the Cible's square: refused (occupied)");
 
-    // Émissaire mineur : portée « soi », 30 ft dans le texte.
-    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft absent : Fouet téléporteur non joué"); return; }
+    // Lesser Star Spawn Emissary: range "self", 30 ft in the text.
+    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft missing: Fouet téléporteur not played"); return; }
     const lash = await lend(LASH);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
-    const ok = await jump(lash, 6, "6 cases");
-    ctx.expect(!ok.error, "le Fouet téléporteur est reconnu (distance lue dans le texte)");
-    ctx.expect(ok.accepted && ok.arrived, "6 cases (30 ft) : téléporté");
-    const tooFar = await jump(lash, 8, "8 cases");
-    ctx.expect(!tooFar.accepted && tooFar.still, "8 cases (40 ft, limite 30 ft) : refusé, reste sur place");
+    const ok = await jump(lash, 6, "6 squares");
+    ctx.expect(!ok.error, "the Fouet téléporteur is recognised (distance read from the text)");
+    ctx.expect(ok.accepted && ok.arrived, "6 squares (30 ft): teleported");
+    const tooFar = await jump(lash, 8, "8 squares");
+    ctx.expect(!tooFar.accepted && tooFar.still, "8 squares (40 ft, limit 30 ft): refused, stays in place");
   }
 };

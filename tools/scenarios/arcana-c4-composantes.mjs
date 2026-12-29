@@ -1,16 +1,17 @@
 /**
- * Arcana Unleashed, bench campaign C4 (theme E, checks 28 and 29): spell components waived by a rule (`spellComponents`, lot 6, F10).
+ * Arcana Unleashed, bench campaign C4 (theme E, checks 28 and 29): spell components waived by a rule (`spellComponents`, lot 6,
+ * F10).
  *  28. Enchantment Adept (`waive` V, S, M, school enc, slot):
  *      - Charm Person (Enchantment, level 1, with a slot) under Silence: no "silenced" issue; hands full: no "no free hand" issue;
  *      - cast for real (Bandit targeted): no Counterspell window — the engine logs that no Counterspell is possible;
  *      - a cantrip of the school (Friends, no slot) stays bound to its components: under Silence the issue is there;
  *      - Spell Duelist's Trophy (`waive` somatic, slot, attuned): Burning Hands with full hands — refused while the Trophy is not
  *        attuned, allowed once attuned; the Verbal component stays (Silence still refuses it).
- *  29. A mastered school (Mastered Enchantment, Rote Casting `dmBX0iiHGU3WSvLT`): the level 1 spell its advancement grants — played here
- *      (Charm Person), made by the advancement's own `createItemData` (`flags.dnd5e.advancementOrigin` = "<feat id>.dmBX0iiHGU3WSvLT") —
- *      goes out with no level 1 slot left: no slot spent, usage card made, and Silence does not block it.
+ *  29. A mastered school (Mastered Enchantment, Rote Casting `dmBX0iiHGU3WSvLT`): the level 1 spell its advancement grants — played
+ *      here (Charm Person), made by the advancement's own `createItemData` (`flags.dnd5e.advancementOrigin` = "<feat
+ *      id>.dmBX0iiHGU3WSvLT") — goes out with no level 1 slot left: no slot spent, usage card made, and Silence does not block it.
  * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Silence, mains (armes), emplacements, effets du Bandit.
+ * Restored: lent items, Silence, hands (weapons), slots, the Bandit's effects.
  */
 import { aun, available, lend, setSlots } from "../lib/arcana.mjs";
 
@@ -21,9 +22,9 @@ export default {
   name: "Arcana Unleashed C4 — composantes : Adepte d'Enchantement, Trophée du duelliste, école maîtrisée",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result;
@@ -49,7 +50,7 @@ export default {
 
     /**
      * A use as a player makes it (`confirmed: false`: the legality check runs; nobody reacts), the GM client's console caught meanwhile.
-     * Rend `{ usage, legality, gates, log }` — `legality`: the text of a legality window that opened (closed with "cancel").
+     * Returns `{ usage, legality, gates, log }` — `legality`: the text of a legality window that opened (closed with "cancel").
      */
     const realUse = async (itemId, activityType, targetTokenIds) => {
       await script(`window.__c4log = []; if ( !window.__c4wrap ) { const o = console.log; window.__c4wrap = o;
@@ -82,7 +83,7 @@ export default {
         await actor.updateEmbeddedDocuments("Item", args.before.filter(b => actor.items.get(b._id)));`, { t: wizard.id, before: ids.before }).catch(() => {}));
       const shield = await ctx.ensureItem(wizard, "Compendium.dnd5e.equipment24.Item.phbarmShield0000", { ready: true }).catch(() => null);
       const dagger = await ctx.ensureItem(wizard, "Compendium.dnd5e.equipment24.Item.phbwepDagger0000", { ready: true }).catch(() => null);
-      ctx.log(`mains : bouclier ${shield ?? "absent"}, dague ${dagger ?? "absente"} ; armes ${JSON.stringify(ids.weapons)}`);
+      ctx.log(`hands: shield ${shield ?? "missing"}, dagger ${dagger ?? "missing"}; weapons ${JSON.stringify(ids.weapons)}`);
       await script(`const actor = canvas.tokens.get(args.t)?.actor;
         await actor.updateEmbeddedDocuments("Item", args.ids.filter(id => actor.items.get(id)).map(_id => ({ _id, "system.equipped": true })));`,
       { t: wizard.id, ids: [shield, dagger].filter(Boolean) });
@@ -98,29 +99,29 @@ export default {
     const charm = await ctx.ensureItem(wizard, PHB + "phbsplCharmPerso");
     const mockery = await ctx.ensureItem(wizard, PHB + "phbsplViciousMoc");
     const before = await judge(charm);
-    ctx.log(`Charm Person sans l'Adepte : ${JSON.stringify(before)}`);
+    ctx.log(`Charm Person without the Adept: ${JSON.stringify(before)}`);
     const adeptId = (await lend(ctx, wizard, aun("feats", "aunEnchantmentAd"))).itemId;
     await fillHands();
     await silence(true);
     await pause(600);
     const adept = await judge(charm);
-    ctx.log(`Charm Person avec l'Adepte, Silence, mains pleines : ${JSON.stringify(adept)}`);
-    ctx.expect(["vocal", "somatic", "material"].every(c => adept?.waived?.includes(c)), `l'Adepte lève V, S et M de Charm Person (${adept?.waived})`);
-    ctx.expect(!adept?.silenced && !hasLine(adept, silencedLine), "sous Silence : pas de refus (sort d'Enchantement à emplacement)");
-    ctx.expect(!adept?.handsFull && !hasLine(adept, handsLine), `mains pleines : pas de refus (${JSON.stringify(adept?.handsFull)})`);
+    ctx.log(`Charm Person with the Adept, Silence, hands full: ${JSON.stringify(adept)}`);
+    ctx.expect(["vocal", "somatic", "material"].every(c => adept?.waived?.includes(c)), `the Adept lifts V, S and M of Charm Person (${adept?.waived})`);
+    ctx.expect(!adept?.silenced && !hasLine(adept, silencedLine), "under Silence: no refusal (Enchantment spell with a slot)");
+    ctx.expect(!adept?.handsFull && !hasLine(adept, handsLine), `hands full: no refusal (${JSON.stringify(adept?.handsFull)})`);
     const cantrip = await judge(mockery);
-    ctx.log(`Vicious Mockery (tour de magie d'Enchantement, V) : ${JSON.stringify(cantrip)}`);
+    ctx.log(`Vicious Mockery (Enchantment cantrip, V): ${JSON.stringify(cantrip)}`);
     ctx.expect(!!cantrip && !cantrip.waived.length && (cantrip.silenced || hasLine(cantrip, silencedLine)),
-      "un tour de magie d'Enchantement (sans emplacement) reste soumis à ses composantes : Silence le refuse");
+      "an Enchantment cantrip (without a slot) stays subject to its components: Silence refuses it");
 
     // Cast for real, as a player would (`confirmed: false`: the engine's legality check runs), the engine's console caught in the GM
     // client: no legality window, the cast goes out, and the gate logs that no Counterspell is possible.
     const cast = await realUse(charm, "save", [bandit.id]);
-    ctx.log(`lancer : ${JSON.stringify(cast)}`);
-    ctx.expect(!cast.legality, `pas de fenêtre de légalité (${cast.legality ?? ""})`);
-    ctx.expect(!!cast.usage, "Charm Person part sous Silence, mains pleines");
+    ctx.log(`cast: ${JSON.stringify(cast)}`);
+    ctx.expect(!cast.legality, `no legality window (${cast.legality ?? ""})`);
+    ctx.expect(!!cast.usage, "Charm Person goes off under Silence, hands full");
     ctx.expect(cast.log.some(l => /no Counterspell possible/.test(l)) && !cast.gates.includes("counterspell"),
-      "pas de fenêtre de Contresort (aucune composante perçue)");
+      "no Contresort window (no component perceived)");
     await ctx.removeEffectsFrom(bandit, "charm-person").catch(() => {});
 
     // --- 28. Spell Duelist's Trophy -------------------------------------------------------------------------------------------
@@ -129,18 +130,18 @@ export default {
     const trophy = (await lend(ctx, wizard, aun("items", "aunSpellDuelispp"), { system: { equipped: true, attuned: false } })).itemId;
     await pause(600);
     const loose = await judge(burning);
-    ctx.log(`Burning Hands, Trophée non harmonisé : ${JSON.stringify(loose)}`);
-    ctx.expect(!!loose?.handsFull && hasLine(loose, handsLine), "Trophée non harmonisé : mains pleines, Burning Hands refusé");
+    ctx.log(`Burning Hands, Trophy not attuned: ${JSON.stringify(loose)}`);
+    ctx.expect(!!loose?.handsFull && hasLine(loose, handsLine), "Trophy not attuned: hands full, Burning Hands refused");
     await ctx.call("upsert-actor-item", { actorId: wizard.actorId, itemData: { "system.attuned": true }, match: { path: "_id", value: trophy } });
     await pause(800);
     const tight = await judge(burning);
-    ctx.log(`Burning Hands, Trophée harmonisé : ${JSON.stringify(tight)}`);
-    ctx.expect(!tight?.handsFull && !hasLine(tight, handsLine), "Trophée harmonisé : la composante somatique est levée, pas de refus");
-    ctx.expect(!(tight?.waived ?? []).includes("vocal"), "le Trophée ne lève que S (V reste)");
+    ctx.log(`Burning Hands, Trophy attuned: ${JSON.stringify(tight)}`);
+    ctx.expect(!tight?.handsFull && !hasLine(tight, handsLine), "Trophy attuned: the somatic component is lifted, no refusal");
+    ctx.expect(!(tight?.waived ?? []).includes("vocal"), "the Trophy only lifts S (V remains)");
     await silence(true);
     await pause(500);
     const tightSilent = await judge(burning);
-    ctx.expect(tightSilent?.silenced === true, "Trophée harmonisé, sous Silence : Burning Hands reste refusé (V)");
+    ctx.expect(tightSilent?.silenced === true, "Trophy attuned, under Silence: Burning Hands is still refused (V)");
     await silence(false);
 
     // --- 29. A mastered school --------------------------------------------------------------------------------------------------
@@ -157,34 +158,34 @@ export default {
       const [item] = await actor.createEmbeddedDocuments("Item", [data], { keepId: true });
       return { id: item.id, origin: item.getFlag("dnd5e", "advancementOrigin") ?? null, method: item.system.method, prepared: item.system.prepared };`,
     { t: wizard.id, f: feat, uuid: PHB + "phbsplCharmPerso" });
-    ctx.log(`sort accordé : ${JSON.stringify(made)}`);
-    if ( !ctx.expect(!!made?.id, `Rote Casting accorde Charm Person (${made?.error ?? "ok"})`) ) return;
+    ctx.log(`granted spell: ${JSON.stringify(made)}`);
+    if ( !ctx.expect(!!made?.id, `Rote Casting grants Charm Person (${made?.error ?? "ok"})`) ) return;
     const granted = made.id;
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: wizard.actorId, itemId: granted }).catch(() => {}));
     ctx.expect(made.origin === `${feat}.dmBX0iiHGU3WSvLT`, `advancementOrigin = « <don>.dmBX0iiHGU3WSvLT » (${made.origin})`);
     const advData = await script(`const f = canvas.tokens.get(args.t)?.actor?.items.get(args.f);
       return Object.values(f?.advancement?.byId ?? {}).map(a => ({ id: a.id, type: a.constructor.typeName ?? a.type, title: a.title,
         restriction: a.configuration?.restriction ?? null }));`, { t: wizard.id, f: feat });
-    ctx.log(`progressions de Mastered Enchantment : ${JSON.stringify(advData)}`);
-    ctx.expect((advData ?? []).some(a => a.id === "dmBX0iiHGU3WSvLT"), "le don porte la progression Rote Casting dmBX0iiHGU3WSvLT");
+    ctx.log(`advancements of Mastered Enchantment: ${JSON.stringify(advData)}`);
+    ctx.expect((advData ?? []).some(a => a.id === "dmBX0iiHGU3WSvLT"), "the feat carries the Rote Casting advancement dmBX0iiHGU3WSvLT");
     await setSlots(ctx, wizard, { spell1: 0 });
     await silence(true);
     await pause(600);
     const rote = await judge(granted);
-    ctx.log(`sort accordé (Charm Person), 0 emplacement, Silence : ${JSON.stringify(rote)}`);
-    ctx.expect(rote?.atWill === true, "le sort accordé est lancé à volonté (atWillCast)");
-    ctx.expect(!rote?.silenced && !hasLine(rote, silencedLine), "Silence ne bloque pas le sort accordé");
+    ctx.log(`granted spell (Charm Person), 0 slot, Silence: ${JSON.stringify(rote)}`);
+    ctx.expect(rote?.atWill === true, "the granted spell is cast at will (atWillCast)");
+    ctx.expect(!rote?.silenced && !hasLine(rote, silencedLine), "Silence does not block the granted spell");
     const slots0 = await script(`return canvas.tokens.get(args.t)?.actor?.system.spells.spell1.value;`, { t: wizard.id });
     const u = await realUse(granted, "save", [bandit.id]);
     const slots1 = await script(`return canvas.tokens.get(args.t)?.actor?.system.spells.spell1.value;`, { t: wizard.id });
-    ctx.log(`lancer à volonté : ${JSON.stringify({ ...u, slots: [slots0, slots1] })}`);
-    ctx.expect(!u.legality, `pas de fenêtre de légalité (ni emplacement manquant, ni Silence) (${u.legality ?? ""})`);
-    ctx.expect(!!u.usage, `à 0 emplacement de niveau 1, sous Silence, le sort accordé part (${u.error ?? "carte d'utilisation"})`);
-    ctx.expect(slots1 === slots0, `aucun emplacement dépensé (${slots0} → ${slots1})`);
+    ctx.log(`cast at will: ${JSON.stringify({ ...u, slots: [slots0, slots1] })}`);
+    ctx.expect(!u.legality, `no legality window (neither a missing slot nor Silence) (${u.legality ?? ""})`);
+    ctx.expect(!!u.usage, `at 0 level 1 slot, under Silence, the granted spell goes off (${u.error ?? "usage card"})`);
+    ctx.expect(slots1 === slots0, `no slot spent (${slots0} → ${slots1})`);
     await silence(false);
     await ctx.removeEffectsFrom(bandit, "charm-person").catch(() => {});
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

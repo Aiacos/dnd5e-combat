@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Zombi requis : non applicable"); return; }
+    if ( !["Magicien", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Zombi required: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();

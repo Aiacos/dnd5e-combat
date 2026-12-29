@@ -1,12 +1,12 @@
 /**
- * §333, lot K12 de la repasse des créatures : capacités propres lues dans le texte. Arène des sorts : le Lanceur (PNJ), la Cible
- * (999 PV), l'« Ennemi au contact ».
- *  - Décharge aquatique du Plieur de vagues (attaque sans effet) : au toucher, la Cible tombe À terre ;
- *  - Filet collant du Kuo-toa (l'activité ne cite pas l'effet) : sur un échec, la Cible est Entravée ;
- *  - Renvoi de sort du Spectateur (donnée : tous les dégâts sur une réussite) : une réussite n'inflige rien ;
- *  - Sape du Yithien (« Hit Points maximum », pluriel) : sur un échec, le maximum de PV de la Cible baisse ;
- *  - Miasme nocif du Dragon vert adulte (action légendaire « can't take this action again until the start of its next turn ») :
- *    verrouillée après usage, rendue au début du tour du Lanceur.
+ * §333, batch K12 of the creature pass: own abilities read in the text. Spell arena: the Caster (NPC), the Target
+ * (999 HP), the "Enemy in contact".
+ *  - Wave Bender's Water Discharge (attack without effect): on a hit, the Target falls Prone;
+ *  - Kuo-toa's Sticky Net (the activity does not name the effect): on a failure, the Target is Restrained;
+ *  - Spectator's Spell Reflection (data: all the damage on a success): a success inflicts nothing;
+ *  - Yithian's Sap ("Hit Points maximum", plural): on a failure, the Target's maximum HP drops;
+ *  - Adult Green Dragon's Noxious Miasma (legendary action "can't take this action again until the start of its next turn"):
+ *    locked after use, restored at the start of the Caster's turn.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -70,7 +70,7 @@ export default {
     await ctx.call("move-token", { tokenId: caster.id, x: t0.x - grid, y: t0.y, elevation: 0 });
     await pause(800);
 
-    // Décharge aquatique : au toucher, À terre.
+    // Water Discharge: on a hit, Prone.
     const burst = await lend(`${MM}.mmMerfolkWaveben.Item.mmAquaticBurst00`);
     let checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -80,12 +80,12 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       if ( r?.targets?.find(x => x.name === "Cible")?.hit !== true ) continue;
       await pause(1500);
-      ctx.expect((await statuses(target)).includes("prone"), "Décharge aquatique, touché : la Cible tombe À terre");
+      ctx.expect((await statuses(target)).includes("prone"), "Décharge aquatique, hit: the Cible falls À terre");
       checked = true;
     }
-    ctx.expect(checked, "la Décharge aquatique touche (20 essais au plus)");
+    ctx.expect(checked, "the Décharge aquatique hits (20 tries at most)");
 
-    // Filet collant : sur un échec, Entravé.
+    // Sticky Net: on a failure, Restrained.
     const net = await lend(`${MM}.mmKuotoa00000000.Item.BnRLQOEcoPDYB7fx`);
     checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -95,13 +95,13 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== false ) continue;
       await pause(1500);
-      ctx.expect((await statuses(target)).includes("restrained"), "Filet collant, échec : la Cible est Entravée");
+      ctx.expect((await statuses(target)).includes("restrained"), "Filet collant, failure: the Cible is Entravée");
       checked = true;
     }
-    ctx.expect(checked, "la Cible rate la sauvegarde du Filet collant (20 essais au plus)");
+    ctx.expect(checked, "the Cible fails the Filet collant save (20 tries at most)");
     await clear();
 
-    // Renvoi de sort : une réussite n'inflige rien.
+    // Spell Reflection: a success inflicts nothing.
     const reflect = await lend(`${MM}.mmSpectator00000.Item.mmSpellReflectio`);
     checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -112,12 +112,12 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== true ) continue;
       await pause(1500);
       const hp = await ctx.hp(target);
-      ctx.expect(hp === 999, `Renvoi de sort, réussite : aucun dégât (999 → ${hp})`);
+      ctx.expect(hp === 999, `Renvoi de sort, success: no damage (999 → ${hp})`);
       checked = true;
     }
-    ctx.expect(checked, "la Cible réussit la sauvegarde du Renvoi de sort (20 essais au plus)");
+    ctx.expect(checked, "the Cible succeeds on the Renvoi de sort save (20 tries at most)");
 
-    // Sape du Yithien : le maximum de PV baisse.
+    // Yithian's Sap: the maximum HP drops.
     if ( packs.includes("dnd-ravenloft-horrors-within.actors") ) {
       const sup = await lend("Compendium.dnd-ravenloft-horrors-within.actors.Actor.rhwYithian000000.Item.SOwEgdjXcYSEXaSo");
       checked = false;
@@ -131,14 +131,14 @@ export default {
         await pause(2000);
         const all = (await ctx.engine("effectOrigins", { tokenId: target.id })) ?? [];
         const drained = all.some(e => (e.identifier === "sup") || /maxim/i.test(e.name ?? ""));
-        ctx.expect(drained, `Sape, échec : le maximum de PV de la Cible baisse (${all.map(e => e.name).join(", ") || "aucun effet"})`);
+        ctx.expect(drained, `Sape, failure: the Cible's HP maximum goes down (${all.map(e => e.name).join(", ") || "no effect"})`);
         checked = true;
       }
-      ctx.expect(checked, "la Cible rate la sauvegarde de la Sape (20 essais au plus)");
+      ctx.expect(checked, "the Cible fails the Sape save (20 tries at most)");
       await clear();
     }
 
-    // Miasme nocif : verrou jusqu'au début du tour du Lanceur.
+    // Noxious Miasma: lock until the start of the Caster's turn.
     await ctx.call("update-actor", { actorId: caster.actorId, actorData: { "system.resources.legact.max": 3, "system.resources.legact.spent": 0 } });
     const miasma = await lend(`${MM}.mmAdultGreenDrag.Item.mmNoxiousMiasma0`);
     await ctx.startCombat([caster, enemy]);
@@ -147,7 +147,7 @@ export default {
     for ( const [t, v] of [[enemy, 20], [caster, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     const current = async () => { const c = await ctx.combat(); const cc = c.combat ?? c.combats?.[0] ?? c; return cc.combatants?.find(x => x.id === cc.currentCombatantId)?.tokenId; };
     for ( let i = 0; (i < 3) && ((await current()) !== enemy.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( !ctx.expect((await current()) === enemy.id, "combat : au tour de l'Ennemi") ) return;
+    if ( !ctx.expect((await current()) === enemy.id, "combat: on the Ennemi's turn") ) return;
     await pause(1000);
     const again = l => /again|reprise/i.test(l);
     const u = await ctx.use({ tokenId: caster.id, itemId: miasma, activityId: "Blm8nddvCOH69bL8", activityType: "save", targetTokenIds: [enemy.id], consume: false,
@@ -155,12 +155,12 @@ export default {
     await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(2000);
     const locked = await ctx.engine("issues", { tokenId: caster.id, itemId: miasma });
-    ctx.expect(locked.some(again), `après le Miasme : verrouillé jusqu'à son prochain tour (${locked.join(" | ")})`);
+    ctx.expect(locked.some(again), `after Miasme: locked until its next turn (${locked.join(" | ")})`);
     await ctx.nextTurn();
     await pause(2500);
     if ( (await current()) === caster.id ) {
       const own = await ctx.engine("issues", { tokenId: caster.id, itemId: miasma });
-      ctx.expect(!own.some(again), `au début de son tour : le verrou est levé (${own.join(" | ") || "aucun souci"})`);
+      ctx.expect(!own.some(again), `at the start of its turn: the lock is lifted (${own.join(" | ") || "no problem"})`);
     }
   }
 };

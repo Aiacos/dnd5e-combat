@@ -254,8 +254,8 @@ const HEADING = /\b(?:Using a High(?:er)?-Level Spell Slot|At Higher Levels|Empl
  */
 function clausesOf(segment) {
   const out = [];
-  // One more dart, one additional creature: "you can target one additional creature", "evoke one additional dart and target up to one
-  // additional creature" (the first one counts), "une créature supplémentaire".
+  // One more dart, one additional creature: "you can target one additional creature", "evoke one additional dart and target up
+  // to one additional creature" (the first one counts), "une créature supplémentaire".
   const count = new RegExp(String.raw`\b(${COUNT_WORD}) (?:more |additional |extra )?(${PROJECTILES}|${TARGETS})(?: supplémentaires?| de plus)?\b`, "gi");
   for ( const m of segment.matchAll(count) ) {
     if ( !/\b(?:more|additional|extra)\b|supplémentaire|de plus/i.test(m[0]) ) continue;

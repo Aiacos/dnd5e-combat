@@ -1,19 +1,19 @@
 /**
  * Arcana Unleashed, bench campaign C7 (summary H, checks 47 and 48): sparing creatures from one's own area saves (`sculptSpells`).
- *  47. Evocation Sculptor (Evoker Archmage, `{ school: null, count: 5, self: true, area: true }`), the module's Archmage cast as an ally of
- *      the party: its Fireball on itself, six allies and the Bandit — itself and five allies succeed outright and take nothing
- *      (`save.auto: "sculpted"`), the sixth ally and the Bandit save as usual (forced 1: failed, damaged);
+ *  47. Evocation Sculptor (Evoker Archmage, `{ school: null, count: 5, self: true, area: true }`), the module's Archmage cast as an
+ *      ally of the party: its Fireball on itself, six allies and the Bandit — itself and five allies succeed outright and take
+ *      nothing (`save.auto: "sculpted"`), the sixth ally and the Bandit save as usual (forced 1: failed, damaged);
  *      a spell without an area (Sacred Flame, lent) on the Guerrier: no sparing, the save is rolled.
- *      The wizard's Sculpt Spells (`true`, lent to the Magicien) is unchanged: his Fireball (3rd level) spares 1 + 3 = 4 allies, not
- *      himself, not the Bandit.
- *  48. Boon Companions' Bands (`{ school: null, area: true, features: true, bonded: true }`), lent to the Magicien and the Guerrier:
- *      the Magicien's Burning Hands on the Guerrier, the Paladin and the Bandit — the Guerrier is spared, the two others save; one use
- *      spent on each band; cast again with no use left: the Guerrier saves as the others.
- *      An area feature too (`features`, `casterRules` on an item's activity): the bands reset and lent to the Moine and the Guerrier,
- *      the Moine's Breath Weapon (Exhale Cone) spares the Guerrier, not the Paladin.
- * Arène de test: Bramo, Guerrier, Paladin, Roublard, Clerc, Druide, Magicien, Moine, Bandit; the Evoker Archmage (the module's actor)
- * cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, Archimage, positions, PV.
+ *      The wizard's Sculpt Spells (`true`, lent to the Magicien) is unchanged: his Fireball (3rd level) spares 1 + 3 = 4 allies,
+ *      not himself, not the Bandit.
+ *  48. Boon Companions' Bands (`{ school: null, area: true, features: true, bonded: true }`), lent to the Magicien and the
+ *      Guerrier: the Magicien's Burning Hands on the Guerrier, the Paladin and the Bandit — the Guerrier is spared, the two others
+ *      save; one use spent on each band; cast again with no use left: the Guerrier saves as the others.
+ *      An area feature too (`features`, `casterRules` on an item's activity): the bands reset and lent to the Moine and the
+ *      Guerrier, the Moine's Breath Weapon (Exhale Cone) spares the Guerrier, not the Paladin.
+ * Arène de test: Bramo, Guerrier, Paladin, Roublard, Clerc, Druide, Magicien, Moine, Bandit; the Evoker Archmage (the module's
+ * actor) cast for the scenario. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, Archmage, positions, HP.
  */
 import { aun, available, captureConsole, lend } from "../lib/arcana.mjs";
 
@@ -28,10 +28,10 @@ export default {
   name: "Arcana Unleashed C7 — façonnage : Evocation Sculptor (lui et 5 alliés), Sculpt Spells inchangé, Boon Companions' Bands (sort et aptitude)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Guerrier", "Paladin", "Roublard", "Clerc", "Druide", "Magicien", "Moine", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const by = {};
     for ( const n of need ) by[n] = await ctx.token(n);
     const allies = ["Bramo", "Guerrier", "Paladin", "Roublard", "Clerc", "Druide"].map(n => by[n]);
@@ -72,7 +72,7 @@ export default {
       if ( r?.regionId ) await ctx.call("delete-scene-object", { type: "Region", objectId: r.regionId }).catch(() => {});
       await unrig();
       await pause(1200);
-      if ( !res?.targets?.length ) ctx.log(`console : ${JSON.stringify(await log.lines(30))}`);
+      if ( !res?.targets?.length ) ctx.log(`console: ${JSON.stringify(await log.lines(30))}`);
       await log.clear();
       const lines = Object.fromEntries((res?.targets ?? []).map(x => [x.name, { save: x.save, applied: x.damage?.applied ?? null }]));
       return { error: r?.error ?? null, lines };
@@ -85,19 +85,19 @@ export default {
     // --- 47. Evocation Sculptor ------------------------------------------------------------------------------------------------------------
     const cast = await ctx.cast({ "Archimage évocateur": EVOKER }, { near: "Bramo", disposition: 1 });
     const archmage = cast["Archimage évocateur"];
-    if ( ctx.expect(!!archmage, "l'Archimage évocateur est posé (allié)") ) {
+    if ( ctx.expect(!!archmage, "the Archimage évocateur is placed (ally)") ) {
       await keep(archmage);
       by.Archmage = archmage;
       const fireball = await ctx.itemId(archmage.id, "fireball");
       const a = await blast(archmage, fireball, [archmage, ...allies, bandit]);
-      ctx.log(`Boule de feu de l'Archimage : ${JSON.stringify(a)}`);
+      ctx.log(`the Archimage's Boule de feu: ${JSON.stringify(a)}`);
       const spared = allies.filter(t => sculpted(a.lines[t.name]));
-      ctx.expect(sculpted(a.lines[archmage.name]), "47 — l'Archimage lui-même réussit d'office (sculpted)");
-      ctx.expect(spared.length === 5, `cinq alliés réussissent d'office, sans dégâts (${spared.map(t => t.name).join(", ")})`);
-      ctx.expect(spared.every(t => !a.lines[t.name]?.applied), "aucun dégât sur les épargnés");
+      ctx.expect(sculpted(a.lines[archmage.name]), "47 — the Archimage themself succeeds automatically (sculpted)");
+      ctx.expect(spared.length === 5, `five allies succeed automatically, without damage (${spared.map(t => t.name).join(", ")})`);
+      ctx.expect(spared.every(t => !a.lines[t.name]?.applied), "no damage on the spared ones");
       const sixth = allies.find(t => !spared.includes(t));
-      ctx.expect(rolled(a.lines[sixth?.name]), `le sixième allié (${sixth?.name}) fait sa sauvegarde (ratée, forcée)`);
-      ctx.expect(rolled(a.lines[bandit.name]) && (a.lines[bandit.name]?.applied > 0), "le Bandit fait sa sauvegarde et subit les dégâts");
+      ctx.expect(rolled(a.lines[sixth?.name]), `the sixth ally (${sixth?.name}) makes their save (failed, forced)`);
+      ctx.expect(rolled(a.lines[bandit.name]) && (a.lines[bandit.name]?.applied > 0), "the Bandit makes their save and takes the damage");
 
       const flame = (await lend(ctx, archmage, SACRED_FLAME)).itemId;
       await place(archmage, 0, 4); await place(fighter, 1, 4); await ctx.setHp(fighter, 200);
@@ -107,8 +107,8 @@ export default {
       const res = r?.usageMessageId ? await ctx.settle(r.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
       await unrig();
       const line = (res?.targets ?? []).find(x => x.name === fighter.name);
-      ctx.log(`Flamme sacrée de l'Archimage : ${JSON.stringify({ error: r?.error ?? null, save: line?.save ?? null })}`);
-      ctx.expect(!!line && !sculpted(line) && (line.save?.success === false), "un sort sans gabarit : rien d'épargné, la sauvegarde est jouée");
+      ctx.log(`the Archimage's Flamme sacrée: ${JSON.stringify({ error: r?.error ?? null, save: line?.save ?? null })}`);
+      ctx.expect(!!line && !sculpted(line) && (line.save?.success === false), "a spell without a template: nothing spared, the save is played");
       await park();
       await ctx.call("move-token", { tokenId: archmage.id, x: anchor.x + (12 * grid), y: anchor.y + (8 * grid), elevation: 0 });
     }
@@ -117,11 +117,11 @@ export default {
     const sculpt = (await lend(ctx, wizard, SCULPT_SPELLS)).itemId;
     const wizardFireball = await ctx.itemId(wizard.id, "fireball");
     const w = await blast(wizard, wizardFireball, [wizard, ...allies, bandit]);
-    ctx.log(`Boule de feu du Magicien (Façonneur de sorts) : ${JSON.stringify(w)}`);
+    ctx.log(`the Magicien's Boule de feu (Sculpt Spells): ${JSON.stringify(w)}`);
     const wSpared = allies.filter(t => sculpted(w.lines[t.name]));
-    ctx.expect(wSpared.length === 4, `Façonneur de sorts inchangé : 1 + 3 = 4 alliés épargnés (${wSpared.map(t => t.name).join(", ")})`);
-    ctx.expect(!sculpted(w.lines[wizard.name]), "le magicien lui-même n'est pas épargné");
-    ctx.expect(rolled(w.lines[bandit.name]), "le Bandit fait sa sauvegarde");
+    ctx.expect(wSpared.length === 4, `Sculpt Spells unchanged: 1 + 3 = 4 allies spared (${wSpared.map(t => t.name).join(", ")})`);
+    ctx.expect(!sculpted(w.lines[wizard.name]), "the magician themself is not spared");
+    ctx.expect(rolled(w.lines[bandit.name]), "the Bandit makes their save");
     await drop(wizard, sculpt);
 
     // --- 48. Boon Companions' Bands ----------------------------------------------------------------------------------------------------------
@@ -130,23 +130,23 @@ export default {
     const hands = await ctx.itemId(wizard.id, "burning-hands");
     const b1 = await blast(wizard, hands, [fighter, paladin, bandit]);
     const used = { wizard: await usesOf(wizard, bandW), fighter: await usesOf(fighter, bandF) };
-    ctx.log(`Mains brûlantes, anneaux : ${JSON.stringify({ ...b1, used })}`);
-    ctx.expect(sculpted(b1.lines[fighter.name]), "48 — le porteur de l'autre anneau est épargné");
-    ctx.expect(rolled(b1.lines[paladin.name]) && rolled(b1.lines[bandit.name]), "le Paladin et le Bandit font leur sauvegarde");
-    ctx.expect((used.wizard?.spent === 1) && (used.fighter?.spent === 1), `une utilisation dépensée sur chaque anneau (${used.wizard?.spent} / ${used.fighter?.spent})`);
+    ctx.log(`Mains brûlantes, rings: ${JSON.stringify({ ...b1, used })}`);
+    ctx.expect(sculpted(b1.lines[fighter.name]), "48 — the bearer of the other ring is spared");
+    ctx.expect(rolled(b1.lines[paladin.name]) && rolled(b1.lines[bandit.name]), "the Paladin and the Bandit make their save");
+    ctx.expect((used.wizard?.spent === 1) && (used.fighter?.spent === 1), `one use spent on each ring (${used.wizard?.spent} / ${used.fighter?.spent})`);
     const b2 = await blast(wizard, hands, [fighter, paladin, bandit]);
-    ctx.log(`Mains brûlantes, anneaux vides : ${JSON.stringify(b2)}`);
-    ctx.expect(rolled(b2.lines[fighter.name]), "sans utilisation : le Guerrier n'est pas épargné");
+    ctx.log(`Mains brûlantes, empty rings: ${JSON.stringify(b2)}`);
+    ctx.expect(rolled(b2.lines[fighter.name]), "without a use: the Guerrier is not spared");
     await drop(wizard, bandW);
     await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.uses.spent": 0 }); return true;`, { t: fighter.id, i: bandF });
     const bandM = (await lend(ctx, monk, BANDS, { ready: true })).itemId;
     const breath = await ctx.itemId(monk.id, "breath-weapon");
     const b3 = await blast(monk, breath, [fighter, paladin, bandit], { activityId: EXHALE_CONE });
-    ctx.log(`Souffle du Moine, anneaux : ${JSON.stringify({ ...b3, used: { monk: await usesOf(monk, bandM), fighter: await usesOf(fighter, bandF) } })}`);
-    ctx.expect(sculpted(b3.lines[fighter.name]), "une aptitude de zone (Souffle) : le Guerrier est épargné aussi");
-    ctx.expect(rolled(b3.lines[paladin.name]), "le Paladin fait sa sauvegarde");
+    ctx.log(`the Moine's breath, rings: ${JSON.stringify({ ...b3, used: { monk: await usesOf(monk, bandM), fighter: await usesOf(fighter, bandF) } })}`);
+    ctx.expect(sculpted(b3.lines[fighter.name]), "an area feature (breath): the Guerrier is spared too");
+    ctx.expect(rolled(b3.lines[paladin.name]), "the Paladin makes their save");
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

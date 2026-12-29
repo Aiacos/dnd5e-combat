@@ -1,11 +1,11 @@
 /**
- * §487 : moment « réussit une sauvegarde contre » (`savesAgainst`, brique B11). Un item synthétique prêté au Bandit, sa règle posée dans
- * la surcouche du monde (`api.mcp.overrideContent`) :
+ * §487: moment "succeeds on a save against" (`savesAgainst`, brick B11). A synthetic item lent to the Bandit, its rule placed in
+ * the world overlay (`api.mcp.overrideContent`):
  *   { on: "savesAgainst", if: { "activity.isSpell": true }, do: [{ type: "use", target: "source" }] }
- *  1. le Clerc lance Fléau (sort du SRD) sur le Bandit, `autoReact: "first"` : à chaque sauvegarde RÉUSSIE, le Bandit utilise l'item
- *     contre le Clerc (carte d'utilisation du Bandit, ciblant le Clerc) ; à chaque sauvegarde RATÉE, rien ;
- *  2. on rejoue jusqu'à avoir vu une réussite et un échec (20 essais au plus).
- * Remet effets, concentration, items prêtés et surcouche.
+ *  1. the Cleric casts Bane (SRD spell) on the Bandit, `autoReact: "first"`: on each SUCCESSFUL save, the Bandit uses the item
+ *     against the Cleric (the Bandit's use card, targeting the Cleric); on each FAILED save, nothing;
+ *  2. we replay until one success and one failure have been seen (20 tries at most).
+ * Puts back effects, Concentration, lent items and overlay.
  */
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e.spells24.Item.";
@@ -21,11 +21,11 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Clerc", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const clerc = await ctx.token("Clerc");
     const bandit = await ctx.token("Bandit");
 
-    // --- Item et règle prêtés ----------------------------------------------------------------------------------------
+    // --- Lent item and rule ----------------------------------------------------------------------------------------
     const itemData = { name: "Essai : représailles", type: "feat", img: "icons/svg/explosion.svg",
       system: { identifier: IDENTIFIER, activities: { [ACTIVITY]: { _id: ACTIVITY, type: "utility", name: "Représailles",
         activation: { type: "reaction", value: 1 }, target: { affects: { type: "creature", count: "1" } } } } } };
@@ -44,7 +44,7 @@ export default {
     };
     ctx.restore(clear);
 
-    // --- Fléau jusqu'à une réussite et un échec ----------------------------------------------------------------------------
+    // --- Bane until one success and one failure ----------------------------------------------------------------------------
     const seen = { success: null, failure: null };
     for ( let i = 0; (i < 20) && (!seen.success || !seen.failure); i++ ) {
       await clear();
@@ -60,13 +60,13 @@ export default {
       const key = save.success ? "success" : "failure";
       if ( !seen[key] ) seen[key] = { total: save.total, reacted: reacted.length };
     }
-    if ( ctx.expect(!!seen.success, "le Bandit réussit au moins une sauvegarde contre le Fléau (20 essais au plus)") ) {
-      ctx.expect(seen.success.reacted === 1, `sauvegarde réussie (${seen.success.total}) : le Bandit réagit (${seen.success.reacted} carte d'utilisation)`);
+    if ( ctx.expect(!!seen.success, "the Bandit succeeds at least one save against the Fléau (20 tries at most)") ) {
+      ctx.expect(seen.success.reacted === 1, `successful save (${seen.success.total}): the Bandit reacts (${seen.success.reacted} usage card)`);
     }
-    if ( ctx.expect(!!seen.failure, "le Bandit rate au moins une sauvegarde contre le Fléau (20 essais au plus)") ) {
-      ctx.expect(seen.failure.reacted === 0, `sauvegarde ratée (${seen.failure.total}) : pas de réaction (${seen.failure.reacted} carte)`);
+    if ( ctx.expect(!!seen.failure, "the Bandit fails at least one save against the Fléau (20 tries at most)") ) {
+      ctx.expect(seen.failure.reacted === 0, `failed save (${seen.failure.total}): no reaction (${seen.failure.reacted} card)`);
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

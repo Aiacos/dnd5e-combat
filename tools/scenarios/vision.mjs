@@ -1,8 +1,8 @@
 /**
- * Vision simulée (P1) : les faits « qui voit qui » posent l'avantage ou le désavantage du jet.
- * Ensorceleur et Zombi à découvert : rien. Zombi Invisible (l'Ensorceleur n'a pas de vision
- * aveugle) : « cible non vue » → désavantage, et le Zombi voit toujours l'Ensorceleur. Zombi
- * Aveuglé : « attaquant non vu » → avantage. Les états sont retirés en fin de scénario.
+ * Simulated Vision (P1): the "who sees whom" facts set the roll's Advantage or Disadvantage.
+ * Sorcerer and Zombie in the open: nothing. Invisible Zombie (the Sorcerer has no Blindsight):
+ * "target unseen" → Disadvantage, and the Zombie still sees the Sorcerer. Blinded Zombie:
+ * "attacker unseen" → Advantage. The conditions are removed at the end of the scenario.
  */
 const MODULE_ID = "dnd5e-combat";
 
@@ -24,25 +24,25 @@ export default {
       const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
       const mods = attack?.flags?.[MODULE_ID]?.modifiers ?? { advantage: [], disadvantage: [] };
       const list = side => (mods[side] ?? []).map(r => `${r.who}.${r.key}`);
-      ctx.log(`${label} : avantage [${list("advantage").join(", ")}] désavantage [${list("disadvantage").join(", ")}]`);
+      ctx.log(`${label}: advantage [${list("advantage").join(", ")}] disadvantage [${list("disadvantage").join(", ")}]`);
       return { advantage: list("advantage"), disadvantage: list("disadvantage") };
     }
 
-    const open = await shoot("à découvert");
+    const open = await shoot("in the open");
     ctx.expect(!open.advantage.includes("attacker.unseen") && !open.disadvantage.includes("target.unseen"),
-      "à découvert : ni « attaquant non vu » ni « cible non vue »");
+      "in the open: neither « attaquant non vu » nor « cible non vue »");
 
     await status("invisible", true);
     const invisible = await shoot("Zombi invisible");
-    ctx.expect(invisible.disadvantage.includes("target.unseen"), "Zombi invisible : « cible non vue de l'attaquant » → désavantage");
-    ctx.expect(!invisible.disadvantage.includes("target.invisible"), "l'état Invisible ne compte plus par lui-même (la vision le juge)");
-    ctx.expect(!invisible.advantage.includes("attacker.unseen"), "le Zombi invisible voit toujours l'Ensorceleur : pas d'avantage");
+    ctx.expect(invisible.disadvantage.includes("target.unseen"), "Zombi invisible: « cible non vue de l'attaquant » → Disadvantage");
+    ctx.expect(!invisible.disadvantage.includes("target.invisible"), "the Invisible state no longer counts by itself (vision judges it)");
+    ctx.expect(!invisible.advantage.includes("attacker.unseen"), "the invisible Zombi still sees the Ensorceleur: no Advantage");
     await status("invisible", false);
 
     await status("blinded", true);
-    const blinded = await shoot("Zombi aveuglé");
-    ctx.expect(blinded.advantage.includes("attacker.unseen"), "Zombi aveuglé : « attaquant non vu de la cible » → avantage");
-    ctx.expect(!blinded.advantage.includes("target.blinded"), "l'état Aveuglé ne compte plus par lui-même");
+    const blinded = await shoot("Zombi blinded");
+    ctx.expect(blinded.advantage.includes("attacker.unseen"), "Zombi blinded: « attaquant non vu de la cible » → Advantage");
+    ctx.expect(!blinded.advantage.includes("target.blinded"), "the Aveuglé state no longer counts by itself");
     await status("blinded", false);
   }
 };

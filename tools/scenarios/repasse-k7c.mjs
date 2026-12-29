@@ -1,8 +1,8 @@
 /**
- * §334, restes des lots K6 et K7 de la repasse des créatures. Arène des sorts : le Lanceur (PNJ) et la Cible (999 PV).
- *  - Contact du Magmin (« it starts burning ») : au toucher, la Cible est En feu ;
- *  - Rafale perturbatrice du Cerveau en bocal (Ravenloft, « The target can't take Reactions until the end of its next turn ») : au
- *    toucher, la Cible perd ses Réactions.
+ * §334, leftovers of batches K6 and K7 of the creature pass. Spell arena: the Caster (NPC) and the Target (999 HP).
+ *  - Magmin's Touch ("it starts burning"): on a hit, the Target is On Fire;
+ *  - Brain in a Jar's Disruptive Burst (Ravenloft, "The target can't take Reactions until the end of its next turn"): on a
+ *    hit, the Target loses its Reactions.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -22,9 +22,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -71,12 +71,12 @@ export default {
 
     const touch = await lend("Compendium.dnd-monster-manual.actors.Actor.mmMagmin00000000.Item.mmTouch000000000");
     const burned = await untilHit(touch);
-    if ( ctx.expect(!!burned, "le Contact du Magmin touche (20 essais au plus)") ) ctx.expect(burned.statuses.includes("burning"), `touché : En feu (${burned.statuses.join(", ") || "aucun état"})`);
+    if ( ctx.expect(!!burned, "the Contact du Magmin hits (20 tries at most)") ) ctx.expect(burned.statuses.includes("burning"), `hit: En feu (${burned.statuses.join(", ") || "no status"})`);
 
     if ( packs.includes("dnd-ravenloft-horrors-within.actors") ) {
       const burst = await lend("Compendium.dnd-ravenloft-horrors-within.actors.Actor.rhwBraininaJar00.Item.lO3iX6KYKp1VpjNI");
       const hit = await untilHit(burst);
-      if ( ctx.expect(!!hit, "la Rafale perturbatrice touche (20 essais au plus)") ) ctx.expect(hit.reactionBlocked === true, `touché : Réactions perdues (${hit.reactionBlocked})`);
+      if ( ctx.expect(!!hit, "the Rafale perturbatrice hits (20 tries at most)") ) ctx.expect(hit.reactionBlocked === true, `hit: Reactions lost (${hit.reactionBlocked})`);
     }
   }
 };

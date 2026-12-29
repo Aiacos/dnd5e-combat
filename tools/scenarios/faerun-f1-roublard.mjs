@@ -31,9 +31,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const present = (await ctx.call("run-script", { code: `return !!game.packs.get("dnd-heroes-faerun.options");` }))?.result;
-    if ( !present ) { ctx.log("dnd-heroes-faerun absent : non applicable"); return; }
+    if ( !present ) { ctx.log("dnd-heroes-faerun missing: not applicable"); return; }
     const rogue = await ctx.token("Roublard");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
@@ -76,7 +76,7 @@ export default {
 
     const actor = await ctx.call("get-actor", { actorId: rogue.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "rogue"));
-    if ( !ctx.expect(!!cls, "le Roublard a sa classe de roublard") ) return;
+    if ( !ctx.expect(!!cls, "the Roublard has its rogue class") ) return;
     const setLevel = n => ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { "system.levels": n }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => setLevel(cls.system.levels).catch(() => {}));
     {
@@ -154,55 +154,55 @@ export default {
     // Terrify chosen, the Bandit fails (dice: 4 Sneak Attack dice + the weapon die, then his save d20 = 1).
     await clean();
     const failed = await hit({ strikes: ["terrify"], after: [...ONES(5), 1] });
-    ctx.log(`Terrifier, sauvegarde ratée : ${JSON.stringify({ flag: failed?.flag?.dice, rolls: failed?.rolls?.map(r => r.formula), frightened: await frightened() })}`);
-    if ( ctx.expect(!!failed, "Terrifier : touché, Attaque sournoise lancée") ) {
-      ctx.expect(failed.flag.dice === 4, `un dé payé : 4 dés d'Attaque sournoise sur 5 (${failed.flag.dice})`);
+    ctx.log(`Terrifier, failed save: ${JSON.stringify({ flag: failed?.flag?.dice, rolls: failed?.rolls?.map(r => r.formula), frightened: await frightened() })}`);
+    if ( ctx.expect(!!failed, "Terrifier: hit, Attaque sournoise rolled") ) {
+      ctx.expect(failed.flag.dice === 4, `one die paid: 4 Attaque sournoise dice out of 5 (${failed.flag.dice})`);
       const save = failed.msgs.find(m => (m.type === "save") && (m.alias === "Bandit"));
-      ctx.expect(!!save, "le Bandit fait sa sauvegarde de Sagesse");
+      ctx.expect(!!save, "the Bandit makes a Wisdom save");
       const dcSeen = save ? await page("const r = game.messages.get(args.id)?.rolls?.[0]; return r?.options?.target ?? null;", { id: save.id }) : null;
       const dcWant = await page("const a = canvas.tokens.get(args.t).actor; return 8 + a.system.abilities.dex.mod + a.system.attributes.prof;", { t: rogue.id });
-      ctx.expect(dcSeen === dcWant, `au DD de la Frappe rusée, 8 + Dextérité + maîtrise (${dcSeen} / ${dcWant})`);
-      ctx.expect(await frightened(), "sauvegarde ratée : le Bandit est Effrayé");
+      ctx.expect(dcSeen === dcWant, `at the Frappe rusée DC, 8 + Dexterity + proficiency (${dcSeen} / ${dcWant})`);
+      ctx.expect(await frightened(), "failed save: the Bandit is Effrayé");
     }
 
     // Advantage on the Roublard's attacks against him, not on the Guerrier's.
     const adv = await hit({ strikes: null, after: [] });
-    ctx.expect(adv?.attackD20s === 2 && adv?.attackMode === 1, `Effrayé par le Roublard : Avantage à son attaque, deux d20 et le mode du jet est l'Avantage (${adv?.attackD20s}, mode ${adv?.attackMode})`);
+    ctx.expect(adv?.attackD20s === 2 && adv?.attackMode === 1, `Effrayé by the Roublard: Advantage on their attack, two d20s and the roll mode is Advantage (${adv?.attackD20s}, mode ${adv?.attackMode})`);
     const swordF = await ctx.itemId(fighter.id, "greatsword").catch(() => null);
     if ( swordF ) {
       await ctx.call("move-token", { tokenId: fighter.id, x: r0.x - 2 * grid, y: r0.y, elevation: 0 });
       const other = await hit({ from: fighter, weapon: swordF, after: [] });
-      ctx.expect(other && other.attackD20s === 1 && !other.attackMode, `pas d'Avantage pour le Guerrier contre la même cible (${other?.attackD20s}, mode ${other?.attackMode})`);
+      ctx.expect(other && other.attackD20s === 1 && !other.attackMode, `no Advantage for the Guerrier against the same target (${other?.attackD20s}, mode ${other?.attackMode})`);
     }
     // Frightened by something else (a plain status): no Advantage for the Roublard.
     await clean();
     await ctx.call("set-status", { tokenId: bandit.id, statusId: "frightened", active: true });
     await pause(800);
     const other = await hit({ after: [] });
-    ctx.expect(other && other.attackD20s === 1, `Effrayé par autre chose : pas d'Avantage pour le Roublard (${other?.attackD20s})`);
+    ctx.expect(other && other.attackD20s === 1, `Effrayé by something else: no Advantage for the Roublard (${other?.attackD20s})`);
 
     // The save made: nothing.
     await clean();
     const made = await hit({ strikes: ["terrify"], after: [...ONES(5), 20] });
-    ctx.expect(!!made && made.flag.dice === 4 && !(await frightened()), `sauvegarde réussie : le Bandit n'est pas Effrayé (${await frightened()})`);
+    ctx.expect(!!made && made.flag.dice === 4 && !(await frightened()), `successful save: the Bandit is not Effrayé (${await frightened()})`);
 
     // Not chosen: every die, no save, no state.
     await clean();
     const none = await hit({ strikes: [], after: [...ONES(6)] });
-    ctx.expect(!!none && none.flag.dice === 5, `Terrifier non choisi : les cinq dés sont lancés (${none?.flag?.dice})`);
-    ctx.expect(!none?.msgs.some(m => (m.type === "save") && (m.alias === "Bandit")) && !(await frightened()), "… aucune sauvegarde, pas d'état");
+    ctx.expect(!!none && none.flag.dice === 5, `Terrifier not chosen: all five dice are rolled (${none?.flag?.dice})`);
+    ctx.expect(!none?.msgs.some(m => (m.type === "save") && (m.alias === "Bandit")) && !(await frightened()), "… no save at all, no condition");
 
     // Immune to Frightened.
     await clean();
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.traits.ci.value': ['frightened'] });", { t: bandit.id });
     const immune = await hit({ strikes: ["terrify"], after: [...ONES(5), 1] });
-    ctx.expect(!!immune && !(await frightened()), `Bandit immunisé à Effrayé : pas d'état malgré la sauvegarde ratée (${await frightened()})`);
+    ctx.expect(!!immune && !(await frightened()), `Bandit immune to Effrayé: no condition despite the failed save (${await frightened()})`);
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.traits.ci.value': args.ci });", { t: bandit.id, ci: ci0 });
 
     // At the end of the Bandit's turn the save is repeated: made, the effect ends; failed, it stays.
     await clean();
     const again = await hit({ strikes: ["terrify"], after: [...ONES(5), 1] });
-    ctx.expect(!!again && (await frightened()), "Effrayé de nouveau pour la fin de tour");
+    ctx.expect(!!again && (await frightened()), "Effrayé again for the end of turn");
     await ctx.startCombat([rogue, bandit, fighter]);
     await pause(1500);
     const cb = await ctx.combat(); const live = cb.combat ?? cb.combats?.[0] ?? cb;
@@ -211,14 +211,14 @@ export default {
     }
     const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== bandit.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1800); }
-    ctx.expect((await current()) === bandit.id, "combat : le tour du Bandit");
+    ctx.expect((await current()) === bandit.id, "combat: the Bandit's turn");
     await ctx.engine("rigD20", { face: 1, count: 1 });
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(4000);
-    ctx.expect(await frightened(), "fin du tour du Bandit, sauvegarde ratée : il reste Effrayé");
+    ctx.expect(await frightened(), "end of the Bandit's turn, failed save: it stays Effrayé");
     for ( let i = 0; (i < 4) && ((await current()) !== bandit.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1800); }
     await ctx.engine("rigD20", { face: 20, count: 1 });
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(4000);
-    ctx.expect(!(await frightened()), "fin du tour du Bandit, sauvegarde réussie : l'effet prend fin");
+    ctx.expect(!(await frightened()), "end of the Bandit's turn, successful save: the effect ends");
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await clean();
@@ -231,33 +231,33 @@ export default {
     const incarnate = (await lend(ctx, rogue, HOF("hofSotDreadIncar"))).itemId;
     await pause(1200);
     const mods = await page("return canvas.tokens.get(args.t).actor.system.scale?.rogue?.['sneak-attack']?.modifiers ?? null;", { t: rogue.id });
-    ctx.log(`modificateurs de l'échelle de l'Attaque sournoise : ${JSON.stringify(mods)}`);
+    ctx.log(`modifiers of the Attaque sournoise scale: ${JSON.stringify(mods)}`);
     const with17 = await hit({ after: ONES(30) });
-    if ( ctx.expect(!!with17, "Incarnation de la terreur : touché, Attaque sournoise lancée") ) {
+    if ( ctx.expect(!!with17, "Incarnation de la terreur: hit, Attaque sournoise rolled") ) {
       const part = sneakPart(with17.rolls);
-      ctx.expect(with17.flag.dice === 9, `Roublard 17 : 9 dés d'Attaque sournoise (${with17.flag.dice})`);
-      ctx.expect(part?.formula === "9d6min3" && part?.total === 27, `aucun dé sous 3 : « 9d6min3 », 27 pour des dés tous à 1 (${part?.formula} = ${part?.total})`);
-      ctx.expect(with17.rolls.filter(r => r !== part).every(r => !/min/.test(r.formula)), `le dé de l'arme n'a pas de modificateur (${with17.rolls.filter(r => r !== part).map(r => r.formula).join(" | ")})`);
+      ctx.expect(with17.flag.dice === 9, `Roublard 17: 9 Attaque sournoise dice (${with17.flag.dice})`);
+      ctx.expect(part?.formula === "9d6min3" && part?.total === 27, `no die under 3: « 9d6min3 », 27 for dice all at 1 (${part?.formula} = ${part?.total})`);
+      ctx.expect(with17.rolls.filter(r => r !== part).every(r => !/min/.test(r.formula)), `the weapon die has no modifier (${with17.rolls.filter(r => r !== part).map(r => r.formula).join(" | ")})`);
     }
     // A critical Sneak Attack: the doubled dice keep the minimum (18d6min3: every die shows 3 at least, 54 from dice that all show 1).
     const crit = await hit({ attack: 20, after: ONES(40) });
-    if ( ctx.expect(!!crit, "Incarnation de la terreur, coup critique : touché" ) ) {
+    if ( ctx.expect(!!crit, "Incarnation de la terreur, critical hit: hit" ) ) {
       ctx.log(`critical Sneak Attack rolls: ${JSON.stringify(crit.rolls)}`);
       // dnd5e doubles the dice as a second term of the same formula: both halves must keep min3.
       const part = crit.rolls.find(r => /^9d6min3\+9d6min3$/.test(r.formula));
       ctx.expect(!!part && part.total === 54, `critical Sneak Attack: both sets of 9 dice keep min3 (${crit.rolls.map(r => r.formula).join(" | ")} = ${part?.total})`);
     }
     const paid = await hit({ strikes: ["trip"], after: ONES(30) });
-    if ( ctx.expect(!!paid, "Frappe rusée payée (Croc-en-jambe) : touché") ) {
+    if ( ctx.expect(!!paid, "Frappe rusée paid (Croc-en-jambe): hit") ) {
       const part = sneakPart(paid.rolls);
-      ctx.expect(paid.flag.dice === 8 && part?.formula === "8d6min3" && part?.total === 24, `les dés restants gardent min3 : « 8d6min3 », 24 (${part?.formula} = ${part?.total})`);
+      ctx.expect(paid.flag.dice === 8 && part?.formula === "8d6min3" && part?.total === 24, `the remaining dice keep min3: « 8d6min3 », 24 (${part?.formula} = ${part?.total})`);
     }
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: rogue.actorId, itemId: incarnate }).catch(() => {});
     await pause(1000);
     const without = await hit({ after: ONES(30) });
-    if ( ctx.expect(!!without, "sans l'aptitude : touché") ) {
+    if ( ctx.expect(!!without, "without the feature: hit") ) {
       const part = sneakPart(without.rolls);
-      ctx.expect(part?.formula === "9d6" && part?.total === 9 && !without.flag.modifiers, `sans l'aptitude, les 1 restent des 1 : « 9d6 », 9 (${part?.formula} = ${part?.total})`);
+      ctx.expect(part?.formula === "9d6" && part?.total === 9 && !without.flag.modifiers, `without the feature, the 1s stay 1s: « 9d6 », 9 (${part?.formula} = ${part?.total})`);
     }
     const incarnate2 = (await lend(ctx, rogue, HOF("hofSotDreadIncar"))).itemId;
     await pause(1200);
@@ -266,22 +266,22 @@ export default {
     const usesOf = () => page("const u = canvas.tokens.get(args.t).actor.items.get(args.i).system.uses; return { max: u.max, spent: u.spent };", { t: rogue.id, i: bloodthirst });
     const setSpent = n => ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { "system.uses.spent": n }, match: { path: "_id", value: bloodthirst } });
     const max = (await usesOf()).max;
-    ctx.expect(max >= 2, `Soif de sang a plusieurs utilisations pour la preuve (${max})`);
+    ctx.expect(max >= 2, `Soif de sang has several uses for the proof (${max})`);
     await setSpent(max);
     await pause(500);
     await ctx.engine("shortRest", { tokenId: rogue.id });
     await pause(2500);
-    ctx.expect((await usesOf()).spent === max - 1, `Repos court, Soif de sang épuisée : une seule utilisation revient (${(await usesOf()).spent} dépensées sur ${max})`);
+    ctx.expect((await usesOf()).spent === max - 1, `Short Rest, Soif de sang used up: a single use comes back (${(await usesOf()).spent} spent out of ${max})`);
     await setSpent(0);
     await pause(500);
     await ctx.engine("shortRest", { tokenId: rogue.id });
     await pause(2500);
-    ctx.expect((await usesOf()).spent === 0, `Repos court, Soif de sang pleine : rien ne change (${(await usesOf()).spent})`);
+    ctx.expect((await usesOf()).spent === 0, `Short Rest, Soif de sang full: nothing changes (${(await usesOf()).spent})`);
     await setSpent(max);
     await pause(500);
     await ctx.engine("longRest", { tokenId: rogue.id });
     await pause(2500);
-    ctx.expect((await usesOf()).spent === 0, `Repos long : tout revient, par la donnée (${(await usesOf()).spent})`);
+    ctx.expect((await usesOf()).spent === 0, `Long Rest: everything comes back, through the data (${(await usesOf()).spent})`);
 
     // dnd5e's rest card must not offer the Cutthroat activity too (the engine already gave the use back): the data fix empties its
     // activation type. The activity stays usable by hand from the sheet.
@@ -306,6 +306,6 @@ export default {
     await setSpent(0);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

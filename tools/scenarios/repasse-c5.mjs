@@ -1,12 +1,12 @@
 /**
- * §300, lot C5 de la repasse terme par terme : zones, émanations, entrées. Arène des sorts (Lanceur, Allié, Cible, Cible voisine).
- * Chaque partie prête ses items depuis le Manuel des joueurs (avec leur source) et remet tout.
- *  - Esprits gardiens : rien à la pose (§531, SRD 5.2) ; la zone avance d'une case, la Cible déjà dedans ne sauvegarde pas (§540) ;
- *    sortie de l'émanation, sa Vitesse divisée par deux tombe ; au round suivant, elle y revient et sauvegarde ;
- *  - Tempête de neige : rien à l'incantation, la sauvegarde vient au début du tour de la Cible ;
- *  - Croissance végétale : la zone reste, terrain ×4 ; l'incantation coûte l'action ;
- *  - Aura de vitalité, Soins de groupe : une créature au choix (resp. six) — seules les cochées sont soignées ;
- *  - Courroux des mers : une seule créature de l'émanation sauvegarde et prend les dégâts, pas sa voisine.
+ * §300, batch C5 of the term-by-term pass: areas, Emanations, entries. Spell arena (Caster, Ally, Target, Neighbouring Target).
+ * Each part borrows its items from the Player's Handbook (with their source) and puts everything back.
+ *  - Spirit Guardians: nothing on placement (§531, SRD 5.2); the area moves one cell, the Target already inside does not
+ *    save (§540); leaving the Emanation, its halved Speed drops; next round, it comes back in and saves;
+ *  - Ice Storm: nothing on casting, the saving throw comes at the start of the Target's turn;
+ *  - Plant Growth: the area stays, terrain ×4; casting costs the action;
+ *  - Aura of Vitality, Mass Cure Wounds: one creature of choice (resp. six) — only the ticked ones are healed;
+ *  - Maelstrom: a single creature in the Emanation saves and takes the damage, not its neighbour.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -27,7 +27,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, target, other] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, target, other];
     const grid = ARENE_SORTS.grid;
@@ -66,7 +66,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const settled = async used => (used?.usageMessageId ? ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null);
@@ -94,7 +94,7 @@ export default {
       }
       await pause(1500);
     };
-    /** L'Allié et la Cible voisine écartés : seule la Cible compte. */
+    /** The Ally and the Neighbouring Target moved aside: only the Target counts. */
     const clearField = async () => {
       const c = await ctx.position(caster);
       await moveTo(ally, c.x, c.y - 8 * grid);
@@ -106,13 +106,14 @@ export default {
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplSpiritGuar`, { "system.method": "atwill" });
       const c = await clearField();
       await moveTo(target, c.x - 2 * grid, c.y);
-      // §438 : Manuel 3.0.0 — l'émanation est posée par « Cast Spell » avec le comportement de dnd5e (Vitesse divisée par deux) ; le
-      // connecteur pose sa zone sans ce comportement : le sort est lancé comme au clic (dnd5e pose l'émanation, rattachée au lanceur), la
-      // sœur est rejouée par la zone (« enter », fin de tour), qui « avance » quand le lanceur fait un pas.
+      // §438: Manual 3.0.0 — the Emanation is placed by "Cast Spell" with dnd5e's behaviour (Speed halved); the
+      // connector places its area without that behaviour: the spell is cast as on a click (dnd5e places the Emanation,
+      // attached to the caster), the sister is replayed by the area ("enter", end of turn), which "moves" when the caster takes
+      // a step.
       const v3 = !!((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === spell)?.system?.activities?.tevaatMC9LZxVPLS;
       let used, r, since;
       if ( v3 ) {
-        ctx.log("forme 3.0.0 : émanation de dnd5e, rattachée au Lanceur");
+        ctx.log("3.0.0 form: dnd5e emanation, attached to the Lanceur");
         since = await ctx.lastMessageId();
         const u = await ctx.engine("use", { tokenId: caster.id, itemId: spell, activityId: "tevaatMC9LZxVPLS" });
         used = { regionId: u?.regions?.[0]?.id ?? null };
@@ -132,7 +133,7 @@ export default {
       ctx.expect(!named(r).includes("Cible"), `no save for the Target when the Emanation appears (${named(r).join(", ") || "none"})`);
       let speedHalved = false;
       for ( let i = 0; (i < 6) && !speedHalved; i++ ) { speedHalved = await has(target, "spirit-guardians"); if ( !speedHalved ) await pause(500); }
-      ctx.expect(speedHalved, "la Cible a la Vitesse divisée par deux");
+      ctx.expect(speedHalved, "the Cible has its Speed halved");
       const posed = (await ticks(since, "enter")).length;
       if ( v3 ) { await moveTo(caster, c.x - grid, c.y); await pause(3000); } else await shiftRegion(used.regionId, grid);
       // §540: dnd5e's Emanation is attached to the caster — a step moves it, but whoever it already covered does not "enter" it.
@@ -140,15 +141,15 @@ export default {
       ctx.expect(stepped.length === posed, `the area moves one square: the Target, already inside, makes no save (${stepped.length - posed} "enter" replay(s))`);
       await moveTo(target, c.x - 2 * grid, c.y + 7 * grid);
       await pause(1500);
-      ctx.expect(!await has(target, "spirit-guardians"), "sortie de l'émanation, la Vitesse divisée par deux tombe");
-      // Une fois par tour : la zone revient sur la Cible au round suivant.
+      ctx.expect(!await has(target, "spirit-guardians"), "out of the emanation, the halved Speed drops");
+      // Once per turn: the area comes back onto the Target next round.
       await startFight([caster, target]);
       await ctx.nextTurn(); await ctx.nextTurn(); await pause(1500);
       const before = (await ticks(since, "enter")).length;
       await moveTo(target, c.x - (v3 ? 2 : 1) * grid, c.y);
       let n = before;
       for ( let i = 0; (i < 10) && (n <= before); i++ ) { await pause(1000); n = (await ticks(since, "enter")).length; }
-      ctx.expect(n > before, "au round suivant, la Cible revient dans l'émanation : elle « entre » et sauvegarde");
+      ctx.expect(n > before, "on the next round, the Cible comes back into the emanation: it « entre » and saves");
     });
 
     await part("Tempête de neige", async () => {
@@ -161,11 +162,11 @@ export default {
       if ( used?.regionId ) regions.push(used.regionId);
       await pause(5000);
       const res = await ctx.resolution(used.usageMessageId);
-      ctx.expect(!named(res).includes("Cible"), `à l'incantation, la Cible ne sauvegarde pas (${named(res).join(", ") || "aucune résolution"})`);
+      ctx.expect(!named(res).includes("Cible"), `at casting, the Cible does not save (${named(res).join(", ") || "no resolution"})`);
       await ctx.nextTurn();
       let tick = [];
       for ( let i = 0; (i < 10) && !tick.length; i++ ) { await pause(1000); tick = await ticks(used.usageMessageId, "turnStart"); }
-      ctx.expect(tick.length >= 1, "au début de son tour dans la tempête, la Cible sauvegarde");
+      ctx.expect(tick.length >= 1, "at the start of its turn in the storm, the Cible saves");
     });
 
     await part("Croissance végétale", async () => {
@@ -178,11 +179,11 @@ export default {
       if ( used?.regionId ) regions.push(used.regionId);
       await pause(4000);
       const after = await ctx.engine("budget", { tokenId: caster.id });
-      ctx.expect((before?.action === 1) && (after?.action === 0), `Embroussaillement coûte l'action (${before?.action} → ${after?.action})`);
+      ctx.expect((before?.action === 1) && (after?.action === 0), `Embroussaillement costs the action (${before?.action} → ${after?.action})`);
       const region = used?.regionId ? (await ctx.call("get-scene-object", { type: "Region", objectId: used.regionId }).catch(() => null))?.data : null;
       const cost = (region?.behaviors ?? []).find(b => b.type === "modifyMovementCost");
       const walk = cost?.system?.difficulties?.walk;
-      ctx.expect(!!region && (walk === 4), `la zone reste, terrain ×4 (${region ? `comportements : ${(region.behaviors ?? []).map(b => b.type).join(", ")}, marche ×${walk}` : "zone retirée"})`);
+      ctx.expect(!!region && (walk === 4), `the area stays, terrain ×4 (${region ? `behaviors: ${(region.behaviors ?? []).map(b => b.type).join(", ")}, walk ×${walk}` : "area removed"})`);
     });
 
     await part("Aura de vitalité", async () => {
@@ -192,11 +193,11 @@ export default {
       await ctx.setHp(ally, 500); await ctx.setHp(caster, 500);
       const list = await ctx.engine("pickTargets", { tokenId: caster.id, itemId: spell, activityId: "dnd5eactivity000" });
       const checked = (list.creatures ?? []).filter(x => x.checked).length;
-      ctx.expect((list.max === 1) && (checked === 1), `une seule créature au choix (max ${list.max}, ${checked} cochée)`);
+      ctx.expect((list.max === 1) && (checked === 1), `a single creature of choice (max ${list.max}, ${checked} checked)`);
       await settled(await ctx.engine("castPicked", { tokenId: caster.id, itemId: spell, activityId: "dnd5eactivity000", targetIds: [ally.id] }));
       await pause(3000);
       const [a, l] = [await ctx.hp(ally), await ctx.hp(caster)];
-      ctx.expect((a > 500) && (l === 500), `seul l'Allié est soigné (Allié ${a}, Lanceur ${l})`);
+      ctx.expect((a > 500) && (l === 500), `only the Allié is healed (Allié ${a}, Lanceur ${l})`);
     });
 
     await part("Soins de groupe", async () => {
@@ -205,11 +206,11 @@ export default {
       await moveTo(ally, c.x + grid, c.y);
       await ctx.setHp(ally, 500); await ctx.setHp(caster, 500); await ctx.setHp(target, 500);
       const list = await ctx.engine("pickTargets", { tokenId: caster.id, itemId: spell, activityId: "dnd5eactivity000" });
-      ctx.expect(list.max === 6, `jusqu'à six créatures (max ${list.max})`);
+      ctx.expect(list.max === 6, `up to six creatures (max ${list.max})`);
       await settled(await ctx.engine("castPicked", { tokenId: caster.id, itemId: spell, activityId: "dnd5eactivity000", targetIds: [ally.id, caster.id] }));
       await pause(3000);
       const [a, l, t] = [await ctx.hp(ally), await ctx.hp(caster), await ctx.hp(target)];
-      ctx.expect((a > 500) && (l > 500) && (t === 500), `les cochées sont soignées, pas la Cible (Allié ${a}, Lanceur ${l}, Cible ${t})`);
+      ctx.expect((a > 500) && (l > 500) && (t === 500), `the checked ones are healed, not the Cible (Allié ${a}, Lanceur ${l}, Cible ${t})`);
     });
 
     await part("Courroux des mers", async () => {
@@ -221,18 +222,18 @@ export default {
       await moveTo(ally, c.x, c.y - 8 * grid);
       await moveTo(target, c.x - grid, c.y);
       await moveTo(other, c.x + grid, c.y);
-      // §438 : Manuel 3.0.0 — « Manifest Ocean Spray » est utilitaire (l'émanation, sans jet) ; la sauvegarde est la sœur
-      // `9U9AoJYvcrCQtIMm`. Manuel 2.2.0 : la manifestation porte la sauvegarde.
+      // §438: Manual 3.0.0 — "Manifest Ocean Spray" is a utility (the Emanation, no roll); the saving throw is the sister
+      // `9U9AoJYvcrCQtIMm`. Manual 2.2.0: the manifestation carries the saving throw.
       const manifest = ((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === item)?.system?.activities?.nNTYj4vqURV4Dhjt;
       const saveId = (manifest?.type === "utility") ? "9U9AoJYvcrCQtIMm" : "nNTYj4vqURV4Dhjt";
-      if ( saveId !== "nNTYj4vqURV4Dhjt" ) ctx.log("forme 3.0.0 : la sauvegarde est l'activité sœur");
+      if ( saveId !== "nNTYj4vqURV4Dhjt" ) ctx.log("3.0.0 form: the save is the sister activity");
       const list = await ctx.engine("pickTargets", { tokenId: caster.id, itemId: item, activityId: saveId });
       const shown = (list.creatures ?? []).map(x => `${x.name}${x.checked ? " ✓" : ""}`);
       ctx.expect((list.max === 1) && shown.some(s => s.startsWith("Cible")) && (shown.filter(s => s.endsWith("✓")).length === 1),
-        `une créature au choix dans l'émanation (${shown.join(", ")}, rayon ${list.radius} ${list.units})`);
+        `one creature of choice in the emanation (${shown.join(", ")}, radius ${list.radius} ${list.units})`);
       const r = await settled(await ctx.engine("castPicked", { tokenId: caster.id, itemId: item, activityId: saveId, targetIds: [target.id] }));
-      ctx.expect(named(r).includes("Cible") && !named(r).includes("Cible voisine"), `seule la Cible sauvegarde (${named(r).join(", ")})`);
-      ctx.expect(await ctx.hp(other) === 999, "la Cible voisine ne prend rien");
+      ctx.expect(named(r).includes("Cible") && !named(r).includes("Cible voisine"), `only the Cible saves (${named(r).join(", ")})`);
+      ctx.expect(await ctx.hp(other) === 999, "the neighbouring Cible takes nothing");
     });
   }
 };

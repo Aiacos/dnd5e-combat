@@ -1,24 +1,27 @@
 /**
- * §37.2 : Dissipation de la magie. Au message d'utilisation d'un sort dont le contenu déclare `dispel` (MJ actif) : pour chaque cible
- * du message, les sorts en cours (adapter/spells/dispel.mjs) cessent d'office jusqu'au niveau 3 ou à celui de l'emplacement, les autres sur
- * un test de la caractéristique d'incantation du lanceur contre DD 10 + niveau (core/spells/dispel.mjs, lancé par le moteur). Une carte dit
- * ce qui a cessé et ce qui a résisté (flag `dispel`, lu par les scénarios).
- * §403 : « une créature, un objet ou un effet magique à portée » — sans créature désignée, le lanceur choisit une zone de sort à portée
- * (Toile, Rayon de lune, Ténèbres… ; adapter/spells/dispel.mjs, `spellZonesNear`), qui cesse comme un sort sur une créature : sa concentration
- * retirée, sinon la zone. Les objets (enchantement d'une arme) : au MJ.
- * §496 (brique B16) : `dispel: { upTo, beyond, keepBySlot }` — plafond fixe ; au-delà rien (`none`) ou le test ; `keepBySlot` : avant
- * qu'un sort de concentration ne cesse, la créature qui s'y concentre peut, par sa Réaction (Neutralisée ou sans Réaction : non), dépenser
- * un emplacement de niveau 1 ou plus pour le garder (question à son joueur, sinon au MJ ; « le laisser finir » est la première option).
+ * §37.2: Dispel Magic. At the use message of a spell whose content declares `dispel` (active GM): for each target
+ * of the message, the ongoing spells (adapter/spells/dispel.mjs) end automatically up to level 3 or that of the spell slot, the
+ * others on a check of the caster's spellcasting ability against DC 10 + level (core/spells/dispel.mjs, rolled by the engine). A
+ * card says what ended and what resisted (flag `dispel`, read by the scenarios).
+ * §403: "one creature, object, or magical effect within range" — without a designated creature, the caster chooses a spell area
+ * within range (Web, Moonbeam, Darkness…; adapter/spells/dispel.mjs, `spellZonesNear`), which ends like a spell on a creature:
+ * its concentration removed, otherwise the area. The objects (enchantment of a weapon): up to the GM.
+ * SPL-148: cast by hand, the area is chosen before the use (ui/dispel-choice.mjs) and comes with the message (flag `dispelZone`); the question
+ * below is for a use that left with neither a creature nor an area (targeting mode off, a use launched by the engine or a macro).
+ * §496 (brick B16): `dispel: { upTo, beyond, keepBySlot }` — fixed cap; beyond it nothing (`none`) or the check; `keepBySlot`:
+ * before a Concentration spell ends, the creature that concentrates on it can, with its Reaction (Incapacitated or without a
+ * Reaction: no), spend a spell slot of level 1 or higher to keep it (question to its player, otherwise to the GM; "let it end"
+ * is the first option).
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { dispelPlan, dispelRule } from "../../core/spells/dispel.mjs";
-import { spellsOn, endSpell, castingAbilityOf, castingCheck, spellZonesNear } from "../../adapter/spells/dispel.mjs";
+import { spellsOn, endSpell, castingAbilityOf, castingCheck, dispellableZones } from "../../adapter/spells/dispel.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { speakerTokenOf } from "../../adapter/turn/turn.mjs";
-import { lengthIn } from "../../adapter/movement/units.mjs";
 import { contentOf, identifierOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
+import { relaunchUse } from "../engine/relaunch.mjs";
 import { log, loc, notice } from "../shared.mjs";
 import { reactionState } from "../../adapter/engine/reactions.mjs";
 import { slotsFor, spendSlot } from "../../adapter/turn/ready.mjs";
@@ -67,15 +70,16 @@ async function onUsage(message) {
 }
 
 /**
- * Un sort face à la dissipation : il cesse d'office, sur un test, ou reste (au-delà du plafond avec `none`, test raté) ; §496 : avant
- * de cesser, la créature concentrée peut le garder (`keepBySlot`). Rend `{ ends, total, kept }` (`kept` : `{ by, slot }`).
+ * A spell facing Dispel Magic: it ends automatically, on a check, or stays (beyond the ceiling with `none`, failed check);
+ * §496: before ending, the concentrating creature can keep it (`keepBySlot`).
+ * Returns `{ ends, total, kept }` (`kept`: `{ by, slot }`).
  */
 async function resolveStep(item, caster, spell, step, rule) {
   if ( step.none ) return { ends: false, total: null, kept: null };
   let ends = step.auto;
   let total = null;
   if ( !ends ) {
-    // §306 (repasse C11) : Briseur de sorts (Abjurateur 10) — « vous ajoutez votre bonus de maîtrise au test » de Dissipation de la magie.
+    // §306 (C11 pass): Spell Breaker (Abjurer 10) — "you add your Proficiency Bonus to the check" of Dispel Magic.
     const breaker = (identifierOf(item).id === "dispel-magic") && caster.items.some(i => identifierOf(i).id === "spell-breaker");
     total = await castingCheck(caster, castingAbilityOf(item, caster), step.dc, { bonus: breaker ? (Number(caster.system.attributes?.prof) || 0) : 0 });
     if ( breaker ) log(`${caster.name}: Spell Breaker, proficiency bonus added to the check (${total})`);
@@ -88,8 +92,8 @@ async function resolveStep(item, caster, spell, step, rule) {
 }
 
 /**
- * §496 : la créature concentrée sur ce sort le garde-t-elle, par sa Réaction et un emplacement de niveau 1+ ? Chez le MJ actif ; la
- * question va à son joueur (sinon au MJ). Rend `{ by, slot }` (nom, niveau de l'emplacement dépensé), ou null.
+ * §496: does the creature concentrating on this spell keep it, with its Reaction and a slot of level 1+? On the active GM; the
+ * question goes to its player (otherwise the GM). Returns `{ by, slot }` (name, level of the slot spent), or null.
  */
 async function keepWithSlot(item, spell) {
   const concentration = spell.concentration ? await fromUuid(spell.concentration) : null;
@@ -113,15 +117,36 @@ async function keepWithSlot(item, spell) {
   return { by: holder.name, slot: chosen.level };
 }
 
-/** §403 : sans créature désignée, une zone de sort à portée, au choix du lanceur (aucune : rien). */
+/**
+ * SPL-148: the suspended use leaves on the area its caster chose (its uuid, checked again by the active GM), with no creature targeted.
+ * @param {Activity} activity
+ * @param {[object, object, object]} usage  Its usage, dialog and message configurations.
+ * @param {string} zone
+ */
+export function castOnZone(activity, [config, dialog, message]=[], zone) {
+  log(`${activity.item?.name}: aimed at a spell area`);
+  return relaunchUse(activity, { ...(config ?? {}), [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), dispelZone: zone } }, dialog ?? {},
+    foundry.utils.mergeObject(message ?? {}, { data: { flags: { [MODULE_ID]: { dispelZone: zone } } } }, { inplace: false }));
+}
+
+/** SPL-148: the use found nothing to dispel; the chat says so. */
+async function sayNothing(item, caster) {
+  await ChatMessage.implementation.create({
+    speaker: ChatMessage.implementation.getSpeaker({ actor: caster }),
+    content: `<p><strong>${foundry.utils.escapeHTML(item.name)}</strong></p><p>${loc("Dissipation.RienAPortee")}</p>`
+  });
+}
+
+/** §403: with no designated creature, a spell area within range, at the caster's choice (none: nothing). */
 async function dispelZone(message, item, caster, slot, rule) {
   const casterToken = speakerTokenOf(message) ?? caster?.getActiveTokens?.(false, true)?.[0] ?? null;
-  const range = item.system?.range ?? {};
-  const reach = Number.isFinite(Number(range.value)) && casterToken
-    ? lengthIn(Number(range.value), range.units || "ft", casterToken.parent.grid.units) : 0;
-  const zones = casterToken ? spellZonesNear(casterToken, reach, { except: item }) : [];
-  if ( !zones.length ) { log(`${item.name}: no target designated and no spell area in range, nothing to dispel`); return; }
-  const answer = await askChoice(caster, { actor: caster.uuid, item: item.name, prompt: loc("Dissipation.Zone"),
+  const zones = dispellableZones(message.getAssociatedActivity?.() ?? null, casterToken, { item });
+  const chosen = message.getFlag(MODULE_ID, "dispelZone") ?? null;
+  if ( !zones.length || (chosen && !zones.some(z => z.key === chosen)) ) {
+    log(`${item.name}: ${chosen ? "the chosen area is gone or out of range" : "no target designated and no spell area in range"}, nothing to dispel`);
+    return sayNothing(item, caster);
+  }
+  const answer = chosen ? { id: chosen } : await askChoice(caster, { actor: caster.uuid, item: item.name, prompt: loc("Dissipation.Zone"),
     options: [{ id: "none", label: loc("Dissipation.AucuneZone") }, ...zones.map(z => ({ id: z.key, label: loc("Dissipation.ZoneNom", { spell: z.name, level: z.level, caster: z.caster }) }))] });
   const zone = zones.find(z => z.key === answer?.id);
   if ( !zone ) { log(`${item.name}: no area chosen`); return; }

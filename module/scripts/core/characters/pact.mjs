@@ -1,9 +1,10 @@
 /**
- * Arme de pacte (SPEC §16.45, clé `pact` de core/content/content.mjs) : l'enchantement « Pact Weapon » du PHB 2.2.0 rend l'arme
- * maîtrisée et focaliseur, et **ajoute** les types nécrotique, psychique et radiant à ses dégâts (on choisirait à chaque jet) ;
- * il n'applique pas le Charisme. PHB 2024 : l'occultiste peut attaquer et frapper avec son Charisme plutôt qu'avec la Force ou
- * la Dextérité, et choisir entre les dégâts nécrotiques, psychiques, radiants ou le type propre à l'arme. Le type se choisit **à chaque attaque** (demande de l'utilisateur,
- * 2026-09-26 : adapter/engine/messages.mjs, `damageTypeChoices`) : les types ajoutés restent, sauf si un type est imposé. Fonctions pures.
+ * Pact Weapon (SPEC §16.45, `pact` key of core/content/content.mjs): the "Pact Weapon" enchantment of the PHB 2.2.0 makes the
+ * weapon proficient and a focus, and **adds** the Necrotic, Psychic and Radiant types to its damage (one would choose on each
+ * roll); it does not apply Charisma. PHB 2024: the warlock can attack and hit with Charisma rather than Strength or
+ * Dexterity, and choose between Necrotic, Psychic, Radiant damage or the weapon's own type. The type is chosen **on each
+ * attack** (user's request, 2026-09-26: adapter/engine/messages.mjs, `damageTypeChoices`): the added types stay, unless a type
+ * is imposed. Pure functions.
  *
  * "Can use" Charisma (the project owner's decision, 2026-12-22): it is offered next to the weapon's own abilities, the highest modifier is used.
  */
@@ -18,11 +19,11 @@ const TYPE_KEYS = Object.freeze(["system.damage.base.types", "system.damage.vers
 const renamed = (change, suffix) => (change.type === "override") ? `{}${suffix}` : suffix;
 
 /**
- * Les changements de l'enchantement, réécrits selon le choix.
- * @param {Array<{key: string, type: string, value: *}>} changes  Ceux du profil de dnd5e.
+ * The enchantment's changes, rewritten according to the choice.
+ * @param {Array<{key: string, type: string, value: *}>} changes  Those of dnd5e's profile.
  * @param {{damageTypes: string[], chosen: string|null, ability?: string|null, suffix?: string|null}} options
- *        `chosen` : un des `damageTypes` imposé, ou null (tous restent : le choix se fait à chaque attaque) ; `ability` : the ability offered to the
- *        weapon's attacks (`cha`) ; `suffix` : ce qui s'ajoute au nom de l'arme.
+ *        `chosen`: one of the `damageTypes` imposed, or null (all remain: the choice is made on each attack); `ability`: the
+ *        ability offered to the weapon's attacks (`cha`); `suffix`: what is appended to the weapon's name.
  */
 export function rewritePactChanges(changes, { damageTypes, chosen=null, ability=null, suffix=null }) {
   const imposed = chosen && damageTypes.includes(chosen);

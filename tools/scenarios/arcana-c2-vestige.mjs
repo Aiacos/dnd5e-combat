@@ -1,16 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C2 (lot 9 6b, checks 1 and 5): the Vestige patron's vestige as a source.
- *  5. Vestige Power (Vestige patron 6, `aura` carried by the vestige, `copiesResistances`): Kaalisti within 30 feet of the Undead vestige
- *     has its Resistance to Necrotic; moved 60 feet away, she loses it; back near, she has it again. (The Celestial vestige has no
- *     Resistance in the data, the Fiendish one Fire — which Kaalisti already has.)
+ *  5. Vestige Power (Vestige patron 6, `aura` carried by the vestige, `copiesResistances`): Kaalisti within 30 feet of the Undead
+ *     vestige has its Resistance to Necrotic; moved 60 feet away, she loses it; back near, she has it again. (The Celestial vestige
+ *     has no Resistance in the data, the Fiendish one Fire — which Kaalisti already has.)
  *  1. Vestige Recovery (Vestige patron 10, `wardsAtZero`): damage that would drop the vestige to 0 Hit Points — it is held at 1 and
  *     Kaalisti is asked (GM side: no player connected). No Pact Magic slot left: no question, the vestige drops (and vanishes:
- *     `vanishesAtZero`). "No" (the question closed): the rest of the damage is applied and the vestige drops. "Yes": a Pact Magic slot
- *     spent, the vestige back to its Hit Point maximum (the teleport within 30 feet is offered to its controller, who may stay). In
- *     that order: "yes" spends Kaalisti's Reaction, and no question comes again while it is spent.
- * Not played: the space picked for the teleport (a click on the canvas by the vestige's controller); the question on a player's client.
- * Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestige (token et acteur), emplacements, position.
+ *     `vanishesAtZero`). "No" (the question closed): the rest of the damage is applied and the vestige drops. "Yes": a Pact Magic
+ *     slot spent, the vestige back to its Hit Point maximum (the teleport within 30 feet is offered to its controller, who may
+ *     stay). In that order: "yes" spends Kaalisti's Reaction, and no question comes again while it is spent.
+ * Not played: the space picked for the teleport (a click on the canvas by the vestige's controller); the question on a player's
+ * client. Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, vestige (token and actor), slots, position.
  */
 import { answerChoice, aun, available, buttonLike, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -22,9 +22,9 @@ export default {
   name: "Arcana Unleashed C2 — Vestige Power (résistances du vestige à 30 ft) et Vestige Recovery (vestige retenu à 0 PV)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti missing: not applicable"); return; }
     const warlock = await ctx.token("Kaalisti");
     const grid = await ctx.gridSize();
     const home = await ctx.position(warlock);
@@ -55,22 +55,22 @@ export default {
     const own = await resistances(warlock);
     await lend(ctx, warlock, aun("subclasses", "aunVestigePower0"));
     const vestige = await summon();
-    if ( !ctx.expect(!!vestige, `Vestige Power : vestige invoqué (${vestige?.name ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!vestige, `Vestige Power: vestige summoned (${vestige?.name ?? "nothing"})`) ) return;
     const its = await resistances(vestige);
     await pause(1500);
     const near = await resistances(warlock);
-    ctx.log(`Vestige Power : vestige ${JSON.stringify(its)}, Kaalisti seule ${JSON.stringify(own)}, à 5 ft ${JSON.stringify(near)}`);
-    ctx.expect(its?.length > 0, `Vestige Power : le vestige a des Résistances (${its?.join(", ")})`);
-    ctx.expect(its?.every(r => near?.includes(r)), `Vestige Power : Kaalisti, à 5 ft du vestige, a ses Résistances (${near?.join(", ")})`);
+    ctx.log(`Vestige Power: vestige ${JSON.stringify(its)}, Kaalisti alone ${JSON.stringify(own)}, at 5 ft ${JSON.stringify(near)}`);
+    ctx.expect(its?.length > 0, `Vestige Power: the vestige has Resistances (${its?.join(", ")})`);
+    ctx.expect(its?.every(r => near?.includes(r)), `Vestige Power: Kaalisti, 5 ft from the vestige, has its Resistances (${near?.join(", ")})`);
     await ctx.call("move-token", { tokenId: warlock.id, x: home.x - (12 * grid), y: home.y, elevation: 0 });
     await pause(2500);
     const away = await resistances(warlock);
-    ctx.log(`Vestige Power : à 65 ft ${JSON.stringify(away)}`);
-    ctx.expect(its?.filter(r => !own?.includes(r)).every(r => !away?.includes(r)), `Vestige Power : à 65 ft, elle les perd (${away?.join(", ") || "aucune"})`);
+    ctx.log(`Vestige Power: at 65 ft ${JSON.stringify(away)}`);
+    ctx.expect(its?.filter(r => !own?.includes(r)).every(r => !away?.includes(r)), `Vestige Power: at 65 ft, they lose them (${away?.join(", ") || "none"})`);
     await ctx.call("move-token", { tokenId: warlock.id, x: home.x, y: home.y, elevation: 0 });
     await pause(2500);
     const back = await resistances(warlock);
-    ctx.expect(its?.every(r => back?.includes(r)), `Vestige Power : revenue près du vestige, elle les a de nouveau (${back?.join(", ")})`);
+    ctx.expect(its?.every(r => back?.includes(r)), `Vestige Power: back near the vestige, they have them again (${back?.join(", ")})`);
 
     // 1. Vestige Recovery.
     await lend(ctx, warlock, aun("subclasses", "aunVestigeRecove"));
@@ -87,34 +87,34 @@ export default {
     };
     await setSlots(ctx, warlock, { pact: 0 });
     let v = await summon();
-    if ( ctx.expect(!!v, "Vestige Recovery : vestige invoqué, sans emplacement de pacte") ) {
+    if ( ctx.expect(!!v, "Vestige Recovery: vestige summoned, without a pact slot") ) {
       const none = await knock(v, () => null, 6000);
-      ctx.expect(!none.asked, "Vestige Recovery : plus d'emplacement de pacte, aucune question");
-      ctx.expect(!none.alive || (none.hp?.value === 0), `Vestige Recovery : sans emplacement, le vestige tombe (${none.alive ? `${none.hp?.value} PV` : "disparu"})`);
+      ctx.expect(!none.asked, "Vestige Recovery: no pact slot left, no question");
+      ctx.expect(!none.alive || (none.hp?.value === 0), `Vestige Recovery: without a slot, the vestige drops (${none.alive ? `${none.hp?.value} HP` : "gone"})`);
     }
     await setSlots(ctx, warlock, { pact: 2 });
     v = await summon();
-    if ( ctx.expect(!!v, "Vestige Recovery : vestige invoqué, deux emplacements de pacte") ) {
+    if ( ctx.expect(!!v, "Vestige Recovery: vestige summoned, two pact slots") ) {
       const no = await knock(v, () => null);
-      ctx.log(`non : ${JSON.stringify({ asked: no.asked && { title: no.asked.title, buttons: no.asked.buttons }, hp: no.hp, alive: no.alive })}`);
-      ctx.expect(!!no.asked, "Vestige Recovery : à 0 PV, la question vient à l'occultiste");
+      ctx.log(`no: ${JSON.stringify({ asked: no.asked && { title: no.asked.title, buttons: no.asked.buttons }, hp: no.hp, alive: no.alive })}`);
+      ctx.expect(!!no.asked, "Vestige Recovery: at 0 HP, the question comes to the warlock");
       ctx.expect(no.held === 1, `Vestige Recovery: while the question is open, the vestige is held at 1 Hit Point (${no.held})`);
-      ctx.expect(!no.alive || (no.hp?.value === 0), `Vestige Recovery : « non », le vestige tombe (${no.alive ? `${no.hp?.value} PV` : "disparu"})`);
-      ctx.expect((await pact()) === 2, `Vestige Recovery : « non », aucun emplacement dépensé (${await pact()})`);
+      ctx.expect(!no.alive || (no.hp?.value === 0), `Vestige Recovery: « non », the vestige drops (${no.alive ? `${no.hp?.value} HP` : "gone"})`);
+      ctx.expect((await pact()) === 2, `Vestige Recovery: « non », no slot spent (${await pact()})`);
     }
     v = await summon();
-    if ( ctx.expect(!!v, "Vestige Recovery : vestige invoqué de nouveau") ) {
+    if ( ctx.expect(!!v, "Vestige Recovery: vestige summoned again") ) {
       const known = await openDialogs(ctx);
       const yes = await knock(v, buttons => buttons.find(b => /Vestige Recovery/i.test(b.label ?? ""))?.action ?? buttons[0]?.action);
       // The teleport question to its controller (the GM, a canvas pick): left as it is, the vestige stays.
       const where = await answerChoice(ctx, /./, () => null, { ms: 4000, known: [...known, ...(await openDialogs(ctx)).filter(() => false)] });
-      ctx.log(`oui : ${JSON.stringify({ asked: yes.asked && { title: yes.asked.title, buttons: yes.asked.buttons }, hp: yes.hp, pact: await pact(), then: where?.title ?? null })}`);
-      ctx.expect(!!yes.asked, "Vestige Recovery : la question revient au vestige suivant");
-      ctx.expect(yes.alive && (yes.hp?.value === yes.hp?.max), `Vestige Recovery : « oui », le vestige revient à son maximum de PV (${yes.hp?.value}/${yes.hp?.max})`);
-      ctx.expect((await pact()) === 1, `Vestige Recovery : un emplacement de pacte dépensé (${await pact()} sur 2)`);
+      ctx.log(`yes: ${JSON.stringify({ asked: yes.asked && { title: yes.asked.title, buttons: yes.asked.buttons }, hp: yes.hp, pact: await pact(), then: where?.title ?? null })}`);
+      ctx.expect(!!yes.asked, "Vestige Recovery: the question comes back for the next vestige");
+      ctx.expect(yes.alive && (yes.hp?.value === yes.hp?.max), `Vestige Recovery: « oui », the vestige returns to its maximum HP (${yes.hp?.value}/${yes.hp?.max})`);
+      ctx.expect((await pact()) === 1, `Vestige Recovery: one pact slot spent (${await pact()} of 2)`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

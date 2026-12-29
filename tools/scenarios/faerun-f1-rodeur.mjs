@@ -1,21 +1,22 @@
 /**
- * Heroes of Faerun F1, Ranger (Winter Walker): Frigid Explorer (`frigid-explorer`), Fortifying Soul (`fortifying-soul`) and Chilling
- * Retribution (`chilling-retribution`), premium module `dnd-heroes-faerun` 2.1.1. « Arène de test »: the Rôdeur (raised to Ranger 3, 7,
- * 11), the Bandit (300 Hit Points) and the Zombi as targets, the Clerc and the Paladin as allies, the Mage as the one who frightens.
+ * Heroes of Faerun F1, Ranger (Winter Walker): Frigid Explorer (`frigid-explorer`), Fortifying Soul (`fortifying-soul`) and
+ * Chilling Retribution (`chilling-retribution`), premium module `dnd-heroes-faerun` 2.1.1. "Arène de test": the Rôdeur (raised to
+ * Ranger 3, 7, 11), the Bandit (300 Hit Points) and the Zombi as targets, the Clerc and the Paladin as allies, the Mage as the one
+ * who frightens.
  * Frigid Explorer (the Bandit resists cold and fire; the dice forced to their highest face):
  *  - a weapon hit adds 1d4 cold (1d6 from Ranger 11), and that cold is not reduced by the resistance (the full die is lost);
  *  - once per turn for each target: the second hit on the same target in the turn has no bonus; the Zombi, another target the same
  *    turn, has one; the next round the Bandit has one again; a spell attack has none;
- *  - a Ranger spell (Ray of Frost) ignores the resistance to cold; a spell of another class does not; a fire spell is still resisted;
- *    Frozen Haunt's cold damage (an identifier of the closed list) ignores it.
+ *  - a Ranger spell (Ray of Frost) ignores the resistance to cold; a spell of another class does not; a fire spell is still
+ *    resisted; Frozen Haunt's cold damage (an identifier of the closed list) ignores it.
  * Fortifying Soul (Ranger 7, the effect lent by the item on the Clerc and the Rôdeur):
- *  - Advantage on a saving throw against a spell that frightens (the Terrify activity lent to the Mage, her save d20s 1 then 18: the
- *    Clerc succeeds with two d20s); the Paladin, not chosen, has one d20 and fails; a save against Charmed has one d20 too;
+ *  - Advantage on a saving throw against a spell that frightens (the Terrify activity lent to the Mage, her save d20s 1 then 18:
+ *    the Clerc succeeds with two d20s); the Paladin, not chosen, has one d20 and fails; a save against Charmed has one d20 too;
  *    after more than an hour the Advantage is gone; the feature has one use;
  *  - the Frightened Clerc repeats the save at the end of her turn with Advantage (two d20s).
- * Chilling Retribution (Ranger 11): the Bandit hits the Rôdeur: the Reaction question; yes, the Bandit's Wisdom save at the Rôdeur's spell
- *  DC fails: Stunned, Speed 0, until the end of the Rôdeur's NEXT turn (also when the hit came in his own turn); the save made: nothing;
- *  the contraries: a miss, « no », no use left, Reaction spent.
+ * Chilling Retribution (Ranger 11): the Bandit hits the Rôdeur: the Reaction question; yes, the Bandit's Wisdom save at the
+ *  Rôdeur's spell DC fails: Stunned, Speed 0, until the end of the Rôdeur's NEXT turn (also when the hit came in his own turn);
+ *  the save made: nothing; the contraries: a miss, "no", no use left, Reaction spent.
  * Restores: levels, lent items, resistances, effects, time, Hit Points, positions, settings, the combat.
  */
 import { answerChoice, buttonLike, lend, openDialogs } from "../lib/arcana.mjs";
@@ -32,9 +33,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Rôdeur", "Bandit", "Zombi", "Clerc", "Paladin", "Mage"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const present = (await ctx.call("run-script", { code: `return !!game.packs.get("dnd-heroes-faerun.options");` }))?.result;
-    if ( !present ) { ctx.log("dnd-heroes-faerun absent : non applicable"); return; }
+    if ( !present ) { ctx.log("dnd-heroes-faerun missing: not applicable"); return; }
     const ranger = await ctx.token("Rôdeur");
     const bandit = await ctx.token("Bandit");
     const zombie = await ctx.token("Zombi");
@@ -85,7 +86,7 @@ export default {
 
     const actor = await ctx.call("get-actor", { actorId: ranger.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "ranger"));
-    if ( !ctx.expect(!!cls, "le Rôdeur a sa classe de rôdeur") ) return;
+    if ( !ctx.expect(!!cls, "the Rôdeur has its ranger class") ) return;
     const setLevel = n => ctx.call("upsert-actor-item", { actorId: ranger.actorId, itemData: { "system.levels": n }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => setLevel(cls.system.levels).catch(() => {}));
     const sword = await ctx.itemId(ranger.id, "shortsword");
@@ -119,7 +120,7 @@ export default {
     await lend(ctx, ranger, HOF("hofWiwFrigidExpl"));
     // The cold Resistance (a Trait advancement) is the module's, granted when the subclass is taken: read in its data.
     const trait = await page("const d = await fromUuid(args.u); return d.system.advancement.filter(a => a.type === 'Trait').map(a => [...(a.configuration?.grants ?? [])]);", { u: HOF("hofWiwFrigidExpl") });
-    ctx.expect(JSON.stringify(trait).includes("dr:cold"), `Résistance au froid : le module la donne par son avancement (${JSON.stringify(trait)})`);
+    ctx.expect(JSON.stringify(trait).includes("dr:cold"), `cold Resistance: the module grants it through its advancement (${JSON.stringify(trait)})`);
 
     /** A hit of the Rôdeur: all dice at their highest face; returns the damage rolls of the card and what the target lost. */
     const hitWith = async (target, { item=sword, kind="attack", attack=19, dice=HIGH(14), from=ranger, heal=true }={}) => {
@@ -151,26 +152,26 @@ export default {
 
     await startCombat([ranger, bandit, zombie]);
     const first = await hitWith(bandit);
-    ctx.log(`Explorateur glacial, premier coup : ${JSON.stringify(first?.rolls)} ; PV perdus ${first?.lost}`);
-    if ( ctx.expect(!!first, "coup d'arme sur le Bandit (résistant au froid et au feu)") ) {
-      ctx.expect(first.rolls.some(x => /^1d4/.test(x.formula) && (x.type === "cold")), `un d4 de froid s'ajoute au coup (${first.rolls.map(x => `${x.formula} ${x.type}`).join(" | ")})`);
-      ctx.expect(first.lost === sum(first), `la Résistance au froid est ignorée : tous les dégâts sont perdus (${first.lost} / ${sum(first)})`);
+    ctx.log(`Explorateur glacial, first hit: ${JSON.stringify(first?.rolls)}; HP lost ${first?.lost}`);
+    if ( ctx.expect(!!first, "weapon hit on the Bandit (resistant to cold and fire)") ) {
+      ctx.expect(first.rolls.some(x => /^1d4/.test(x.formula) && (x.type === "cold")), `a cold d4 is added to the hit (${first.rolls.map(x => `${x.formula} ${x.type}`).join(" | ")})`);
+      ctx.expect(first.lost === sum(first), `the cold Resistance is ignored: all the damage is lost (${first.lost} / ${sum(first)})`);
     }
     const again = await hitWith(bandit, { heal: false });
-    ctx.expect(!!again && !again.rolls.some(x => x.type === "cold"), `second coup sur la même cible le même tour : pas de bonus (${again?.rolls?.map(x => x.formula).join(" | ")})`);
+    ctx.expect(!!again && !again.rolls.some(x => x.type === "cold"), `second hit on the same target in the same turn: no bonus (${again?.rolls?.map(x => x.formula).join(" | ")})`);
     const other = await hitWith(zombie, { heal: false });
-    ctx.expect(!!other && other.rolls.some(x => /^1d4/.test(x.formula)), `une autre cible le même tour : le bonus est là (${other?.rolls?.map(x => x.formula).join(" | ")})`);
+    ctx.expect(!!other && other.rolls.some(x => /^1d4/.test(x.formula)), `another target in the same turn: the bonus is there (${other?.rolls?.map(x => x.formula).join(" | ")})`);
     for ( let i = 0; (i < 3); i++ ) await nextTurn();
-    ctx.expect((await current()) === ranger.id, "combat : le tour suivant du Rôdeur");
+    ctx.expect((await current()) === ranger.id, "combat: the Rôdeur's next turn");
     const next = await hitWith(bandit, { heal: false });
-    ctx.expect(!!next && next.rolls.some(x => x.type === "cold"), `au tour suivant : le bonus revient sur le Bandit (${next?.rolls?.map(x => x.formula).join(" | ")})`);
+    ctx.expect(!!next && next.rolls.some(x => x.type === "cold"), `on the next turn: the bonus is back on the Bandit (${next?.rolls?.map(x => x.formula).join(" | ")})`);
 
     // Ranger 11: 1d6.
     await setLevel(11);
     await pause(500);
     for ( let i = 0; (i < 3); i++ ) await nextTurn();
     const eleven = await hitWith(zombie, { heal: false });
-    ctx.expect(!!eleven && eleven.rolls.some(x => /^1d6/.test(x.formula) && x.type === "cold"), `Rôdeur 11 : 1d6 de froid (${eleven?.rolls?.map(x => `${x.formula} ${x.type}`).join(" | ")})`);
+    ctx.expect(!!eleven && eleven.rolls.some(x => /^1d6/.test(x.formula) && x.type === "cold"), `Rôdeur 11: 1d6 cold (${eleven?.rolls?.map(x => `${x.formula} ${x.type}`).join(" | ")})`);
     await setLevel(3);
     await pause(500);
 
@@ -183,13 +184,13 @@ export default {
     for ( let i = 0; (i < 3); i++ ) await nextTurn();
     const frost = await spellOn(SPELL("phbsplRayofFrost"), "class:ranger");
     const frostRes = await hitWith(bandit, { item: frost, kind: "attack", dice: HIGH(6), heal: true });
-    ctx.log(`Rayon de givre (sort de Rôdeur) : ${JSON.stringify(frostRes?.rolls)} ; PV perdus ${frostRes?.lost}`);
-    ctx.expect(!!frostRes && frostRes.lost === sum(frostRes) && frostRes.lost > 0, `sort de Rôdeur à froid : la Résistance est ignorée (${frostRes?.lost} / ${sum(frostRes)})`);
-    ctx.expect(!!frostRes && !frostRes.rolls.some(x => /^1d4/.test(x.formula)), "… et un sort n'a pas le d4 de coup d'arme");
+    ctx.log(`Rayon de givre (Ranger spell): ${JSON.stringify(frostRes?.rolls)}; HP lost ${frostRes?.lost}`);
+    ctx.expect(!!frostRes && frostRes.lost === sum(frostRes) && frostRes.lost > 0, `cold Ranger spell: the Resistance is ignored (${frostRes?.lost} / ${sum(frostRes)})`);
+    ctx.expect(!!frostRes && !frostRes.rolls.some(x => /^1d4/.test(x.formula)), "… and a spell does not have the weapon hit d4");
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: ranger.actorId, itemId: frost }).catch(() => {});
     const frostW = await spellOn(SPELL("phbsplRayofFrost"), "class:wizard");
     const frostWRes = await hitWith(bandit, { item: frostW, kind: "attack", dice: HIGH(6) });
-    ctx.expect(!!frostWRes && frostWRes.lost === Math.floor(sum(frostWRes) / 2) && frostWRes.lost > 0, `même sort d'une autre classe : la Résistance joue (${frostWRes?.lost} / ${sum(frostWRes)})`);
+    ctx.expect(!!frostWRes && frostWRes.lost === Math.floor(sum(frostWRes) / 2) && frostWRes.lost > 0, `same spell from another class: the Resistance applies (${frostWRes?.lost} / ${sum(frostWRes)})`);
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: ranger.actorId, itemId: frostW }).catch(() => {});
     // The same cold cantrip granted by a feat (Magic Initiate): not a Ranger spell, the Resistance applies.
     const frostF = await spellOn(SPELL("phbsplRayofFrost"), "feat:magic-initiate");
@@ -198,7 +199,7 @@ export default {
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: ranger.actorId, itemId: frostF }).catch(() => {});
     const fire = await spellOn(SPELL("phbsplFireBolt00"), "class:ranger");
     const fireRes = await hitWith(bandit, { item: fire, kind: "attack", dice: HIGH(6) });
-    ctx.expect(!!fireRes && fireRes.lost === Math.floor(sum(fireRes) / 2) && fireRes.lost > 0, `sort de Rôdeur de feu : seule la Résistance au froid est ignorée, celle au feu joue (${fireRes?.lost} / ${sum(fireRes)})`);
+    ctx.expect(!!fireRes && fireRes.lost === Math.floor(sum(fireRes) / 2) && fireRes.lost > 0, `fire Ranger spell: only the cold Resistance is ignored, the fire one applies (${fireRes?.lost} / ${sum(fireRes)})`);
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: ranger.actorId, itemId: fire }).catch(() => {});
     // Frozen Haunt (identifier `frozen-haunt` of the closed list): its Frozen Soul damage activity is a rider of the self-enchant activity
     // Adopt Form (dnd5e hides the rider original, `isHidden`). Adopt Form first, then the rider COPY it creates, on the cold-resistant Bandit.
@@ -212,7 +213,7 @@ export default {
     const copy = await page(`const item = canvas.tokens.get(args.t).actor.items.get(args.i);
       return item.system.activities.filter(a => (a.type === "damage") && (a.flags?.dnd5e?.dependentOn === args.p)).map(a => ({ id: a.id, name: a.name, hidden: !!a.isHidden }));`,
     { t: ranger.id, i: haunt, p: adopt.profile });
-    ctx.log(`Hantise gelée : Adopter la forme ${JSON.stringify(adopt)} ; copie de l'activité : ${JSON.stringify(copy)}`);
+    ctx.log(`Hantise gelée: Adopter la forme ${JSON.stringify(adopt)}; copy of the activity: ${JSON.stringify(copy)}`);
     ctx.expect(adopt.used && copy.length === 1, `Adopt Form is used and creates one copy of the Frozen Soul activity (${JSON.stringify(copy)})`);
     if ( copy.length === 1 ) {
       const rpos = await ctx.position(ranger);
@@ -232,7 +233,7 @@ export default {
         return { rolls, lost: before - (await ctx.hp(bandit)) };
       };
       const withExplorer = await soul();
-      ctx.log(`Hantise gelée avec l'Explorateur glacial : ${JSON.stringify(withExplorer)}`);
+      ctx.log(`Hantise gelée with the Explorateur glacial: ${JSON.stringify(withExplorer)}`);
       ctx.expect(withExplorer.rolls.some(x => x.type === "cold") && withExplorer.lost === sum(withExplorer) && withExplorer.lost > 0,
         `Frozen Soul's cold ignores the Bandit's Resistance (${withExplorer.lost} lost of ${sum(withExplorer)})`);
       const explorer = await page("return canvas.tokens.get(args.t).actor.items.find(i => i.system.identifier === 'frigid-explorer')?.id ?? null;", { t: ranger.id });
@@ -270,10 +271,10 @@ export default {
     await bolster([cleric, ranger]);
     const effectOf = t => page(`return canvas.tokens.get(args.t).actor.effects.filter(e => String(e.origin ?? "").endsWith(".Activity.IcnQnbtJHWyU9O0I")).map(e => ({ name: e.name, change: e.system?.changes?.map(c => c.key) ?? [] }));`, { t: t.id });
     const onCleric = await effectOf(cleric);
-    ctx.log(`Âme fortifiante, effet de la Clerc : ${JSON.stringify(onCleric)}`);
-    ctx.expect(onCleric.length === 1 && onCleric[0].change.includes("flags.dnd5e-combat.saveAdvantage.frightened"), "les créatures choisies portent l'effet, marqué Avantage contre Effrayé");
-    ctx.expect((await effectOf(paladin)).length === 0, "le Paladin, non choisi, n'a rien");
-    ctx.expect((await ctx.hp(cleric)) > 5, `la Clerc regagne des Points de vie (${await ctx.hp(cleric)})`);
+    ctx.log(`Âme fortifiante, effect on the Clerc: ${JSON.stringify(onCleric)}`);
+    ctx.expect(onCleric.length === 1 && onCleric[0].change.includes("flags.dnd5e-combat.saveAdvantage.frightened"), "the chosen creatures carry the effect, marked Advantage against Effrayé");
+    ctx.expect((await effectOf(paladin)).length === 0, "the Paladin, not chosen, has nothing");
+    ctx.expect((await ctx.hp(cleric)) > 5, `the Clerc regains Hit Points (${await ctx.hp(cleric)})`);
     // The heal is 1d10 + Ranger level (7): the die forced to 10 gives 17, to 1 gives 8 (the Hit Points maximum caps it).
     ctx.expect(lastHeal?.formula === "1d10+7" && lastHeal.total === 17, `heal formula: die at 10 + Ranger level 7 = 17 (${JSON.stringify(lastHeal)})`);
 
@@ -290,14 +291,14 @@ export default {
       return { d20s, verdict: r?.targets?.find(t => t.name === target.name) ?? null };
     };
     const clerc1 = await frighten(cleric);
-    ctx.expect(clerc1.d20s === 2 && clerc1.verdict?.save?.success === true, `la Clerc : Avantage (deux d20, 1 et 18), la sauvegarde contre Effrayé réussit (${clerc1.d20s} d20, ${JSON.stringify(clerc1.verdict?.save)})`);
+    ctx.expect(clerc1.d20s === 2 && clerc1.verdict?.save?.success === true, `the Clerc: Advantage (two d20s, 1 and 18), the save against Effrayé succeeds (${clerc1.d20s} d20, ${JSON.stringify(clerc1.verdict?.save)})`);
     await clean();
     await bolster([cleric]);
     const pal = await frighten(paladin);
-    ctx.expect(pal.d20s === 1 && pal.verdict?.save?.success === false, `le Paladin, non choisi : un seul d20, la sauvegarde ratée (${pal.d20s} d20, ${JSON.stringify(pal.verdict?.save)})`);
+    ctx.expect(pal.d20s === 1 && pal.verdict?.save?.success === false, `the Paladin, not chosen: a single d20, the save failed (${pal.d20s} d20, ${JSON.stringify(pal.verdict?.save)})`);
     await ctx.removeStatusEffects(paladin, "frightened").catch(() => {});
     const charmed = await frighten(cleric, { item: charm, dice: [1, 18] });
-    ctx.expect(charmed.d20s === 1, `sauvegarde contre Charmé : pas d'Avantage, un seul d20 (${charmed.d20s})`);
+    ctx.expect(charmed.d20s === 1, `save against Charmé: no Advantage, a single d20 (${charmed.d20s})`);
     await clean();
 
     // After more than an hour the Advantage is gone.
@@ -306,8 +307,8 @@ export default {
     ctx.restore(() => ctx.engine("advanceTime", { seconds: -3700 }).catch(() => {}));
     await pause(1500);
     const late = await frighten(cleric);
-    ctx.log(`après une heure : ${JSON.stringify({ d20s: late.d20s, effect: await effectOf(cleric) })}`);
-    ctx.expect(late.d20s === 1, `plus d'une heure après : plus d'Avantage, un seul d20 (${late.d20s})`);
+    ctx.log(`after one hour: ${JSON.stringify({ d20s: late.d20s, effect: await effectOf(cleric) })}`);
+    ctx.expect(late.d20s === 1, `more than one hour later: no more Advantage, a single d20 (${late.d20s})`);
     await ctx.engine("advanceTime", { seconds: -3700 });
     await clean();
 
@@ -320,18 +321,18 @@ export default {
 
     // The feature has one use.
     const usesMax = await page("const u = canvas.tokens.get(args.t).actor.items.get(args.i).system.uses; return { max: u.max, rec: u.recovery?.map(r => r.period) };", { t: ranger.id, i: soul });
-    ctx.expect(String(usesMax.max) === "1" && usesMax.rec.includes("lr"), `une utilisation par Repos long (${JSON.stringify(usesMax)})`);
+    ctx.expect(String(usesMax.max) === "1" && usesMax.rec.includes("lr"), `one use per Long Rest (${JSON.stringify(usesMax)})`);
 
     // The Frightened Clerc repeats the save at the end of her turn: with Advantage; the Frightened Paladin (not chosen) has one d20.
     await bolster([cleric]);
     // The combat starts first: the template effect of the lent item must survive it (V14's expiry used to drop it, see tests/template-expiry).
     await startCombat([cleric, paladin, mage, ranger]);
     const frightenedNow = await frighten(cleric, { dice: [1, 1] });
-    ctx.expect(frightenedNow.verdict?.save?.success === false, `la Clerc rate ses deux d20 : Effrayée (${JSON.stringify(frightenedNow.verdict?.save)})`);
+    ctx.expect(frightenedNow.verdict?.save?.success === false, `the Clerc fails both d20s: Effrayée (${JSON.stringify(frightenedNow.verdict?.save)})`);
     const palNow = await frighten(paladin, { dice: [1] });
-    ctx.expect(palNow.verdict?.save?.success === false, `le Paladin rate son d20 : Effrayé (${JSON.stringify(palNow.verdict?.save)})`);
+    ctx.expect(palNow.verdict?.save?.success === false, `the Paladin fails the d20: Effrayé (${JSON.stringify(palNow.verdict?.save)})`);
     const templateLeft = await page("return canvas.tokens.get(args.t).actor.items.find(i => i.system.identifier === 'strike-fear')?.effects.size ?? 0;", { t: mage.id });
-    ctx.expect(templateLeft === 1, `le modèle d'effet de l'objet prêté est resté après le début du combat (${templateLeft})`);
+    ctx.expect(templateLeft === 1, `the lent item's effect template stayed after the start of combat (${templateLeft})`);
     /** The end of the current turn with the d20s `dice` forced: the save the engine repeats for `name`, its d20 count and Frightened. */
     const repeatFor = async (name, who, dice) => {
       const since = await ctx.lastMessageId();
@@ -341,16 +342,16 @@ export default {
       const repeat = (await ctx.messagesSince(since)).find(m => (m.type === "save") && (m.alias === name));
       const d20s = repeat ? await page("return game.messages.get(args.id)?.rolls?.[0]?.dice?.find(d => d.faces === 20)?.number ?? null;", { id: repeat.id }) : null;
       const still = await page("return canvas.tokens.get(args.t).actor.statuses.has('frightened');", { t: who.id });
-      ctx.log(`fin de tour de ${name} : ${JSON.stringify({ found: !!repeat, d20s, frightened: still })}`);
+      ctx.log(`end of ${name}'s turn: ${JSON.stringify({ found: !!repeat, d20s, frightened: still })}`);
       return { d20s, still };
     };
-    ctx.expect((await current()) === cleric.id, "combat : le tour de la Clerc");
+    ctx.expect((await current()) === cleric.id, "combat: the Clerc's turn");
     const clericRepeat = await repeatFor("Clerc", cleric, [1, 18]);
-    ctx.expect(clericRepeat.d20s === 2, `fin de tour de la Clerc (Âme fortifiante) : la sauvegarde rejouée a l'Avantage, deux d20 (${clericRepeat.d20s})`);
-    ctx.expect(clericRepeat.still === false, `… et le 18 la libère d'Effrayé (${clericRepeat.still})`);
-    ctx.expect((await current()) === paladin.id, "combat : le tour du Paladin");
+    ctx.expect(clericRepeat.d20s === 2, `end of the Clerc's turn (Âme fortifiante): the repeated save has Advantage, two d20s (${clericRepeat.d20s})`);
+    ctx.expect(clericRepeat.still === false, `… and the 18 frees the Clerc from Effrayé (${clericRepeat.still})`);
+    ctx.expect((await current()) === paladin.id, "combat: the Paladin's turn");
     const palRepeat = await repeatFor("Paladin", paladin, [18, 18]);
-    ctx.expect(palRepeat.d20s === 1, `fin de tour du Paladin (sans l'aptitude) : un seul d20 (${palRepeat.d20s})`);
+    ctx.expect(palRepeat.d20s === 1, `end of the Paladin's turn (without the feature): a single d20 (${palRepeat.d20s})`);
     await endCombat();
     await clean();
 
@@ -408,50 +409,50 @@ export default {
     // The Bandit's turn: he hits, fails: Stunned, Speed 0, until the end of the Rôdeur's next turn.
     const spellDc = await page("return canvas.tokens.get(args.t).actor.system.attributes.spell.dc;", { t: ranger.id });
     const y = await strike({});
-    ctx.expect(!!y.asked, "touché : la Réaction de Rétribution glaciale est proposée");
-    ctx.expect(y.dc === spellDc, `la sauvegarde de Sagesse du Bandit est au DD de sort du Rôdeur (${y.dc} / ${spellDc})`);
+    ctx.expect(!!y.asked, "hit: the Rétribution glaciale Reaction is offered");
+    ctx.expect(y.dc === spellDc, `the Bandit's Wisdom save is at the Rôdeur's spell DC (${y.dc} / ${spellDc})`);
     const st1 = await stunned(bandit);
-    ctx.expect(st1.stunned === true && st1.speed === 0, `échec : le Bandit est Étourdi, Vitesse 0 (${JSON.stringify(st1)})`);
-    ctx.expect((await usesR()).spent === 1 && (await reactionLeft()) === 0, `une utilisation et la Réaction dépensées (${(await usesR()).spent}, ${await reactionLeft()})`);
+    ctx.expect(st1.stunned === true && st1.speed === 0, `failure: the Bandit is Étourdi, Speed 0 (${JSON.stringify(st1)})`);
+    ctx.expect((await usesR()).spent === 1 && (await reactionLeft()) === 0, `one use and the Reaction spent (${(await usesR()).spent}, ${await reactionLeft()})`);
     await nextTurn();
-    ctx.expect((await current()) === ranger.id, "combat : le tour du Rôdeur");
-    ctx.expect((await stunned(bandit)).stunned === true, "pendant le tour du Rôdeur, le Bandit est toujours Étourdi");
+    ctx.expect((await current()) === ranger.id, "combat: the Rôdeur's turn");
+    ctx.expect((await stunned(bandit)).stunned === true, "during the Rôdeur's turn, the Bandit is still Étourdi");
     await nextTurn();
-    ctx.expect((await stunned(bandit)).stunned === false, `à la fin du tour suivant du Rôdeur, l'état prend fin (${JSON.stringify(await stunned(bandit))})`);
+    ctx.expect((await stunned(bandit)).stunned === false, `at the end of the Rôdeur's next turn, the condition ends (${JSON.stringify(await stunned(bandit))})`);
     // The hit in the Rôdeur's own turn: stunned until the end of his NEXT turn, not this one.
     await fresh();
     for ( let i = 0; (i < 4) && ((await current()) !== ranger.id); i++ ) await nextTurn();
     const own = await strike({});
-    ctx.expect(!!own.asked && (await stunned(bandit)).stunned === true, "touché pendant le tour du Rôdeur lui-même : le Bandit est Étourdi");
+    ctx.expect(!!own.asked && (await stunned(bandit)).stunned === true, "hit during the Rôdeur's own turn: the Bandit is Étourdi");
     await nextTurn(); await nextTurn(); await nextTurn();
-    ctx.expect((await current()) === ranger.id && (await stunned(bandit)).stunned === true, "il l'est encore au début du tour suivant du Rôdeur (la fin du tour de la pose ne compte pas)");
+    ctx.expect((await current()) === ranger.id && (await stunned(bandit)).stunned === true, "still so at the start of the Rôdeur's next turn (the end of the turn it was applied on does not count)");
     await nextTurn();
-    ctx.expect((await stunned(bandit)).stunned === false, "il ne l'est plus à la fin de ce tour suivant");
+    ctx.expect((await stunned(bandit)).stunned === false, "no longer so at the end of that next turn");
     // The save made.
     await fresh();
     const made = await strike({ save: 20 });
-    ctx.expect(!!made.asked && (await stunned(bandit)).stunned === false, "sauvegarde réussie : le Bandit n'est pas Étourdi");
+    ctx.expect(!!made.asked && (await stunned(bandit)).stunned === false, "successful save: the Bandit is not Étourdi");
     // Contraries.
     await fresh();
     const no = await strike({ pick: "no" });
-    ctx.expect(!!no.asked && (await stunned(bandit)).stunned === false && (await usesR()).spent === 0 && (await reactionLeft()) === 1, "« non » : rien n'est dépensé, pas d'état");
+    ctx.expect(!!no.asked && (await stunned(bandit)).stunned === false && (await usesR()).spent === 0 && (await reactionLeft()) === 1, "« non »: nothing is spent, no condition");
     await fresh();
     const miss = await strike({ attack: 1 });
-    ctx.expect(!miss.asked, `attaque ratée : pas de question (${miss.asked?.title ?? "aucune"})`);
+    ctx.expect(!miss.asked, `missed attack: no question (${miss.asked?.title ?? "none"})`);
     await fresh();
     await setSpentR((await usesR()).max);
     const none = await strike({});
-    ctx.expect(!none.asked, `plus d'utilisation : pas de question (${none.asked?.title ?? "aucune"})`);
+    ctx.expect(!none.asked, `no use left: no question (${none.asked?.title ?? "none"})`);
     await fresh();
     {
       const { combatantId, cap, ...turn } = await ctx.engine("budget", { tokenId: ranger.id });
       await ctx.call("run-script", { code: `await game.combats.get(args.c).combatants.get(args.cb).setFlag("dnd5e-combat", "turn", { ...args.turn, reaction: 0 });`, args: { c: ctx.ownCombat, cb: combatantId, turn } });
     }
     const noReaction = await strike({});
-    ctx.expect(!noReaction.asked, `Réaction déjà dépensée : pas de question (${noReaction.asked?.title ?? "aucune"})`);
+    ctx.expect(!noReaction.asked, `Reaction already spent: no question (${noReaction.asked?.title ?? "none"})`);
     await endCombat();
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -22,9 +22,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: non applicable"); return; }
+    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook absent: non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook absent: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -50,7 +50,7 @@ export default {
     const budget = token => ctx.engine("budget", { tokenId: token.id });
 
     /**
-     * One attack until the smite window comes: `pick` in it, `counter` ("take", "decline" or null: no answer) in Counterspell's. Rend the
+     * One attack until the smite window comes: `pick` in it, `counter` ("take", "decline" or null: no answer) in Counterspell's. Returns the
      * state before and after, the windows, the cards, the budgets and the resolution. A natural 20 hits Armor Class 60 and a natural 1 misses
      * Armor Class 1, and Lightning Arrow is offered either way: an attack whose outcome is not the one asked for is made again.
      */

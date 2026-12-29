@@ -1,16 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C7 — lot 1 played (items and a creature): what only shows in play. Lot 1's bench list:
  *  8. Potion of Dragon's Breath (black, lent to the Guerrier): "Exhale" before drinking → the forceable refusal (window closed: no
- *     breath); "Drink" → the one-minute effect on the drinker, the empty flask kept on the sheet; "Exhale" then goes without a window;
- *     the minute passed (world time +70 s) → refused again.
+ *     breath); "Drink" → the one-minute effect on the drinker, the empty flask kept on the sheet; "Exhale" then goes without a
+ *     window; the minute passed (world time +70 s) → refused again.
  *  9. Mage Breaker (lent to the Guerrier): a hit that damages the concentrating Mage → his Concentration save has Disadvantage; no
  *     "Disadv. Concentration Check" effect left on him (dropped); a hit on the Bandit (not concentrating): no effect either.
  * 11. Staff of the Lost (lent to the Guerrier): its damage is bludgeoning.
  * 12. Go to Ground (Groundling Grunt, the module's creature, cast hostile): hit by the Rôdeur's scimitar (the Guerrier's Savage
  *     Attacker would roll the damage twice) → its Reaction is offered, accepted: the
  *     damage is halved.
- * Arène de test: Guerrier, Rôdeur, Mage, Bandit; the Groundling Grunt cast for the scenario. Needs the module active in the bench's world
- * copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, effets, concentration, positions, PV, heure du monde.
+ * Arène de test: Guerrier, Rôdeur, Mage, Bandit; the Groundling Grunt cast for the scenario. Needs the module active in the bench's
+ * world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, effects, concentration, positions, HP, world time.
  */
 import { answerChoice, aun, available, captureConsole, lend, openDialogs } from "../lib/arcana.mjs";
 
@@ -28,10 +28,10 @@ export default {
   name: "Arcana Unleashed C7 — lot 1 en jeu : Potion of Dragon's Breath, Mage Breaker, Staff of the Lost, Go to Ground",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Rôdeur", "Mage", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const mage = await ctx.token("Mage");
     const bandit = await ctx.token("Bandit");
@@ -87,26 +87,26 @@ export default {
       return { window: win && { title: win.title, text: win.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160) }, used: !!u?.usageMessageId, cards, error: u?.error ?? null };
     };
     const e1 = await exhale();
-    ctx.log(`Exhale avant de boire : ${JSON.stringify(e1)}`);
-    ctx.expect(!!e1.window && !e1.used, "8 — Exhale avant de boire : refus forçable (fenêtre fermée, pas de souffle)");
+    ctx.log(`Exhale before drinking: ${JSON.stringify(e1)}`);
+    ctx.expect(!!e1.window && !e1.used, "8 — Exhale before drinking: forceable refusal (window closed, no breath)");
     const drunk = await ctx.use({ tokenId: fighter.id, itemId: potion, activityId: DRINK, consume: true }).catch(err => ({ error: err.message }));
     if ( drunk?.usageMessageId ) await ctx.settle(drunk.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
     await pause(2000);
     const breath = await script(`const a = canvas.tokens.get(args.t)?.actor;
       return { effects: a.effects.filter(e => (e._stats?.duplicateSource ?? "").endsWith(".ActiveEffect." + args.e) || e.name === "Dragon's Breath")
         .map(e => ({ id: e.id, name: e.name, seconds: e.duration?.seconds ?? null })), flask: !!a.items.get(args.i) };`, { t: fighter.id, e: BREATH_EFFECT, i: potion });
-    ctx.log(`Potion bue : ${JSON.stringify({ error: drunk?.error ?? null, ...breath })}`);
-    ctx.expect(breath.effects.some(e => e.seconds === 60), "boire : effet d'une minute sur le buveur");
-    ctx.expect(breath.flask, "la fiole vide reste sur la fiche (le souffle y vit)");
+    ctx.log(`Potion drunk: ${JSON.stringify({ error: drunk?.error ?? null, ...breath })}`);
+    ctx.expect(breath.effects.some(e => e.seconds === 60), "drinking: one-minute effect on the drinker");
+    ctx.expect(breath.flask, "the empty vial stays on the sheet (the breath lives there)");
     const e2 = await exhale();
-    ctx.log(`Exhale après avoir bu : ${JSON.stringify(e2)}`);
-    ctx.expect(!e2.window && e2.used, "Exhale accepté sans fenêtre pendant la minute");
+    ctx.log(`Exhale after drinking: ${JSON.stringify(e2)}`);
+    ctx.expect(!e2.window && e2.used, "Exhale accepted without a window during the minute");
     await ctx.engine("advanceTime", { seconds: 70 });
     await pause(2500);
     const left = await script(`return canvas.tokens.get(args.t)?.actor?.effects.filter(e => e.name === "Dragon's Breath" && !e.disabled && !e.isExpired).length ?? null;`, { t: fighter.id });
     const e3 = await exhale();
-    ctx.log(`Exhale après la minute : ${JSON.stringify({ ...e3, left })}`);
-    ctx.expect(!!e3.window && !e3.used, `la minute passée : refusé de nouveau (effets restants ${left})`);
+    ctx.log(`Exhale after the minute: ${JSON.stringify({ ...e3, left })}`);
+    ctx.expect(!!e3.window && !e3.used, `the minute over: refused again (effects left ${left})`);
     await script(`const a = canvas.tokens.get(args.t)?.actor; for ( const e of a.effects.filter(e => e.name === "Dragon's Breath") ) await e.delete(); return true;`, { t: fighter.id });
 
     // --- 9. Mage Breaker -------------------------------------------------------------------------------------------------------------------
@@ -132,14 +132,14 @@ export default {
         effects: await effectsNamed(target, "Disadv"), console: (await log.lines(30)).filter(l => /concentrat|Mage Breaker|breaker/i.test(l)) };
     };
     const m1 = await strike(mage);
-    ctx.log(`Mage Breaker sur le Mage concentré : ${JSON.stringify({ ...m1, types: undefined, conc })}`);
-    ctx.expect((m1.applied ?? 0) > 0, `9 — le coup blesse le Mage (${m1.applied})`);
+    ctx.log(`Mage Breaker on the concentrating Mage: ${JSON.stringify({ ...m1, types: undefined, conc })}`);
+    ctx.expect((m1.applied ?? 0) > 0, `9 — the hit wounds the Mage (${m1.applied})`);
     ctx.expect(m1.saves.some(s => (s.mode === -1) || /kl/.test(s.formula)) || m1.console.some(l => /Disadvantage on Mage's Concentration saving throw/.test(l)),
-      `sa sauvegarde de Concentration a le Désavantage (${JSON.stringify(m1.saves)})`);
-    ctx.expect(!m1.effects.length, `aucun effet « Disadv. Concentration Check » posé (${JSON.stringify(m1.effects)})`);
+      `their Concentration save has Disadvantage (${JSON.stringify(m1.saves)})`);
+    ctx.expect(!m1.effects.length, `no « Disadv. Concentration Check » effect placed (${JSON.stringify(m1.effects)})`);
     const m2 = await strike(bandit);
-    ctx.log(`Mage Breaker sur le Bandit : ${JSON.stringify({ ...m2, types: undefined })}`);
-    ctx.expect(!m2.effects.length && !m2.saves.length, "une cible non concentrée : ni effet ni sauvegarde");
+    ctx.log(`Mage Breaker on the Bandit: ${JSON.stringify({ ...m2, types: undefined })}`);
+    ctx.expect(!m2.effects.length && !m2.saves.length, "a target not concentrating: neither effect nor save");
     await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.equipped": false }); return true;`, { t: fighter.id, i: breaker });
 
     // --- 11. Staff of the Lost ------------------------------------------------------------------------------------------------------------
@@ -153,14 +153,14 @@ export default {
     await unrig();
     await pause(1500);
     const types = (await damageSince(ts)).filter(x => x.speaker === fighter.name);
-    ctx.log(`Staff of the Lost : ${JSON.stringify({ error: su?.error ?? null, types })}`);
-    ctx.expect(types.length && types.every(x => (x.type === "bludgeoning") || (x.types ?? []).includes("bludgeoning")), "11 — Staff of the Lost : dégâts contondants");
+    ctx.log(`Staff of the Lost: ${JSON.stringify({ error: su?.error ?? null, types })}`);
+    ctx.expect(types.length && types.every(x => (x.type === "bludgeoning") || (x.types ?? []).includes("bludgeoning")), "11 — Staff of the Lost: bludgeoning damage");
     await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.equipped": false }); return true;`, { t: fighter.id, i: staff });
 
     // --- 12. Go to Ground ------------------------------------------------------------------------------------------------------------------
     const cast = await ctx.cast({ "Groundling Grunt": GRUNT }, { near: "Guerrier", disposition: -1 });
     const grunt = cast["Groundling Grunt"];
-    if ( ctx.expect(!!grunt, "le Groundling Grunt est posé (hostile)") ) {
+    if ( ctx.expect(!!grunt, "the Groundling Grunt is placed (hostile)") ) {
       await place(grunt, 3, 3); await place(ranger, 2, 3);
       const gMax = await script(`return canvas.tokens.get(args.t)?.actor?.system.attributes.hp.max ?? null;`, { t: grunt.id });
       await ctx.setHp(grunt, gMax);
@@ -187,13 +187,13 @@ export default {
       // rolled, may post a second one that nothing applies (bench C7, official pass: 7 applied, 9 rolled after).
       const rolled = Number(rolls[0]?.total) || 0;
       const traits = await script(`const a = canvas.tokens.get(args.t)?.actor; return { dr: [...(a?.system.traits.dr.value ?? [])], di: [...(a?.system.traits.di.value ?? [])] };`, { t: grunt.id });
-      ctx.log(`jets de dégâts : ${JSON.stringify({ rolls, traits })}`);
-      ctx.log(`Go to Ground : ${JSON.stringify({ error: g?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, hit: line?.hit ?? null, damage: line?.damage ?? null, reaction: line?.reaction ?? null, lost, rolled })}`);
-      ctx.expect(!!asked, "12 — Groundling touché : sa réaction Go to Ground est proposée");
-      ctx.expect((rolled > 1) && (lost === Math.floor(rolled / 2)), `les dégâts sont divisés par deux (${lost} PV perdus sur ${rolled} roulés)`);
+      ctx.log(`damage rolls: ${JSON.stringify({ rolls, traits })}`);
+      ctx.log(`Go to Ground: ${JSON.stringify({ error: g?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, hit: line?.hit ?? null, damage: line?.damage ?? null, reaction: line?.reaction ?? null, lost, rolled })}`);
+      ctx.expect(!!asked, "12 — Groundling hit: their Go to Ground reaction is offered");
+      ctx.expect((rolled > 1) && (lost === Math.floor(rolled / 2)), `the damage is halved (${lost} HP lost of ${rolled} rolled)`);
     }
 
     const errors = await errorsOf();
-    ctx.expect(!errors, `aucune erreur dans la console du MJ${errors ? ` — ${errors}` : ""}`);
+    ctx.expect(!errors, `no error in the GM console${errors ? ` — ${errors}` : ""}`);
   }
 };

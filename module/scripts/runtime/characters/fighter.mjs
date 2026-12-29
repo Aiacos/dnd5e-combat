@@ -1,13 +1,13 @@
 /**
- * Le Guerrier (SPEC §21) : ce qui ne passe ni par le budget du tour (Fougue, Décalage tactique : runtime/turn/turn.mjs) ni par les
- * marques (Attaques avisées : runtime/attack/mastery.mjs).
+ * The Fighter (SPEC §21): what goes neither through the turn budget (Action Surge, Tactical Shift: runtime/turn/turn.mjs) nor
+ * through the marks (Studied Attacks: runtime/attack/mastery.mjs).
  *
- *  - Héros du champ d'honneur : au début de son tour, en combat, le Champion reçoit l'Inspiration héroïque s'il ne l'a pas
- *    (`system.attributes.inspiration` de dnd5e). MJ actif.
- *  - Style Armes à deux mains : sur le client de l'auteur, au jet de dégâts d'une attaque de corps à corps avec une arme à deux
- *    mains (propriété Deux mains, ou Polyvalente maniée à deux mains) : chaque dé de la part de l'arme devient « min3 » (un 1 ou
- *    un 2 compte 3).
- *  - Style Armes de jet : +2 à la part de l'arme d'une attaque lancée qui touche.
+ *  - Heroic Warrior: at the start of its turn, in combat, the Champion receives Heroic Inspiration if it does not have it
+ *    (`system.attributes.inspiration` of dnd5e). Active GM.
+ *  - Great Weapon Fighting: on the author's client, at the damage roll of a melee attack with a two-handed
+ *    weapon (Two-Handed property, or Versatile wielded with two hands): each die of the weapon's part becomes "min3" (a 1 or
+ *    a 2 counts as 3).
+ *  - Thrown Weapon Fighting: +2 to the weapon's part of a thrown attack that hits.
  */
 
 import { MODULE_ID } from "../../constants.mjs";

@@ -1,11 +1,11 @@
 /**
- * §302, lot C7 de la repasse terme par terme : Avantage et Désavantage oubliés. Arène des sorts (Lanceur, Cible, Cible voisine).
- * Chaque partie prête ses items depuis le Manuel des joueurs (avec leur source) et remet tout.
- *  - Contagion : la Cible « Infectée (Force) » fait sa sauvegarde de Force au Désavantage ;
- *  - Combattant clairvoyant : le Lanceur a l'Avantage contre la Cible liée, elle le Désavantage contre lui ;
- *  - Rayon affaiblissant : la Cible Affaiblie attaque au gourdin (Force) avec Désavantage ;
- *  - Vision suprême : le Lanceur à vision véritable n'a plus de Désavantage contre la Cible Invisible ;
- *  - Motif hypnotique : la Cible Aveuglée n'est pas affectée ; Sommeil : la Cible elfe (Transe) non plus.
+ * §302, batch C7 of the term-by-term pass: forgotten Advantage and Disadvantage. Spell arena (Caster, Target, Neighbouring Target).
+ * Each part borrows its items from the Player's Handbook (with their source) and puts everything back.
+ *  - Contagion: the "Infected (Strength)" Target makes its Strength saving throw with Disadvantage;
+ *  - Clairvoyant Combatant: the Caster has Advantage against the bound Target, it has Disadvantage against the Caster;
+ *  - Ray of Enfeeblement: the Enfeebled Target attacks with a club (Strength) with Disadvantage;
+ *  - Supreme Sight: the Caster with Truesight no longer has Disadvantage against the Invisible Target;
+ *  - Hypnotic Pattern: the Blinded Target is not affected; Sleep: the elf Target (Trance) neither.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -26,7 +26,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target, other] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, target, other];
     const homes = new Map();
@@ -65,7 +65,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const club = t => lend(t, `${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
@@ -79,9 +79,9 @@ export default {
       await place(target, caster, spell, "S8jxTZQbT8KKSg5V");
       await pause(1500);
       const r = await ctx.engine("rollSave", { tokenId: target.id, ability: "str" });
-      ctx.expect(/kl|dis/.test(r?.formula ?? ""), `Infectée (Force) : sauvegarde de Force au Désavantage (${r?.formula})`);
+      ctx.expect(/kl|dis/.test(r?.formula ?? ""), `Infectée (Force): Strength save with Disadvantage (${r?.formula})`);
       const dex = await ctx.engine("rollSave", { tokenId: target.id, ability: "dex" });
-      ctx.expect(!/kl|dis/.test(dex?.formula ?? ""), `pas sur les autres caractéristiques (${dex?.formula})`);
+      ctx.expect(!/kl|dis/.test(dex?.formula ?? ""), `not on the other abilities (${dex?.formula})`);
     });
 
     await part("Combattant clairvoyant", async () => {
@@ -91,8 +91,8 @@ export default {
       await pause(1500);
       const a = await reasons(caster, target, mine);
       const d = await reasons(target, caster, theirs);
-      ctx.expect(a.advantage.some(x => /clairvoyant/i.test(x)), `le Lanceur a l'Avantage contre la Cible (${a.advantage.join(", ") || "rien"})`);
-      ctx.expect(d.disadvantage.some(x => /clairvoyant/i.test(x)), `la Cible a le Désavantage contre lui (${d.disadvantage.join(", ") || "rien"})`);
+      ctx.expect(a.advantage.some(x => /clairvoyant/i.test(x)), `the Lanceur has Advantage against the Cible (${a.advantage.join(", ") || "nothing"})`);
+      ctx.expect(d.disadvantage.some(x => /clairvoyant/i.test(x)), `the Cible has Disadvantage against it (${d.disadvantage.join(", ") || "nothing"})`);
     });
 
     await part("Rayon affaiblissant", async () => {
@@ -103,7 +103,7 @@ export default {
       await pause(1500);
       const after = await reasons(target, caster, theirs);
       ctx.expect(!before.disadvantage.some(x => /enfeeble/i.test(x)) && after.disadvantage.some(x => /enfeeble/i.test(x)),
-        `Affaiblie, la Cible attaque au gourdin avec Désavantage (${after.disadvantage.join(", ") || "rien"})`);
+        `Affaiblie, the Cible attacks with a club with Disadvantage (${after.disadvantage.join(", ") || "nothing"})`);
     });
 
     await part("Vision suprême", async () => {
@@ -114,8 +114,8 @@ export default {
       await ctx.call("update-actor", { actorId: caster.actorId, actorData: { "system.attributes.senses.ranges.truesight": 120 } });
       await pause(1200);
       const seen = await reasons(caster, target, mine);
-      ctx.expect(blind.disadvantage.length > 0, `sans vision véritable, Désavantage contre l'Invisible (${blind.disadvantage.join(", ")})`);
-      ctx.expect(seen.disadvantage.length < blind.disadvantage.length, `avec vision véritable 36 m, plus de Désavantage dû à l'invisibilité (${seen.disadvantage.join(", ") || "rien"})`);
+      ctx.expect(blind.disadvantage.length > 0, `without truesight, Disadvantage against the Invisible (${blind.disadvantage.join(", ")})`);
+      ctx.expect(seen.disadvantage.length < blind.disadvantage.length, `with truesight 36 m, no more Disadvantage due to invisibility (${seen.disadvantage.join(", ") || "nothing"})`);
     });
 
     await part("Motif hypnotique", async () => {
@@ -127,10 +127,10 @@ export default {
       if ( used?.regionId ) regions.push(used.regionId);
       const r = await settled(used);
       const t = (r?.targets ?? []).find(x => x.name === "Cible");
-      ctx.expect(named(r).includes("Cible voisine") && (!t || t.unaffected || !t.save), `la Cible Aveuglée n'est pas affectée (${JSON.stringify((r?.targets ?? []).map(x => ({ n: x.name, u: x.unaffected ?? null, s: x.save?.total ?? null })))})`);
+      ctx.expect(named(r).includes("Cible voisine") && (!t || t.unaffected || !t.save), `the Aveuglée Cible is not affected (${JSON.stringify((r?.targets ?? []).map(x => ({ n: x.name, u: x.unaffected ?? null, s: x.save?.total ?? null })))})`);
     });
 
-    await part("Sommeil et Transe", async () => {
+    await part("Sommeil and Transe", async () => {
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplSleep00000`, { "system.method": "atwill" });
       await lend(target, `${PHB}.origins.Item.phbsptTrance0000`);
       await pause(1000);
@@ -139,8 +139,8 @@ export default {
       if ( used?.regionId ) regions.push(used.regionId);
       const r = await settled(used);
       const t = (r?.targets ?? []).find(x => x.name === "Cible");
-      ctx.expect(named(r).includes("Cible voisine") && (!t || t.unaffected || !t.save), `l'elfe (Transe) n'est pas affecté (${JSON.stringify((r?.targets ?? []).map(x => ({ n: x.name, u: x.unaffected ?? null, s: x.save?.total ?? null })))})`);
-      ctx.expect(!(await ctx.effectsFrom(target, "sleep")).length, "la Cible ne s'endort pas");
+      ctx.expect(named(r).includes("Cible voisine") && (!t || t.unaffected || !t.save), `the elf (Transe) is not affected (${JSON.stringify((r?.targets ?? []).map(x => ({ n: x.name, u: x.unaffected ?? null, s: x.save?.total ?? null })))})`);
+      ctx.expect(!(await ctx.effectsFrom(target, "sleep")).length, "the Cible does not fall asleep");
     });
   }
 };

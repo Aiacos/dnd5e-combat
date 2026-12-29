@@ -1,6 +1,6 @@
 /**
- * §259 : « la monture disparaît si elle tombe à 0 point de vie » (Appel de destrier), comme les créatures des sorts d'invocation du
- * PHB 2024. Le Paladin invoque sa monture, puis elle est mise à 0 PV : son token disparaît.
+ * §259: "the mount disappears if it drops to 0 Hit Points" (Find Steed), like the creatures of the PHB 2024 summon spells.
+ * The Paladin summons their mount, then it is put at 0 HP: its token disappears.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -9,10 +9,10 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin requis : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin required: not applicable"); return; }
     const paladin = await ctx.token("Paladin");
     const steed = await ctx.itemId(paladin.id, "find-steed").catch(() => null);
-    if ( !steed ) { ctx.log("Paladin sans Appel de destrier : non applicable"); return; }
+    if ( !steed ) { ctx.log("Paladin without Appel de destrier: not applicable"); return; }
     const summoned = [];
     ctx.restore(async () => {
       const live = (await ctx.call("list-scene-objects", { type: "Token" })).objects.Token.map(t => t.id);
@@ -24,16 +24,16 @@ export default {
 
     const s = await ctx.engine("summonAt", { tokenId: paladin.id, itemId: steed, x: pos.x + (2 * grid), y: pos.y });
     const st = s.tokens?.[0];
-    if ( !ctx.expect(!!st, "la monture est invoquée") ) return;
+    if ( !ctx.expect(!!st, "the mount is summoned") ) return;
     summoned.push(st.id);
     await pause(1500);
-    ctx.expect(await present(st.id), "elle est sur la scène");
+    ctx.expect(await present(st.id), "it is on the scene");
     const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: st.id });
-    // Une monture liée est un acteur du monde, réutilisé par la prochaine invocation : ses PV sont remis.
+    // A linked mount is a world actor, reused by the next summon: its HP are restored.
     const before = data.actorLink ? (await ctx.call("get-actor", { actorId: data.actorId })).system?.attributes?.hp?.value : null;
     if ( before ) ctx.restore(() => ctx.call("update-actor", { actorId: data.actorId, actorData: { "system.attributes.hp.value": before } }).catch(() => {}));
     await ctx.setHp({ id: st.id, actorId: data.actorId, name: "monture" }, 0);
     await pause(2500);
-    ctx.expect(!(await present(st.id)), "à 0 PV, elle a disparu");
+    ctx.expect(!(await present(st.id)), "at 0 HP, it disappeared");
   }
 };

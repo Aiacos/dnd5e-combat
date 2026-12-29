@@ -1,14 +1,14 @@
 /**
- * Le Guerrier du Manuel des joueurs 2024 (SPEC §21), monde `dnd-6`. Le Guerrier (nain, niveau 1) reçoit, prêtées depuis le
- * compendium du Manuel des joueurs, Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur et les styles Armes à
- * deux mains et Armes de jet. Le Bandit reçoit 300 PV. Vérifie :
- *  - Fougue : une action de plus au budget ;
- *  - Décalage tactique : Second souffle (action Bonus) → la moitié de la Vitesse en plus, désengagé ;
- *  - Attaques avisées : après un raté, la prochaine attaque contre le Bandit a l'Avantage ;
- *  - Héros du champ d'honneur : l'Inspiration héroïque au début de son tour ;
- *  - Armes à deux mains : les dés de l'épée à deux mains en « min3 » ;
- *  - Armes de jet : +2 à la javeline lancée.
- * Remet positions, PV, inspiration ; retire les items prêtés.
+ * The 2024 Player's Handbook Fighter (SPEC §21), world `dnd-6`. The Fighter (dwarf, level 1) gets, lent from the
+ * Player's Handbook compendium, Action Surge, Tactical Shift, Studied Attacks, Heroic Warrior and the Great Weapon Fighting and
+ * Thrown Weapon Fighting styles. The Bandit gets 300 HP. Checks:
+ *  - Action Surge: one more action in the budget;
+ *  - Tactical Shift: Second Wind (Bonus Action) → half the Speed more, disengaged;
+ *  - Studied Attacks: after a miss, the next attack against the Bandit has Advantage;
+ *  - Heroic Warrior: Heroic Inspiration at the start of its turn;
+ *  - Great Weapon Fighting: the greatsword's dice at "min3";
+ *  - Thrown Weapon Fighting: +2 on the thrown javelin.
+ * Restores positions, HP, inspiration; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const CLASSES = "dnd-players-handbook.classes";
@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -47,7 +47,7 @@ export default {
       data: max0 === null ? { "delta.system.attributes.hp.-=max": null } : { "delta.system.attributes.hp.max": max0 } }).catch(() => {}));
     const tough = () => ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.attributes.hp.max": 300, "delta.system.attributes.hp.value": 300 } });
 
-    // `move-token` (déplacement « displace ») : un update de x/y est contraint par les murs de la scène.
+    // `move-token` ("displace" movement): an x/y update is constrained by the scene's walls.
     const place = async (t, x, y) => { await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 }); await pause(700); };
     const remettre = async () => {
       for ( const [id, h] of homes ) {
@@ -68,12 +68,12 @@ export default {
       return r.id;
     };
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -101,7 +101,7 @@ export default {
 
     const surge = await lend(CLASSES, "phbftrActionSurg");
     await part("Fougue", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const before = await budget();
       await ctx.use({ tokenId: fighter.id, itemId: surge });
       await pause(2000);
@@ -111,51 +111,51 @@ export default {
 
     await lend(CLASSES, "phbftrTacticalSh");
     await part("Décalage tactique", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const before = await budget();
       await ctx.use({ tokenId: fighter.id, identifier: "second-wind" });
       await pause(2500);
       const after = await budget();
       ctx.expect(after?.bonus === 0 && after?.disengaged === true && (after?.bonusMove ?? 0) > 0,
-        `Second souffle : action Bonus ${after?.bonus}, désengagé ${after?.disengaged}, +${after?.bonusMove} de déplacement`);
-      ctx.expect(after?.cap >= (before?.cap ?? 0) + (after?.bonusMove ?? 0) - 0.01, `plafond ${before?.cap} → ${after?.cap}`);
+        `Second souffle: Bonus action ${after?.bonus}, disengaged ${after?.disengaged}, +${after?.bonusMove} of movement`);
+      ctx.expect(after?.cap >= (before?.cap ?? 0) + (after?.bonusMove ?? 0) - 0.01, `cap ${before?.cap} → ${after?.cap}`);
     });
 
     await lend(CLASSES, "phbftrStudiedAtt");
     await part("Attaques avisées", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       const miss = await until(false, () => attack(sword, bandit));
-      if ( !ctx.expect(!!miss, "épée à deux mains : raté (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!miss, "two-handed sword: missed (20 tries at most)") ) return;
       const marked = (await ctx.effects(fighter)).some(e => e.flags?.[MODULE_ID]?.mastery?.kind === "studied");
-      ctx.expect(marked, "le Guerrier porte Attaques avisées contre le Bandit");
+      ctx.expect(marked, "the Guerrier carries Attaques avisées against the Bandit");
       const next = await attack(sword, bandit);
-      ctx.expect(next.mode === 1, `l'attaque suivante a l'Avantage (mode ${next.mode})`);
+      ctx.expect(next.mode === 1, `the next attack has Advantage (mode ${next.mode})`);
     });
 
     await lend(CLASSES, "phbftrHeroicWarr");
     await part("Héros du champ d'honneur", async () => {
       await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { "system.attributes.inspiration": false } });
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       await ctx.call("update-actor", { actorId: fighter.actorId, actorData: { "system.attributes.inspiration": false } });
       await ctx.nextTurn(); await pause(1500);
-      await ctx.nextTurn(); await pause(2500);   // début du tour suivant du Guerrier
+      await ctx.nextTurn(); await pause(2500);   // start of the Fighter's next turn
       const a = await ctx.call("get-actor", { actorId: fighter.actorId });
-      ctx.expect(a.system?.attributes?.inspiration === true, `Inspiration héroïque au début de son tour (${a.system?.attributes?.inspiration})`);
+      ctx.expect(a.system?.attributes?.inspiration === true, `Inspiration héroïque at the start of their turn (${a.system?.attributes?.inspiration})`);
     });
 
     await lend(FEATS, "phbfstGreatWeapo");
     await part("Armes à deux mains", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       const a = await until(true, () => attack(sword, bandit));
-      if ( !ctx.expect(!!a, "épée à deux mains : touché (20 essais au plus)") ) return;
-      ctx.expect(/2d6min3/.test(a.damage.replace(/\s/g, "")), `dés « min3 » : « ${a.damage} »`);
+      if ( !ctx.expect(!!a, "two-handed sword: hit (20 tries at most)") ) return;
+      ctx.expect(/2d6min3/.test(a.damage.replace(/\s/g, "")), `« min3 » dice: « ${a.damage} »`);
     });
 
     await lend(FEATS, "phbfstThrownWeap");
     await part("Armes de jet", async () => {
       await tough(); await place(bandit, g.x + 3 * grid, g.y);
-      // Un module voisin peut faire quitter la main à l'arme lancée (Darsh Loot : plantée dans la cible ou tombée en tas) : elle
-      // est rendue avant chaque essai, sous son identifiant. Le filet de sécurité du lanceur retire le tas et la copie plantée.
+      // A neighboring module can make the thrown weapon leave the hand (Darsh Loot: stuck in the target or fallen in a pile): it
+      // is given back before each try, under its identifier. The caster's safety net removes the pile and the stuck copy.
       const data = (actor0.items ?? []).find(i => i._id === javelin);
       const rearm = async () => {
         const items = (await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? [];
@@ -164,8 +164,8 @@ export default {
         await ctx.engine("restoreItem", { actorId: fighter.actorId, itemData });
       };
       const a = await until(true, async () => { await rearm(); return attack(javelin, bandit); });
-      if ( !ctx.expect(!!a, "javeline lancée : touché (20 essais au plus)") ) return;
-      ctx.expect(/\+ 2( |$)/.test(a.damage) || /\+2$/.test(a.damage.replace(/\s/g, "")), `+2 aux dégâts : « ${a.damage} »`);
+      if ( !ctx.expect(!!a, "thrown javelin: hit (20 tries at most)") ) return;
+      ctx.expect(/\+ 2( |$)/.test(a.damage) || /\+2$/.test(a.damage.replace(/\s/g, "")), `+2 to damage: « ${a.damage} »`);
     });
   }
 };

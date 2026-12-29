@@ -1,10 +1,10 @@
 /**
- * §449 : le diagnostic « Sorts en double ». Un acteur porte Guiding Bolt deux fois pour la même classe — la copie du SRD 5.2 préparée,
- * portant un réglage du moteur, et celle du Manuel des joueurs non préparée (ce qu'un module de préparation laisse quand il ne reconnaît
- * pas le sort du SRD) —, plus des sorts qui ne sont PAS des doublons : une copie « rituel seulement », Bless donné par une sous-classe à
- * côté de Bless de classe, Bane seul. L'analyse trouve le seul doublon ; la réparation (sauvegarde d'abord) garde la copie du Manuel,
- * préparée, avec le réglage de l'autre, et supprime celle du SRD ; le reste ne bouge pas ; une nouvelle analyse ne trouve plus rien.
- * Acteur et sauvegarde retirés.
+ * §449: the "Duplicate spells" diagnostic. An actor carries Guiding Bolt twice for the same class — the prepared SRD 5.2 copy,
+ * carrying an engine setting, and the unprepared Player's Handbook one (what a preparation module leaves when it does not recognize
+ * the SRD spell) —, plus spells that are NOT duplicates: a "ritual only" copy, Bless given by a subclass next to the class's
+ * Bless, Bane alone. The analysis finds the only duplicate; the repair (backup first) keeps the Handbook copy, prepared,
+ * with the other one's setting, and deletes the SRD one; the rest does not move; a new analysis finds nothing.
+ * Actor and backup removed.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -21,7 +21,7 @@ export default {
     const hadPack = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => [])) ?? "").includes("world.das-backups");
     ctx.restore(() => api("diagnosticForget", { uuids: backups, dropPack: !hadPack, actors }));
 
-    /** Un sort d'un compendium, prêt à poser sur la fiche avec son origine (`_stats.compendiumSource`) et des retouches. */
+    /** A compendium spell, ready to place on the sheet with its origin (`_stats.compendiumSource`) and tweaks. */
     const spell = async (uuid, system, flags={}) => {
       const { data } = await ctx.call("get-compendium-entry", { uuid });
       const { _id, folder, ownership, _stats, ...d } = JSON.parse(JSON.stringify(data));
@@ -44,37 +44,37 @@ export default {
       flags: { [MODULE_ID]: { scenario: "diagnostic-doublons-sorts" } }, items } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur créé avec ses six sorts") ) return;
+    if ( !ctx.expect(!!actorId, "actor created with its six spells") ) return;
     const spells = async () => ((await ctx.call("get-actor", { actorId })).items ?? []).filter(i => i.type === "spell");
     const describe = s => `${s.system.identifier}:${s.system.method}/${s.system.prepared}:${s.system.sourceItem}:${(s._stats?.compendiumSource ?? "").split(".")[1]}`;
     const before = await spells();
-    ctx.log(`avant : ${before.map(describe).join(" | ")}`);
-    ctx.expect(before.length === 6, `six sorts sur la fiche (${before.length})`);
+    ctx.log(`before: ${before.map(describe).join(" | ")}`);
+    ctx.expect(before.length === 6, `six spells on the sheet (${before.length})`);
     ctx.expect(before.some(s => (s.system.identifier === "guiding-bolt") && (s._stats?.compendiumSource ?? "").startsWith(SRD)),
-      "la copie du SRD garde son origine");
+      "the SRD copy keeps its origin");
 
     const root = `Actor.${actorId}`;
     const scan = await api("diagnosticScan", { checks: [CHECK] });
     const mine = (scan[CHECK] ?? []).filter(t => t.root?.uuid === root);
-    ctx.log(`analyse : ${mine.map(t => t.text).join(" | ") || "rien"}`);
-    ctx.expect((mine.length === 1) && mine[0].fixable, "analyse : une tâche pour la fiche, réparable");
-    ctx.expect(mine.length === 1 && (mine[0].text.match(/♊/g) ?? []).length === 1, "un seul groupe : Guiding Bolt (ni le rituel, ni Bless de sous-classe, ni Bane)");
+    ctx.log(`analysis: ${mine.map(t => t.text).join(" | ") || "nothing"}`);
+    ctx.expect((mine.length === 1) && mine[0].fixable, "analysis: one task for the sheet, repairable");
+    ctx.expect(mine.length === 1 && (mine[0].text.match(/♊/g) ?? []).length === 1, "a single group: Guiding Bolt (neither the ritual, nor the subclass Bless, nor Bane)");
 
     const repaired = await api("diagnosticRepair", { checks: [CHECK], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, "une sauvegarde est faite avant la réparation");
-    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "aucune"}`);
+    ctx.expect(!!repaired.backup?.uuid, "a backup is made before the repair");
+    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "none"}`);
 
     const after = await spells();
-    ctx.log(`après : ${after.map(describe).join(" | ")}`);
+    ctx.log(`after: ${after.map(describe).join(" | ")}`);
     const bolts = after.filter(s => (s.system.identifier === "guiding-bolt") && (s.system.method === "spell"));
-    ctx.expect(bolts.length === 1, `une seule copie de classe de Guiding Bolt (${bolts.length})`);
+    ctx.expect(bolts.length === 1, `a single class copy of Guiding Bolt (${bolts.length})`);
     const kept = bolts[0];
-    ctx.expect((kept?._stats?.compendiumSource ?? "").startsWith(PHB), "la copie gardée est celle du Manuel des joueurs");
-    ctx.expect(kept?.system?.prepared === 1, `elle est préparée, comme l'était la copie retirée (${kept?.system?.prepared})`);
-    ctx.expect(kept?.flags?.[MODULE_ID]?.scenario === "diagnostic-doublons-sorts", "elle a repris le réglage de module de la copie retirée");
-    ctx.expect(after.length === 5, `le reste ne bouge pas : rituel, deux Bless, Bane (${after.length} sorts)`);
+    ctx.expect((kept?._stats?.compendiumSource ?? "").startsWith(PHB), "the copy kept is the Player's Handbook one");
+    ctx.expect(kept?.system?.prepared === 1, `it is prepared, as the removed copy was (${kept?.system?.prepared})`);
+    ctx.expect(kept?.flags?.[MODULE_ID]?.scenario === "diagnostic-doublons-sorts", "it took over the module setting of the removed copy");
+    ctx.expect(after.length === 5, `the rest does not move: ritual, two Bless, Bane (${after.length} spells)`);
     const again = await api("diagnosticScan", { checks: [CHECK] });
-    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien");
+    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing any more");
   }
 };

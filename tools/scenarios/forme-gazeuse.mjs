@@ -1,6 +1,6 @@
 /**
- * §269 : Forme gazeuse — « la cible ne peut ni attaquer ni lancer de sorts ». Le Magicien se la lance : Trait de feu devient un souci de
- * légalité ; avant, il n'y en avait pas.
+ * §269: Gaseous Form — "the target can neither attack nor cast spells". The Wizard casts it on himself: Fire Bolt becomes a
+ * legality concern; before, there was none.
  */
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -19,11 +19,11 @@ export default {
     const gas = await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplGaseousFor", { system: { method: "atwill" } });
     const lines = async () => (await ctx.engine("issues", { tokenId: mage.id, itemId: bolt, activityType: "attack" })) ?? [];
     const before = await lines();
-    ctx.expect(!before.some(l => /gazeuse|Gaseous/i.test(l)), `avant : Trait de feu sans ce souci (${before.join(" | ") || "aucun"})`);
+    ctx.expect(!before.some(l => /gazeuse|Gaseous/i.test(l)), `before: Trait de feu without that concern (${before.join(" | ") || "none"})`);
     await ctx.use({ tokenId: mage.id, itemId: gas, targetTokenIds: [mage.id] });
     await pause(2000);
-    if ( !ctx.expect((await ctx.effectsFrom(mage, "gaseous-form")).length > 0, "le Magicien est en Forme gazeuse") ) return;
+    if ( !ctx.expect((await ctx.effectsFrom(mage, "gaseous-form")).length > 0, "the Magicien is in Forme gazeuse") ) return;
     const after = await lines();
-    ctx.expect(after.some(l => /gazeuse|Gaseous/i.test(l)), `Trait de feu : « ${after.join(" | ")} »`);
+    ctx.expect(after.some(l => /gazeuse|Gaseous/i.test(l)), `Trait de feu: « ${after.join(" | ")} »`);
   }
 };

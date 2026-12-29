@@ -71,7 +71,7 @@ export async function fixedBlast(ctx, attacker, name, parts, { dc=30, onSave="no
 
 /**
  * The attacker's feature lands on the victim (hit points set to 500 first). `pick`: the label pattern of the window's button, or null for
- * "Do not react"; `ms`: how long to wait for a window (short when none is expected). Rend what the window said and what was lost.
+ * "Do not react"; `ms`: how long to wait for a window (short when none is expected). Returns what the window said and what was lost.
  */
 export async function strike(ctx, attacker, featureId, victim, pick, { ms=20000, face=1 }={}) {
   await ctx.setHp(victim, 500);
