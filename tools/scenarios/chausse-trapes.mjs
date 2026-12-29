@@ -3,10 +3,12 @@
  * ressource dépensée : les chausse-trapes quittent son inventaire, les billes perdent leur utilisation), puis :
  *  1. la zone reste, avec son image au sol, et ne touche personne à la pose ;
  *  2. le Zombi, en marchant (`walk`) au travers, s'arrête sur sa première case ; la zone rejoue la sauvegarde ; un échec donne
- *     l'effet de l'objet (Vitesse 0 et 1 perforant ; À terre) — on recommence jusqu'à voir un échec et une réussite (10 essais au plus,
- *     chaque entrée compte hors combat) ;
+ *     l'effet de l'objet (Vitesse 0 et 1 perforant ; À terre), une réussite ne donne rien — deux entrées, une par verdict (chaque entrée
+ *     compte hors combat) ;
  *  3. le Magicien, au contact, ramasse : la zone et l'image disparaissent, l'objet revient (chausse-trapes recréées ; billes : leur
  *     utilisation rendue).
+ * Dice: the two saves are forced (`rigD20`), a natural 1 then a natural 20. The Zombi (Dexterity -2) needs 17 or more against DC 15: ten
+ * unforced tries showed no success about one play in ten (seen twice in a row on 2026-12-29).
  * Remet positions, PV, effets et items (le filet du lanceur), et l'horloge du monde (chaque ramassage l'avance de 10 minutes).
  */
 const MODULE_ID = "dnd5e-combat";
@@ -57,12 +59,13 @@ export default {
 
       // 2. Le Zombi la traverse : arrêt sur la première case, sauvegarde ; un échec et une réussite.
       const seen = { fail: false, success: false };
-      for ( let n = 0; (n < 10) && !(seen.fail && seen.success); n++ ) {
+      for ( const face of [1, 20] ) {
         await placeZombi();
         await ctx.removeEffectsFrom(zombi, identifier).catch(() => {});
         if ( status ) await ctx.removeStatusEffects(zombi, status).catch(() => {});
         const hp = await ctx.hp(zombi);
         const since = await ctx.lastMessageId();
+        await ctx.engine("rigD20", { face, count: 1 });   // the only die of the entry: the save
         await ctx.call("move-token", { tokenId: zombi.id, x: home.x - (5 * g), y: home.y, action: "walk" }).catch(() => null);
         await pause(2500);
         const at = await ctx.position(zombi);
@@ -74,7 +77,7 @@ export default {
         await pause(1500);
         const t = r?.targets?.find(x => x.name === zombi.name);
         const failed = t?.save?.success === false;
-        if ( failed ? seen.fail : seen.success ) continue;
+        if ( !ctx.expect(!!t?.save && (failed === (face === 1)), `${label} : ${face} naturel → sauvegarde ${face === 1 ? "ratée" : "réussie"} (total ${t?.save?.total ?? "—"})`) ) return;
         seen[failed ? "fail" : "success"] = true;
         const marks = await ctx.effectsFrom(zombi, effectFrom);
         const statuses = (await ctx.effects(zombi)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []);
