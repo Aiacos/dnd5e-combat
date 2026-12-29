@@ -40,11 +40,11 @@ export const MONSTER_MANUAL_FEATURES = Object.freeze({
   },
   // Adult Gold Dragon, Banish: A creature that fails the save is taken off the battlefield until the dragon's next turn starts, then comes back.
   "xmm-adult-gold-dragon-banish": { banishes: ["u5H85me3idut0t3u"] },
-  // Air Elemental, Whirlwind: A failed save also shoves the target 20 feet away from the elemental; a success halves the damage.
-  // Partial: always the full 20 feet, a shorter push is the GM's.
+  // Air Elemental, Whirlwind: A failed save also shoves the target up to 20 feet away from the elemental (`upTo`: the GM is asked how far
+  // when the world setting says so); a success halves the damage.
   "xmm-air-elemental-whirlwind": {
     saveDamage: { GQzr4EMMm6kkZVdC: "half" },
-    triggers: [{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 20, units: "ft" }] }]
+    triggers: [{ on: "failedSave", do: [{ type: "move", mode: "push", distance: 20, units: "ft", upTo: true }] }]
   },
   // Ancient Black Dragon, Cloud of Insects: The effect of the failed save gives its Disadvantage on rolls to keep Concentration, and lasts through
   // the target's next turn.

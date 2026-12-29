@@ -45,7 +45,7 @@ export default {
     const clear = async t => {
       const w = await where(t);
       for ( const e of (await ctx.engine("effectOrigins", { tokenId: t.id })) ?? [] ) {
-        if ( ["sleep-gaze", "deathly-wail"].includes(e.identifier) ) await ctx.call("remove-embedded-effect", { ...w, effectId: e.id }).catch(() => {});
+        if ( ["sleep-gaze", "xmm-banshee-deathly-wail"].includes(e.identifier) ) await ctx.call("remove-embedded-effect", { ...w, effectId: e.id }).catch(() => {});
       }
       await ctx.call("set-status", { tokenId: t.id, statusId: "unconscious", active: false }).catch(() => {});
     };

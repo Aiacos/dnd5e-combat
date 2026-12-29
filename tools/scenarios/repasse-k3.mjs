@@ -30,7 +30,7 @@ export default {
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
     if ( !packs.includes("dnd-monster-manual.actors") || !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Monster Manual ou Ravenloft absent : non applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
-    const IDENTS = ["chaos-blade", "scimitar", "dominate-mind", "death-curse"];
+    const IDENTS = ["xmm-death-slaad-chaos-blade", "scimitar", "dominate-mind", "death-curse"];
     const lent = [];
     const lend = async uuid => {
       const { data } = await ctx.call("get-compendium-entry", { uuid });
@@ -95,7 +95,7 @@ export default {
       const blade = await lend("Compendium.dnd-monster-manual.actors.Actor.mmDeathSlaad0000.Item.yDu5v2Fj4bPhdXgS");
       const hit = await hitWith(blade, "5crQOQ7WFvdEx8FM");
       if ( !ctx.expect(!!hit, "la Lame du chaos touche (20 essais au plus)") ) return;
-      const st = (await fromIdent("chaos-blade")).flatMap(e => e.statuses).filter(s => CONDITIONS.includes(s));
+      const st = (await fromIdent("xmm-death-slaad-chaos-blade")).flatMap(e => e.statuses).filter(s => CONDITIONS.includes(s));
       ctx.expect(st.length === 1, `un seul état tiré (${st.join(", ") || "aucun"})`);
       const rolled = (await ctx.messagesSince(hit.usage)).some(m => (m.rolls ?? []).some(r => /^1d4$/.test(String(r.formula ?? "").trim())));
       ctx.expect(rolled, "le d4 est lancé dans le chat");
