@@ -12,10 +12,11 @@
  *    20 ft (SUM-43); the attack is free and closes the move (SUM-39); a second attack is refused for want of a Bonus Action (SUM-40).
  *  Then: the hand at 0 Hit Points ends the Magicien's concentration (SUM-51, SUM-87); "Dismiss" from the token menu ends the Clerc's
  *  concentration and the weapon goes (SUM-52).
- * The GM's console: BLFX's own macro for Bigby's Hand (`bigbysHandSummon`) changes the image of a token the core has not drawn yet, a core error
- *  « #updatePadding » (traced 2026-12-22). As many are left out as BLFX images put on a token without a mesh; any other fails the scenario.
+ * The GM's console: the core error that BLFX's own macro for Bigby's Hand may cause is left out (lib/blfx-early-image.mjs); any other fails.
  * Fixed: automation level "full", initiative. Restored: combat, positions, Hit Points, effects, summoned tokens, lent spells.
  */
+import { watchEarlyImages } from "../lib/blfx-early-image.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -58,11 +59,7 @@ export default {
         }
       }
     });
-    await gm(`window.dasEarlyImages = [];
-      window.dasEarlyHook = Hooks.on("updateToken", (doc, changes) => {
-        if ( changes.texture?.src && doc.object && !doc.object.mesh ) window.dasEarlyImages.push(changes.texture.src);
-      }); return true;`);
-    ctx.restore(() => gm(`Hooks.off("updateToken", window.dasEarlyHook); delete window.dasEarlyHook; delete window.dasEarlyImages; return true;`));
+    const consoleErrors = await watchEarlyImages(ctx);
     const weaponSpell = await ctx.ensureItem(cleric, PHB + "phbsplSpiritualW");
     const handSpell = await ctx.ensureItem(mage, PHB + "phbsplBigbysHand");
     const grid = await ctx.gridSize();
@@ -270,10 +267,7 @@ export default {
       const clericsConc = await concentrating(cleric.id);
       ctx.expect(gone && !clericsConc.length, `SUM-52: dismissed — concentration ended (${clericsConc.join(", ") || "none"}), weapon removed (${gone})`);
     }
-    const early = await gm("return window.dasEarlyImages;");
-    if ( early.length ) ctx.log(`image put on a token not drawn yet: ${early.join(", ")}`);
-    let blfx = early.filter(src => src.startsWith("modules/blfx-")).length;
-    const errors = (await ctx.clientErrors()).filter(e => !(/reading 'texture'\)[\s\S]*#updatePadding/.test(e.message ?? e.text) && (blfx-- > 0)));
+    const errors = await consoleErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };
