@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { RELEASES } from "../content/releases.mjs";
-import { compareVersions, hasNews, imageUrl, noteSections, releaseReport } from "../core/support/release-notes.mjs";
+import { compareVersions, countsText, creditsText, hasNews, imageUrl, nameCounts, noteSections, releaseReport, releaseUrl } from "../core/support/release-notes.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { LOGO } from "../runtime/diagnostic/backup.mjs";
 import { openDiagnostic } from "./diagnostic.mjs";
@@ -106,6 +106,22 @@ function features(version, entries) {
     </section>`).join("")}`;
 }
 
+/** How many spells and features were added or fixed, by kind, and the link to their names (the release page on GitHub). */
+function names(note) {
+  const lists = nameCounts(note);
+  if ( !lists.length ) return "";
+  const label = kind => loc(`Nouveautes.Noms.${kind}`);
+  const items = lists.map(l => `<li>${esc(loc(`Nouveautes.Noms.${l.list}`, { total: l.total, detail: countsText(l.kinds, label) }))}</li>`).join("");
+  return `<h4>${esc(loc("Nouveautes.Noms.Titre"))}</h4><ul>${items}</ul>
+    <p><a href="${esc(releaseUrl(note.version))}" target="_blank" rel="noopener">${esc(loc("Nouveautes.Noms.Lien"))}</a></p>`;
+}
+
+/** Whose maps the screenshots show. */
+function credits(note) {
+  const list = creditsText(note);
+  return list ? `<p class="das-muted">${esc(loc("Nouveautes.Credits", { list }))}</p>` : "";
+}
+
 function news(report) {
   const blocks = report.notes.map(n => {
     const s = noteSections(n);
@@ -115,6 +131,8 @@ function news(report) {
       ${lines("Nouveautes.Section.corrections", s.fixes)}
       ${lines("Nouveautes.Section.changements", s.changes)}
       ${lines(null, s.legacy)}
+      ${names(n)}
+      ${credits(n)}
     </article>`;
   }).join("");
   return `<h2><i class="fa-solid fa-star"></i> ${esc(loc("Nouveautes.NouveautesTitre"))}</h2>

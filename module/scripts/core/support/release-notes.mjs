@@ -62,6 +62,29 @@ export function noteSections(note) {
   };
 }
 
+/** The kinds of names a note counts (`names`), in the order they are shown; labels `Nouveautes.Noms.<kind>`. */
+export const NAME_KINDS = Object.freeze(["spells", "features", "items", "creatures"]);
+
+/**
+ * What a note says of its lists by name (`names`: counts per kind; the names are in docs/releases/<version>/names.json, outside the
+ * module): `[{ list: "added" | "fixed", total, kinds: [{ kind, count }] }]`, empty lists and kinds left out.
+ */
+export function nameCounts(note) {
+  return ["added", "fixed"].map(list => {
+    const kinds = NAME_KINDS.map(kind => ({ kind, count: note?.names?.[list]?.[kind] ?? 0 })).filter(k => k.count > 0);
+    return { list, kinds, total: kinds.reduce((sum, k) => sum + k.count, 0) };
+  }).filter(l => l.total);
+}
+
+/** "spells: 3, items: 14": the detail of one list, `label` giving the name of a kind. */
+export const countsText = (kinds, label) => kinds.map(k => `${label(k.kind)} ${k.count}`).join(", ");
+
+/** The GitHub page of a version. */
+export const releaseUrl = version => `https://github.com/Darshyne/dnd5e-combat/releases/tag/v${version}`;
+
+/** Whose maps the screenshots show: "Name (url), …", or "" (`credits`). */
+export const creditsText = note => (note?.credits ?? []).map(c => `${c.name} (${c.url})`).join(", ");
+
 /** Every lang key (without the module prefix) the texts of a note need. */
 export function noteKeys(note) {
   const s = noteSections(note);
@@ -192,6 +215,11 @@ export function validateReleases(releases, { version=null, checkIds=null }={}) {
     for ( const f of s.features ) {
       if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at} : capture « ${f.image} » hors de docs/releases/`);
     }
+    for ( const [list, counts] of Object.entries(r.names ?? {}) ) {
+      const known = ["added", "fixed"].includes(list) && Object.entries(counts ?? {}).every(([k, n]) => NAME_KINDS.includes(k) && Number.isInteger(n) && (n > 0));
+      if ( !known ) problems.push(`${at}: names.${list}: counts above 0 per kind (${NAME_KINDS.join(", ")}) under added or fixed`);
+    }
+    for ( const c of r.credits ?? [] ) if ( !c?.name || !/^https:\/\//.test(c.url ?? "") ) problems.push(`${at}: credits: { name, url }`);
     const t = r.tested;
     if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at} : versions testées de Foundry et du système manquantes (tested)`);
     for ( const [id, v] of [...Object.entries(t?.modules ?? {}), ...Object.entries(t?.books ?? {})] ) {

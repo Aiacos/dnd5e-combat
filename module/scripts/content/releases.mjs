@@ -11,6 +11,10 @@
  *                   where to find it / which setting); `image` a screenshot under `docs/releases/<version>/`, read from the tag.
  *  - `fixes`      : one line each, `"id"` or `{ id, refs }` (`refs`: `["#369"]`) — `Nouveautes.Point.<id>`.
  *  - `changes`    : same shape, for what is neither a feature nor a fix (API, hooks, content rules).
+ *  - `names`      : since 0.310.0, how many spells and features were added or fixed, `{ added, fixed }` → counts per kind (`spells`,
+ *                   `features`, `items`, `creatures`). The names are in `docs/releases/<version>/names.json`: GitHub lists them, the game
+ *                   shows the counts and a link.
+ *  - `credits`    : whose maps the screenshots show, `{ name, url }`.
  *  - `highlights` : notes before 0.303.0 only — one list of `Nouveautes.Point.<id>`.
  *  - `tested`     : avec quoi cette version a été jouée sur le banc de test (les versions du résumé de la dernière passe complète) —
  *                   `foundry`, `system` (dnd5e), `books` (modules premium, par id), `modules` (le reste de la suite DAS, par id :
@@ -33,8 +37,7 @@ export const RELEASES = Object.freeze([
     // corrections of the second lots (d95fb874), the area of Dispel Magic (0e938e73), Heroic Inspiration before the verdict (b8e801c3).
     // The neighbours ran at the code this wave releases (Combat UI 96c897f, Loot & Trade 00c7428, Animations 0b9f0ec), whose module.json
     // still said 0.45.0, 0.29.0 and 0.20.0. No API of this Core is required by them: lower these three if one is not released with it.
-    // Screenshots missing: sauvegardesPnj, contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted
-    // (map: Forgotten Adventures, credit line to add by hand at the end of the GitHub body, as for 0.309.0).
+    // Screenshots missing: sauvegardesPnj, contenuPremium. dispel-magic-area.webp is animated: the GIF of 2026-12-29 converted.
     version: "0.310.0",
     features: [
       { id: "dissipationZone", refs: ["#511"], image: "docs/releases/0.310.0/dispel-magic-area.webp" },
@@ -48,6 +51,11 @@ export const RELEASES = Object.freeze([
       { id: "mortSoigne", refs: ["#363"] }, "lumiereObjet", "clicDeplacement"
     ],
     changes: ["approcheInterrompue", "apiContenu"],
+    names: {
+      added: { spells: 3, features: 26, items: 14, creatures: 162 },
+      fixed: { spells: 5, features: 9, items: 6, creatures: 25 }
+    },
+    credits: [{ name: "Forgotten Adventures", url: "https://www.forgotten-adventures.net" }],
     tested: {
       foundry: "14.371",
       system: "6.1.2",
