@@ -48,7 +48,7 @@ export default {
     // an error by the core as soon as a wall separates the two cells (seen on 2026-09-23 on Restored Keep).
     const place = async (x, y) => {
       const moved = await ctx.call("move-token", { tokenId: guerrier.id, x, y });
-      if ( !moved?.moved ) throw new Error(`Guerrier non déplacé en ${x},${y}`);
+      if ( !moved?.moved ) throw new Error(`Guerrier not moved to ${x},${y}`);
     };
     ctx.restore(() => place(home.x, home.y));
 
@@ -58,39 +58,39 @@ export default {
       const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
       const rolledAc = attack?.targets?.[0]?.ac ?? null;
       const t = r.targets[0];
-      ctx.log(`${label} : CA du jet ${rolledAc}, CA du verdict ${t.ac}, abri ${t.cover?.degree ?? "aucun"}`);
+      ctx.log(`${label}: roll AC ${rolledAc}, verdict AC ${t.ac}, cover ${t.cover?.degree ?? "aucun"}`);
       return { rolledAc, verdictAc: t.ac, cover: t.cover, hit: t.hit, total: r.attack.roll.total, reason: t.reason };
     }
 
     // Fighter at his place: the Cover, if there is any, comes from elsewhere (other tokens may be on the line —
     // in dnd-6, Sorvina, Huge, often is); we check consistency, not the absence of Cover.
     await place(home.x, home.y);
-    const open = await shoot("Guerrier à sa place");
-    ctx.expect(open.verdictAc === open.rolledAc + (open.cover?.bonus ?? 0), `CA du verdict = CA du jet + abri (${open.rolledAc} + ${open.cover?.bonus ?? 0})`);
+    const open = await shoot("Guerrier in its place");
+    ctx.expect(open.verdictAc === open.rolledAc + (open.cover?.bonus ?? 0), `verdict AC = roll AC + cover (${open.rolledAc} + ${open.cover?.bonus ?? 0})`);
 
     // Between the Sorcerer and the Zombie, whatever the scene's layout.
     const size = await ctx.gridSize();
     const { tokens } = await ctx.scene();
     const cell = coveringCell({ sorc, zombi, guerrier, tokens, size });
     if ( !cell ) { ctx.log("aucune case libre entre l'Ensorceleur et le Zombi d'où le Guerrier couvrirait : non applicable"); return; }
-    ctx.log(`Guerrier posé en ${cell.x},${cell.y} (Ensorceleur ${sorc.x},${sorc.y} → Zombi ${zombi.x},${zombi.y})`);
+    ctx.log(`Guerrier placed at ${cell.x},${cell.y} (Ensorceleur ${sorc.x},${sorc.y} → Zombi ${zombi.x},${zombi.y})`);
     await place(cell.x, cell.y);
-    const covered = await shoot("Guerrier interposé");
-    ctx.expect(covered.cover?.degree === "half" && covered.cover?.byCreature === true, "Guerrier interposé : abri partiel par créature");
-    ctx.expect(covered.verdictAc === covered.rolledAc + 2, `CA corrigée +2 : ${covered.rolledAc} → ${covered.verdictAc}`);
+    const covered = await shoot("Guerrier in between");
+    ctx.expect(covered.cover?.degree === "half" && covered.cover?.byCreature === true, "Guerrier in between: partial cover from a creature");
+    ctx.expect(covered.verdictAc === covered.rolledAc + 2, `AC corrected +2: ${covered.rolledAc} → ${covered.verdictAc}`);
     const shouldHit = (covered.reason === "critical") || (covered.reason !== "fumble" && covered.total >= covered.verdictAc);
     // ATK-198: with "Creatures give cover" unticked, the same creature in between gives nothing; the setting is put back after.
     const creatures = await ctx.engine("setting", { key: "coverCreatures", value: false });
     ctx.restore(() => ctx.engine("setting", { key: "coverCreatures", value: creatures.before }).catch(() => {}));
     await pause(400);
-    const bare = await shoot("Guerrier interpose, abri des creatures coupe");
+    const bare = await shoot("Guerrier in between, cover from creatures off");
     ctx.expect(bare.cover?.byCreature !== true && !(bare.cover?.sources ?? []).includes("creature"),
       "coverCreatures off: no cover from a creature");
     ctx.expect(bare.verdictAc === bare.rolledAc + (bare.cover?.bonus ?? 0), `coverCreatures off: verdict AC = rolled AC + the remaining cover (${bare.rolledAc} + ${bare.cover?.bonus ?? 0})`);
     await ctx.engine("setting", { key: "coverCreatures", value: true });
     await pause(400);
-    const back = await shoot("abri des creatures remis");
+    const back = await shoot("cover from creatures back on");
     ctx.expect(back.cover?.degree === "half" && back.cover?.byCreature === true, "coverCreatures back on: half cover from the creature again");
-    ctx.expect(covered.hit === shouldHit, `verdict jugé contre la CA corrigée (${covered.total} vs ${covered.verdictAc} → ${covered.hit ? "touché" : "raté"})`);
+    ctx.expect(covered.hit === shouldHit, `verdict judged against the corrected AC (${covered.total} vs ${covered.verdictAc} → ${covered.hit ? "touché" : "raté"})`);
   }
 };

@@ -29,15 +29,15 @@ export default {
     const itemId = await ctx.ensureItem(clerc, SPELL, { system: { method: "atwill" } });
 
     const used = await ctx.use({ tokenId: clerc.id, itemId, activityType: "utility" });
-    ctx.expect(used.used, "Aura sacrée lancée");
+    ctx.expect(used.used, "Aura sacrée cast");
     await sleep(3000);
     const auraOn = async () => (await ctx.effects(clerc)).find(e => /Holy|sacrée/i.test(e.name ?? "") && (e.system?.changes ?? e.changes ?? []).some(c => /save\.roll\.mode/.test(c.key)));   // V14: `system.changes`
     const aura = await auraOn();
-    ctx.expect(!!aura, `l'aura est sur le Clerc, avec l'avantage aux sauvegardes (${(await ctx.effects(clerc)).map(e => e.name).join(", ")})`);
+    ctx.expect(!!aura, `the aura is on the Clerc, with Advantage on saves (${(await ctx.effects(clerc)).map(e => e.name).join(", ")})`);
 
     const slam = await ctx.itemId(zombi.id, "slam");
     const reasons = await ctx.engine("attackReasons", { attackerId: zombi.id, targetId: clerc.id, itemId: slam });
-    ctx.expect((reasons?.disadvantage ?? []).some(r => /holy-aura|Aura sacrée|content/i.test(r)), `le Zombi attaque avec le Désavantage (${JSON.stringify(reasons?.disadvantage)})`);
+    ctx.expect((reasons?.disadvantage ?? []).some(r => /holy-aura|Aura sacrée|content/i.test(r)), `the Zombi attacks with Disadvantage (${JSON.stringify(reasons?.disadvantage)})`);
 
     let checked = false, failedSeen = false;
     for ( let i = 0; (i < 30) && !(checked && failedSeen); i++ ) {
@@ -46,10 +46,10 @@ export default {
       // A hit can make the Cleric fail his Concentration check: the aura ends, and rightly no saving throw is
       // imposed anymore (seen on 2026-10-16, the scenario's "random" failure). It is recast before the next hit.
       if ( !(await auraOn()) ) {
-        ctx.log("concentration perdue : Aura sacrée relancée");
+        ctx.log("concentration lost: Aura sacrée cast again");
         await ctx.use({ tokenId: clerc.id, itemId, activityType: "utility" });
         await sleep(3000);
-        if ( !(await auraOn()) ) { ctx.expect(false, "Aura sacrée relancée après la concentration perdue"); return; }
+        if ( !(await auraOn()) ) { ctx.expect(false, "Aura sacrée cast again after the lost concentration"); return; }
       }
       const since = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: zombi.id, itemId: slam, activityType: "attack", targetTokenIds: [clerc.id] });
@@ -59,17 +59,17 @@ export default {
       for ( const stop = Date.now() + 10000; !asked && (Date.now() < stop); await sleep(700) ) {
         asked = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.areaTick?.event === "retaliation"));
       }
-      if ( !ctx.expect(!!asked, "le Zombi touche le Clerc : la sauvegarde de l'Aura sacrée lui est imposée") ) return;
+      if ( !ctx.expect(!!asked, "the Zombi hits the Clerc: the save of the Aura sacrée is imposed on it") ) return;
       const s = await ctx.settle(asked.id).catch(() => null);
       const t = s?.targets?.find(x => x.name === "Zombi");
       await sleep(1200);
       const blinded = (await ctx.effects(zombi)).some(e => !e.disabled && (e.statuses ?? []).includes("blinded"));
-      if ( !checked ) ctx.expect(s?.plan?.save?.ability === "con" && !!t?.save, `sauvegarde de Constitution du Zombi : ${t?.save?.total} contre DD ${s?.plan?.save?.dc}`);
-      ctx.expect(blinded === (t?.save?.success === false), `Aveuglé ${blinded ? "posé" : "absent"}, cohérent avec la sauvegarde (${t?.save?.success ? "réussie" : "ratée"})`);
+      if ( !checked ) ctx.expect(s?.plan?.save?.ability === "con" && !!t?.save, `Constitution save of the Zombi: ${t?.save?.total} against DC ${s?.plan?.save?.dc}`);
+      ctx.expect(blinded === (t?.save?.success === false), `Aveuglé ${blinded ? "posé" : "absent"}, consistent with the save (${t?.save?.success ? "réussie" : "ratée"})`);
       checked = true;
       if ( t?.save?.success === false ) failedSeen = true;
     }
-    ctx.expect(checked, "le Zombi a touché le Clerc (30 essais au plus)");
-    if ( checked && !failedSeen ) ctx.log("aucune sauvegarde ratée vue (l'Aveuglé n'a pas été observé)");
+    ctx.expect(checked, "the Zombi hit the Clerc (30 tries at most)");
+    if ( checked && !failedSeen ) ctx.log("no failed save seen (Aveuglé was not observed)");
   }
 };

@@ -82,12 +82,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -164,45 +164,45 @@ export default {
     const tableId = table?.id ?? table?.tableId ?? table?.table?._id;
     ctx.restore(async () => { if ( tableId ) await ctx.call("trash-document", { documentType: "RollTable", documentId: tableId }).catch(() => {}); });
 
-    await part("Écart à la CA", async () => {
+    await part("AC margin", async () => {
       await setting("critMargin", 10); await setting("criticalMode", "standard");
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await marginHit(null);
-      if ( !ctx.expect(!!res, `un coup dépasse la CA de 10 sans 20 naturel (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
-      ctx.expect(res.t.critical && res.t.reason === "beatsAc", `verdict : critique, « dépasse la CA » (${res.t.reason})`);
-      ctx.expect(doubled(res.damage), `dégâts de critique (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
+      if ( !ctx.expect(!!res, `a hit beats the AC by 10 without a natural 20 (15 tries at most)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      ctx.expect(res.t.critical && res.t.reason === "beatsAc", `verdict: critical, « dépasse la CA » (${res.t.reason})`);
+      ctx.expect(doubled(res.damage), `critical damage (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
     });
 
-    await part("Table de critiques", async () => {
+    await part("Critical table", async () => {
       await setting("critMargin", 10); await setting("criticalMode", "table"); await setting("criticalTable", "DAS test critiques");
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await marginHit(null);
-      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
-      ctx.expect(!!res.table, "la table de critiques est tirée dans le chat");
-      ctx.expect(!!res.damage && !doubled(res.damage), `dégâts d'un coup normal (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
-      ctx.expect(res.damage?.flags?.[MODULE_ID]?.criticalHit === "table", "le coup reste noté critique (jets de mort)");
+      if ( !ctx.expect(!!res, `a critical hit (15 tries at most)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      ctx.expect(!!res.table, "the critical table is rolled in the chat");
+      ctx.expect(!!res.damage && !doubled(res.damage), `damage of a normal hit (${(res.damage?.rolls ?? []).map(r => r.formula).join(" + ")})`);
+      ctx.expect(res.damage?.flags?.[MODULE_ID]?.criticalHit === "table", "the hit stays noted as critical (death saves)");
     });
 
-    await part("Au choix : standard", async () => {
+    await part("Choice: standard", async () => {
       await setting("critMargin", 10); await setting("criticalMode", "choice"); await setting("criticalTable", "DAS test critiques");
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await marginHit(/Standard/i);
-      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      if ( !ctx.expect(!!res, `a critical hit (15 tries at most)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       const buttons = res.asked.flatMap(d => d.buttons ?? []);
-      ctx.expect(buttons.some(b => /Table/i.test(b)) && buttons.some(b => /Standard/i.test(b)), `la question est posée (${buttons.join(" / ")})`);
-      ctx.expect(doubled(res.damage) && !res.table, "standard : dés doublés, pas de table");
+      ctx.expect(buttons.some(b => /Table/i.test(b)) && buttons.some(b => /Standard/i.test(b)), `the question is asked (${buttons.join(" / ")})`);
+      ctx.expect(doubled(res.damage) && !res.table, "standard: doubled dice, no table");
     });
 
-    await part("Au choix : table", async () => {
+    await part("Choice: table", async () => {
       await setting("critMargin", 10); await setting("criticalMode", "choice"); await setting("criticalTable", "DAS test critiques");
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await marginHit(/Table/i);
-      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
-      ctx.expect(!!res.table && !doubled(res.damage), "table : tirée, dégâts normaux");
+      if ( !ctx.expect(!!res, `a critical hit (15 tries at most)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      ctx.expect(!!res.table && !doubled(res.damage), "table: rolled, normal damage");
     });
 
     // #278: « maximum dice + normal roll » — the weapon die is rolled once and the critical adds its maximum (1d8 + 8), no table, no question.
@@ -211,9 +211,9 @@ export default {
       ctx.restore(() => ctx.engine("foreignSetting", { namespace: "dnd5e", key: "criticalDamageMaxDice", value: r.before }));
       await setting("critMargin", 10); await setting("criticalMode", "maxDice"); await setting("criticalTable", "DAS test critiques");
       await tough(); await softAc(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await marginHit(null);
-      if ( !ctx.expect(!!res, `un coup critique (15 essais au plus)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
+      if ( !ctx.expect(!!res, `a critical hit (15 tries at most)${res ? "" : ` — last verdict: ${lastSeen}`}`) ) return;
       const formula = String(res.damage?.rolls?.[0]?.formula ?? "");
       ctx.expect(/\b1d8\b/.test(formula) && /\+\s*8\b/.test(formula), `1d8 rolled once plus its maximum (${(res.damage?.rolls ?? []).map(x => x.formula).join(" + ")})`);
       ctx.expect(!res.table && !res.asked.length, "no table drawn, no question asked");

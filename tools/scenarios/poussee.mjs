@@ -29,24 +29,24 @@ export default {
       if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
       const r = await ctx.settle(used.usageMessageId);
       const target = r.targets.find(t => t.name === "Zombi");
-      if ( !target?.save ) { ctx.expect(false, `le Zombi n'est pas une cible de la zone (${r.targets.map(t => t.name).join(", ")})`); return; }
-      ctx.expect(r.plan.steps.length === 1 && r.plan.steps[0].type === "move", `le plan porte l'étape de poussée (${JSON.stringify(r.plan.steps)})`);
+      if ( !target?.save ) { ctx.expect(false, `the Zombi is not a target of the area (${r.targets.map(t => t.name).join(", ")})`); return; }
+      ctx.expect(r.plan.steps.length === 1 && r.plan.steps[0].type === "move", `the plan carries the push step (${JSON.stringify(r.plan.steps)})`);
       await new Promise(res => setTimeout(res, 1500));   // the movement follows the application
       const pos = await ctx.position(zombi);
       const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
       if ( target.save.success ) {
-        ctx.expect(moved === 0, `sauvegarde réussie (${target.save.total} ≥ ${r.plan.save.dc}) : le Zombi n'a pas bougé (${moved} case)`);
+        ctx.expect(moved === 0, `successful save (${target.save.total} ≥ ${r.plan.save.dc}): the Zombi did not move (${moved} square)`);
         continue;
       }
       failed = { target, pos, moved };
     }
-    if ( !failed ) { ctx.expect(false, "aucun échec de sauvegarde en 20 essais"); return; }
+    if ( !failed ) { ctx.expect(false, "no failed save in 20 tries"); return; }
     const { target, pos, moved } = failed;
-    ctx.expect(moved === 2, `sauvegarde ratée (${target.save.total}) : le Zombi a reculé de ${moved} case(s) (attendu 2 = 10 ft)`);
+    ctx.expect(moved === 2, `failed save (${target.save.total}): the Zombi was pushed back ${moved} square(s) (expected 2 = 10 ft)`);
     // Opposite the Wizard: the distance to the Wizard has grown.
     const before = Math.hypot(pos0.x - magePos.x, pos0.y - magePos.y);
     const after = Math.hypot(pos.x - magePos.x, pos.y - magePos.y);
-    ctx.expect(after > before, `repoussé loin du Magicien (${Math.round(before)} → ${Math.round(after)} px)`);
-    ctx.expect((target.damage?.applied ?? 0) > 0, `dégâts pleins appliqués (${target.damage?.applied})`);
+    ctx.expect(after > before, `pushed away from the Magicien (${Math.round(before)} → ${Math.round(after)} px)`);
+    ctx.expect((target.damage?.applied ?? 0) > 0, `full damage applied (${target.damage?.applied})`);
   }
 };

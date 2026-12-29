@@ -39,19 +39,19 @@ export default {
     // 1. Ordinary NPC.
     await ctx.setHp(npc, 0);
     const npcStatuses = await waitFor(npc, s => s.includes("dead"));
-    ctx.expect(npcStatuses.includes("dead"), `${npc.name} à 0 PV : Mort (${npcStatuses.join(", ")})`);
+    ctx.expect(npcStatuses.includes("dead"), `${npc.name} at 0 HP: Mort (${npcStatuses.join(", ")})`);
 
     // 2. PC.
     const hpPc = await ctx.hp(pc);
     await ctx.setHp(pc, 0);
     const pcStatuses = await waitFor(pc, s => s.includes("unconscious") && s.includes("prone"));
     ctx.expect(pcStatuses.includes("unconscious") && pcStatuses.includes("prone"),
-      `${pc.name} à 0 PV : Inconscient et À terre (${pcStatuses.join(", ")})`);
-    ctx.expect(!pcStatuses.includes("dead"), `${pc.name} n'est pas mort`);
+      `${pc.name} at 0 HP: Inconscient and À terre (${pcStatuses.join(", ")})`);
+    ctx.expect(!pcStatuses.includes("dead"), `${pc.name} is not dead`);
 
     // 3. The HP go back up.
     await ctx.setHp(pc, hpPc);
     const after = await waitFor(pc, s => !s.includes("unconscious"));
-    ctx.expect(!after.includes("unconscious"), `${pc.name} soigné : plus Inconscient (${after.join(", ") || "aucun état"})`);
+    ctx.expect(!after.includes("unconscious"), `${pc.name} healed: no longer Inconscient (${after.join(", ") || "aucun état"})`);
   }
 };

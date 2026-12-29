@@ -56,28 +56,28 @@ export default {
         }
       }
     }
-    if ( !ctx.expect(found, `un chemin vers un autre niveau par un escalier (${tried} case(s) essayée(s))`) ) return;
+    if ( !ctx.expect(found, `a path to another level by a staircase (${tried} square(s) tried)`) ) return;
     const { plan, index, level } = found;
     const change = plan.waypoints[index];
     const last = plan.waypoints.at(-1);
-    ctx.log(`destination : case ${found.cell.i},${found.cell.j} au niveau « ${levelName(level)} » par « ${found.stairs.name} », ${plan.waypoints.length} point(s)`);
-    ctx.expect(plan.waypoints.filter(w => w.action === "displace").length === 1, "un seul pas `displace` dans le chemin");
-    ctx.expect((change.level === level) && (change.climb > 0), `le pas d'escalier change de niveau et porte sa hauteur (climb ${change.climb})`);
+    ctx.log(`destination: square ${found.cell.i},${found.cell.j} at level « ${levelName(level)} » by « ${found.stairs.name} », ${plan.waypoints.length} point(s)`);
+    ctx.expect(plan.waypoints.filter(w => w.action === "displace").length === 1, "a single `displace` step in the path");
+    ctx.expect((change.level === level) && (change.climb > 0), `the stair step changes level and carries its height (climb ${change.climb})`);
 
     // 1. Going there.
     const there = await ctx.engine("move", { tokenId: walker.id, cell: found.cell, levelId: level });
-    ctx.log(`aller : ${there.elapsedMs} ms`);
-    ctx.expect(there.after.level === level, `arrivé au niveau « ${levelName(there.after.level)} »`);
-    ctx.expect((there.after.x === last.x) && (there.after.y === last.y), `à la case prévue (${there.after.x}, ${there.after.y} ; plan ${last.x}, ${last.y})`);
-    if ( last.elevation !== null ) ctx.expect(there.after.elevation === last.elevation, `à l'élévation du plan (${there.after.elevation} ; plan ${last.elevation})`);
-    ctx.expect(!there.newWindows.length, `aucun dialogue ouvert${there.newWindows.length ? ` — ${there.newWindows.map(w => w.title ?? w.id).join(", ")}` : ""}`);
-    if ( initialView === home.level ) ctx.expect(there.viewedLevel === level, `la vue du MJ suit le token (« ${levelName(there.viewedLevel)} »)`);
+    ctx.log(`way there: ${there.elapsedMs} ms`);
+    ctx.expect(there.after.level === level, `arrived at level « ${levelName(there.after.level)} »`);
+    ctx.expect((there.after.x === last.x) && (there.after.y === last.y), `at the planned square (${there.after.x}, ${there.after.y}; plan ${last.x}, ${last.y})`);
+    if ( last.elevation !== null ) ctx.expect(there.after.elevation === last.elevation, `at the elevation of the plan (${there.after.elevation}; plan ${last.elevation})`);
+    ctx.expect(!there.newWindows.length, `no dialog open${there.newWindows.length ? ` — ${there.newWindows.map(w => w.title ?? w.id).join(", ")}` : ""}`);
+    if ( initialView === home.level ) ctx.expect(there.viewedLevel === level, `the GM's view follows the token (« ${levelName(there.viewedLevel)} »)`);
 
     // 2. Coming back.
     const back = await ctx.engine("move", { tokenId: walker.id, cell: home.cell, levelId: home.level });
-    ctx.log(`retour : ${back.elapsedMs} ms`);
-    ctx.expect((back.after.level === home.level) && (back.after.x === home.x) && (back.after.y === home.y), `revenu à la case de départ, niveau « ${levelName(back.after.level)} »`);
-    ctx.expect(!back.newWindows.length, "aucun dialogue au retour");
+    ctx.log(`way back: ${back.elapsedMs} ms`);
+    ctx.expect((back.after.level === home.level) && (back.after.x === home.x) && (back.after.y === home.y), `back at the starting square, level « ${levelName(back.after.level)} »`);
+    ctx.expect(!back.newWindows.length, "no dialog on the way back");
 
     // 2 bis. §18.26: a click on the staircase of its own level — the token stops beside it then enters it by walking, and the
     // core opens its "Change Level" dialog; we answer it (connector ≥ 0.29.0: list-dialogs, answer-dialog).
@@ -99,53 +99,53 @@ export default {
       dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 2500 }).catch(() => null))?.windows?.[0] ?? null;
     }
     const levelField = dialog?.fields?.find(f => f.name === "level");
-    ctx.expect(!!levelField && levelField.options.some(o => o.value === level), `le cœur ouvre son dialogue « ${dialog?.title ?? "—"} » (niveaux proposés : ${levelField?.options.map(o => o.label).join(", ") ?? "—"})`);
+    ctx.expect(!!levelField && levelField.options.some(o => o.value === level), `the core opens its dialog « ${dialog?.title ?? "—"} » (levels offered: ${levelField?.options.map(o => o.label).join(", ") ?? "—"})`);
     if ( dialog ) {
       const yes = dialog.buttons.find(b => b.action === "yes");
       const answer = await ctx.call("answer-dialog", { id: dialog.id, ...(levelField?.disabled ? {} : { fields: { level } }), button: "yes" });
-      ctx.expect(!answer.stillOpen, `répondu « ${answer.clicked?.label ?? yes?.label} », dialogue fermé`);
+      ctx.expect(!answer.stillOpen, `answered « ${answer.clicked?.label ?? yes?.label} », dialog closed`);
     }
     for ( let n = 0; (n < 24) && !entering.settled; n++ ) {
       entering = (await ctx.call("call-module-api", { callId: entering.callId, waitMs: 2500 }).catch(() => null)) ?? entering;
     }
-    if ( ctx.expect(entering.settled, "le déplacement s'achève après la réponse") ) {
+    if ( ctx.expect(entering.settled, "the movement ends after the answer") ) {
       // The core changes the level AFTER the step ends (change-level.mjs, `#moveToken`): we wait for it to do so.
       let upstairs = entering.result.after;
       for ( let n = 0; (n < 20) && (upstairs.level !== level); n++ ) {
         await new Promise(r => setTimeout(r, 250));
         upstairs = (await ctx.engine("movement", { tokenId: walker.id })).position;
       }
-      ctx.expect(upstairs.level === level, `passé au niveau « ${levelName(upstairs.level)} » par le dialogue du cœur`);
+      ctx.expect(upstairs.level === level, `moved to level « ${levelName(upstairs.level)} » through the core's dialog`);
     }
 
     // 3. In combat, from the cell where the staircase step starts (on the starting level).
     const from = index > 0 ? plan.waypoints[index - 1] : home;
     const placed = await ctx.call("move-token", { tokenId: walker.id, x: from.x, y: from.y, levelId: home.level, elevation: home.elevation });
     if ( initialView ) await ctx.engine("view", { levelId: initialView });
-    if ( !ctx.expect(placed.moved, `posé à côté de l'escalier (${from.x}, ${from.y})`) ) return;
+    if ( !ctx.expect(placed.moved, `placed next to the staircase (${from.x}, ${from.y})`) ) return;
     await ctx.startCombat([walker]);
     const fresh = await ctx.engine("movement", { tokenId: walker.id });
-    if ( !ctx.expect(fresh.combat, "le token est dans le combat") ) return;
-    ctx.log(`vitesse ${fresh.combat.speed} ${fresh.combat.units}, plafond ${fresh.cap}, dépensé ${fresh.combat.spent}`);
+    if ( !ctx.expect(fresh.combat, "the token is in the combat") ) return;
+    ctx.log(`speed ${fresh.combat.speed} ${fresh.combat.units}, cap ${fresh.cap}, spent ${fresh.combat.spent}`);
     const stairsCell = { point: centerOf(change) };
 
     const short = await ctx.engine("plan", { tokenId: walker.id, ...stairsCell, levelId: level, maxCost: change.climb - 1 });
     ctx.expect(short.found && !short.arrives && short.beyond.some(w => (w.action === "displace") && (w.level === level)),
-      `budget d'une unité sous la hauteur : l'escalier passe hors budget (${short.waypoints?.length ?? 0} point(s) parcourables)`);
+      `budget one unit under the height: the staircase goes over budget (${short.waypoints?.length ?? 0} passable point(s))`);
 
     const climb = await ctx.engine("plan", { tokenId: walker.id, ...stairsCell, levelId: level });
     const fits = (fresh.cap === null) || (change.climb <= fresh.cap);
     if ( !fits ) {
-      ctx.expect(!climb.arrives, `hauteur ${change.climb} au-delà du plafond du tour ${fresh.cap} : escalier hors budget`);
+      ctx.expect(!climb.arrives, `height ${change.climb} beyond the turn's cap ${fresh.cap}: staircase over budget`);
       return;
     }
-    ctx.expect(climb.arrives && (climb.waypoints.at(-1)?.level === level), "avec le budget du tour, la montée passe");
+    ctx.expect(climb.arrives && (climb.waypoints.at(-1)?.level === level), "with the turn's budget, the climb passes");
     const up = await ctx.engine("move", { tokenId: walker.id, ...stairsCell, levelId: level });
-    ctx.expect(up.after.level === level, `en combat, arrivé au niveau « ${levelName(up.after.level)} »`);
+    ctx.expect(up.after.level === level, `in combat, arrived at level « ${levelName(up.after.level)} »`);
     const spent = await ctx.engine("movement", { tokenId: walker.id });
     const climbed = spent.combat?.climbed ?? 0;
     const want = climb.waypoints.find(w => w.action === "displace")?.climb ?? change.climb;
-    ctx.expect(climbed === want, `hauteur notée au budget du tour (climbed ${climbed}, attendu ${want})`);
-    ctx.expect((spent.combat?.spent ?? 0) >= climbed, `et comptée comme dépensée (dépensé ${spent.combat?.spent} ${spent.combat?.units})`);
+    ctx.expect(climbed === want, `height noted in the turn's budget (climbed ${climbed}, expected ${want})`);
+    ctx.expect((spent.combat?.spent ?? 0) >= climbed, `and counted as spent (spent ${spent.combat?.spent} ${spent.combat?.units})`);
   }
 };

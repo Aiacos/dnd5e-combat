@@ -47,8 +47,8 @@ export default {
     ctx.restore(() => script(`await canvas.tokens.get(args.d).actor.items.get(args.i)?.delete(); return true;`, { d: dummy.id, i: club }).catch(() => {}));
     const owned = await script(`return { fighter: canvas.tokens.get(args.f).actor.hasPlayerOwner, dummy: canvas.tokens.get(args.d).actor.hasPlayerOwner,
       dummyAttack: canvas.tokens.get(args.d).actor.items.some(i => i.type === "weapon") };`, { f: fighter.id, d: dummy.id });
-    if ( !ctx.expect(owned.fighter && !owned.dummy, `le Guerrier appartient à un joueur, le Mannequin au MJ (${JSON.stringify(owned)})`) ) return;
-    if ( !ctx.expect(owned.dummyAttack, "le Mannequin a une arme pour son attaque d'opportunité") ) return;
+    if ( !ctx.expect(owned.fighter && !owned.dummy, `the Guerrier belongs to a player, the Mannequin to the GM (${JSON.stringify(owned)})`) ) return;
+    if ( !ctx.expect(owned.dummyAttack, "the Mannequin has a weapon for its opportunity attack") ) return;
 
     // Side by side, the Dummy east of the Fighter; in combat.
     const side = { x: home.fighter.x + grid, y: home.fighter.y };
@@ -93,9 +93,9 @@ export default {
     for ( const [mode, [forFighter, forDummy]] of Object.entries(expected) ) {
       await ctx.engine("setting", { key: "reactionPrompts", value: mode });
       const a = await leave(dummy, fighter, side);
-      ctx.expect(a === forFighter, `${mode} : le Mannequin quitte l'allonge du Guerrier — fenêtre du joueur ${a ? "ouverte" : "absente"} (attendu : ${forFighter ? "ouverte" : "absente"})`);
+      ctx.expect(a === forFighter, `${mode}: the Mannequin leaves the Guerrier's reach — the player's window ${a ? "ouverte" : "absente"} (expected: ${forFighter ? "ouverte" : "absente"})`);
       const b = await leave(fighter, dummy, home.fighter);
-      ctx.expect(b === forDummy, `${mode} : le Guerrier quitte l'allonge du Mannequin — fenêtre du MJ ${b ? "ouverte" : "absente"} (attendu : ${forDummy ? "ouverte" : "absente"})`);
+      ctx.expect(b === forDummy, `${mode}: the Guerrier leaves the Mannequin's reach — the GM's window ${b ? "ouverte" : "absente"} (expected: ${forDummy ? "ouverte" : "absente"})`);
     }
   }
 };

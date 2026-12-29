@@ -28,33 +28,33 @@ export default {
     const report = await api("debugReport", { description: `${names.join(", ")} saw this`, token: token?.id ?? null });
 
     const probe = report.errors.find(e => e.label === PROBE_LABEL);
-    ctx.expect(!!probe, `l'échec de la sonde est relevé avec son libellé (${report.errors.map(e => e.label ?? e.message).join(" | ") || "rien"})`);
+    ctx.expect(!!probe, `the probe's failure is recorded with its label (${report.errors.map(e => e.label ?? e.message).join(" | ") || "rien"})`);
     if ( probe ) {
-      ctx.expect(probe.count === 2, `deux échecs identiques : une erreur comptée ${probe.count} fois (attendu 2)`);
-      ctx.expect(probe.hook === "dnd5e-combat.debugProbe", `son hook : ${probe.hook}`);
-      ctx.expect(probe.module === "dnd5e-combat", `le module mis en cause : ${probe.module}`);
-      ctx.expect(probe.clients.length === 1 && !names.includes(probe.clients[0]), `le client en rôle : ${probe.clients.join(", ")}`);
+      ctx.expect(probe.count === 2, `two identical failures: one error counted ${probe.count} times (expected 2)`);
+      ctx.expect(probe.hook === "dnd5e-combat.debugProbe", `its hook: ${probe.hook}`);
+      ctx.expect(probe.module === "dnd5e-combat", `the module at fault: ${probe.module}`);
+      ctx.expect(probe.clients.length === 1 && !names.includes(probe.clients[0]), `the client by role: ${probe.clients.join(", ")}`);
     }
     const rejection = report.errors.find(e => e.kind === "rejection");
-    ctx.expect(!!rejection && /promise/.test(rejection.message), `la promesse rejetée est relevée à part (${rejection?.message ?? "absente"})`);
+    ctx.expect(!!rejection && /promise/.test(rejection.message), `the rejected promise is recorded separately (${rejection?.message ?? "absente"})`);
 
     // As a whole word, like the cleanup (core/support/debug.mjs): "darsh" in a module's identifier ("darsh-loot") is not a name.
     const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const word = n => new RegExp(`(?<![\\p{L}\\p{N}_./-])${escape(n)}(?![\\p{L}\\p{N}_/-]|\\.\\w)`, "iu");
     const leaked = names.filter(n => word(n).test(report.markdown));
-    ctx.expect(!leaked.length, `aucun nom d'utilisateur dans le rapport (${leaked.join(", ") || "aucun"})`);
+    ctx.expect(!leaked.length, `no user name in the report (${leaked.join(", ") || "aucun"})`);
     if ( token ) {
-      ctx.expect(!!report.context?.actorType, `le contexte du token est joint (${report.context?.actorType ?? "absent"})`);
+      ctx.expect(!!report.context?.actorType, `the token's context is attached (${report.context?.actorType ?? "absent"})`);
       ctx.expect(!report.markdown.includes(token.name) || (token.name.length < 3),
-        `le nom du token (« ${token.name} ») n'apparaît pas`);
+        `the token's name (« ${token.name} ») does not appear`);
     }
-    ctx.expect(report.environment.foundry && report.environment.system?.startsWith("dnd5e"), `environnement : Foundry ${report.environment.foundry}, ${report.environment.system}`);
+    ctx.expect(report.environment.foundry && report.environment.system?.startsWith("dnd5e"), `environment: Foundry ${report.environment.foundry}, ${report.environment.system}`);
     ctx.expect(report.urlLength > 0 && report.urlLength <= 8000, `GitHub address of ${report.urlLength} characters (≤ 8000)`);
     const query = new URL(report.url ?? "https://x/").searchParams;
     ctx.expect(query.get("template") === "bug-report.yml", `the address opens the bug report form (${query.get("template") ?? "none"})`);
     ctx.expect(!query.has("body") && (!report.urlComplete || query.get("report") === report.markdown),
       `the report fills the form's "report" field (${report.urlComplete ? "whole report" : "too long: clipboard"})`);
-    ctx.expect(report.repos[0] === "Darshyne/dnd5e-combat", `dépôt proposé : ${report.repos[0] ?? "aucun"}`);
-    ctx.log(`rapport : ${report.errors.length} erreur(s), piste ${report.trail} geste(s), Markdown ${report.markdown.length} car., JSON ${report.jsonLength} car.`);
+    ctx.expect(report.repos[0] === "Darshyne/dnd5e-combat", `repository offered: ${report.repos[0] ?? "aucun"}`);
+    ctx.log(`report: ${report.errors.length} error(s), trail of ${report.trail} action(s), Markdown ${report.markdown.length} chars, JSON ${report.jsonLength} chars`);
   }
 };

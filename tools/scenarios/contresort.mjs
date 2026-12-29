@@ -38,14 +38,14 @@ export default {
         refill = () => ctx.call("upsert-embedded-item", { uuid, itemData: { "system.uses.spent": 0 }, match });
         await refill();
         ctx.restore(() => ctx.call("upsert-embedded-item", { uuid, itemData: { "system.uses.spent": protective.system.uses.spent }, match }).catch(() => {}));
-        ctx.log(`Magie protectrice du Mage (token) : ${protective.system.uses.spent} utilisation(s) dépensée(s) → 0 le temps du scénario`);
+        ctx.log(`Magie protectrice of the Mage (token): ${protective.system.uses.spent} use(s) spent → 0 for the time of the scenario`);
       }
       // "On seeing the caster": the Mage has no Darkvision (sight 0 ft); he sees by the light of the
       // scene — which the simulated vision refused before the fix of 2026-09-24 (adapter/vision/vision.mjs, lightRadius).
-      ctx.log(`contre-lanceur : Mage (emplacements de niveau 3 : ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
+      ctx.log(`counter-caster: Mage (level 3 slots: ${spell3.value ?? 0}/${spell3.override ?? "max 0"} → 3/3)`);
     } else {
       await ctx.ensureItem(zombi, "Compendium.dnd5e.spells24.Item.phbsplCounterspe", { system: { method: "atwill" } });
-      ctx.log("contre-lanceur : Zombi (Contresort à volonté, pas de Mage sur la scène)");
+      ctx.log("counter-caster: Zombi (Contresort at will, no Mage on the scene)");
     }
     // §298: in combat, on the Wizard's turn, the first dispelled spell costs it its action (Counterspell 2024: "the action used to
     // cast it is lost"). The combat ends after this check; the following casts happen outside combat.
@@ -77,30 +77,30 @@ export default {
         const messages = await ctx.messagesSince(before);
         gate = messages.map(m => m.flags?.["dnd5e-combat"]?.gate ?? m.flags?.gate).find(g => g?.kind === "counterspell") ?? null;
       }
-      if ( !gate ) { ctx.expect(false, "aucune carte de porte : personne n'a contré"); return; }
+      if ( !gate ) { ctx.expect(false, "no gate card: nobody countered"); return; }
       const counter = await ctx.settle(gate.message);
       const t = counter.targets.find(x => x.name === "Magicien");
-      ctx.expect(!!t?.save && (t.save.success === (t.save.total >= counter.plan.save.dc)), `Contresort résolu : sauvegarde de Constitution du Magicien ${t?.save?.total} contre DD ${counter.plan.save.dc}`);
-      ctx.expect(gate.dissipated === (t?.save?.success === false), `carte de porte cohérente : ${gate.dissipated ? "sort dissipé" : "le sort passe"}`);
+      ctx.expect(!!t?.save && (t.save.success === (t.save.total >= counter.plan.save.dc)), `Contresort resolved: Constitution save of the Magicien ${t?.save?.total} against DC ${counter.plan.save.dc}`);
+      ctx.expect(gate.dissipated === (t?.save?.success === false), `consistent gate card: ${gate.dissipated ? "sort dissipé" : "le sort passe"}`);
       await new Promise(r => setTimeout(r, 2500));
       const attack = (await ctx.messagesSince(before)).find(m => m.type === "attack");
       if ( gate.dissipated ) {
-        ctx.expect(!attack, "sort dissipé : aucun jet d'attaque"); seen.dissipated = true;
+        ctx.expect(!attack, "spell dissipated: no attack roll"); seen.dissipated = true;
         if ( ctx.ownCombat && !budgetChecked && (budgetBefore?.action === 1) ) {
           const after = await ctx.engine("budget", { tokenId: mage.id });
-          ctx.expect(after?.action === 0, `sort contré au tour du Magicien : son action est perdue (action ${budgetBefore.action} → ${after?.action})`);
+          ctx.expect(after?.action === 0, `spell countered on the Magicien's turn: its action is lost (action ${budgetBefore.action} → ${after?.action})`);
           budgetChecked = true;
           await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null;
         }
       }
       else {
-        ctx.expect(!!attack, "sort tenu : le jet d'attaque a eu lieu"); seen.passed = true;
+        ctx.expect(!!attack, "spell held: the attack roll happened"); seen.passed = true;
         // In combat, the passed spell cost the action: a full turn gives the Wizard a fresh budget for the next cast.
         if ( ctx.ownCombat ) for ( let k = 0; k < 2; k++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await new Promise(r => setTimeout(r, 2500)); }
       }
     }
     if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
-    ctx.expect(budgetChecked || !seen.dissipated, "l'action perdue a été vérifiée au tour du Magicien");
-    ctx.expect(seen.dissipated && seen.passed, `les deux issues vues (dissipé : ${seen.dissipated}, tenu : ${seen.passed})`);
+    ctx.expect(budgetChecked || !seen.dissipated, "the lost action was checked on the Magicien's turn");
+    ctx.expect(seen.dissipated && seen.passed, `both outcomes seen (dissipated: ${seen.dissipated}, held: ${seen.passed})`);
   }
 };

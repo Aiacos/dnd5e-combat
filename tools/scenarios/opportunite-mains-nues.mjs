@@ -29,8 +29,8 @@ export default {
       return { before, ranged: ranged?.name ?? null, unarmed: unarmed ? { name: unarmed.name, equipped: unarmed.system.equipped } : null };`, { id: rogue.id });
     ctx.restore(() => script(`const a = canvas.tokens.get(args.id).actor;
       await a.updateEmbeddedDocuments("Item", args.before.map(b => ({ _id: b.id, "system.equipped": b.equipped }))); return true;`, { id: rogue.id, before: gear.before }));
-    if ( !ctx.expect(!!gear.unarmed, `le Roublard a une Attaque à mains nues (${gear.unarmed?.name ?? "absente"})`) ) return;
-    ctx.expect(gear.unarmed.equipped === false, `elle n'est pas équipée, et seule l'arme à distance l'est (${gear.ranged ?? "aucune"})`);
+    if ( !ctx.expect(!!gear.unarmed, `the Roublard has an Attaque à mains nues (${gear.unarmed?.name ?? "absente"})`) ) return;
+    ctx.expect(gear.unarmed.equipped === false, `it is not equipped, and only the ranged weapon is (${gear.ranged ?? "aucune"})`);
 
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y, elevation: at.elevation });
     await pause(800);
@@ -40,7 +40,7 @@ export default {
     // 1. Who threatens the Zombie's departure?
     const away = { x: at.x + 5 * grid + grid / 2, y: at.y + grid / 2 };
     const threats = await ctx.engine("threats", { tokenId: zombi.id, point: away });
-    ctx.expect(threats.includes("Roublard"), `le Roublard, sans arme de mêlée en main, menace quand même (${threats.join(", ") || "personne"})`);
+    ctx.expect(threats.includes("Roublard"), `the Roublard, with no melee weapon in hand, still threatens (${threats.join(", ") || "personne"})`);
 
     // 2. The window offers the Unarmed Strike.
     const moving = ctx.engine("move", { tokenId: zombi.id, point: away, stopAfterMs: 9000 }, { timeoutMs: 20000 }).catch(() => null);
@@ -50,7 +50,7 @@ export default {
       offered = (r?.windows ?? []).find(w => (w.title ?? "").endsWith(` — ${rogue.name}`) && (w.buttons ?? []).some(b => b.action === "none")) ?? null;
     }
     const labels = (offered?.buttons ?? []).filter(b => b.action !== "none").map(b => b.label);
-    ctx.expect(!!offered && labels.some(l => l === gear.unarmed.name), `sa fenêtre de réaction propose l'Attaque à mains nues (${labels.join(", ") || "aucune fenêtre"})`);
+    ctx.expect(!!offered && labels.some(l => l === gear.unarmed.name), `its reaction window offers the Attaque à mains nues (${labels.join(", ") || "aucune fenêtre"})`);
     if ( offered ) await ctx.call("answer-dialog", { id: offered.id, button: "none" }).catch(() => {});
     await moving;
   }

@@ -40,12 +40,12 @@ export default {
     await pause(800);
     await ctx.engine("shortRest", { tokenId: caster.id });
     await pause(2000);
-    ctx.expect((await spentOf(inspiration)) === 2, `sans Source d'inspiration : rien au Repos court (dépensées : ${await spentOf(inspiration)})`);
+    ctx.expect((await spentOf(inspiration)) === 2, `without Source d'inspiration: nothing on a Short Rest (spent: ${await spentOf(inspiration)})`);
     await lend(`${PHB}.classes.Item.phbbrdFontOfInsp`);
     await pause(800);
     await ctx.engine("shortRest", { tokenId: caster.id });
     let back = false;
     for ( let n = 0; (n < 12) && !back; n++ ) { await pause(500); back = (await spentOf(inspiration)) === 0; }
-    ctx.expect(back, `avec Source d'inspiration : toutes reviennent (dépensées : ${await spentOf(inspiration)})`);
+    ctx.expect(back, `with Source d'inspiration: all come back (spent: ${await spentOf(inspiration)})`);
   }
 };
