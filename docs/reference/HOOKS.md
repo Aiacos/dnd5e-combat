@@ -222,28 +222,29 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. regeneration at start of turn _(MJ)_
 17. "creature starts its turn" window not opened _(MJ)_
 18. turns in a row: note not removed _(MJ)_
-19. turn ended in another creature's space: Prone not judged _(MJ)_
-20. weapon mastery: mark not removed _(MJ)_
-21. Heroic Warrior: inspiration not given _(MJ)_
-22. feat turn start _(MJ)_
-23. spell effect end not played _(MJ)_
-24. effect end by distance at turn end: not judged _(MJ)_
-25. study to escape: not offered _(MJ)_
-26. Rage: end not evaluated _(MJ)_
-27. swallow: turn not handled _(MJ)_
-28. climbing: check not asked _(MJ)_
-29. Ready: held spell not lost at turn start _(MJ)_
-30. burning: start-of-turn fire damage not dealt _(MJ)_
-31. improvised weapon: not removed at end of turn _(MJ)_
-32. Blink: d6 not rolled _(MJ)_
-33. flammable: not burnt out _(MJ)_
-34. help: ends on the helper's turn _(MJ)_
-35. Stealth Attack: cover not judged _(MJ)_
-36. antimagic: cone not ended _(MJ)_
-37. Compulsion: direction not played _(MJ)_
-38. imposed command: not carried out _(MJ)_
-39. control spells: turn behaviour not played _(MJ)_
-40. involuntary change: not played _(MJ)_
+19. legendary actions: wait not cleared (previous turn) _(MJ)_
+20. turn ended in another creature's space: Prone not judged _(MJ)_
+21. weapon mastery: mark not removed _(MJ)_
+22. Heroic Warrior: inspiration not given _(MJ)_
+23. feat turn start _(MJ)_
+24. spell effect end not played _(MJ)_
+25. effect end by distance at turn end: not judged _(MJ)_
+26. study to escape: not offered _(MJ)_
+27. Rage: end not evaluated _(MJ)_
+28. swallow: turn not handled _(MJ)_
+29. climbing: check not asked _(MJ)_
+30. Ready: held spell not lost at turn start _(MJ)_
+31. burning: start-of-turn fire damage not dealt _(MJ)_
+32. improvised weapon: not removed at end of turn _(MJ)_
+33. Blink: d6 not rolled _(MJ)_
+34. flammable: not burnt out _(MJ)_
+35. help: ends on the helper's turn _(MJ)_
+36. Stealth Attack: cover not judged _(MJ)_
+37. antimagic: cone not ended _(MJ)_
+38. Compulsion: direction not played _(MJ)_
+39. imposed command: not carried out _(MJ)_
+40. control spells: turn behaviour not played _(MJ)_
+41. involuntary change: not played _(MJ)_
 
 ### `controlToken`
 
