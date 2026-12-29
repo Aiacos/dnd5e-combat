@@ -39,6 +39,7 @@ import { HEROES_OF_FAERUN_F8_B2 } from "./heroes-of-faerun-f8-b2.mjs";
 import { HEROES_OF_FAERUN_F8_C } from "./heroes-of-faerun-f8-c.mjs";
 import { HEROES_OF_FAERUN_F8_MYTHAL } from "./heroes-of-faerun-f8-mythal.mjs";
 import { RAVENLOFT } from "./ravenloft.mjs";
+import { RAVENLOFT_FEATURES } from "./ravenloft-features.mjs";
 import { TASHAS } from "./tashas.mjs";
 import { TOMB_OF_ANNIHILATION } from "./tomb-of-annihilation.mjs";
 import { ARCANA_UNLEASHED } from "./arcana-unleashed.mjs";
@@ -101,7 +102,8 @@ export const ENTRY_TABLES = Object.freeze([
   DRUID, SPECIES, FEATS, SORCERER, BARD, SPELL_RULES, GEAR, ITEM_FIXES, PHANDELVER, TOMB_OF_ANNIHILATION, ADVENTURES_IN_FAERUN,
   HEROES_OF_FAERUN, HEROES_OF_FAERUN_F3, HEROES_OF_FAERUN_F4, HEROES_OF_FAERUN_F6, HEROES_OF_FAERUN_F7, HEROES_OF_FAERUN_F8, HEROES_OF_FAERUN_F8_A, HEROES_OF_FAERUN_F8_B1, HEROES_OF_FAERUN_F8_B2, HEROES_OF_FAERUN_F8_C, HEROES_OF_FAERUN_F8_MYTHAL, ARCANA_UNLEASHED,
   DUNGEON_MASTERS_GUIDE_SECOND_LOT,
-  PLAYERS_HANDBOOK_SECOND_LOT
+  PLAYERS_HANDBOOK_SECOND_LOT,
+  RAVENLOFT_FEATURES
 ]);
 
 /**
