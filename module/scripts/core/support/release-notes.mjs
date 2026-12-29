@@ -1,21 +1,21 @@
 /**
- * §439 : le message de mise à jour — la partie pure (aucun global Foundry). Les notes elles-mêmes sont des données
- * (`content/releases.mjs`, une entrée par version publiée) ; ici, ce qu'on en tire pour un monde donné :
- *  - `notesBetween` : les notes des versions sorties depuis la dernière vue par le MJ ;
- *  - `lateModules`  : les modules de la suite installés en dessous de la version avec laquelle cette version a été testée ;
- *  - `compatibility`: Foundry, le système et les livres installés face aux versions testées ;
- *  - `activeRisks` / `recommendedChecks` : les risques écrits à la main et les vérifications du diagnostic conseillées, quand leur
- *    condition (`when`) est remplie dans ce monde ;
- *  - `validateReleases` : le garde-fou de release (tests/release-notes.test.mjs).
+ * §439: the update message — the pure part (no Foundry global). The notes themselves are data
+ * (`content/releases.mjs`, one entry per published version); here, what is drawn from them for a given world:
+ *  - `notesBetween`: the notes of the versions released since the last one seen by the GM;
+ *  - `lateModules`  : the suite modules installed below the version this version was tested with;
+ *  - `compatibility`: Foundry, the system and the installed books against the tested versions;
+ *  - `activeRisks` / `recommendedChecks`: the hand-written risks and the recommended diagnostic checks, when their
+ *    condition (`when`) is met in this world;
+ *  - `validateReleases`: the release safeguard (tests/release-notes.test.mjs).
  *
- * « Installé » (`installed`) : `{ foundry, system, modules: [{ id, title, version, active }] }`, lu par l'interface.
+ * "Installed" (`installed`): `{ foundry, system, modules: [{ id, title, version, active }] }`, read by the interface.
  */
 
 const VERSION = /^\d+(\.\d+)*$/;
 
 const parts = v => String(v ?? "").trim().split(".").map(s => Number.parseInt(s, 10) || 0);
 
-/** Compare deux versions « 0.283.0 », « 14.370 » : négatif si `a` est plus ancienne, 0 si égales, positif si plus récente. */
+/** Compares two versions "0.283.0", "14.370": negative if `a` is older, 0 if equal, positive if newer. */
 export function compareVersions(a, b) {
   const pa = parts(a), pb = parts(b);
   for ( let i = 0; i < Math.max(pa.length, pb.length); i++ ) {
@@ -26,8 +26,8 @@ export function compareVersions(a, b) {
 }
 
 /**
- * L'écart entre une version installée et la version testée : `null` si égales, sinon `{ way: "older" | "newer", level }`.
- * Seul le dernier nombre diffère (14.370 → 14.371, 6.1.0 → 6.1.2) : un correctif, `info`. Un nombre avant lui : `warn`.
+ * The gap between an installed version and the tested version: `null` if equal, otherwise `{ way: "older" | "newer", level }`.
+ * Only the last number differs (14.370 → 14.371, 6.1.0 → 6.1.2): a fix, `info`. A number before it: `warn`.
  */
 export function versionGap(installed, tested) {
   const diff = compareVersions(installed, tested);
@@ -62,6 +62,29 @@ export function noteSections(note) {
   };
 }
 
+/** The kinds of names a note counts (`names`), in the order they are shown; labels `Nouveautes.Noms.<kind>`. */
+export const NAME_KINDS = Object.freeze(["spells", "features", "items", "creatures"]);
+
+/**
+ * What a note says of its lists by name (`names`: counts per kind; the names are in docs/releases/<version>/names.json, outside the
+ * module): `[{ list: "added" | "fixed", total, kinds: [{ kind, count }] }]`, empty lists and kinds left out.
+ */
+export function nameCounts(note) {
+  return ["added", "fixed"].map(list => {
+    const kinds = NAME_KINDS.map(kind => ({ kind, count: note?.names?.[list]?.[kind] ?? 0 })).filter(k => k.count > 0);
+    return { list, kinds, total: kinds.reduce((sum, k) => sum + k.count, 0) };
+  }).filter(l => l.total);
+}
+
+/** "spells: 3, items: 14": the detail of one list, `label` giving the name of a kind. */
+export const countsText = (kinds, label) => kinds.map(k => `${label(k.kind)} ${k.count}`).join(", ");
+
+/** The GitHub page of a version. */
+export const releaseUrl = version => `https://github.com/Darshyne/dnd5e-combat/releases/tag/v${version}`;
+
+/** Whose maps the screenshots show: "Name (url), …", or "" (`credits`). */
+export const creditsText = note => (note?.credits ?? []).map(c => `${c.name} (${c.url})`).join(", ");
+
 /** Every lang key (without the module prefix) the texts of a note need. */
 export function noteKeys(note) {
   const s = noteSections(note);
@@ -72,12 +95,12 @@ export function noteKeys(note) {
   ];
 }
 
-/** La note d'une version exacte, ou `null`. */
+/** The note of an exact version, or `null`. */
 export const noteOf = (releases, version) => releases.find(r => r.version === version) ?? null;
 
 /**
- * Les notes à montrer, de la plus récente à la plus ancienne : celles des versions après `seen` jusqu'à `current` comprise.
- * Sans `seen` (ouverture à la main) : les `limit` dernières jusqu'à `current`.
+ * The notes to show, from the most recent to the oldest: those of the versions after `seen` up to and including `current`.
+ * Without `seen` (opened by hand): the last `limit` ones up to `current`.
  */
 export function notesBetween(releases, { seen=null, current, limit=5 }={}) {
   const upTo = releases.filter(r => compareVersions(r.version, current) <= 0)
@@ -86,14 +109,14 @@ export function notesBetween(releases, { seen=null, current, limit=5 }={}) {
   return upTo.filter(r => compareVersions(r.version, seen) > 0);
 }
 
-/** Les versions testées qui valent pour `current` : celles de la note la plus récente qui ne la dépasse pas. */
+/** The tested versions that apply to `current`: those of the most recent note that does not exceed it. */
 export function testedFor(releases, current) {
   return notesBetween(releases, { current, limit: 1 })[0]?.tested ?? null;
 }
 
 const activeModule = (installed, id) => (installed?.modules ?? []).find(m => (m.id === id) && m.active) ?? null;
 
-/** Les modules de la suite actifs dans ce monde et plus anciens que la version testée : `[{ id, title, version, tested }]`. */
+/** The suite modules active in this world and older than the tested version: `[{ id, title, version, tested }]`. */
 export function lateModules(tested, installed) {
   const out = [];
   for ( const [id, min] of Object.entries(tested?.modules ?? {}) ) {
@@ -104,8 +127,8 @@ export function lateModules(tested, installed) {
 }
 
 /**
- * Foundry, le système et les livres face aux versions testées : `[{ kind: "foundry" | "system" | "book", id?, title, version, tested,
- * way, level }]`, seulement ce qui diffère. Un livre absent ou inactif n'est pas un écart.
+ * Foundry, the system and the books against the tested versions: `[{ kind: "foundry" | "system" | "book", id?, title, version,
+ * tested, way, level }]`, only what differs. A missing or inactive book is not a gap.
  */
 export function compatibility(tested, installed) {
   const out = [];
@@ -123,8 +146,8 @@ export function compatibility(tested, installed) {
 }
 
 /**
- * Une condition `when` : `{ module, min?, below? }` (ce module est actif, à partir de `min`, avant `below`) et / ou
- * `{ system: "6.1.0" }` (le système à partir de cette version). Sans condition : toujours vrai.
+ * A `when` condition: `{ module, min?, below? }` (this module is active, from `min`, before `below`) and / or
+ * `{ system: "6.1.0" }` (the system from this version). No condition: always true.
  */
 export function matches(when, installed) {
   if ( !when ) return true;
@@ -138,12 +161,12 @@ export function matches(when, installed) {
   return true;
 }
 
-/** Les risques écrits dans ces notes dont la condition est remplie : `[{ id, version }]`, sans doublon. */
+/** The risks written in these notes whose condition is met: `[{ id, version }]`, without duplicates. */
 export function activeRisks(notes, installed) {
   return unique(notes.flatMap(n => (n.risks ?? []).filter(r => matches(r.when, installed)).map(r => ({ id: r.id, version: n.version }))));
 }
 
-/** Les vérifications du diagnostic conseillées par ces notes, dans ce monde : `[{ id, version }]`, sans doublon. */
+/** The diagnostic checks recommended by these notes, in this world: `[{ id, version }]`, without duplicates. */
 export function recommendedChecks(notes, installed) {
   return unique(notes.flatMap(n => (n.checks ?? []).filter(c => matches(c.when, installed)).map(c => ({ id: c.id, version: n.version }))));
 }
@@ -153,7 +176,7 @@ function unique(list) {
   return list.filter(x => !seen.has(x.id) && seen.add(x.id));
 }
 
-/** Tout ce que la fenêtre montre, d'un coup. */
+/** Everything the window shows, at once. */
 export function releaseReport(releases, { seen=null, current, installed={} }={}) {
   const notes = notesBetween(releases, { seen, current });
   const tested = testedFor(releases, current);
@@ -166,47 +189,52 @@ export function releaseReport(releases, { seen=null, current, installed={} }={})
   };
 }
 
-/** Y a-t-il quelque chose à dire ? (une version sans note et un monde à jour : rien ne s'ouvre.) */
+/** Is there anything to say? (a version without a note and an up-to-date world: nothing opens.) */
 export const hasNews = report => !!(report.notes.length || report.late.length || report.compatibility.length || report.risks.length);
 
 /**
- * Le garde-fou : les défauts de la table des notes, en clair. `version` (celle de `module.json`) doit avoir sa note.
+ * The safeguard: the flaws of the notes table, in plain words. `version` (that of `module.json`) must have its note.
  * @param {object[]} releases
  * @param {object} [options]
- * @param {string} [options.version]      La version du manifeste.
- * @param {string[]} [options.checkIds]   Les vérifications que le diagnostic connaît.
+ * @param {string} [options.version]      The manifest's version.
+ * @param {string[]} [options.checkIds]   The checks the diagnostic knows.
  */
 export function validateReleases(releases, { version=null, checkIds=null }={}) {
   const problems = [];
   const ids = new Set();
-  if ( !Array.isArray(releases) || !releases.length ) return ["aucune note de version"];
+  if ( !Array.isArray(releases) || !releases.length ) return ["no release note"];
   for ( const r of releases ) {
     const at = `note ${r?.version ?? "?"}`;
-    if ( !VERSION.test(r?.version ?? "") ) { problems.push(`${at} : version illisible`); continue; }
-    if ( ids.has(r.version) ) problems.push(`${at} : en double`);
+    if ( !VERSION.test(r?.version ?? "") ) { problems.push(`${at}: unreadable version`); continue; }
+    if ( ids.has(r.version) ) problems.push(`${at}: duplicate`);
     ids.add(r.version);
     const s = noteSections(r);
     const entries = [...s.features, ...s.fixes, ...s.changes, ...s.legacy];
-    if ( !entries.length ) problems.push(`${at} : aucune nouveauté (features, fixes, changes ou highlights)`);
-    for ( const e of entries ) if ( !/^[a-z][A-Za-z0-9]*$/.test(e.id ?? "") ) problems.push(`${at} : nouveauté « ${e.id} » mal nommée`);
+    if ( !entries.length ) problems.push(`${at}: nothing new (features, fixes, changes or highlights)`);
+    for ( const e of entries ) if ( !/^[a-z][A-Za-z0-9]*$/.test(e.id ?? "") ) problems.push(`${at}: entry « ${e.id} » badly named`);
     for ( const f of s.features ) {
-      if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at} : capture « ${f.image} » hors de docs/releases/`);
+      if ( f.image && !/^docs\/releases\/[\w.-]+\/[\w.-]+\.(webp|png|jpg)$/.test(f.image) ) problems.push(`${at}: screenshot « ${f.image} » outside docs/releases/`);
     }
+    for ( const [list, counts] of Object.entries(r.names ?? {}) ) {
+      const known = ["added", "fixed"].includes(list) && Object.entries(counts ?? {}).every(([k, n]) => NAME_KINDS.includes(k) && Number.isInteger(n) && (n > 0));
+      if ( !known ) problems.push(`${at}: names.${list}: counts above 0 per kind (${NAME_KINDS.join(", ")}) under added or fixed`);
+    }
+    for ( const c of r.credits ?? [] ) if ( !c?.name || !/^https:\/\//.test(c.url ?? "") ) problems.push(`${at}: credits: { name, url }`);
     const t = r.tested;
-    if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at} : versions testées de Foundry et du système manquantes (tested)`);
+    if ( !t || !VERSION.test(t.foundry ?? "") || !VERSION.test(t.system ?? "") ) problems.push(`${at}: tested versions of Foundry and of the system missing (tested)`);
     for ( const [id, v] of [...Object.entries(t?.modules ?? {}), ...Object.entries(t?.books ?? {})] ) {
-      if ( !VERSION.test(v ?? "") ) problems.push(`${at} : version testée de ${id} illisible`);
+      if ( !VERSION.test(v ?? "") ) problems.push(`${at}: unreadable tested version of ${id}`);
     }
-    for ( const risk of r.risks ?? [] ) if ( !/^[a-z][A-Za-z0-9]*$/.test(risk?.id ?? "") ) problems.push(`${at} : risque sans id`);
+    for ( const risk of r.risks ?? [] ) if ( !/^[a-z][A-Za-z0-9]*$/.test(risk?.id ?? "") ) problems.push(`${at}: risk without id`);
     for ( const c of r.checks ?? [] ) {
-      if ( !c?.id ) problems.push(`${at} : vérification sans id`);
-      else if ( checkIds && !checkIds.includes(c.id) ) problems.push(`${at} : vérification « ${c.id} » inconnue du diagnostic`);
+      if ( !c?.id ) problems.push(`${at}: check without id`);
+      else if ( checkIds && !checkIds.includes(c.id) ) problems.push(`${at}: check « ${c.id} » unknown to the diagnostic`);
     }
   }
   const sorted = [...releases].sort((a, b) => compareVersions(b.version, a.version));
-  if ( releases.some((r, i) => r !== sorted[i]) ) problems.push("les notes ne sont pas rangées de la plus récente à la plus ancienne");
+  if ( releases.some((r, i) => r !== sorted[i]) ) problems.push("the notes are not ordered from the newest to the oldest");
   if ( version && !ids.has(version) ) {
-    problems.push(`la version ${version} de module/module.json n'a pas sa note de nouveautés → l'ajouter en tête de module/scripts/content/releases.mjs, avec ses textes dans module/lang/ (en, fr, pt-BR)`);
+    problems.push(`version ${version} of module/module.json has no release note → add it at the top of module/scripts/content/releases.mjs, with its texts in module/lang/ (en, fr, pt-BR)`);
   }
   return problems;
 }

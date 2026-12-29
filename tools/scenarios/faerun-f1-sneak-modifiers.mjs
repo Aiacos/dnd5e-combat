@@ -1,7 +1,7 @@
 /**
  * Heroes of Faerun F1, part A, piece 1: the dice modifiers of the Sneak Attack scale value ("9d6min3": a die below 3 counts as 3,
  * what Dread Incarnate's Murderous Intent adds with an effect on `system.scale.rogue.sneak-attack.modifiers`) must stay on the Sneak
- * Attack part of the damage roll — for the dice left after Cunning Strikes — and nowhere else. Monde `dnd-6`, « Arène de test ».
+ * Attack part of the damage roll — for the dice left after Cunning Strikes — and nowhere else. World `dnd-6`, « Arène de test ».
  * The Roublard (level 5: 3d6) carries a synthetic effect with that change; the dice are rigged so that every damage die shows 1:
  *  - the Sneak Attack part is "3d6min3", total 9 (a plain 3d6 would total 3); the flag of the damage message says `modifiers: "min3"`;
  *  - the weapon's own part has no modifier;
@@ -25,9 +25,9 @@ export default {
     { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
 
     const rogue = await ctx.token("Roublard");
     const bandit = await ctx.token("Bandit");
@@ -63,7 +63,7 @@ export default {
     // The Roublard at level 5 (3d6), Cunning Strike lent.
     const actor = await ctx.call("get-actor", { actorId: rogue.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "rogue"));
-    if ( !ctx.expect(!!cls, "le Roublard a sa classe de roublard") ) return;
+    if ( !ctx.expect(!!cls, "the Roublard has its rogue class") ) return;
     const setLevel = n => ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { "system.levels": n }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => setLevel(cls.system.levels).catch(() => {}));
     await setLevel(5);
@@ -126,21 +126,21 @@ export default {
     await addEffect();
     await pause(800);
     const withMod = await hit();
-    if ( ctx.expect(!!withMod, "dague touche, Attaque sournoise lancée (4 essais au plus)") ) {
-      ctx.expect(withMod.flag.dice === 3, `3 dés d'Attaque sournoise (${withMod.flag.dice})`);
+    if ( ctx.expect(!!withMod, "dagger hits, Attaque sournoise rolled (4 tries at most)") ) {
+      ctx.expect(withMod.flag.dice === 3, `3 Attaque sournoise dice (${withMod.flag.dice})`);
       const part = sneakPart(withMod.rolls);
-      ctx.expect(part?.formula === "3d6min3", `la part d'Attaque sournoise garde min3 (« ${withMod.rolls.map(r => r.formula).join(" | ")} »)`);
-      ctx.expect(part?.total === 9, `chaque dé à 1 compte pour 3 : total 9 (${part?.total})`);
-      ctx.expect(withMod.flag.modifiers === "min3", `le drapeau du jet garde les modificateurs (${withMod.flag.modifiers})`);
-      ctx.expect(withMod.rolls.filter(r => r !== part).every(r => !/min/.test(r.formula)), `la part de l'arme n'a pas de modificateur (${withMod.rolls.filter(r => r !== part).map(r => r.formula).join(" | ")})`);
+      ctx.expect(part?.formula === "3d6min3", `the Attaque sournoise part keeps min3 (« ${withMod.rolls.map(r => r.formula).join(" | ")} »)`);
+      ctx.expect(part?.total === 9, `each die at 1 counts as 3: total 9 (${part?.total})`);
+      ctx.expect(withMod.flag.modifiers === "min3", `the roll's flag keeps the modifiers (${withMod.flag.modifiers})`);
+      ctx.expect(withMod.rolls.filter(r => r !== part).every(r => !/min/.test(r.formula)), `the weapon part has no modifier (${withMod.rolls.filter(r => r !== part).map(r => r.formula).join(" | ")})`);
     }
 
     // 2. A Cunning Strike paid (Trip: 1 die): the 2 dice left keep it.
     const struck = await hit({ strikes: ["trip"] });
-    if ( ctx.expect(!!struck, "avec Croc-en-jambe : touché, Attaque sournoise lancée") ) {
+    if ( ctx.expect(!!struck, "with Croc-en-jambe: hit, Attaque sournoise rolled") ) {
       const part = sneakPart(struck.rolls);
-      ctx.expect(struck.flag.dice === 2, `2 dés lancés (3 moins 1) (${struck.flag.dice})`);
-      ctx.expect(part?.formula === "2d6min3", `les dés restants gardent min3 (« ${struck.rolls.map(r => r.formula).join(" | ")} »)`);
+      ctx.expect(struck.flag.dice === 2, `2 dice rolled (3 minus 1) (${struck.flag.dice})`);
+      ctx.expect(part?.formula === "2d6min3", `the remaining dice keep min3 (« ${struck.rolls.map(r => r.formula).join(" | ")} »)`);
       ctx.expect(part?.total === 6, `total 6 (${part?.total})`);
     }
 
@@ -148,14 +148,14 @@ export default {
     await dropEffect();
     await pause(800);
     const plain = await hit();
-    if ( ctx.expect(!!plain, "sans l'effet : touché, Attaque sournoise lancée") ) {
+    if ( ctx.expect(!!plain, "without the effect: hit, Attaque sournoise rolled") ) {
       const part = sneakPart(plain.rolls);
-      ctx.expect(part?.formula === "3d6", `sans l'effet, 3d6 tout simple (« ${plain.rolls.map(r => r.formula).join(" | ")} »)`);
-      ctx.expect(part?.total === 3, `les 1 restent des 1 : total 3 (${part?.total})`);
-      ctx.expect(!plain.flag.modifiers, "le drapeau ne porte aucun modificateur");
+      ctx.expect(part?.formula === "3d6", `without the effect, plain 3d6 (« ${plain.rolls.map(r => r.formula).join(" | ")} »)`);
+      ctx.expect(part?.total === 3, `the 1s stay 1s: total 3 (${part?.total})`);
+      ctx.expect(!plain.flag.modifiers, "the flag carries no modifier");
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -73,7 +73,7 @@ export async function readItem(ctx, token, itemId) {
 /**
  * Lends a compendium item to a token's actor as dnd5e imports it (`Item.implementation.fromCompendium` keeps
  * `_stats.compendiumSource`): the module's items without an identifier get theirs from DAS by their source (lot 0, `sources.mjs`),
- * which `ctx.ensureItem` (no `_stats`) would lose. `ready`: equipped and attuned. Removed at the scenario's end. Rend l'id.
+ * which `ctx.ensureItem` (no `_stats`) would lose. `ready`: equipped and attuned. Removed at the scenario's end. Returns the id.
  */
 export async function lend(ctx, token, uuid, { ready=false, system={} }={}) {
   const r = await ctx.call("run-script", { code: `
@@ -107,7 +107,7 @@ export async function openDialogs(ctx) {
 
 /**
  * Waits up to `ms` for a new dialog of the GM client whose title or text matches `re` (dialogs in `known` are skipped), and answers
- * it: `pick(dialog)` gives the button's action (or label), or null to close it. Rend `{ title, text, buttons, answered }` (buttons:
+ * it: `pick(dialog)` gives the button's action (or label), or null to close it. Returns `{ title, text, buttons, answered }` (buttons:
  * their labels), or null when no such dialog came. Another new dialog is left as it is. `before`: awaited once the dialog is found,
  * before it is answered (C3: the dice of what the answer rolls are forced then, `rigD20`).
  */
@@ -202,7 +202,7 @@ export async function keepVitals(ctx, token) {
 }
 
 /**
- * Captures, in the GM client, the console lines of the engine (and any error) from now on — `ctx.engineLog` misses some (C4). Rend
+ * Captures, in the GM client, the console lines of the engine (and any error) from now on — `ctx.engineLog` misses some (C4). Returns
  * `{ lines(n), clear() }`: the last `n` lines, cut to 600 characters each. Installed once per client page.
  */
 export async function captureConsole(ctx) {

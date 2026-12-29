@@ -1,7 +1,7 @@
 /**
- * §314, sous-lot C12-h de la repasse terme par terme : déplacement. Arène des sorts (Lanceur, Cible).
- *  - Décharge répulsive posée sur Contact glacial (pas sur la Décharge occulte) : la Cible touchée recule de 3 m ;
- *  - Révélation charnelle, Envol scintillant : une Vitesse de vol égale à la Vitesse (la donnée la doublait).
+ * §314, sub-batch C12-h of the term-by-term pass: movement. Spell arena (Caster, Target).
+ *  - Repelling Blast placed on Chill Touch (not on Eldritch Blast): the Target that is hit is pushed back 3 m;
+ *  - Fleshly Revelation, Sparkling Flight: a flying Speed equal to the Speed (the data doubled it).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 import { askTheGm, pushQuestions } from "../lib/push-question.mjs";
@@ -25,7 +25,7 @@ export default {
     await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -51,16 +51,16 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
 
-    await part("Décharge répulsive sur Contact glacial", async () => {
+    await part("Décharge répulsive on Contact glacial", async () => {
       const chill = await lend(`${PHB}.spells.Item.phbsplChillTouch`);
       const repel = await lend(`${PHB}.classes.Item.phbinvRepellingB`);
       const { effectId } = await ctx.engine("enchant", { tokenId: caster.id, itemId: repel, activityId: "OXhI1TDQxORrGAgc", targetItemId: chill }).catch(err => ({ error: err.message }));
-      if ( !ctx.expect(!!effectId, "Contact glacial porte l'enchantement « Répulsive »") ) return;
-      // Deux rangées plus bas : à l'est de la case d'origine de la Cible se tient la « Cible voisine », qui arrêterait la poussée.
+      if ( !ctx.expect(!!effectId, "Contact glacial carries the « Répulsive » enchantment") ) return;
+      // Two rows lower: east of the Target's origin cell stands the "Neighbouring Target", which would stop the push.
       const t0 = { x: homes.get(target.id).x, y: homes.get(target.id).y + 2 * grid };
       let checked = false;
       for ( let n = 0; (n < 20) && !checked; n++ ) {
@@ -77,10 +77,10 @@ export default {
         if ( r?.targets?.find(t => t.name === "Cible")?.hit !== true ) continue;
         const pos = await ctx.position(target);
         const moved = Math.round(Math.hypot(pos.x - t0.x, pos.y - t0.y) / grid);
-        ctx.expect(moved === 2, `touchée : la Cible recule de ${moved} case(s) (attendu 2 = 3 m)`);
+        ctx.expect(moved === 2, `hit: the Cible is pushed back ${moved} square(s) (expected 2 = 3 m)`);
         checked = true;
       }
-      ctx.expect(checked, "Contact glacial touche la Cible (20 essais au plus)");
+      ctx.expect(checked, "Contact glacial hits the Cible (20 tries at most)");
     });
 
     await part("Révélation charnelle", async () => {
@@ -89,7 +89,7 @@ export default {
       await pause(1200);
       const flight = (await ctx.effects(caster)).find(e => /Glistening|scintillant/i.test(e.name));
       const fly = (flight?.system?.changes ?? flight?.changes ?? []).filter(c => c.key === "system.attributes.movement.fly").map(c => String(c.value));
-      ctx.expect(fly.length === 1 && !fly[0].includes("2 *"), `Vitesse de vol : ${fly.join(" | ") || "aucune"} (la Vitesse, pas le double)`);
+      ctx.expect(fly.length === 1 && !fly[0].includes("2 *"), `Fly speed: ${fly.join(" | ") || "none"} (the Speed, not double)`);
     });
   }
 };

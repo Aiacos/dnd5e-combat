@@ -1,9 +1,9 @@
 /**
- * §334, restes du lot K10 de la repasse des créatures. Arène des sorts : le Lanceur (PNJ), la Cible (999 PV), l'« Ennemi au contact ».
- *  - Morsure du Requin géant (condition d'activation « with Advantage if the target doesn't have all its Hit Points ») : Avantage contre
- *    la Cible blessée, pas contre la Cible indemne ;
- *  - Déplacement de la Bête éclipsante prêté au Lanceur (« Attack rolls against the displacer beast have Disadvantage ») : l'Ennemi
- *    l'attaque avec le Désavantage.
+ * §334, leftovers of batch K10 of the creature pass. Spell arena: the Caster (NPC), the Target (999 HP), the "Enemy in contact".
+ *  - Giant Shark's Bite (activation condition "with Advantage if the target doesn't have all its Hit Points"): Advantage against
+ *    the wounded Target, not against the unharmed Target;
+ *  - Displacer Beast's Displacement lent to the Caster ("Attack rolls against the displacer beast have Disadvantage"): the Enemy
+ *    attacks it with Disadvantage.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -25,8 +25,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -62,17 +62,17 @@ export default {
     await ctx.setHp(target, 900);
     await pause(500);
     const wounded = await formulaOf(caster.id, bite, target.id);
-    ctx.expect(/2d20(?:kh|adv)/.test(wounded), `Morsure contre la Cible blessée : Avantage (${wounded})`);
+    ctx.expect(/2d20(?:kh|adv)/.test(wounded), `Bite against the wounded Cible: Advantage (${wounded})`);
     await ctx.setHp(target, 999);
     await pause(500);
     const healthy = await formulaOf(caster.id, bite, target.id);
-    ctx.expect(!/2d20/.test(healthy), `Morsure contre la Cible indemne : sans Avantage (${healthy})`);
+    ctx.expect(!/2d20/.test(healthy), `Bite against the unhurt Cible: without Advantage (${healthy})`);
 
     await ctx.call("move-token", { tokenId: caster.id, x: home.x, y: home.y, elevation: 0 });
     await pause(800);
     await lend(caster, `${MM}.mmDisplacerBeast.Item.mmDisplacement00`);
     const club = await lend(enemy, `${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
     const against = await formulaOf(enemy.id, club, caster.id);
-    ctx.expect(/2d20(?:kl|dis)/.test(against), `l'Ennemi attaque la créature au Déplacement avec le Désavantage (${against})`);
+    ctx.expect(/2d20(?:kl|dis)/.test(against), `the Ennemi attacks the creature with Déplacement with Disadvantage (${against})`);
   }
 };

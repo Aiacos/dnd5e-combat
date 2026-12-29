@@ -1,15 +1,15 @@
 /**
- * Relevé des sorts, lot 1 (SPEC §157), monde `dnd-6`, arène : les sorts prêtés depuis le Manuel des joueurs (à volonté), chacun
- * joué directement par son activité, et ce que le moteur en fait lu sur la table :
- *  - Flou : l'effet posé sur le Magicien, une raison de Désavantage de plus à l'attaque du Zombi contre lui ;
- *  - Assassin imaginaire, Duel forcé (Zombi raté) : Désavantage aux attaques du Zombi (contre le Guerrier ; pas contre le Paladin
- *    pour le Duel) ;
- *  - État cadavérique : Aveuglé et Neutralisé sur le Guerrier ;
- *  - Châtiment de révélation : l'effet sur le Zombi, Avantage du Guerrier contre lui ;
- *  - Châtiment de tonnerre (sauvegarde ratée) : repoussé de 3 m loin du Paladin ;
- *  - Châtiment de stupeur (sauvegarde ratée, en combat) : Étourdi jusqu'à la fin du prochain tour du Paladin ;
- *  - Repli expéditif (en combat) : Foncer pris.
- * Remet positions, PV, effets, combat.
+ * Spell survey, batch 1 (SPEC §157), world `dnd-6`, arena: spells lent from the Player's Handbook (at will), each
+ * played directly by its activity, and what the engine does with it read off the table:
+ *  - Blur: the effect placed on the Wizard, one more reason for Disadvantage on the Zombie's attack against him;
+ *  - Phantasmal Killer, Compelled Duel (Zombie failed): Disadvantage on the Zombie's attacks (against the Fighter; not against the
+ *    Paladin for the Duel);
+ *  - Feign Death: Blinded and Incapacitated on the Fighter;
+ *  - "Shining Smite": the effect on the Zombie, the Fighter's Advantage against it;
+ *  - Thunderous Smite (failed save): pushed 3 m away from the Paladin;
+ *  - Staggering Smite (failed save, in combat): Stunned until the end of the Paladin's next turn;
+ *  - Expeditious Retreat (in combat): Dash taken.
+ * Restores positions, HP, effects, combat.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -21,7 +21,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Paladin", "Guerrier", "Clerc", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, pal, fighter, cleric, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, pal, fighter, cleric, zombi];
     const homes = new Map();
@@ -57,7 +57,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
 
@@ -69,7 +69,7 @@ export default {
     const fWeapon = await weaponOf(fighter);
     const reasons = (attacker, target, itemId) => ctx.engine("attackReasons", { attackerId: attacker.id, targetId: target.id, itemId });
     const lend = id => async t => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
-    /** Lance l'activité (type) sur la cible jusqu'à une sauvegarde ratée (15 essais) ; rend la résolution, ou null. */
+    /** Casts the activity (type) on the target until a failed save (15 tries); returns the resolution, or null. */
     const untilFailed = async (caster, itemId, target, activityType="save") => {
       for ( let n = 1; n <= 15; n++ ) {
         await clearNew(target);
@@ -99,20 +99,20 @@ export default {
       const id = await lend("phbsplBlur000000")(mage);
       const before = (await reasons(zombi, mage, zWeapon)).disadvantage;
       await settled(await ctx.use({ tokenId: mage.id, itemId: id, targetTokenIds: [mage.id], consume: false }));
-      // La concentration arrive d'abord ; l'effet du sort, à la fin de l'animation.
-      ctx.expect((await ctx.effectsFrom(mage, "blur")).some(e => !/concentr/i.test(e.effect ?? "")), "Flou : l'effet est sur le Magicien");
+      // The concentration arrives first; the spell's effect, at the end of the animation.
+      ctx.expect((await ctx.effectsFrom(mage, "blur")).some(e => !/concentr/i.test(e.effect ?? "")), "Flou: the effect is on the Magicien");
       const after = (await reasons(zombi, mage, zWeapon)).disadvantage;
       ctx.expect(after.filter(r => r.startsWith("content")).length > before.filter(r => r.startsWith("content")).length,
-        `Flou : Désavantage du Zombi contre le Magicien (${before.join(", ") || "aucun"} → ${after.join(", ")})`);
+        `Flou: the Zombi's Disadvantage against the Magicien (${before.join(", ") || "none"} → ${after.join(", ")})`);
     });
 
     await part("Assassin imaginaire", async () => {
       const id = await lend("phbsplPhantasmal")(mage);
       const before = (await reasons(zombi, fighter, zWeapon)).disadvantage;
       const r = await untilFailed(mage, id, zombi);
-      if ( !ctx.expect(!!r, "Assassin imaginaire : une sauvegarde ratée (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "Assassin imaginaire: a failed save (15 tries at most)") ) return;
       const after = (await reasons(zombi, fighter, zWeapon)).disadvantage;
-      ctx.expect(after.length > before.length, `Assassin imaginaire : Désavantage du Zombi (${after.join(", ")})`);
+      ctx.expect(after.length > before.length, `Assassin imaginaire: the Zombi's Disadvantage (${after.join(", ")})`);
     });
 
     await part("Duel forcé", async () => {
@@ -120,11 +120,11 @@ export default {
       const vsFighter = (await reasons(zombi, fighter, zWeapon)).disadvantage;
       const vsPal = (await reasons(zombi, pal, zWeapon)).disadvantage;
       const r = await untilFailed(pal, id, zombi);
-      if ( !ctx.expect(!!r, "Duel forcé : une sauvegarde ratée (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "Duel forcé: a failed save (15 tries at most)") ) return;
       const f = (await reasons(zombi, fighter, zWeapon)).disadvantage;
       const p = (await reasons(zombi, pal, zWeapon)).disadvantage;
-      ctx.expect(f.length > vsFighter.length, `Duel forcé : Désavantage contre le Guerrier (${f.join(", ")})`);
-      ctx.expect(p.length === vsPal.length, `Duel forcé : rien de plus contre le Paladin (${p.join(", ") || "aucun"})`);
+      ctx.expect(f.length > vsFighter.length, `Duel forcé: Disadvantage against the Guerrier (${f.join(", ")})`);
+      ctx.expect(p.length === vsPal.length, `Duel forcé: nothing more against the Paladin (${p.join(", ") || "none"})`);
     });
 
     await part("État cadavérique", async () => {
@@ -132,11 +132,11 @@ export default {
       await settled(await ctx.use({ tokenId: cleric.id, itemId: id, targetTokenIds: [fighter.id], consume: false }));
       const fx = await ctx.effectsFrom(fighter, "feign-death");
       const statuses = fx.flatMap(e => e.statuses ?? []);
-      ctx.expect(statuses.includes("blinded") && statuses.includes("incapacitated"), `État cadavérique : ${statuses.join(", ") || "rien"} sur le Guerrier`);
+      ctx.expect(statuses.includes("blinded") && statuses.includes("incapacitated"), `État cadavérique: ${statuses.join(", ") || "nothing"} on the Guerrier`);
     });
 
     await part("Châtiment de révélation", async () => {
-      // Le vrai chemin : le Paladin touche le Zombi au corps à corps, la question du châtiment répond « Châtiment de révélation ».
+      // The real path: the Paladin hits the Zombie in melee, the smite question answers "Shining Smite".
       await ctx.ensureItem(pal, PHB + "phbsplShiningSmi");
       const grid = await ctx.gridSize();
       const p = await ctx.position(pal);
@@ -162,9 +162,9 @@ export default {
         smitten = (await ctx.effectsFrom(zombi, "shining-smite")).length > 0;
         if ( !smitten ) await ctx.setHp(zombi, homes.get(zombi.id).hp);
       }
-      ctx.expect((await ctx.effectsFrom(zombi, "shining-smite")).length > 0, "Châtiment de révélation : l'effet est sur le Zombi");
+      ctx.expect((await ctx.effectsFrom(zombi, "shining-smite")).length > 0, "Châtiment de révélation: the effect is on the Zombi");
       const after = (await reasons(fighter, zombi, fWeapon)).advantage;
-      ctx.expect(after.length > before.length, `Châtiment de révélation : Avantage du Guerrier (${after.join(", ")})`);
+      ctx.expect(after.length > before.length, `Châtiment de révélation: the Guerrier's Advantage (${after.join(", ")})`);
     });
 
     await part("Châtiment de tonnerre", async () => {
@@ -181,32 +181,32 @@ export default {
         await pause(1500);
         if ( r?.targets?.[0]?.save?.success === false ) pushed = await ctx.position(zombi);
       }
-      if ( !ctx.expect(!!pushed, "Châtiment de tonnerre : une sauvegarde ratée (15 essais au plus)") ) return;
-      ctx.expect(pushed.x === p.x - 3 * grid, `Châtiment de tonnerre : repoussé de 3 m (${(p.x - grid - pushed.x) / grid} case(s))`);
+      if ( !ctx.expect(!!pushed, "Châtiment de tonnerre: a failed save (15 tries at most)") ) return;
+      ctx.expect(pushed.x === p.x - 3 * grid, `Châtiment de tonnerre: pushed back 3 m (${(p.x - grid - pushed.x) / grid} square(s))`);
     });
 
     await part("Châtiment de stupeur", async () => {
       const id = await lend("phbsplStaggering")(pal);
-      if ( !ctx.expect(await fight(pal, zombi), "Châtiment de stupeur : tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(pal, zombi), "Châtiment de stupeur: the Paladin's turn") ) return;
       const r = await untilFailed(pal, id, zombi);
-      if ( !ctx.expect(!!r, "Châtiment de stupeur : une sauvegarde ratée (15 essais au plus)") ) return;
+      if ( !ctx.expect(!!r, "Châtiment de stupeur: a failed save (15 tries at most)") ) return;
       const stunned = async () => (await ctx.effects(zombi)).some(e => (e.statuses ?? []).includes("stunned"));
-      ctx.expect(await stunned(), "Châtiment de stupeur : Étourdi");
+      ctx.expect(await stunned(), "Châtiment de stupeur: Étourdi");
       const steps = [["tour du Zombi", true], ["tour suivant du Paladin", true], ["fin du tour suivant du Paladin", false]];
       for ( const [label, want] of steps ) {
         await ctx.call("next-turn", { combatId: ctx.ownCombat });
         await pause(2500);
-        ctx.expect((await stunned()) === want, `Châtiment de stupeur : ${label} → ${want ? "toujours Étourdi" : "plus Étourdi"}`);
+        ctx.expect((await stunned()) === want, `Châtiment de stupeur: ${label} → ${want ? "still Étourdi" : "no longer Étourdi"}`);
       }
     });
 
     await part("Repli expéditif", async () => {
       const id = await lend("phbsplExpeditiou")(mage);
-      if ( !ctx.expect(await fight(mage, zombi), "Repli expéditif : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(mage, zombi), "Repli expéditif: the Magicien's turn") ) return;
       await ctx.use({ tokenId: mage.id, itemId: id, targetTokenIds: [mage.id], consume: false });
       await pause(1500);
       const b = await ctx.engine("budget", { tokenId: mage.id });
-      ctx.expect(b?.dashed === true, `Repli expéditif : Foncer pris (action Bonus ${b?.bonus}, action ${b?.action})`);
+      ctx.expect(b?.dashed === true, `Repli expéditif: Foncer taken (Bonus action ${b?.bonus}, action ${b?.action})`);
     });
   }
 };

@@ -1,16 +1,16 @@
 /**
- * Sorts que dnd5e couvre seul (données du système, résolution du moteur), jamais essayés (issues #3 à #6, le 2026-09-27).
- * Le Clerc lance (sorts ajoutés à volonté pour le scénario, retirés à la fin). Valeurs calculées lues par `api.mcp.stats`,
- * soins lancés par `api.mcp.rollCard` (le clic « Soins » de la carte).
- *  - Bénédiction (Guerrier) : +1d4 aux attaques et aux sauvegardes. Imprécation (Zombi, sauvegarde ratée) : -1d4.
- *  - Bouclier de la foi (Guerrier) : CA +2. Peau d'écorce (Zombi, CA 8) : CA 17. Armure du mage (Magicien) : 13 + Dex.
- *  - Grande foulée (Guerrier) : vitesse +10 ft. Saut (Guerrier) : l'effet est posé (le reste se joue à la main).
- *  - Mot de guérison (Guerrier), Mot de guérison de groupe (Guerrier et Magicien) : le soin lancé est appliqué.
- *  - Blessure, Boule de feu (Zombi) : sauvegarde, dégâts entiers ou moitié.
- *  - Mot de radiance : Zombi et Guerrier au contact du Clerc, seul le Zombi (l'ennemi) est pris.
- *  - Amitié avec les animaux : le Zombi (mort-vivant) n'est pas charmé ; le Loup (bête), sur un échec, Charmé.
- *  - Injonction (Zombi) : la sauvegarde est demandée et tranchée (l'ordre se joue à la main).
- * Chaque partie remet PV, effets, états, positions et zones.
+ * Spells that dnd5e covers on its own (system data, engine resolution), never tried (issues #3 to #6, 2026-09-27).
+ * The Cleric casts (spells added at will for the scenario, removed at the end). Computed values read by `api.mcp.stats`,
+ * healing cast through `api.mcp.rollCard` (the card's "Healing" click).
+ *  - Bless (Fighter): +1d4 to attack rolls and saving throws. Bane (Zombie, failed saving throw): -1d4.
+ *  - Shield of Faith (Fighter): AC +2. Barkskin (Zombie, AC 8): AC 17. Mage Armor (Wizard): 13 + Dex.
+ *  - Longstrider (Fighter): speed +10 ft. Jump (Fighter): the effect is placed (the rest is played by hand).
+ *  - Healing Word (Fighter), Mass Healing Word (Fighter and Wizard): the healing cast is applied.
+ *  - Inflict Wounds, Fireball (Zombie): saving throw, full or half damage.
+ *  - Word of Radiance: Zombie and Fighter in contact with the Cleric, only the Zombie (the enemy) is taken.
+ *  - Animal Friendship: the Zombie (Undead) is not charmed; the Wolf (Beast), on a failure, Charmed.
+ *  - Command (Zombie): the saving throw is requested and settled (the order is played by hand).
+ * Each part puts back HP, effects, conditions, positions and areas.
  */
 const MODULE_ID = "dnd5e-combat";
 const SRD = "Compendium.dnd5e.spells24.Item.";
@@ -23,11 +23,11 @@ export default {
   name: "sorts couverts par dnd5e — bonus, CA, vitesse, soins, dégâts, cibles",
 
   async run(ctx) {
-    // Absents de `dnd-6` : posés le temps du scénario depuis leur fiche (Monster Manual 2024, sinon SRD 2024 de dnd5e).
+    // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Loup": "mmWolf0000000000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
     const needed = ["Clerc", "Guerrier", "Zombi", "Magicien", "Loup"];
-    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")} : l'un manque, non applicable`); return; }
+    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, not applicable`); return; }
     const [cleric, fighter, zombi, mage, wolf] = await Promise.all(needed.map(n => ctx.token(n)));
     const all = [cleric, fighter, zombi, mage, wolf];
     const grid = await ctx.gridSize();
@@ -71,7 +71,7 @@ export default {
     ctx.restore(reset);
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await reset(); }
     };
     const stats = t => ctx.engine("stats", { tokenId: t.id });
@@ -82,7 +82,7 @@ export default {
       await pause(1200);
       return { used, r };
     };
-    /** Rejoue jusqu'à ce que `target` rate sa sauvegarde (20 fois au plus) ; rend la dernière résolution. */
+    /** Replays until `target` fails its saving throw (20 times at most); returns the last resolution. */
     const untilFailed = async (identifier, target, extra={}) => {
       for ( let n = 1; n <= 20; n++ ) {
         const c = await cast(identifier, [target], extra);
@@ -99,48 +99,48 @@ export default {
     await part("Bénédiction", async () => {
       await cast("bless", [fighter]);
       const s = await stats(fighter);
-      ctx.expect(has(s.bonuses.mwak, "1d4") && has(s.bonuses.save, "1d4"), `Bénédiction : +1d4 aux attaques (${s.bonuses.mwak}) et aux sauvegardes (${s.bonuses.save})`);
+      ctx.expect(has(s.bonuses.mwak, "1d4") && has(s.bonuses.save, "1d4"), `Bénédiction: +1d4 to attacks (${s.bonuses.mwak}) and to saves (${s.bonuses.save})`);
     });
     await part("Imprécation", async () => {
       const c = await untilFailed("bane", zombi, { activityType: "save" });
-      if ( !ctx.expect(!!c, "Imprécation : le Zombi rate une sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!c, "Imprécation: the Zombi fails a save (20 tries at most)") ) return;
       const s = await stats(zombi);
-      ctx.expect(has(s.bonuses.mwak, "-1d4") && has(s.bonuses.save, "-1d4"), `Imprécation : -1d4 aux attaques (${s.bonuses.mwak}) et aux sauvegardes (${s.bonuses.save})`);
+      ctx.expect(has(s.bonuses.mwak, "-1d4") && has(s.bonuses.save, "-1d4"), `Imprécation: -1d4 to attacks (${s.bonuses.mwak}) and to saves (${s.bonuses.save})`);
     });
     await part("Bouclier de la foi", async () => {
       const before = (await stats(fighter)).ac;
       await cast("shield-of-faith", [fighter]);
       const after = (await stats(fighter)).ac;
-      ctx.expect(after === before + 2, `Bouclier de la foi : CA ${before} → ${after}`);
+      ctx.expect(after === before + 2, `Bouclier de la foi: AC ${before} → ${after}`);
     });
     await part("Peau d'écorce", async () => {
       const before = (await stats(zombi)).ac;
       await cast("barkskin", [zombi]);
       const after = (await stats(zombi)).ac;
-      ctx.expect(after === Math.max(before, 17), `Peau d'écorce : CA ${before} → ${after} (17 au moins)`);
+      ctx.expect(after === Math.max(before, 17), `Peau d'écorce: AC ${before} → ${after} (17 at least)`);
     });
     await part("Armure du mage", async () => {
       const before = await stats(mage);
       await cast("mage-armor", [mage]);
       const after = await stats(mage);
-      ctx.expect(after.ac === Math.max(before.ac, 13 + (after.mods.dex ?? 0)), `Armure du mage : CA ${before.ac} → ${after.ac} (13 + Dex ${after.mods.dex})`);
+      ctx.expect(after.ac === Math.max(before.ac, 13 + (after.mods.dex ?? 0)), `Armure du mage: AC ${before.ac} → ${after.ac} (13 + Dex ${after.mods.dex})`);
     });
     await part("Grande foulée", async () => {
       const before = (await stats(fighter)).speed;
       await cast("longstrider", [fighter]);
       const after = (await stats(fighter)).speed;
-      ctx.expect(after.walk === (before.walk ?? 0) + 10, `Grande foulée : vitesse ${before.walk} → ${after.walk} ft`);
+      ctx.expect(after.walk === (before.walk ?? 0) + 10, `Grande foulée: speed ${before.walk} → ${after.walk} ft`);
     });
     await part("Saut", async () => {
       await cast("jump", [fighter]);
-      ctx.expect((await ctx.effects(fighter)).some(e => /Saut|Jump/i.test(e.name ?? "")), "Saut : l'effet est posé sur le Guerrier");
+      ctx.expect((await ctx.effects(fighter)).some(e => /Saut|Jump/i.test(e.name ?? "")), "Saut: the effect is on the Guerrier");
     });
     await part("Mot de guérison", async () => {
       const before = await hurt(fighter);
       const { used, r } = await cast("healing-word", [fighter], { roll: true });
       const heal = total((await ctx.messagesSince(used.usageMessageId)).find(m => ["healing", "damage"].includes(m.type)));
       const after = await ctx.hp(fighter);
-      ctx.expect((r?.step === "done") && (after - before === Math.min(heal, hp0.get(fighter.id) - before)), `Mot de guérison : ${before} → ${after} PV (jet ${heal})`);
+      ctx.expect((r?.step === "done") && (after - before === Math.min(heal, hp0.get(fighter.id) - before)), `Mot de guérison: ${before} → ${after} HP (roll ${heal})`);
     });
     await part("Mot de guérison de groupe", async () => {
       const b1 = await hurt(fighter);
@@ -150,14 +150,14 @@ export default {
       const a1 = await ctx.hp(fighter);
       const a2 = await ctx.hp(mage);
       ctx.expect((a1 - b1 === Math.min(heal, hp0.get(fighter.id) - b1)) && (a2 - b2 === Math.min(heal, hp0.get(mage.id) - b2)),
-        `Mot de guérison de groupe (jet ${heal}) : Guerrier ${b1} → ${a1}, Magicien ${b2} → ${a2}`);
+        `Mot de guérison de groupe (roll ${heal}): Guerrier ${b1} → ${a1}, Magicien ${b2} → ${a2}`);
     });
     const saveDamage = async (label, used, r, target) => {
       const t = r?.targets?.find(x => x.name === target.name);
-      if ( !ctx.expect(!!t?.save, `${label} : sauvegarde du ${target.name} (${t?.save?.total ?? "aucune"} contre DD ${r?.plan?.save?.dc})`) ) return;
+      if ( !ctx.expect(!!t?.save, `${label}: save of the ${target.name} (${t?.save?.total ?? "none"} against DC ${r?.plan?.save?.dc})`) ) return;
       const rolled = total((await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "damage"));
       const expected = t.save.success ? Math.floor(rolled / 2) : rolled;
-      ctx.expect((rolled > 0) && (t.damage?.applied === expected), `${label} : ${t.save.success ? "réussie, moitié" : "ratée, entiers"} — ${t.damage?.applied} appliqués pour ${rolled}`);
+      ctx.expect((rolled > 0) && (t.damage?.applied === expected), `${label}: ${t.save.success ? "success, half" : "failure, full"} — ${t.damage?.applied} applied out of ${rolled}`);
     };
     await part("Blessure", async () => {
       await ctx.setHp(zombi, 60);
@@ -184,19 +184,19 @@ export default {
       if ( used.regionId ) regions.push(used.regionId);
       const r = await ctx.settle(used.usageMessageId).catch(() => null);
       const names = (r?.targets ?? []).map(t => t.name);
-      ctx.expect(names.includes("Zombi") && !names.includes("Guerrier") && !names.includes("Clerc"), `Mot de radiance : seul l'ennemi est pris (${names.join(", ") || "aucune cible"})`);
+      ctx.expect(names.includes("Zombi") && !names.includes("Guerrier") && !names.includes("Clerc"), `Mot de radiance: only the enemy is caught (${names.join(", ") || "no target"})`);
     });
     await part("Amitié avec les animaux", async () => {
       await cast("animal-friendship", [zombi], { activityType: "save" });
-      ctx.expect(!(await stats(zombi)).statuses.includes("charmed"), "Amitié avec les animaux : le Zombi (mort-vivant) n'est pas Charmé");
+      ctx.expect(!(await stats(zombi)).statuses.includes("charmed"), "Amitié avec les animaux: the Zombi (Undead) is not Charmé");
       const c = await untilFailed("animal-friendship", wolf, { activityType: "save" });
-      if ( !ctx.expect(!!c, "Amitié avec les animaux : le Loup rate une sauvegarde (20 essais au plus)") ) return;
-      ctx.expect((await stats(wolf)).statuses.includes("charmed"), "Amitié avec les animaux : le Loup (bête) est Charmé");
+      if ( !ctx.expect(!!c, "Amitié avec les animaux: the Loup fails a save (20 tries at most)") ) return;
+      ctx.expect((await stats(wolf)).statuses.includes("charmed"), "Amitié avec les animaux: the Loup (Beast) is Charmé");
     });
     await part("Injonction", async () => {
       const { r } = await cast("command", [zombi], { activityType: "save" });
       const t = r?.targets?.find(x => x.name === "Zombi");
-      ctx.expect((r?.step === "done") && !!t?.save, `Injonction : sauvegarde de Sagesse tranchée (${t?.save?.total ?? "aucune"} contre DD ${r?.plan?.save?.dc})`);
+      ctx.expect((r?.step === "done") && !!t?.save, `Injonction: Wisdom save settled (${t?.save?.total ?? "none"} against DC ${r?.plan?.save?.dc})`);
     });
   }
 };

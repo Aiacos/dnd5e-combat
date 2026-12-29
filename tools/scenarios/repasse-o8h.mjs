@@ -1,9 +1,9 @@
 /**
- * §351, lot O8h de la repasse des objets : portée minimale des armes de siège. Arène de test (Guerrier, Zombi).
- *  1. Mangonneau (portée 200/800 ft, « ne peut pas toucher une cible à 18 m ou moins ») : le Zombi à 4 cases est trop près —
- *     souci bloquant « trop près ».
- *  2. Le Zombi à 14 cases (70 ft) : aucun souci.
- *  3. Une arme ordinaire (Arbalète légère) à 4 cases : aucun souci de portée minimale.
+ * §351, batch O8h of the item pass: minimum range of siege weapons. Test arena (Fighter, Zombie).
+ *  1. Mangonel (range 200/800 ft, "can't hit a target within 60 feet"): the Zombie at 4 cells is too close —
+ *     blocking issue "too close".
+ *  2. The Zombie at 14 cells (70 ft): no issue.
+ *  3. An ordinary weapon (Light Crossbow) at 4 cells: no minimum range issue.
  */
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
 const PHB = "Compendium.dnd-players-handbook.equipment.Item.";
@@ -13,9 +13,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -27,12 +27,12 @@ export default {
     const check = itemId => ctx.engine("rangeCheck", { tokenId: fighter.id, itemId, targetIds: [zombi.id], activityType: "attack" });
 
     let p = await check(mangonel);
-    ctx.expect(p.some(x => x.issue === "tooClose"), `Mangonneau, Zombi à 4 cases : trop près (${JSON.stringify(p)})`);
+    ctx.expect(p.some(x => x.issue === "tooClose"), `Mangonneau, Zombi 4 squares away: too close (${JSON.stringify(p)})`);
     p = await check(bow);
-    ctx.expect(!p.some(x => x.issue === "tooClose"), `Arbalète légère, Zombi à 4 cases : pas de portée minimale (${JSON.stringify(p)})`);
+    ctx.expect(!p.some(x => x.issue === "tooClose"), `Arbalète légère, Zombi 4 squares away: no minimum range (${JSON.stringify(p)})`);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 14 * g, y: at.y, elevation: 0 });
     await new Promise(resolve => setTimeout(resolve, 800));
     p = await check(mangonel);
-    ctx.expect(!p.length, `Mangonneau, Zombi à 14 cases : à portée (${JSON.stringify(p)})`);
+    ctx.expect(!p.length, `Mangonneau, Zombi 14 squares away: in range (${JSON.stringify(p)})`);
   }
 };

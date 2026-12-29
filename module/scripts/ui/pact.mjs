@@ -1,7 +1,7 @@
 /**
- * §16.45 : la fenêtre du Pacte de la lame — une arme de l'inventaire ou « Invoquer une arme… » (compendium de dnd5e, corps à
- * corps courante ou de guerre). Le type de dégâts se choisit à chaque attaque (§16.45). L'interface demande ;
- * runtime/spells/enchant.mjs (`pactWith`) lance.
+ * §16.45: the Pact of the Blade window — a weapon of the inventory or "Summon a weapon…" (dnd5e's compendium, Simple
+ * or Martial Melee). The damage type is chosen at each attack (§16.45). The interface asks;
+ * runtime/spells/enchant.mjs (`pactWith`) casts.
  */
 
 import { ownPactWeapons, pickConjuredWeapon } from "../adapter/spells/enchant.mjs";
@@ -10,7 +10,7 @@ import { weaponCard, pickCard } from "./cards.mjs";
 
 const CONJURE = "conjure";
 
-/** Rend `{ itemUuid | conjureUuid }`, ou null si l'on renonce. */
+/** Returns `{ itemUuid | conjureUuid }`, or null if one gives up. */
 export async function askPact(activity) {
   const weapons = ownPactWeapons(activity);
   const cards = [...weapons.map(weaponCard), `

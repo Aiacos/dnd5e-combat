@@ -1,18 +1,18 @@
 /**
- * Identifiants des items de modules premium qui n'en portent pas (`system.identifier` vide) : dnd5e retombe alors sur le
- * nom (documents/mixins/document.mjs:33, `formatIdentifier(this.name)`), que Babele traduit — « morsure-vampirique » en
- * français, « vampiric-bite » en anglais. Le moteur les reconnaît par leur source de compendium (`_stats.compendiumSource`,
- * que l'avancement de dnd5e garde : documents/advancement/item-grant.mjs:182) ou par leur id, s'ils ont été importés tels
- * quels. Clé : l'id du document dans le compendium (16 caractères) ; valeur : l'identifiant anglais, en kebab-case.
+ * Identifiers of the premium-module items that carry none (empty `system.identifier`): dnd5e then falls back on the
+ * name (documents/mixins/document.mjs:33, `formatIdentifier(this.name)`), which Babele translates — "morsure-vampirique" in
+ * French, "vampiric-bite" in English. The engine recognizes them by their compendium source (`_stats.compendiumSource`,
+ * which dnd5e's advancement keeps: documents/advancement/item-grant.mjs:182) or by their id, if they were imported as
+ * is. Key: the id of the document in the compendium (16 characters); value: the English identifier, in kebab-case.
  *
- * Vérifié dans le module premium `dnd-ravenloft-horrors-within` 1.0.1 (pack `options`, extrait dans
+ * Checked in the premium module `dnd-ravenloft-horrors-within` 1.0.1 (`options` pack, extracted into
  * `Foundry dnd5 module trad Ravenloft/work/rhw-en/options`). The Arcana Unleashed ids were read from a copy of the LevelDB packs of
  * `dnd-arcana-unleashed` 1.0.2 (2026-12-02).
  */
 
 export const SOURCE_IDENTIFIERS = Object.freeze({
-  // O1 (§335) : les quatre anneaux de maîtrise élémentaire du Guide partagent l'identifiant « ring-of-elemental-command » ; leurs défauts
-  // de donnée diffèrent (content/item-fixes.mjs). La Morsure de Harkon (Ravenloft) n'a pas d'identifiant.
+  // O1 (§335): the four rings of elemental command in the Guide share the identifier "ring-of-elemental-command"; their data
+  // defaults differ (content/item-fixes.mjs). Harkon's Bite (Ravenloft) has no identifier.
   dmgAirRingOfElem: "ring-of-elemental-command-air",
   dmgEarthRingOfEl: "ring-of-elemental-command-earth",
   dmgFireRingOfEle: "ring-of-elemental-command-fire",
@@ -21,13 +21,13 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // escape check is declared (content/gear.mjs).
   "dmgFallingNetTra.tPDfcQTDsVmAeML0": "dmg-falling-net-trap",
   rhwHarkonsBite2Q: "harkons-bite",
-  // K6 (§327) : capacités du Monster Manual et de Ravenloft dont l'identifiant est celui d'une règle du PHB — la Riposte du Capitaine
-  // pirate n'est pas la manœuvre du Maître de guerre, la Protection du Gardien bouclier pas le style de combat, le Présage du Cyclope
-  // oracle pas celui du Devin, l'Échappatoire brumeuse du Vampire pas l'invocation de l'Occultiste, la Toile de l'Araignée géante pas le
-  // sort, le Ralliement de l'Amiral pirate pas l'aptitude du Chevalier occulte. Un identifiant propre : seule la couche texte s'y applique.
+  // K6 (§327): Monster Manual and Ravenloft abilities whose identifier is that of a PHB rule — the Pirate Captain's Riposte
+  // is not the Battle Master maneuver, the Shield Guardian's Protection is not the fighting style, the Oracle Cyclops's Foretelling
+  // is not the Diviner's, the Vampire's Misty Escape is not the Warlock invocation, the Giant Spider's Web is not the
+  // spell, the Pirate Admiral's Rally is not the Eldritch Knight feature. A proper identifier: only the text layer applies to it.
   mmRiposte0000000: "mm-riposte",
-  // Présence imposante des dragons rouges (SRD 5.2) : l'action légendaire lance Injonction ; elle n'a rien de la
-  // « commanding-presence » du Guerrier (un bonus aux tests de Charisme), dont elle portait l'entrée par homonymie.
+  // Red Dragons' Commanding Presence (SRD 5.2): the legendary action casts Command; it has nothing of the Fighter's
+  // "commanding-presence" (a bonus to Charisma checks), whose entry it carried by namesake.
   "mmAdultRedDragon.mmCommandingPres": "mm-commanding-presence",
   "mmAncientRedDrag.mmCommandingPres": "mm-commanding-presence",
   // The Chain Devil's Chain (SRD 5.2): an attack, not the chain of the adventuring gear ("chain": binding a creature), whose
@@ -38,18 +38,18 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   mmMistyEscape000: "mm-misty-escape",
   E2ZOsODrA6ydRBro: "mm-misty-escape",
   mmWeb00000000000: "mm-web",
-  // §435 : la Submersion de l'Élémentaire de l'eau n'est pas le marteau légendaire « Whelm » du Guide (content/item-fixes.mjs, O3) —
-  // l'entrée de l'arme remplaçait la couche texte de la créature, et ses dégâts au début de son tour (`originTurnStart`) étaient perdus.
+  // §435: the Water Elemental's Whelm is not the Guide's legendary hammer "Whelm" (content/item-fixes.mjs, O3) —
+  // the weapon's entry replaced the creature's text layer, and its damage at the start of its turn (`originTurnStart`) was lost.
   mmWhelm000000000: "mm-whelm",
   Z40sOvc1VYKqWqA6: "mm-rally",
-  // §334 : défauts de donnée propres à une créature — clé « acteur.item » de la source de compendium (l'id d'item est partagé).
+  // §334: data defaults specific to one creature — "actor.item" key of the compendium source (the item id is shared).
   "mmHomunculus0000.mmBite0000000000": "mm-homunculus-bite",
   "mmPseudodragon00.mmSting000000000": "mm-pseudodragon-sting",
   "mmWereboar000000.mmGore0000000000": "mm-wereboar-gore",
-  // Aura de feu « chaque créature » (SRD 5.2), sous l'identifiant partagé « fire-aura » (« de son choix » : Azers, Salamandres).
+  // Fire Aura "each creature" (SRD 5.2), under the shared identifier "fire-aura" ("of its choice": Azers, Salamanders).
   "mmFireElemental0.mmFireAura000000": "mm-fire-aura-each",
   "mmBalor000000000.mmFireAura000000": "mm-balor-fire-aura",
-  // Morsure des autres lycanthropes (SRD 5.2) : même clause que la Défense du Sanglier-garou, sous l'identifiant partagé « bite ».
+  // Bite of the other lycanthropes (SRD 5.2): same clause as the Wereboar's Tusk, under the shared identifier "bite".
   "mmWerebear000000.mmBite0000000000": "mm-werebear-bite",
   "mmWererat0000000.mmBite0000000000": "mm-wererat-bite",
   "mmWeretiger00000.mmBite0000000000": "mm-weretiger-bite",
@@ -57,15 +57,15 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   "mmWight000000000.mmLifeDrain00000": "mm-wight-life-drain",
   "mmBeholder000000.mmEyeRays0000000": "mm-beholder-eye-rays",
   "mmDeathTyrant000.mmEyeRays0000000": "mm-beholder-eye-rays",
-  // Espèce Dhampir (Ravenloft: The Horrors Within).
+  // Dhampir species (Ravenloft: The Horrors Within).
   rhwVampiricBitnE: "vampiric-bite",
   rhwSpiderClimb7F: "spider-climb",
-  // Domaine de la Tombe (clerc).
+  // Grave Domain (Cleric).
   rhwCSCircleofMOG: "circle-of-mortality",
   rhwCSPathtotheCb: "path-to-the-grave",
   rhwCSSentinelaOa: "sentinel-at-deaths-door",
   rhwCSDivineRea8I: "divine-reaper",
-  // §93 : Dons sombres.
+  // §93: Dark Gifts.
   rhwAberrantAnato: "aberrant-anatomy",
   rhwEchoingSoulGK: "echoing-soul",
   rhwLivingShadow2: "living-shadow",
@@ -73,14 +73,14 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   rhwWatchersGH8OL: "watchers",
   rhwGatheredWhisp: "gathered-whispers",
   rhwSecondSkinkc1: "second-skin",
-  // §94 : dons et traits d'espèce.
+  // §94: feats and species traits.
   rhwSurvivor2zrM3: "survivor-ravenloft",
   rhwMistWalkerlge: "mist-walker",
   rhwSharpEyev8PBf: "sharp-eye-ravenloft",
   rhwKnowledgefraL: "knowledge-from-a-past-life",
   rhwHowlA3f2I58L3: "lupin-howl",
   rhwFeralPounce7E: "feral-pounce",
-  // §95 : sous-classes — Patron Mort-vivant, Fantôme, Sorcellerie de l'ombre, Gardien creux.
+  // §95: subclasses — Undead Patron, Ghost, Shadow Sorcery, Hollow Warden.
   rhwUPFormofDreOJ: "form-of-dread",
   rhwUPNecroticHYI: "necrotic-husk",
   rhwPRWailsfromLz: "wails-from-the-grave",
@@ -94,7 +94,7 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   rhwPRDeathsFriHo: "deaths-friend",   // §447
   rhwHWWrathofth3C: "wrath-of-the-wild",
   rhwHWAncientMibA: "ancient-might",
-  // §96 : Collège des esprits.
+  // §96: College of Spirits.
   rhwCSAvengerSpv2: "avenger-spirit",
   rhwCSBruteSpir1q: "brute-spirit",
   rhwCSCowardSpi34: "coward-spirit",
@@ -102,23 +102,23 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   rhwCSPriestSpi36: "priest-spirit",
   rhwCSShadeSpirvt: "shade-spirit",
   rhwCSEmpoweredtO: "empowered-channeling",
-  // §88 : la Parade du Maître de guerre (Manuel des joueurs) porte l'identifiant « parry » de la Parade du Monster Manual (§74), dont la
-  // règle diffère (CA + maîtrise contre réduction des dégâts) : reconnue par sa source.
+  // §88: the Battle Master's Parry (Player's Handbook) carries the identifier "parry" of the Monster Manual's Parry (§74), whose
+  // rule differs (AC + proficiency versus damage reduction): recognized by its source.
   phbmnvParry00000: "parry-maneuver",
-  // §295 (repasse) : le Maléfice du protecteur Grand Ancien (pack de classes, identifiant « great-old-one-hex ») est le sort Maléfice —
-  // mêmes activités, mêmes six effets (avec le Désavantage aux sauvegardes de Maléfice occulte) : reconnu comme « hex » (1d6, choix d'un
-  // effet, Délivrance des malédictions). La copie d'Assassinat de Heroes of the Borderlands porte l'identifiant « assasinate » sous le
-  // même id que celle du Manuel.
+  // §295 (second pass): the Great Old One patron's Hex (class pack, identifier "great-old-one-hex") is the Hex spell —
+  // same activities, same six effects (with Disadvantage on Hex's saving throws): recognized as "hex" (1d6, choice of an
+  // effect, Remove Curse). The Heroes of the Borderlands copy of Assassinate carries the identifier "assasinate" under the
+  // same id as the Handbook's.
   n2qsI3p9HBVQIjeK: "hex",
   phbrgeAssasinate: "assassinate",
-  // §298 : l'Attaque supplémentaire du Collège de la vaillance porte l'identifiant commun « extra-attack » ; elle permet en plus un tour
-  // de magie à la place d'une attaque. Reconnue à part (adapter/turn/turn.mjs lui garde ses deux attaques).
+  // §298: the Extra Attack of the College of Valor carries the common "extra-attack" identifier; it also allows a
+  // cantrip in place of one attack. Recognized separately (adapter/turn/turn.mjs keeps its two attacks).
   phbbrdExtraAttac: "valor-extra-attack",
   // §652 (issue #346, Aiacos): the Bladesinger's Extra Attack (Heroes of Faerûn, `dnd-heroes-faerun`, pack `options`) carries the
   // common `extra-attack` identifier too, and also lets a Wizard cantrip replace one of the attacks. Id from the issue's reading of
   // the official item; the module is not installed here, so it was not read on disk.
   hofBldExtraAttac: "bladesinger-extra-attack",
-  // §305 : le Compagnon réanimé de Ravenloft (sans identifiant propre).
+  // §305: Ravenloft's Reanimated Companion (no identifier of its own).
   rhwRECompanionqV: "reanimated-companion",
   // Arcana Unleashed (`dnd-arcana-unleashed` 1.0.2, lot 0): documents shipped with an empty `system.identifier` — dnd5e falls
   // back on the name, which a translation changes. Spells (pack `spells`, 14 of 33):
@@ -203,6 +203,173 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   "pbsoWaterWeird00.t9sY6EXCDrZ1Gsu2": "pbso-water-weird-constrict",
   // Player's Handbook 2024 (dnd-players-handbook), second lot: features whose items share an identifier or carry none.
   VSfvWi5FOm2U6pfm: "xphb-beast-of-the-land-beasts-strike",
+  // Ravenloft: The Horrors Within (`dnd-ravenloft-horrors-within` 2.0.0, packs `actors` and `options`): features of its creatures and
+  // two Dark Gifts. Their items carry an identifier several creatures share, or none; each is bound to an identifier of its own
+  // (content/ravenloft-features.mjs).
+  rhwSSBeastsofIjA: "beasts-of-ill-omen",
+  Lvm4rOAMHMogiXSG: "rhw-ankhtepot-hand-of-fate",
+  "0lF8tksd8h6IQUZF": "rhw-azalin-rex-paralyzing-touch",
+  "27YXQMHnCqs0hdlo": "rhw-bodytaker-plant-entrapping-pod",
+  Fay02sPo4HI6ciER: "rhw-bodytaker-plant-transfer-harm",
+  "91wal1aZ1z9VWcvX": "rhw-boneless-smother",
+  Un9uL9CKCtllMZMX: "rhw-carrion-stalker-stinger",
+  "4tM280Qr1ZwMvON4": "rhw-carrion-stalker-tentacle",
+  WSLjCUT20BoUKWpD: "rhw-chakuna-barbed-spear",
+  em0NMq8buG87RC0X: "rhw-cthulhu-multiattack",
+  GSx10MvvKK9gPDxo: "rhw-cthulhu-warp",
+  sgU6xcIKK9h5Xsyt: "rhw-deaths-head-tree-overhanging-branches",
+  eLOSKOLzVSfZQiB1: "rhw-dullahan-headless-wail",
+  GA9PvNBZO0zyXY37: "rhw-ebonbane-multiattack",
+  A21ssYMMajuZx0yn: "rhw-ebonbane-possess-dead",
+  X2TcdltZnddvrAvV: "rhw-ez-davenir-bolster-allies",
+  lQejcNiAniKkjxS1: "rhw-ez-davenir-curse-of-the-all-seeing-eye",
+  EAivnKOgUiHdrP1L: "rhw-gallows-speaker-aura-of-violence",
+  e0roIguDxJ1VLbNQ: "rhw-gallows-speaker-howling-wind",
+  ObipnuT0vRiBo1lM: "rhw-greater-star-spawn-emissary-unearthly-bile",
+  r6g6Z6O7TM7sMgNi: "rhw-gug-chew",
+  bkbAP80CotZv5I6H: "rhw-harkon-lukas-bite-dire-wolf-or-hybrid-form-only",
+  LcP8nktwp4EpulIE: "rhw-harkon-lukas-multiattack",
+  bGAsFeY64xKifqZq: "rhw-inquisitor-of-the-mind-fire-multiattack",
+  RanU7yDrlCTfn6Go: "rhw-inquisitor-of-the-sword-metabolic-control",
+  oC7Q0PtHVXIN50wI: "rhw-ivan-dilisnya-deadly-contraption",
+  JANYGGSqiAeg6Ef8: "rhw-ivan-dilisnya-trapped-ground",
+  dWHvHc8hlpgJDz3f: "rhw-loup-garou-bite-dire-wolf-or-hybrid-form-only",
+  XpPJ4obwe52rHsYZ: "rhw-loup-garou-multiattack",
+  GL2hgRPKSrSpjeIn: "rhw-madam-eva-apocalyptic-visions",
+  zdZZLWIhuMX5bYvn: "rhw-madam-eva-radiant-flame",
+  "18iT0VWz1L1t5frJ": "rhw-mordenheims-monster-violent-leap",
+  fiw80gvKH0lptwqZ: "rhw-necrichor-blood-puppeteering",
+  KKQ4hk8IPs4riPb0: "rhw-priest-of-osybus-soul-tattoo",
+  "87Im8T56aRP1Orly": "rhw-ramya-vasavadan-illusory-disguise",
+  fcPBMuApJiupWczg: "rhw-ramya-vasavadan-words-of-silence",
+  NougO4ghmlVxJCDo: "rhw-relentless-nightmare-multiattack",
+  "3hV1rwvEINA52Z5K": "rhw-rudolph-van-richten-silver-sword-cane",
+  Ok0SNjp30aj3jYkx: "rhw-saidra-dhonaire-multiattack",
+  tU1l51Dhxm0OMgFS: "rhw-shoggoth-suction-burst",
+  "0cJitouE00FEAWbI": "rhw-strahd-von-zarovich-multiattack",
+  yFf6sf5BtD1RlIxV: "rhw-strigoi-protective-swarm",
+  jxgxAAZwilJRNWrA: "rhw-vampire-mind-flayer-sunlight-hypersensitivity",
+  NAgdRSOwQzKLkPM8: "rhw-vampire-nosferatu-sunlight-hypersensitivity",
+  "7yX4JhsnwQj8nz3s": "rhw-viktra-mordenheim-bolster-inventions",
+  c90Cl09SbCpES3bd: "rhw-viktra-mordenheim-syringe",
+  JWanKcqy1P7GWNKU: "rhw-vladeska-drakov-dreadful-impaling",
+  qezDHCo0SVdY9OGu: "rhw-waxwork-meltable",
+  ZNTd4mGBAzqn7jkw: "rhw-wereraven-beak-raven-or-hybrid-form-only",
+  JV3DiFVJj4ql67F9: "rhw-wereraven-multiattack",
+  uQPa2pcKxMBowuP9: "rhw-yithian-mind-swap",
+  rhwCSWayfarerSqp: "wayfarer-spirit",
+  // Monster Manual 2024 (dnd-monster-manual), second lot: features whose items share an identifier or carry none.
+  "mmAbominableYeti.mmFearOfFire0000": "xmm-abominable-yeti-fear-of-fire",
+  "mmAdultBrassDrag.mmBlazingLight00": "xmm-adult-brass-dragon-blazing-light",
+  "mmAdultCopperDra.mmGigglingMagic0": "xmm-adult-copper-dragon-giggling-magic",
+  "mmAdultGoldDrago.mmBanish00000000": "xmm-adult-gold-dragon-banish",
+  mmWhirlwind00000: "xmm-air-elemental-whirlwind",
+  "mmAncientBlackDr.mmCloudOfInsects": "xmm-ancient-black-dragon-cloud-of-insects",
+  "mmAncientCopperD.mmGigglingMagic0": "xmm-ancient-copper-dragon-giggling-magic",
+  "mmAncientGoldDra.mmBanish00000000": "xmm-ancient-gold-dragon-banish",
+  mmAnimalSpirit00: "xmm-animal-lord-animal-spirit",
+  mmSmother0000000: "xmm-animated-rug-of-smothering-smother",
+  mmSpitefulEscape: "xmm-arch-hag-spiteful-escape",
+  mmTongueTwister0: "xmm-arch-hag-tongue-twister",
+  mmWitchStrike000: "xmm-arch-hag-witch-strike",
+  mmLightningBlade: "xmm-balor-lightning-blade",
+  mmDeadlyAim00000: "xmm-bandit-crime-lord-deadly-aim",
+  PgG2vKHFrfCXVlQZ: "xmm-banshee-deathly-wail",
+  mmInfernalGlaive: "xmm-bearded-devil-infernal-glaive",
+  mmDissolvingPseu: "xmm-black-pudding-dissolving-pseudopod",
+  "mmBlackPudding00.mmSplit000000000": "xmm-black-pudding-split",
+  mmDecay000000000: "xmm-blob-of-annihilation-decay",
+  "mmBugbearStalker.mmAbduct00000000": "xmm-bugbear-stalker-abduct",
+  "mmBugbearWarrior.mmAbduct00000000": "xmm-bugbear-warrior-abduct",
+  "mmBulette0000000.mmLeap0000000000": "xmm-bulette-leap",
+  "mmBulettePup0000.mmLeap0000000000": "xmm-bulette-pup-leap",
+  "mmBullywugBogSag.mmLeap0000000000": "xmm-bullywug-bog-sage-leap",
+  "mmBullywugWarrio.mmLeap0000000000": "xmm-bullywug-warrior-leap",
+  mmUnnervingGaze0: "xmm-chain-devil-unnerving-gaze",
+  mmHasten00000000: "xmm-clay-golem-hasten",
+  mmAttach00000000: "xmm-cloaker-attach",
+  "mmCouatl00000000.mmConstrict00000": "xmm-couatl-constrict",
+  mmCrush000000000: "xmm-darkmantle-crush",
+  DXSZEBm7EZIT7A9Z: "xmm-darkmantle-darkness-aura",
+  yDu5v2Fj4bPhdXgS: "xmm-death-slaad-chaos-blade",
+  mmDreadfulHowl00: "xmm-dire-worg-dreadful-howl",
+  "9QFfXoIfnqAlzAZg": "xmm-dracolich-life-suppression",
+  Ml3peAqEgqgm95nj: "xmm-dracolich-terrifying-presence",
+  mmCataclysmicEve: "xmm-elemental-cataclysm-cataclysmic-event",
+  mmElementalClaw0: "xmm-elemental-cultist-elemental-claw",
+  "mmElephant000000.mmTrample0000000": "xmm-elephant-trample",
+  mmWebStrand00000: "xmm-ettercap-web-strand",
+  "5LN8JEIko2tgE2WO": "xmm-ettin-morningstar",
+  mmProneDeficienc: "xmm-flumph-prone-deficiency",
+  "mmGalebDuhr00000.mmAvalancheSlam0": "xmm-galeb-duhr-avalanche-slam",
+  "mmGiantApe000000.mmLeap0000000000": "xmm-giant-ape-leap",
+  "mmGiantHyena0000.mmRampage0000000": "xmm-giant-hyena-rampage",
+  "mmGiantOctopus00.mmInkCloud000000": "xmm-giant-octopus-ink-cloud",
+  "mmGiantOctopus00.mmTentacles00000": "xmm-giant-octopus-tentacles",
+  mmAberrantGround: "xmm-gibbering-mouther-aberrant-ground",
+  "mmGnollDemoniac0.mmRampage0000000": "xmm-gnoll-demoniac-rampage",
+  "mmGnollFangOfYee.mmRampage0000000": "xmm-gnoll-fang-of-yeenoghu-rampage",
+  mmInciteRampage0: "xmm-gnoll-pack-lord-incite-rampage",
+  "mmGnollPackLord0.mmRampage0000000": "xmm-gnoll-pack-lord-rampage",
+  mmJinx0000000000: "xmm-goblin-hexer-jinx",
+  mmChaosClaw00000: "xmm-gray-slaad-chaos-claw",
+  mmChaosStaff0000: "xmm-green-slaad-chaos-staff",
+  "mmGrell000000000.mmAbduct00000000": "xmm-grell-abduct",
+  mmLifedrainingRo: "xmm-gulthias-blight-life-draining-root",
+  mmHauntedZone000: "xmm-haunting-revenant-haunted-zone",
+  mmInvitation0000: "xmm-haunting-revenant-invitation",
+  "mmHauntingRevena.mmObjectSlam0000": "xmm-haunting-revenant-object-slam",
+  mmHook0000000000: "xmm-hook-horror-hook",
+  mmInfernalTail00: "xmm-horned-devil-infernal-tail",
+  mmNightmare00000: "xmm-incubus-nightmare",
+  mmStealBody00000: "xmm-intellect-devourer-steal-body",
+  mmVortex00000000: "xmm-invisible-stalker-vortex",
+  "mmJuvenileShadow.mmLivingShadow00": "xmm-juvenile-shadow-dragon-living-shadow",
+  mmFling000000000: "xmm-kraken-fling",
+  mmToxicInk000000: "xmm-kraken-toxic-ink",
+  "mmLacedonGhoul00.mmClaw0000000000": "xmm-lacedon-ghoul-claw",
+  "mmLizardfolkSove.mmCharge00000000": "xmm-lizardfolk-sovereign-charge",
+  mmIgnitedIllumin: "xmm-magmin-ignited-illumination",
+  "mmMarilith000000.mmConstrict00000": "xmm-marilith-constrict",
+  mmAdhesive000000: "xmm-mimic-adhesive-object-form-only",
+  "mmMimic000000000.mmPseudopod00000": "xmm-mimic-pseudopod",
+  "mmMyconidAdult00.mmSunSickness000": "xmm-myconid-adult-sun-sickness",
+  "mmMyconidSoverei.mmSunSickness000": "xmm-myconid-sovereign-sun-sickness",
+  "mmMyconidSprout0.mmSunSickness000": "xmm-myconid-sprout-sun-sickness",
+  "mmOchreJelly0000.mmSplit000000000": "xmm-ochre-jelly-split",
+  ga8EjLxOh3HQeKuj: "xmm-octopus-ink-cloud",
+  "mmPhaseSpider000.mmBite0000000000": "xmm-phase-spider-bite",
+  mmDrop0000000000: "xmm-piercer-drop",
+  "mmPixie000000000.mmFaerieDust0000": "xmm-pixie-faerie-dust",
+  "mmPixieWonderbri.mmFaerieDust0000": "xmm-pixie-wonderbringer-faerie-dust",
+  mmTelekineticThr: "xmm-poltergeist-telekinetic-thrust",
+  "mmPsychicGrayOoz.mmPseudopod00000": "xmm-psychic-gray-ooze-pseudopod",
+  mmInjectingClaw0: "xmm-red-slaad-injecting-claw",
+  LuIttybjU4f7tGCs: "xmm-revenant-vow-of-revenge",
+  "mmRoper000000000.mmTentacle000000": "xmm-roper-tentacle",
+  mmFiendishBlood0: "xmm-sahuagin-baron-fiendish-blood",
+  mmAim00000000000: "xmm-scout-captain-aim",
+  "mmShadowDragon00.mmLivingShadow00": "xmm-shadow-dragon-living-shadow",
+  mmVeilOfShadow00: "xmm-shadow-dragon-veil-of-shadow",
+  mmCurseOfTheRidd: "xmm-sphinx-of-secrets-curse-of-the-riddle",
+  uiOacfEeMdLH84D7: "xmm-sphinx-of-wonder-burst-of-ingenuity",
+  mmSwarmOfProbosc: "xmm-swarm-of-stirges-swarm-of-proboscises",
+  kBI2qYix7GyXmhaD: "xmm-tarrasque-world-shaking-movement",
+  lqG4KueiyzdOy01v: "xmm-treant-animate-trees",
+  mmGraspingRoot00: "xmm-tree-blight-grasping-root",
+  "mmTriceratops000.mmGore0000000000": "xmm-triceratops-gore",
+  mmHypnoticGaze00: "xmm-ultroloth-hypnotic-gaze",
+  OllBlUMXahoLf3DA: "xmm-umber-hulk-confusing-gaze",
+  "mmVampire0000000.mmBite0000000000": "xmm-vampire-bite-bat-or-vampire-form-only",
+  mmSunlightHypers: "xmm-vampire-nightbringer-sunlight-hypersensitivity",
+  "mmVampireSpawn00.mmBite0000000000": "xmm-vampire-spawn-bite",
+  mmAbsorbBody0000: "xmm-violet-fungus-necrohulk-absorb-body",
+  mmSporeBomb00000: "xmm-violet-fungus-necrohulk-spore-bomb",
+  mmCounterattack0: "xmm-warrior-commander-counterattack",
+  cWEx0aUNtgAiphWk: "xmm-warrior-commander-greatsword",
+  "mmWillowisp00000.mmVanish00000000": "xmm-will-o-wisp-vanish",
+  "mmWorg0000000000.mmBite0000000000": "xmm-worg-bite",
+  "mmYeti0000000000.mmFearOfFire0000": "xmm-yeti-fear-of-fire",
   // Adventures in Faerûn (dnd-adventures-faerun), second lot: features whose items share an identifier or carry none.
   MlwHFUOiTJ3hSPr8: "fraif-biha-babir-tail-marid-form-only",
   aWOJR6VNvZoKnQiZ: "fraif-cultist-of-bane-determined-survivor",
@@ -220,10 +387,11 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
 });
 
 /**
- * O5b (SPEC §340) : les effets d'enchantement des armes et armures magiques du Guide du maître 2024, par id → l'identifiant de l'objet
- * qui les pose. Une arme enchantée garde son propre identifiant (« longsword ») ; l'enchantement appliqué garde l'id de son effet
- * d'origine (dnd5e, activity/enchant.mjs : `effect.clone(…).toObject()` créé avec `keepId`), même quand l'objet qui l'a posé n'est plus
- * sur la fiche. Relevé dans le pack `equipment` du Guide (2.0.0) ; les enchantements « Enspelled » (ids partagés) n'y sont pas.
+ * O5b (SPEC §340): the enchantment effects of the 2024 Dungeon Master's Guide magic weapons and armor, by id → the
+ * identifier of the item that applies them. An enchanted weapon keeps its own identifier ("longsword"); the applied
+ * enchantment keeps the id of its original effect (dnd5e, activity/enchant.mjs: `effect.clone(…).toObject()` created with
+ * `keepId`), even when the item that applied it is no longer on the sheet. Surveyed in the Guide's `equipment` pack (2.0.0);
+ * the "Enspelled" enchantments (shared ids) are not there.
  */
 export const ENCHANTMENT_SOURCES = Object.freeze({
   rkijTbDVcBViZ8hs: "demon-armor",
@@ -238,7 +406,7 @@ export const ENCHANTMENT_SOURCES = Object.freeze({
   "3hRQ0o8Q1nmj5WwB": "luck-blade",
   L4ylYIFxr0vdht6M: "oathbow", J4bEaPvFwAGKSrPm: "berserker-axe", RSpASIW4HbToM7yC: "hammer-of-thunderbolts", qiwTWGRINh3WFPaA: "nine-lives-stealer", fSXff5Y6ILs6gJT7: "sword-of-life-stealing", vRcdxeUa3i4BjM3i: "sword-of-vengeance",
   nxid1s2CZrB06HH8: "sword-of-sharpness",
-  // O9h (§363) : Parchemin de protection, un profil par type de créature.
+  // O9h (§363): Scroll of Protection, one profile per creature type.
   BFfhMUlqxRCc8RVd: "scroll-of-protection-aberration", S6ExnY9BBE2pR0fr: "scroll-of-protection-beast", bbPsBexnD43dITRz: "scroll-of-protection-celestial", digyUmkB2vUGt81C: "scroll-of-protection-construct", TaWMk1UKev6qtNMW: "scroll-of-protection-dragon",
   Byvwe1NjGChfIS8X: "scroll-of-protection-elemental", xu5cGmok325TaOt5: "scroll-of-protection-humanoid", NzbOdx6nFdfqGIin: "scroll-of-protection-fey", "1MhKOwy5blXJtP9r": "scroll-of-protection-fiend", zECAU6TNjC2wJpGq: "scroll-of-protection-giant",
   IRF1OVqBXs7xNqcq: "scroll-of-protection-monstrosity", "4Xom4fAANNPxjb0k": "scroll-of-protection-ooze", jyIGfsCnReo9WEpN: "scroll-of-protection-plant", JvE43pQh6FVZ42qp: "scroll-of-protection-undead",

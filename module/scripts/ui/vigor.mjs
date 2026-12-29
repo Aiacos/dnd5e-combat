@@ -1,6 +1,6 @@
 /**
- * §16.46 : Vigueur arcanique — après le lancer, combien de dés de vie dépenser (de 1 au maximum permis par le niveau
- * d'emplacement et par ceux qui restent). L'interface demande ; runtime/damage/defenses.mjs soigne.
+ * §16.46: Arcane Vigor — after the casting, how many Hit Dice to spend (from 1 to the maximum allowed by the slot
+ * level and by those that are left). The interface asks; runtime/damage/defenses.mjs heals.
  */
 
 import { hitDiceHealOf, hitDiceChoice } from "../adapter/damage/defenses.mjs";

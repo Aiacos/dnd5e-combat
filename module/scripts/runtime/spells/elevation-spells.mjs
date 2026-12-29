@@ -1,13 +1,15 @@
 /**
- * §164 : des sorts qui changent l'élévation d'une créature.
- *  - Lévitation (`levitate: { effect, height, units }`) : le porteur de l'effet s'élève de `height` à la pose ; tant qu'il lévite, son
- *    effet porte l'immunité à « En chute » de dnd5e (content/spell-rules.mjs, `effectChanges`). §195 : l'effet tombé, il « redescend
- *    doucement jusqu'au sol » — le sol sous lui (`groundUnder`), par un déplacement `fall` (sans coût, sans dégâts), puis dnd5e réévalue
- *    sa chute (`updateFalling`, qui retire « En chute » s'il l'avait posé entre-temps).
- *  - Inversion de la gravité (étape `lift` sur une sauvegarde ratée, runtime/engine/engine.mjs) : la cible monte au sommet de la zone ; quand la
- *    zone tombe (concentration, durée), elle chute — §195 : la chute de dnd5e (`fallLikeDnd5e`, runtime/movement/climb.mjs : `updateFalling` puis
- *    `plummet`, 1d6 contondants par 3 m, 20d6 au plus, À terre si elle subit des dégâts).
- * Le token monte par `displace` (ni chemin, ni coût, ni attaque d'opportunité, comme `move-token`). MJ actif.
+ * §164: spells that change a creature's elevation.
+ *  - Levitate (`levitate: { effect, height, units }`): the bearer of the effect rises by `height` when it is placed; as long as
+ *    it levitates, its effect carries the immunity to dnd5e's "Falling" (content/spell-rules.mjs, `effectChanges`). §195: the
+ *    effect dropped, it "floats gently to the ground" — the ground under it (`groundUnder`), through a `fall` movement (without
+ *    cost, without damage), then dnd5e re-evaluates its fall (`updateFalling`, which removes "Falling" if it had set it
+ *    meanwhile).
+ *  - Reverse Gravity (step `lift` on a failed saving throw, runtime/engine/engine.mjs): the target rises to the top of the area;
+ *    when the area drops (concentration, duration), it falls — §195: the dnd5e fall (`fallLikeDnd5e`,
+ *    runtime/movement/climb.mjs: `updateFalling` then `plummet`, 1d6 Bludgeoning per 3 m, 20d6 at most, Prone if it takes
+ *    damage).
+ * The token rises through `displace` (neither path, nor cost, nor Opportunity Attack, like `move-token`). Active GM.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -19,16 +21,16 @@ import { lengthIn } from "../../adapter/movement/units.mjs";
 import { groundUnder } from "../../adapter/movement/altitude.mjs";
 import { fallLikeDnd5e } from "../movement/climb.mjs";
 
-/** Une hauteur dans l'unité de la grille de la scène. */
+/** A height in the unit of the scene's grid. */
 const toGrid = (scene, value, units) => lengthIn(value, units, scene.grid.units);
 
-/** Déplace le token à cette élévation, sur place. */
+/** Moves the token to this elevation, in place. */
 async function setElevation(token, elevation) {
   const { x, y, level } = token._source;
   await token.move([{ x, y, elevation, level, action: "displace" }], { [MODULE_ID]: { cleared: true } });
 }
 
-/** La règle `levitate` de l'item d'où vient cet effet, s'il en est l'effet. */
+/** The `levitate` rule of the item this effect comes from, if it is its effect. */
 function levitationOf(effect) {
   const rule = contentOf(originItemOf(effect)).entry?.levitate;
   return (rule && comesFromItemEffect(effect, rule.effect)) ? rule : null;
@@ -48,9 +50,9 @@ async function onCreateEffect(effect) {
 }
 
 /**
- * La Lévitation finie : le token se pose sur le sol sous lui (pas à l'élévation qu'il avait : il a pu passer au-dessus d'un fossé ou d'un
- * toit), en douceur — un déplacement `fall` (dnd5e : sans coût ; aucune carte de dégâts, celle-ci ne vient que de `plummet`) —, puis dnd5e
- * réévalue sa chute.
+ * Levitation ended: the token settles on the ground under it (not at the elevation it had: it may have passed over a ditch or a
+ * roof), gently — a `fall` move (dnd5e: no cost; no damage card, that one only comes from `plummet`) —, then dnd5e
+ * re-evaluates its fall.
  */
 async function onDeleteEffect(effect) {
   const actor = effect.parent;
@@ -69,7 +71,7 @@ async function onDeleteEffect(effect) {
   }
 }
 
-/** Étape `lift` (runtime/engine/engine.mjs) : la cible monte ; la zone qui l'a soulevée est notée sur son token. */
+/** Step `lift` (runtime/engine/engine.mjs): the target rises; the area that lifted it is recorded on its token. */
 export async function liftToken(token, step, region) {
   if ( !token ) return;
   const from = token._source.elevation ?? 0;
@@ -81,8 +83,8 @@ export async function liftToken(token, step, region) {
 }
 
 /**
- * La zone tombée : chacun de ceux qu'elle a soulevés chute — la chute de dnd5e (§195), jusqu'à la surface sous lui ; la carte de dégâts
- * de dnd5e est appliquée par le moteur (runtime/movement/climb.mjs, `onFallCard`), qui met À terre si la chute blesse.
+ * The area dropped: each of those it lifted falls — the dnd5e fall (§195), down to the surface under it; the dnd5e damage
+ * card is applied by the engine (runtime/movement/climb.mjs, `onFallCard`), which makes Prone if the fall wounds.
  */
 async function onDeleteRegion(region) {
   for ( const token of region.parent?.tokens ?? [] ) {

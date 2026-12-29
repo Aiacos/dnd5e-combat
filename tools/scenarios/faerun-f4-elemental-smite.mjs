@@ -87,7 +87,7 @@ export default {
 
     /**
      * The Paladin strikes the Bandit until it hits, answering the Core's smite question with `button`; then the Elemental Smite question is answered by
-     * `pick` (a function of the buttons, or null to close it). Rend { hit, asked } (asked: the window seen, or null).
+     * `pick` (a function of the buttons, or null to close it). Returns { hit, asked } (asked: the window seen, or null).
      */
     const strike = async (button, pick, { ms=14000 }={}) => {
       for ( let n = 0; n < 10; n++ ) {

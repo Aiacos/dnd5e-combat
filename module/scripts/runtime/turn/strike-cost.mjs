@@ -14,17 +14,18 @@ const isUnarmedStrike = activity => (activity?.type === "attack")
   && ((identifierOf(activity.item).id === "unarmed-strike") || (activity.attack?.type?.classification === "unarmed"));
 
 /**
- * §24 : ce que le Moine change au coût d'une frappe à mains nues. Déluge de coups ouvert : gratuite (`flurry`). Arts martiaux :
- * payée de l'action Bonus quand l'action (et les attaques qu'elle couvre) est épuisée.
- * Song of Victory (`afterCast.strike`): a weapon attack (not an unarmed strike) once the Action is spent, the budget carrying the mark of
- * this turn, is paid by the Bonus Action (core/turn/granted-strike.mjs).
+ * §24: what the Monk changes about the cost of an unarmed strike. Flurry of Blows open: free (`flurry`). Martial Arts: paid by the
+ * Bonus Action when the action (and the attacks it covers) is spent.
+ * Song of Victory (`afterCast.strike`): a weapon attack (not an unarmed strike) once the Action is spent, the budget carrying the
+ * mark of this turn, is paid by the Bonus Action (core/turn/granted-strike.mjs).
  */
 export function monkRequest(activity, request, budget) {
   if ( !request || !budget ) return request;
-  // §90 : Frappe commandée — l'attaque d'arme (ou à mains nues) ordonnée ce tour se paie par la Réaction, hors de l'action Attaquer.
+  // §90: "Commander's Strike" — the weapon (or unarmed) attack ordered this turn is paid with the Reaction,
+  // outside the Attack action.
   const strike = (activity?.type === "attack") && ["weapon", "unarmed"].includes(activity.attack?.type?.classification);
   if ( strike && budget.commanded && (budget.commanded.turn === currentTurnKey()) ) return { ...request, cost: "reaction", weaponAttack: false, commanded: true };
-  // §27 : Prêtre de guerre — l'attaque ouverte vaut aussi pour une arme.
+  // §27: War Priest — the open attack also applies to a weapon.
   const weapon = (activity?.type === "attack") && (activity.item?.type === "weapon");
   if ( ((budget.flurry ?? 0) > 0) && (isUnarmedStrike(activity) || (budget.flurryAny && weapon)) ) return { ...request, cost: "free", flurry: true };
   if ( weapon && !isUnarmedStrike(activity) && budget.grantedStrike ) {

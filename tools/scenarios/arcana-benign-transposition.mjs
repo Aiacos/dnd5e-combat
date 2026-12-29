@@ -1,13 +1,13 @@
 /**
  * Arcana Unleashed, V2 (lot 0 bench list; lot 7, F6): Benign Transposition (Conjurer) swaps the wizard and a creature by its
- * `teleport` activity. dnd5e's teleport activity plans nothing by itself (the card's "Teleport" button moves controlled tokens); DAS's
- * `swapPlaces: { activity, teleport: true, maxSize: "med" }` swaps on the usage card when a creature is targeted, as far as the
- * activity reaches (30 feet), both by teleport.
+ * `teleport` activity. dnd5e's teleport activity plans nothing by itself (the card's "Teleport" button moves controlled tokens);
+ * DAS's `swapPlaces: { activity, teleport: true, maxSize: "med" }` swaps on the usage card when a creature is targeted, as far as
+ * the activity reaches (30 feet), both by teleport.
  * Arène de test, Magicien and Guerrier (Medium): the feature lent.
  *  1. Guerrier 20 feet away, targeted: the two swap places; no window opens.
  *  2. Guerrier 40 feet away (beyond 30): DAS asks whether to do it anyway; answered no (window closed): nobody moves.
  *  3. No creature targeted: nothing moves (dnd5e's own teleport stays to the player).
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : positions, aptitude prêtée.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: positions, lent feature.
  */
 import { aun, available } from "../lib/arcana.mjs";
 
@@ -18,9 +18,9 @@ export default {
   name: "Arcana Unleashed — Benign Transposition échange les places par téléportation (V2)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Guerrier absent : non applicable"); return; }
+    if ( !["Magicien", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Guerrier missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const ally = await ctx.token("Guerrier");
     const grid = await ctx.gridSize();
@@ -42,11 +42,11 @@ export default {
     await ctx.use({ tokenId: mage.id, itemId: featId, activityId: SWAP_30, targetTokenIds: [ally.id] });
     await pause(3000);
     const m1 = await ctx.position(mage), a1 = await ctx.position(ally);
-    ctx.log(`à 6 m : Magicien ${m0.x},${m0.y} → ${m1.x},${m1.y} ; Guerrier ${near.x},${near.y} → ${a1.x},${a1.y}`);
-    ctx.expect((m1.x === near.x) && (m1.y === near.y), "à 6 m : le Magicien est à la place du Guerrier");
-    ctx.expect((a1.x === m0.x) && (a1.y === m0.y), "à 6 m : le Guerrier est à la place du Magicien");
+    ctx.log(`at 6 m: Magicien ${m0.x},${m0.y} → ${m1.x},${m1.y}; Guerrier ${near.x},${near.y} → ${a1.x},${a1.y}`);
+    ctx.expect((m1.x === near.x) && (m1.y === near.y), "at 6 m: the Magicien is where the Guerrier was");
+    ctx.expect((a1.x === m0.x) && (a1.y === m0.y), "at 6 m: the Guerrier is where the Magicien was");
     const opened = (await windows()).filter(w => !known.has(w.id));
-    ctx.expect(!opened.length, `aucune fenêtre ouverte (pas de placement natif concurrent)${opened.length ? ` : ${opened.map(w => w.title).join(", ")}` : ""}`);
+    ctx.expect(!opened.length, `no window open (no competing native placement)${opened.length ? `: ${opened.map(w => w.title).join(", ")}` : ""}`);
 
     // 2. 40 feet: asked, answered no.
     await ctx.call("move-token", { tokenId: mage.id, x: m0.x, y: m0.y, elevation: m0.elevation });
@@ -57,19 +57,19 @@ export default {
     await ctx.use({ tokenId: mage.id, itemId: featId, activityId: SWAP_30, targetTokenIds: [ally.id] });
     let ask = [];
     for ( let i = 0; (i < 10) && !ask.length; i++ ) { await pause(800); ask = (await windows()).filter(w => !known2.has(w.id)); }
-    ctx.log(`à 12 m : fenêtre(s) ${ask.map(w => w.title).join(", ") || "aucune"}`);
-    ctx.expect(ask.length > 0, "à 12 m (portée 9 m) : le moteur demande s'il faut le faire quand même");
+    ctx.log(`at 12 m: window(s) ${ask.map(w => w.title).join(", ") || "none"}`);
+    ctx.expect(ask.length > 0, "at 12 m (range 9 m): the engine asks whether to do it anyway");
     for ( const w of ask ) await ctx.engine("closeWindow", { id: w.id }).catch(() => {});
     await pause(2000);
     const m2 = await ctx.position(mage), a2 = await ctx.position(ally);
-    ctx.expect((m2.x === m0.x) && (a2.x === far.x), "réponse non : personne ne bouge");
+    ctx.expect((m2.x === m0.x) && (a2.x === far.x), "answer no: nobody moves");
 
     // 3. No target: nothing moves.
     await ctx.refill(mage, featId);
     await ctx.use({ tokenId: mage.id, itemId: featId, activityId: SWAP_30, targetTokenIds: [] });
     await pause(2500);
     const m3 = await ctx.position(mage), a3 = await ctx.position(ally);
-    ctx.expect((m3.x === m0.x) && (m3.y === m0.y) && (a3.x === far.x), "sans cible : personne ne bouge (la téléportation de dnd5e reste au joueur)");
+    ctx.expect((m3.x === m0.x) && (m3.y === m0.y) && (a3.x === far.x), "without a target: nobody moves (the dnd5e teleport stays with the player)");
     for ( const w of (await windows()).filter(w => !known.has(w.id)) ) await ctx.engine("closeWindow", { id: w.id }).catch(() => {});
   }
 };

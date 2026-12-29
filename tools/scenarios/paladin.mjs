@@ -1,13 +1,13 @@
 /**
- * Le Paladin et les sorts de châtiment (SPEC §25), monde `dnd-6`. Le Paladin (niveau 8, Châtiment divin et Vœu d'inimitié sur sa
- * fiche) reçoit, prêté depuis le compendium du Manuel des joueurs, le Châtiment de tonnerre ; le Bandit reçoit 300 PV. Vérifie :
- *  - Châtiment divin gratuit : la question au coup d'épée longue, +2d8 radiants au jet de dégâts, l'utilisation dépensée, l'action
- *    Bonus dépensée ;
- *  - Châtiment de tonnerre par un emplacement de niveau 2 : +3d6 tonnerre, l'emplacement dépensé, la sauvegarde de Force jouée sur
- *    le Bandit (À terre ⇔ ratée) ;
- *  - « Pas de châtiment » : rien d'ajouté, rien de dépensé ;
- *  - Vœu d'inimitié : l'attaque suivante contre la créature marquée a l'Avantage.
- * Remet positions, PV, emplacements, utilisations, états ; retire l'item prêté.
+ * The Paladin and the smite spells (SPEC §25), world `dnd-6`. The Paladin (level 8, Divine Smite and Vow of Enmity on their
+ * sheet) receives, lent from the Player's Handbook compendium, Thunderous Smite; the Bandit receives 300 HP. Checks:
+ *  - Free Divine Smite: the question on the longsword hit, +2d8 radiant to the damage roll, the use spent, the Bonus
+ *    Action spent;
+ *  - Thunderous Smite through a level 2 spell slot: +3d6 thunder, the slot spent, the Strength saving throw played on
+ *    the Bandit (Prone ⇔ failed);
+ *  - "No smite": nothing added, nothing spent;
+ *  - Vow of Enmity: the next attack against the marked creature has Advantage.
+ * Restores positions, HP, spell slots, uses, conditions; removes the lent item.
  */
 const MODULE_ID = "dnd5e-combat";
 const SPELLS = "dnd-players-handbook.spells";
@@ -26,9 +26,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Paladin", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -57,7 +57,7 @@ export default {
       const { data } = await ctx.call("get-compendium-entry", { uuid });
       const { _id, folder, ownership, _stats, ...itemData } = data;
       setPath(itemData, "flags.dnd5e.sourceId", uuid);
-      // Préparé, comme sur la fiche d'un paladin : un sort non préparé ne se propose pas en châtiment (issue #144).
+      // Prepared, as on a paladin's sheet: an unprepared spell is not offered as a smite (issue #144).
       setPath(itemData, "system.prepared", 1);
       const r = await ctx.call("upsert-actor-item", { actorId: pal.actorId, itemData, match: { path: "flags.dnd5e.sourceId", value: uuid } });
       ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: pal.actorId, itemId: r.id }).catch(() => {}));
@@ -79,12 +79,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -118,7 +118,7 @@ export default {
       const u = await ctx.use({ tokenId: attacker.id, itemId, activityType: "attack", targetTokenIds: [target.id], usageConfig: { [MODULE_ID]: usage } });
       return { since, usage: u.usageMessageId };
     };
-    /** Frappe jusqu'à toucher (10 essais) en répondant `button` à la question du châtiment ; rend le jet de dégâts et ce qui a été vu. */
+    /** Strikes until a hit (10 attempts), answering `button` to the smite question; returns the damage roll and what was seen. */
     const smiteHit = async button => {
       for ( let n = 0; n < 10; n++ ) {
         const ids = await known();
@@ -133,24 +133,24 @@ export default {
       return null;
     };
 
-    await part("Châtiment divin gratuit", async () => {
+    await part("free Châtiment divin", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       await setSlots({ ...slots0, spell1: 0, spell2: 0 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const res = await smiteHit(/divin|Divine/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
       const smite = res.damage?.flags?.[MODULE_ID]?.smite;
       const formulas = (res.damage?.rolls ?? []).map(r => r.formula).join(" + ");
-      ctx.expect(smite?.formula === "2d8" && smite?.type === "radiant", `jet de dégâts : ${formulas} ; châtiment ${smite?.formula} ${smite?.type}`);
-      ctx.expect((await usesSpent()) === 1, `utilisation gratuite dépensée (${await usesSpent()})`);
-      ctx.expect((await budget())?.bonus === 0, `action Bonus dépensée (${(await budget())?.bonus})`);
+      ctx.expect(smite?.formula === "2d8" && smite?.type === "radiant", `damage rolls: ${formulas}; smite ${smite?.formula} ${smite?.type}`);
+      ctx.expect((await usesSpent()) === 1, `free use spent (${await usesSpent()})`);
+      ctx.expect((await budget())?.bonus === 0, `Bonus action spent (${(await budget())?.bonus})`);
     });
 
-    // §273 : Châtiment de protection — le Châtiment divin qui touche donne un Abri partiel au paladin et aux alliés de son Aura de
-    // protection, jusqu'au début de son prochain tour.
+    // §273: "Smite of Protection" — the Divine Smite that hits gives Half Cover to the paladin and to the allies of their Aura of
+    // Protection, until the start of their next turn.
     await part("Châtiment de protection", async () => {
       const guerrier = tokens.find(t => t.name === "Guerrier");
-      if ( !guerrier ) { ctx.log("Guerrier absent : partie sautée"); return; }
+      if ( !guerrier ) { ctx.log("Guerrier absent: part skipped"); return; }
       const gHome = await ctx.position(guerrier);
       ctx.restore(() => ctx.call("move-token", { tokenId: guerrier.id, x: gHome.x, y: gHome.y, elevation: gHome.elevation }).catch(() => {}));
       const { data } = await ctx.call("get-compendium-entry", { uuid: "Compendium.dnd-players-handbook.classes.Item.phbpdnSmiteOfPro" });
@@ -163,26 +163,26 @@ export default {
       await tough(); await place(bandit, g.x + grid, g.y);
       await place(guerrier, g.x, g.y + grid);
       await setSlots({ ...slots0, spell1: 0, spell2: 0 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const covered = async t => (await ctx.effectsFrom(t, "smite-of-protection")).filter(e => !e.disabled && (e.statuses ?? []).includes("coverHalf")).length > 0;
-      ctx.expect(!(await covered(pal)) && !(await covered(guerrier)), "avant le châtiment : pas d'Abri partiel");
+      ctx.expect(!(await covered(pal)) && !(await covered(guerrier)), "before the smite: no Abri partiel");
       const res = await smiteHit(/divin|Divine/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
       await pause(3000);
-      ctx.expect(await covered(pal), "après le Châtiment divin : le Paladin a l'Abri partiel");
-      ctx.expect(await covered(guerrier), "le Guerrier, dans l'Aura de protection : Abri partiel aussi");
+      ctx.expect(await covered(pal), "after the Châtiment divin: the Paladin has the Abri partiel");
+      ctx.expect(await covered(guerrier), "the Guerrier, in the Aura de protection: Abri partiel too");
     });
 
-    await part("Châtiment de tonnerre (niveau 2)", async () => {
+    await part("Châtiment de tonnerre (level 2)", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       await setUses(1);
       await setSlots({ ...slots0, spell1: 0, spell2: 1 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const res = await smiteHit(/tonnerre \(niveau 2\)|Thunderous Smite \(level 2\)/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
       const smite = res.damage?.flags?.[MODULE_ID]?.smite;
-      ctx.expect(smite?.formula === "3d6" && smite?.type === "thunder" && smite?.level === 2, `châtiment ${smite?.formula} ${smite?.type} au niveau ${smite?.level}`);
-      ctx.expect((await slots()).spell2 === 0, `emplacement de niveau 2 dépensé (${(await slots()).spell2})`);
+      ctx.expect(smite?.formula === "3d6" && smite?.type === "thunder" && smite?.level === 2, `smite ${smite?.formula} ${smite?.type} at level ${smite?.level}`);
+      ctx.expect((await slots()).spell2 === 0, `level 2 slot spent (${(await slots()).spell2})`);
       let save = null;
       for ( const stop = Date.now() + 15000; !save && (Date.now() < stop); await pause(500) ) {
         save = (await ctx.messagesSince(res.a.since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "cunningStrike");
@@ -191,55 +191,55 @@ export default {
       const t = r?.targets?.[0];
       await pause(1500);
       const prone = (await ctx.engine("stats", { tokenId: bandit.id }))?.statuses?.includes("prone");
-      ctx.expect(!!t?.save && (prone === !t.save.success), `Force ${t?.save?.total} (${t?.save?.success ? "réussie" : "ratée"}), À terre ${prone}`);
+      ctx.expect(!!t?.save && (prone === !t.save.success), `Strength ${t?.save?.total} (${t?.save?.success ? "success" : "failure"}), À terre ${prone}`);
     });
 
-    // §262 : Châtiment bannissant — la sauvegarde de Charisme ne joue que si le coup laisse la cible à 50 PV ou moins. Un emplacement
-    // de niveau 5 prêté (`override` : le Paladin niveau 8 n'en a pas).
+    // §262: Banishing Smite — the Charisma saving throw is only played if the hit leaves the target at 50 HP or fewer. A level
+    // 5 spell slot lent (`override`: the level 8 Paladin has none).
     const banish = async (hp, expectSave) => {
       await tough(); await place(bandit, g.x + grid, g.y);
       if ( hp !== 300 ) await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.attributes.hp.value": hp } });
       await setUses(1);
       await ctx.call("update-actor", { actorId: pal.actorId, actorData: { "system.spells.spell5.override": 1, "system.spells.spell5.value": 1 } });
       ctx.restore(() => ctx.call("update-actor", { actorId: pal.actorId, actorData: { "system.spells.spell5.override": null } }).catch(() => {}));
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const res = await smiteHit(/bannissant|Banishing/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
-      ctx.expect(res.damage?.flags?.[MODULE_ID]?.smite?.formula === "5d10", `+5d10 de force (${res.damage?.flags?.[MODULE_ID]?.smite?.formula})`);
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
+      ctx.expect(res.damage?.flags?.[MODULE_ID]?.smite?.formula === "5d10", `+5d10 force (${res.damage?.flags?.[MODULE_ID]?.smite?.formula})`);
       let save = null;
       for ( const stop = Date.now() + (expectSave ? 15000 : 6000); !save && (Date.now() < stop); await pause(500) ) {
         save = (await ctx.messagesSince(res.a.since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "cunningStrike");
       }
       const left = await ctx.hp(bandit);
-      if ( expectSave && (left <= 0) ) { ctx.log(`le Bandit est tombé (${left} PV) : pas de sauvegarde, comme il se doit`); return; }
-      ctx.expect(!!save === expectSave, `${left} PV après le coup : sauvegarde de Charisme ${save ? "jouée" : "non jouée"}`);
+      if ( expectSave && (left <= 0) ) { ctx.log(`the Bandit is down (${left} HP): no save, as it should be`); return; }
+      ctx.expect(!!save === expectSave, `${left} HP after the hit: Charisma save ${save ? "played" : "not played"}`);
     };
-    await part("Châtiment bannissant, cible à plus de 50 PV", () => banish(300, false));
-    await part("Châtiment bannissant, cible à 50 PV ou moins", () => banish(52, true));
+    await part("Châtiment bannissant, target above 50 HP", () => banish(300, false));
+    await part("Châtiment bannissant, target at 50 HP or less", () => banish(52, true));
 
-    await part("Pas de châtiment", async () => {
+    await part("No smite", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       await setSlots({ ...slots0, spell1: 1 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const res = await smiteHit(/Pas de châtiment|No smite/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
-      ctx.expect(res.asked.some(d => d.answered), `la question posée (${res.asked.map(d => d.buttons.join(" / ")).join(" ; ")})`);
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
+      ctx.expect(res.asked.some(d => d.answered), `the question asked (${res.asked.map(d => d.buttons.join(" / ")).join(" ; ")})`);
       ctx.expect(!res.damage?.flags?.[MODULE_ID]?.smite && (await usesSpent()) === 0 && (await slots()).spell1 === 1 && (await budget())?.bonus === 1,
-        `rien d'ajouté ni dépensé (utilisation ${await usesSpent()}, niveau 1 : ${(await slots()).spell1}, action Bonus ${(await budget())?.bonus})`);
+        `nothing added nor spent (use ${await usesSpent()}, level 1: ${(await slots()).spell1}, Bonus action ${(await budget())?.bonus})`);
     });
 
     await part("Vœu d'inimitié", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       await setUses(1);
       await setSlots({ ...slots0, spell1: 0, spell2: 0 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Paladin's turn") ) return;
       const attackFormula = async () => {
         const a = await attack(pal, sword, bandit, {});
         await ctx.settle(a.usage, { timeoutMs: 45000 }).catch(() => null);
         return (await ctx.messagesSince(a.since)).find(m => m.type === "attack")?.rolls?.[0]?.formula ?? "";
       };
       const before = await attackFormula();
-      ctx.expect(!/adv|kh/.test(before), `avant le vœu : ${before}`);
+      ctx.expect(!/adv|kh/.test(before), `before the vow: ${before}`);
       await remettre(); await tough(); await place(bandit, g.x + grid, g.y);
       const vow = await ctx.itemId(pal.id, "vow-of-enmity");
       const u = await ctx.use({ tokenId: pal.id, itemId: vow, targetTokenIds: [bandit.id], usageConfig: { [MODULE_ID]: { confirmed: true } } });
@@ -247,9 +247,9 @@ export default {
       await pause(2000);
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
       const marked = (data.delta?.effects ?? []).map(e => e.name).filter(n => /Vow|Vœu|Inimitié|Enmity/i.test(n));
-      ctx.expect(marked.length > 0, `le Bandit porte le vœu (${marked.join(", ")})`);
+      ctx.expect(marked.length > 0, `the Bandit carries the vow (${marked.join(", ")})`);
       const after = await attackFormula();
-      ctx.expect(/adv|kh/.test(after), `attaque contre le Bandit marqué : ${after}`);
+      ctx.expect(/adv|kh/.test(after), `attack against the marked Bandit: ${after}`);
     });
   }
 };

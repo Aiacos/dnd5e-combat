@@ -56,7 +56,7 @@ export default {
 
     /**
      * The Cible casts `itemId` at the targets. The bearer's save is forced to `face`; if a window opens it is answered with `pick`
-     * (the Cible's own save is then forced to `foeFace`). Rend what the window said, the hit points each lost, and the replay card.
+     * (the Cible's own save is then forced to `foeFace`). Returns what the window said, the hit points each lost, and the replay card.
      */
     async function cast(itemId, { slot=null, targets=[bearer], face=20, pick=null, foeFace=1, ms=30000, activityId=null, noMote=false, area=null }={}) {
       await ctx.setHp(foe, 500);

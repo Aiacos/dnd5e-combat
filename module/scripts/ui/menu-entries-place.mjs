@@ -11,8 +11,8 @@ import { loc } from "../runtime/shared.mjs";
 import { MENU_GROUPS, tagEntries } from "../core/table/menu-groups.mjs";
 
 /**
- * §18.24 : la porte sous la souris — le cœur note dans `canvas.walls.hover` le mur dont on survole l'icône de porte
- * (door-control.mjs, `_onMouseOver`, seulement pour qui a le droit « WALL_DOORS »).
+ * §18.24: the door under the mouse — the core notes in `canvas.walls.hover` the wall whose door icon is hovered
+ * (door-control.mjs, `_onMouseOver`, only for whoever has the "WALL_DOORS" permission).
  */
 export function hoveredDoor() {
   const wall = canvas.walls?.hover;
@@ -26,8 +26,8 @@ const LOCK_ENTRIES = {
 };
 
 /**
- * Ouvrir / fermer ; devant une porte verrouillée, la clé, crocheter et forcer (§244) ; pour le MJ, verrouiller / déverrouiller, et
- * remettre les essais à zéro.
+ * Open / close; in front of a locked door, the key, pick the lock and force (§244); for the GM, lock / unlock, and
+ * reset the attempts.
  */
 export function doorEntries(token, wall) {
   const state = doorState(wall);
@@ -36,7 +36,7 @@ export function doorEntries(token, wall) {
   // Dynamic stack (setting `stackUnfold`): `primary` — what a left click on the door's chip of the dynamic stack does at once.
   if ( token && (state === "open") ) entries.push({ icon: "fa-solid fa-door-closed", label: loc("Menu.Fermer"), primary: true, run: () => setDoorOpen(token, wall, false) });
   else if ( token ) entries.push({ icon: "fa-solid fa-door-open", label: loc("Menu.Ouvrir"), primary: true, run: () => setDoorOpen(token, wall, true) });
-  // §244 : la clé si on la porte, crocheter, forcer (sauf porte qui ne le peut pas) ; un essai déjà fait le dit.
+  // §244: the key if it is carried, pick the lock, force (except a door that cannot be); an attempt already made says so.
   // MOV-173: from out of reach a player is offered what a closed door offers; the lock's entries, key included, would tell it is locked.
   if ( token && (state === "locked") && mayUseDoor(game.user, wall.document) ) for ( const { method, spent } of lockEntriesFor(token, wall) ) {
     const entry = LOCK_ENTRIES[method];
@@ -44,9 +44,10 @@ export function doorEntries(token, wall) {
     entries.push({ icon: entry.icon, label, run: event => entry.run(token, wall, { event }) });
   }
   tagEntries(entries, MENU_GROUPS.DOOR);
-  // §247 : sur le client qui construit le menu d'une porte (clic droit, `api.ui.doorMenu`), hook `dnd5e-combat.doorMenu` :
-  // `(entries, { token, wall })` — `token` is null for the GM with no token in hand (#470); `wall` le WallDocument ; pousser `{ icon, label, run(event), group? }` (une porte piégée : « Désamorcer le
-  // piège »), placées après celles du moteur pour le joueur ; rien d'autre (le hook peut partir plusieurs fois).
+  // §247: on the client that builds a door's menu (right click, `api.ui.doorMenu`), hook `dnd5e-combat.doorMenu`:
+  // `(entries, { token, wall })` — `token` is null for the GM with no token in hand (#470); `wall` the WallDocument; push
+  // `{ icon, label, run(event), group? }` (a trapped door: "Disarm the
+  // trap"), placed after those of the engine for the player; nothing else (the hook may fire several times).
   entries.push(...neighbourEntries("doorMenu", { token, wall: wall.document }));
   if ( game.user.isGM && (state !== "open") ) {
     const locked = state === "locked";
@@ -58,7 +59,7 @@ export function doorEntries(token, wall) {
 }
 
 /**
- * §41.2 : sur un escalier, une échelle ou un ascenseur — une entrée par niveau où il mène (« Monter », « Descendre »).
+ * §41.2: on a staircase, ladder or elevator — one entry per level it leads to ("Go up", "Go down").
  */
 const STAIRS_ICONS = { up: "fa-solid fa-arrow-up-right-dots", down: "fa-solid fa-arrow-down-wide-short", level: "fa-solid fa-right-left" };
 const STAIRS_LABELS = { up: "Menu.Monter", down: "Menu.Descendre", level: "Menu.Rejoindre" };
@@ -68,28 +69,28 @@ export function stairsEntries(token, point) {
 }
 
 /**
- * §208 : l'entrée « Sauter en hauteur ici » (monter d'un saut sur une surface plus haute : estrade, rebord) — en bêta, derrière un
- * réglage de monde désactivé par défaut (décision de l'utilisateur, 2026-10-21 : peu utile pour l'instant, elle encombrait le menu).
+ * §208: the entry "Jump up here" (climbing by a jump onto a higher surface: dais, ledge) — in beta, behind a
+ * world setting off by default (user's decision, 2026-10-21: of little use for now, it cluttered the menu).
  */
 export const HIGH_JUMP_MENU_SETTING = "highJumpMenu";
 const highJumpOffered = () => { try { return game.settings.get(MODULE_ID, HIGH_JUMP_MENU_SETTING) === true; } catch { return false; } };
 
 /**
- * §243 : les modules voisins ajoutent leurs entrées au menu d'une case (un coffre posé au sol : « Fouiller ») par le hook
- * `dnd5e-combat.groundMenu` — `(entries, { token, point })` (`token` is null for the GM with no token in hand, #470), `point` le point de la scène cliqué, chaque entrée `{ icon, label,
- * run(event) }` poussée dans `entries`. Elles passent **avant** celles du moteur (ce qui est sur la case d'abord, puis s'y déplacer).
- * Comme `tokenMenu`, le hook peut partir plusieurs fois pour un même clic droit : un écouteur ne fait qu'ajouter des entrées.
+ * §243: neighbouring modules add their entries to a cell's menu (a chest lying on the ground: "Search") through the hook
+ * `dnd5e-combat.groundMenu` — `(entries, { token, point })` (`token` is null for the GM with no token in hand, #470), `point` the clicked scene point, each entry `{ icon, label,
+ * run(event) }` pushed into `entries`. They go **before** those of the engine (what is on the cell first, then moving there).
+ * Like `tokenMenu`, the hook may fire several times for one right click: a listener only adds entries.
  */
 function neighbourGroundEntries(token, point) {
-  // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
+  // §243: `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
   // Placed before the engine's entries; a listener only pushes (the hook fires several times per right-click).
   return neighbourEntries("groundMenu", { token, point });
 }
 
 /**
- * Les entrées qu'ajoutent les modules voisins par le hook `dnd5e-combat.<name>` — `(entries, context)`, pousser `{ icon, label,
- * run(event) }` ; une entrée sans libellé ou sans `run` est ignorée. `groundMenu` (§243) et `doorMenu` (§247 : `{ token, wall }`, le
- * WallDocument de la porte).
+ * The entries that neighbouring modules add through the hook `dnd5e-combat.<name>` — `(entries, context)`, push `{ icon, label,
+ * run(event) }`; an entry without a label or without `run` is ignored. `groundMenu` (§243) and `doorMenu` (§247: `{ token,
+ * wall }`, the door's WallDocument).
  */
 function neighbourEntries(name, context) {
   const entries = [];

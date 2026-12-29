@@ -3,14 +3,15 @@
  *  14. Necklace of the Beastly Familiar (Azurite), Beast Transformation: the familiar becomes a Giant Octopus and keeps its own Hit
  *      Points, with Temporary Hit Points equal to the octopus's Hit Points. Played as the card's "Transform" button does it
  *      (`Actor#transformInto` with the activity's settings: the button acts on the selected tokens, which the bench can't click).
- *      Observed, not checked: the return to its own form when the Temporary Hit Points run out, and after 10 minutes — neither dnd5e nor
- *      DAS does it today (the item's own Foundry note asks for "Restore Transformation" by hand). Left to the decision on N11 (a brick);
- *      the scenario prints what it sees ("N11 :").
- *  N12. Arcanist's Bestiary: the Charm Monster it casts (the spell's copy dnd5e puts on the sheet) — the Zombi (Undead) makes its save
- *      with Disadvantage, the Bandit (Humanoid) without (`saveDisadvantageFor` declared on the book, read through the item that cast
- *      the copy).
- * Arène de test: Magicien (wizard), Zombi, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : familier (token et acteur, forme d'origine), items prêtés, effets de Charme, temps du monde.
+ *      Observed, not checked: the return to its own form when the Temporary Hit Points run out, and after 10 minutes — neither
+ *      dnd5e nor DAS does it today (the item's own Foundry note asks for "Restore Transformation" by hand). Left to the decision on
+ *      N11 (a brick); the scenario prints what it sees ("N11 :").
+ *  N12. Arcanist's Bestiary: the Charm Monster it casts (the spell's copy dnd5e puts on the sheet) — the Zombi (Undead) makes its
+ *  save
+ *      with Disadvantage, the Bandit (Humanoid) without (`saveDisadvantageFor` declared on the book, read through the item that
+ *      cast the copy).
+ * Arène de test: Magicien (wizard), Zombi, Bandit. Needs the module active in the bench's world copy:
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: familiar (token and actor, original form), lent items, Charm effects, world time.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -24,9 +25,9 @@ export default {
   name: "Arcana Unleashed C2 — collier du familier bestial (forme, PV temporaires ; retour : N11) et Arcanist's Bestiary (Désavantage hors Humanoïde)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Zombi ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Zombi or Bandit missing: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const bandit = await ctx.token("Bandit");
@@ -55,7 +56,7 @@ export default {
       .catch(err => ({ error: err.message }));
     await pause(2500);
     const familiar = s?.tokens?.[0];
-    if ( ctx.expect(!!familiar, `collier : familier invoqué (${familiar?.name ?? s?.error ?? "rien"})`) ) {
+    if ( ctx.expect(!!familiar, `necklace: familiar summoned (${familiar?.name ?? s?.error ?? "nothing"})`) ) {
       const hp0 = (await newTokens())[0]?.hp;
       const r = await ctx.call("run-script", { code: `
         const activity = canvas.tokens.get(args.w)?.actor?.items.get(args.n)?.system.activities.get(args.a);
@@ -65,19 +66,19 @@ export default {
       args: { w: wizard.id, n: necklace.itemId, a: TRANSFORM, f: familiar.id }, waitMs: 30000 }).catch(err => ({ error: err.message }));
       await pause(3000);
       const shaped = (await newTokens())[0];
-      ctx.log(`collier : ${JSON.stringify({ transform: r?.result ?? r, before: hp0, after: shaped })}`);
-      ctx.expect(shaped?.polymorphed === true, `collier : le familier prend la forme de la bête (${shaped?.name})`);
-      ctx.expect(shaped?.hp === hp0, `collier : il garde ses propres PV (${hp0} → ${shaped?.hp})`);
-      ctx.expect(shaped?.temp === r?.result?.beastHp, `collier : PV temporaires = PV de la bête (${shaped?.temp} / ${r?.result?.beastHp})`);
+      ctx.log(`necklace: ${JSON.stringify({ transform: r?.result ?? r, before: hp0, after: shaped })}`);
+      ctx.expect(shaped?.polymorphed === true, `necklace: the familiar takes the beast's shape (${shaped?.name})`);
+      ctx.expect(shaped?.hp === hp0, `necklace: it keeps its own HP (${hp0} → ${shaped?.hp})`);
+      ctx.expect(shaped?.temp === r?.result?.beastHp, `necklace: temporary HP = the beast's HP (${shaped?.temp} / ${r?.result?.beastHp})`);
       if ( shaped ) {
         await ctx.engine("hurt", { tokenId: shaped.id, amount: shaped.temp, type: "force" }).catch(() => null);
         await pause(3000);
         const drained = (await newTokens())[0];
-        ctx.log(`N11 : PV temporaires à 0 → ${drained?.polymorphed ? "toujours transformé (aucun retour automatique)" : "forme d'origine"} ${JSON.stringify(drained)}`);
+        ctx.log(`N11: temporary HP at 0 → ${drained?.polymorphed ? "still transformed (no automatic revert)" : "original shape"} ${JSON.stringify(drained)}`);
         await ctx.engine("advanceTime", { seconds: 601 }).catch(() => null);
         await pause(3000);
         const later = (await newTokens())[0];
-        ctx.log(`N11 : 10 minutes passées → ${later?.polymorphed ? "toujours transformé (aucun retour automatique)" : "forme d'origine"} ${JSON.stringify(later)}`);
+        ctx.log(`N11: 10 minutes elapsed → ${later?.polymorphed ? "still transformed (no automatic revert)" : "original shape"} ${JSON.stringify(later)}`);
       }
     }
 
@@ -90,7 +91,7 @@ export default {
         return a?.items.find(i => (i.type === "spell") && String(i.getFlag("dnd5e", "cachedFor") ?? "").endsWith(args.c))?.id ?? null;`,
       args: { t: wizard.id, c: CHARM } }))?.result ?? null;
     }
-    if ( ctx.expect(!!copy, "Arcanist's Bestiary : la copie de Charm Monster est sur la fiche") ) {
+    if ( ctx.expect(!!copy, "Arcanist's Bestiary: the copy of Charm Monster is on the sheet") ) {
       const saveOf = async target => {
         const u = await ctx.use({ tokenId: wizard.id, itemId: copy, consume: false, targetTokenIds: [target.id] });
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
@@ -102,12 +103,12 @@ export default {
       ctx.restore(() => ctx.removeEffectsNamed(zombi, /Charm|Charmé/i).catch(() => {}));
       ctx.restore(() => ctx.removeEffectsNamed(bandit, /Charm|Charmé/i).catch(() => {}));
       const undead = await saveOf(zombi);
-      ctx.expect(/kl|dis/.test(undead ?? ""), `Arcanist's Bestiary : le Zombi (Mort-vivant) sauvegarde avec le Désavantage (${undead})`);
+      ctx.expect(/kl|dis/.test(undead ?? ""), `Arcanist's Bestiary: the Zombi (Undead) saves with Disadvantage (${undead})`);
       const humanoid = await saveOf(bandit);
-      ctx.expect(!!humanoid && !/kl|kh|dis|adv/.test(humanoid), `Arcanist's Bestiary : le Bandit (Humanoïde) sauvegarde sans Désavantage (${humanoid})`);
+      ctx.expect(!!humanoid && !/kl|kh|dis|adv/.test(humanoid), `Arcanist's Bestiary: the Bandit (Humanoid) saves without Disadvantage (${humanoid})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

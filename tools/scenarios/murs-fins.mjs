@@ -1,17 +1,17 @@
 /**
- * Murs fins posés par points (SPEC §173), monde `dnd-6`, arène, coin libre au nord-ouest. Le Magicien (sorts prêtés du Manuel des
- * joueurs, à volonté) pose les murs par `api.mcp.wall` (la visée par points, les clics remplacés par les points) :
- *  - Mur de vent : un point hors de l'axe redressé ; le Zombi, contre le mur, fait la sauvegarde à l'apparition ; l'arc du Guerrier sur
- *    le Bandit, derrière le mur : abri total ; son fléau : rien ;
- *  - Mur de glace : le Zombi, contre le mur, fait la sauvegarde ; le déplacement arrêté ;
- *  - Mur de pierre : la vue et le déplacement arrêtés ;
- *  - Mur de force : en globe (pose par coordonnées), un anneau fin ;
- *  - Mur prismatique : sa lumière (30 m), sa zone d'aveuglement à 6 m des deux côtés, abri total au travers ; le Zombi qui le traverse :
- *    les couches à la fois.
- * Remet positions, PV, combat.
+ * Thin walls placed by points (SPEC §173), world `dnd-6`, arena, free corner to the northwest. The Wizard (spells lent from
+ * the Player's Handbook, at will) places the walls through `api.mcp.wall` (aiming by points, the clicks replaced by the points):
+ *  - Wall of Wind: a point off the straightened axis; the Zombie, against the wall, makes the saving throw on appearance; the
+ *    Fighter's bow on the Bandit, behind the wall: Total Cover; their flail: nothing;
+ *  - Wall of Ice: the Zombie, against the wall, makes the saving throw; the movement stopped;
+ *  - Wall of Stone: sight and movement stopped;
+ *  - Wall of Force: as a globe (placed by coordinates), a thin ring;
+ *  - Prismatic Wall: its light (30 m), its blinding zone at 6 m on both sides, Total Cover through it; the Zombie crossing it:
+ *    the layers at once.
+ * Restores positions, HP, combat.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
-const BOW = "2Qu6b1ILyNRgXXfR", FLAIL = "z2c5wcJfxlGg83xo";   // l'arc court et le fléau d'armes du Guerrier de `dnd-6`
+const BOW = "2Qu6b1ILyNRgXXfR", FLAIL = "z2c5wcJfxlGg83xo";   // the Fighter's shortbow and flail in `dnd-6`
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Zombi", "Guerrier", "Bandit"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, zombi, fighter, bandit] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = await ctx.gridSize();
     const homes = new Map();
@@ -44,7 +44,7 @@ export default {
     const pose = async (label, id, points) => {
       await ctx.engineLog();
       const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: id, points });
-      if ( !ctx.expect(!!placed?.regionId, `${label} : région posée`) ) return null;
+      if ( !ctx.expect(!!placed?.regionId, `${label}: region placed`) ) return null;
       regions.push(placed.regionId);
       await pause(3000);
       return placed.regionId;
@@ -60,82 +60,82 @@ export default {
       for ( let i = 0; (i < 3) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await pause(1200); }
       return (await current()) === token.id;
     };
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn") ) return;
 
-    // 1. Mur de vent.
+    // 1. Wind Wall.
     let id = await pose("Mur de vent", await lend("phbsplWindWall00"), [P(11, 33), { x: 17 * grid, y: 33.4 * grid }]);
     if ( id ) {
       const s = await state(id);
-      ctx.expect(straight(s) && (Math.round(s.shapes[0].y) === 33 * grid), `Mur de vent : sans diagonale (${s.shapes.map(x => `${Math.round(x.rotation)}°`).join(", ")})`);
+      ctx.expect(straight(s) && (Math.round(s.shapes[0].y) === 33 * grid), `Mur de vent: without diagonal (${s.shapes.map(x => `${Math.round(x.rotation)}°`).join(", ")})`);
       const posed = await hits(/area placed: \d+ token\(s\) covered, \d+ affected/);
-      ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `Mur de vent : le Zombi, contre le mur, sauvegarde (${posed.at(-1) ?? "rien"})`);
+      ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `Mur de vent: the Zombi, against the wall, saves (${posed.at(-1) ?? "nothing"})`);
       await place(fighter, 14, 30);
       await place(bandit, 15, 36);
       const bow = await ctx.engine("cover", { attackerId: fighter.id, targetId: bandit.id, itemId: BOW });
       const flail = await ctx.engine("cover", { attackerId: fighter.id, targetId: bandit.id, itemId: FLAIL });
-      ctx.expect(bow?.degree === "total", `Mur de vent : l'arc au travers → abri ${bow?.degree ?? "aucun"}`);
-      ctx.expect(flail?.degree !== "total", `Mur de vent : le fléau, sans abri par le mur (${flail?.degree ?? "aucun"})`);
+      ctx.expect(bow?.degree === "total", `Mur de vent: the bow through it → cover ${bow?.degree ?? "none"}`);
+      ctx.expect(flail?.degree !== "total", `Mur de vent: the flail, no cover from the wall (${flail?.degree ?? "none"})`);
       await remove(id);
     }
 
-    // 2. Mur de glace.
+    // 2. Wall of Ice.
     id = await pose("Mur de glace", await lend("phbsplWallofIce0"), [P(11, 33), P(17, 33)]);
     if ( id ) {
       const s = await state(id);
       const posed = await hits(/area placed: \d+ token\(s\) covered, \d+ affected/);
-      ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `Mur de glace : le Zombi sauvegarde (${posed.at(-1) ?? "rien"})`);
-      ctx.expect(s.walls.length && s.walls.every(w => w.move === 20), `Mur de glace : ${s.walls.length} mur(s), déplacement arrêté`);
+      ctx.expect(posed.some(l => /covered, 1 affected/.test(l)), `Mur de glace: the Zombi saves (${posed.at(-1) ?? "nothing"})`);
+      ctx.expect(s.walls.length && s.walls.every(w => w.move === 20), `Mur de glace: ${s.walls.length} wall(s), movement stopped`);
       await remove(id);
     }
 
-    // 3. Mur de pierre.
+    // 3. Wall of Stone.
     id = await pose("Mur de pierre", await lend("phbsplWallofSton"), [P(11, 28), P(17, 28)]);
     if ( id ) {
       const s = await state(id);
-      ctx.expect(straight(s) && s.walls.length && s.walls.every(w => (w.move === 20) && (w.sight === 20)), `Mur de pierre : ${s.walls.length} mur(s), vue et déplacement arrêtés`);
+      ctx.expect(straight(s) && s.walls.length && s.walls.every(w => (w.move === 20) && (w.sight === 20)), `Mur de pierre: ${s.walls.length} wall(s), sight and movement stopped`);
       await remove(id);
     }
 
-    // 4. Mur de force, en globe.
+    // 4. Wall of Force, as a globe.
     const force = await lend("phbsplWallofForc");
     const item = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i._id === force);
     const globe = Object.entries(item?.system?.activities ?? {}).find(([, a]) => a.target?.template?.type === "sphere")?.[0];
     const used = await ctx.use({ tokenId: mage.id, itemId: force, activityId: globe, consume: false, area: { shape: "circle", x: 20.5 * grid, y: 28.5 * grid, radius: 2 * grid } });
-    if ( ctx.expect(!!used.regionId, "Mur de force : globe posé") ) {
+    if ( ctx.expect(!!used.regionId, "Mur de force: globe placed") ) {
       regions.push(used.regionId);
       await pause(3000);
       const s = await state(used.regionId);
-      ctx.expect((s.shapes.length === 1) && (s.shapes[0].type === "ring") && (s.walls.length === 24), `Mur de force : anneau fin, ${s.walls.length} murs (${s.shapes.map(x => x.type).join(", ")})`);
+      ctx.expect((s.shapes.length === 1) && (s.shapes[0].type === "ring") && (s.walls.length === 24), `Mur de force: thin ring, ${s.walls.length} walls (${s.shapes.map(x => x.type).join(", ")})`);
       await remove(used.regionId);
     }
 
-    // 5. Mur prismatique : loin du Zombi, puis il le traverse.
+    // 5. Prismatic Wall: far from the Zombie, then it crosses it.
     await place(zombi, 14, 37);
     id = await pose("Mur prismatique", await lend("phbsplPrismaticW"), [P(11, 35), P(18, 35)]);
     if ( id ) {
       const s = await state(id);
-      ctx.expect(s.lights.length && s.lights.every(l => (l.bright === 100) && (l.dim === 200)), `Mur prismatique : ${s.lights.length} lumières, 100/200 ft`);
+      ctx.expect(s.lights.length && s.lights.every(l => (l.bright === 100) && (l.dim === 200)), `Mur prismatique: ${s.lights.length} lights, 100/200 ft`);
       const aura = (await ctx.call("list-scene-objects", { types: ["Region"] })).objects.Region.find(r => /abords|surroundings/.test(r.name));
-      ctx.expect(!!aura, `Mur prismatique : sa zone d'aveuglement à 6 m (« ${aura?.name ?? "aucune"} »)`);
+      ctx.expect(!!aura, `Mur prismatique: its blinding area at 6 m (« ${aura?.name ?? "none"} »)`);
       if ( aura ) regions.push(aura.id ?? aura._id);
       await place(fighter, 14, 32);
       await place(bandit, 15, 38);
       const through = await ctx.engine("cover", { attackerId: fighter.id, targetId: bandit.id, itemId: FLAIL });
-      ctx.expect(through?.degree === "total", `Mur prismatique : abri ${through?.degree ?? "aucun"} au travers`);
+      ctx.expect(through?.degree === "total", `Mur prismatique: cover ${through?.degree ?? "none"} through it`);
       await place(bandit, 30, 38);
-      if ( ctx.expect(await turnOf(zombi), "tour du Zombi") ) {
+      if ( ctx.expect(await turnOf(zombi), "the Zombi's turn") ) {
         await ctx.engineLog();
         const before = await ctx.hp(zombi);
         await ctx.engine("move", { tokenId: zombi.id, point: { x: 14.5 * grid, y: 34.5 * grid } });
-        // La résolution attend la fin des animations (les cinq impacts du prisme, à la suite) : on attend que les PV tombent.
+        // The resolution waits for the animations to end (the prism's five impacts, in a row): wait until the HP drop.
         let hp = before;
         const log = [];
         for ( let i = 0; (i < 30) && (hp === before); i++ ) { await pause(1000); log.push(...(await ctx.engineLog())); hp = await ctx.hp(zombi); }
         await pause(1000);
         log.push(...(await ctx.engineLog()));
-        ctx.expect(log.some(l => /Zombi \(enter\)/.test(l) && /Prismatic|prismatique/i.test(l)), `Mur prismatique : le Zombi le traverse (${log.filter(l => /\(enter\)/.test(l)).join(" ; ") || "aucun rejeu"})`);
-        ctx.expect(log.some(l => /1 \+ 2 \+ 3 \+ 4 \+ 5 \+ 6 \+ 7/.test(l)), `Mur prismatique : toutes les couches (${log.find(l => / \+ /.test(l)) ?? "aucune"})`);
-        ctx.expect(hp < before, `Mur prismatique : dégâts (${before - hp} PV)`);
+        ctx.expect(log.some(l => /Zombi \(enter\)/.test(l) && /Prismatic|prismatique/i.test(l)), `Mur prismatique: the Zombi crosses it (${log.filter(l => /\(enter\)/.test(l)).join(" ; ") || "no replay"})`);
+        ctx.expect(log.some(l => /1 \+ 2 \+ 3 \+ 4 \+ 5 \+ 6 \+ 7/.test(l)), `Mur prismatique: all the layers (${log.find(l => / \+ /.test(l)) ?? "none"})`);
+        ctx.expect(hp < before, `Mur prismatique: damage (${before - hp} HP)`);
       }
     }
   }

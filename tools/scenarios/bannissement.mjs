@@ -1,7 +1,7 @@
 /**
- * §265 : Bannissement — la cible qui rate sa sauvegarde quitte la carte (token et combattant cachés) ; le sort fini, elle revient dans
- * l'espace quitté, ou au plus proche libre s'il est pris. Le Magicien bannit le Zombi ; pendant ce temps le Guerrier prend sa case ;
- * la concentration rompue, le Zombi réapparaît à côté.
+ * §265: Banishment — the target that fails its saving throw leaves the map (token and combatant hidden); when the spell is over,
+ * it returns to the space it left, or to the nearest free one if it is taken. The Wizard banishes the Zombie; meanwhile the
+ * Fighter takes its cell; Concentration broken, the Zombie reappears next to it.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -37,19 +37,19 @@ export default {
       const r = await ctx.settle(used.usageMessageId).catch(() => null);
       banished = r?.targets?.find(t => t.name === "Zombi")?.save?.success === false;
     }
-    if ( !ctx.expect(banished, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
+    if ( !ctx.expect(banished, "the Zombi fails its save (20 tries at most)") ) return;
     await pause(2500);
     let d = await tokenData();
-    ctx.expect(d.hidden === true && !!d.flags?.[MODULE_ID]?.banished, "banni : son token est caché");
+    ctx.expect(d.hidden === true && !!d.flags?.[MODULE_ID]?.banished, "banished: its token is hidden");
 
     await ctx.call("move-token", { tokenId: guerrier.id, x: home.x, y: home.y, elevation: 0 });
     await pause(1000);
     await drop();
     await pause(3000);
     d = await tokenData();
-    ctx.expect(d.hidden === false && !d.flags?.[MODULE_ID]?.banished, "le sort fini, il réapparaît");
+    ctx.expect(d.hidden === false && !d.flags?.[MODULE_ID]?.banished, "the spell over, it reappears");
     const moved = (d.x !== home.x) || (d.y !== home.y);
     const near = (Math.abs(d.x - home.x) <= grid) && (Math.abs(d.y - home.y) <= grid);
-    ctx.expect(moved && near, `sa case prise par le Guerrier, il revient à côté (${(d.x - home.x) / grid}, ${(d.y - home.y) / grid})`);
+    ctx.expect(moved && near, `its square taken by the Guerrier, it comes back beside it (${(d.x - home.x) / grid}, ${(d.y - home.y) / grid})`);
   }
 };

@@ -1,18 +1,19 @@
 /**
- * Arcana Unleashed, bench campaign C1 (theme A, checks 1–2; family 5, Necromancy Adept): what a feature does right after its bearer's
- * own spell, at the slot's level (`afterCast.scaling: "slot"`, `healBonus: "slot"`), the cast level read from the usage card.
- *  1. Abjuration Adept (Alara, cleric 5): Shield of Faith cast at level 3 → the question names the feature; Alara chosen → 6 temporary
- *     hit points (2 × the slot's level). The usage card's `system.scaling` is 2 and `system.level` 3 (dnd5e 6.1.2 declares both: the
- *     Arcane Ward's recharge reads the second — played in `egide-abjurateur`).
- *  2. Undead Vitality (Necromancy Spellbook, Magicien, wizard 5): False Life cast at level 2 → only undead offered; the Zombi chosen →
- *     healed by 2 + 5 (the slot's level + the wizard level).
- *  3. Necromancy Adept (Magicien): False Life at level 3 → the question offers the smallest and the largest Hit Die; the largest chosen
- *     → healed by 1d6 + 3, one Hit Point Die spent. A cantrip of Necromancy (Toll the Dead) and a spell of another school with a slot
- *     (Magic Missile) → no question.
+ * Arcana Unleashed, bench campaign C1 (theme A, checks 1–2; family 5, Necromancy Adept): what a feature does right after its
+ * bearer's own spell, at the slot's level (`afterCast.scaling: "slot"`, `healBonus: "slot"`), the cast level read from the usage
+ * card.
+ *  1. Abjuration Adept (Alara, cleric 5): Shield of Faith cast at level 3 → the question names the feature; Alara chosen → 6
+ *     temporary hit points (2 × the slot's level). The usage card's `system.scaling` is 2 and `system.level` 3 (dnd5e 6.1.2
+ *     declares both: the Arcane Ward's recharge reads the second — played in `egide-abjurateur`).
+ *  2. Undead Vitality (Necromancy Spellbook, Magicien, wizard 5): False Life cast at level 2 → only undead offered; the Zombi
+ *     chosen → healed by 2 + 5 (the slot's level + the wizard level).
+ *  3. Necromancy Adept (Magicien): False Life at level 3 → the question offers the smallest and the largest Hit Die; the largest
+ *     chosen → healed by 1d6 + 3, one Hit Point Die spent. A cantrip of Necromancy (Toll the Dead) and a spell of another school
+ *     with a slot (Magic Missile) → no question.
  *  4. Transmutation Adept (Magicien, on its turn): Jump cast at level 2 → "Yes" → +10 feet of walking speed (5 × the slot's level).
  * Arène de test: Alara, Magicien, Zombi, Bandit. Features and spells lent (`lend`), slots set for the scenario.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, emplacements, PV,
- * PV temporaires, dés de vie, position du Zombi, combat.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, slots, HP,
+ * Temporary Hit Points, Hit Dice, the Zombi's position, combat.
  */
 import { answerChoice, aun, available, buttonLike, keepVitals, lend, openDialogs, setSlots, vitals } from "../lib/arcana.mjs";
 
@@ -23,9 +24,9 @@ export default {
   name: "Arcana Unleashed C1 — échelle : Abjuration Adept, Undead Vitality, Necromancy Adept, Transmutation Adept au niveau de l'emplacement",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Alara", "Magicien", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Magicien, Zombi ou Bandit absent : non applicable"); return; }
+    if ( !["Alara", "Magicien", "Zombi", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Magicien, Zombi or Bandit missing: not applicable"); return; }
     const alara = await ctx.token("Alara");
     const wizard = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
@@ -34,7 +35,7 @@ export default {
     await setSlots(ctx, alara, { spell1: 4, spell2: 3, spell3: 2 });
     await setSlots(ctx, wizard, { spell1: 4, spell2: 3, spell3: 2 });
 
-    /** Casts `itemId` at `level` and answers the question matching `re` with `pick`; rend { usage, asked }. */
+    /** Casts `itemId` at `level` and answers the question matching `re` with `pick`; returns { usage, asked }. */
     const cast = async (caster, itemId, level, targets, re, pick, ms=10000) => {
       const known = await openDialogs(ctx);
       const used = await ctx.use({ tokenId: caster.id, itemId, consume: false, targetTokenIds: targets.map(t => t.id),
@@ -52,11 +53,11 @@ export default {
     const faith = await lend(ctx, alara, PHB("phbsplShieldofFa"));
     await ctx.call("update-actor", { actorId: alara.actorId, actorData: { "system.attributes.hp.temp": 0 } });
     const a = await cast(alara, faith.itemId, 3, [alara], /Abjuration Adept/, buttonLike(/^Alara$/));
-    ctx.log(`Abjuration Adept : ${JSON.stringify(a.asked).slice(0, 1500)}`);
-    ctx.expect(!!a.asked, "Abjuration Adept : la question vient après Bouclier de la foi lancé au niveau 3");
+    ctx.log(`Abjuration Adept: ${JSON.stringify(a.asked).slice(0, 1500)}`);
+    ctx.expect(!!a.asked, "Abjuration Adept: the question comes after Bouclier de la foi cast at level 3");
     const card = await usageCard(a.usage);
-    ctx.expect(card?.scaling === 2 && card?.level === 3, `carte d'utilisation : system.scaling 2, system.level 3 (${JSON.stringify(card)})`);
-    ctx.expect((await vitals(ctx, alara))?.temp === 6, `Abjuration Adept : 6 PV temporaires (2 × 3) — ${(await vitals(ctx, alara))?.temp}`);
+    ctx.expect(card?.scaling === 2 && card?.level === 3, `usage card: system.scaling 2, system.level 3 (${JSON.stringify(card)})`);
+    ctx.expect((await vitals(ctx, alara))?.temp === 6, `Abjuration Adept: 6 temporary HP (2 × 3) — ${(await vitals(ctx, alara))?.temp}`);
     await ctx.removeEffectsNamed(alara, /Shield of Faith|Bouclier de la foi/i).catch(() => {});
 
     // 2. Undead Vitality: the Zombi within 60 feet of the Magicien, wounded.
@@ -69,11 +70,11 @@ export default {
     const book = await lend(ctx, wizard, aun("subclasses", "aunNecromancySpe"));
     const falseLife = await lend(ctx, wizard, PHB("phbsplFalseLife0"));
     const u = await cast(wizard, falseLife.itemId, 2, [wizard], /Necromancy Spellbook|Undead Vitality/, buttonLike(/^Zombi$/));
-    ctx.log(`Undead Vitality : ${JSON.stringify(u.asked)}`);
-    ctx.expect(!!u.asked, "Undead Vitality : la question vient après Simulacre de vie au niveau 2");
+    ctx.log(`Undead Vitality: ${JSON.stringify(u.asked)}`);
+    ctx.expect(!!u.asked, "Undead Vitality: the question comes after Simulacre de vie at level 2");
     const offered = (u.asked?.buttons ?? []).slice(1);
-    ctx.expect(offered.includes("Zombi") && !offered.some(n => ["Magicien", "Bandit", "Alara"].includes(n)), `seuls des morts-vivants proposés (${offered.join(", ")})`);
-    ctx.expect((await ctx.hp(zombi)) === 2 + 7, `Undead Vitality : Zombi soigné de 2 + 5 = 7 (2 → ${await ctx.hp(zombi)})`);
+    ctx.expect(offered.includes("Zombi") && !offered.some(n => ["Magicien", "Bandit", "Alara"].includes(n)), `only undead offered (${offered.join(", ")})`);
+    ctx.expect((await ctx.hp(zombi)) === 2 + 7, `Undead Vitality: Zombi healed by 2 + 5 = 7 (2 → ${await ctx.hp(zombi)})`);
     await ctx.call("run-script", { code: `await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.delete();`, args: { t: wizard.id, i: book.itemId } });
 
     // 3. Necromancy Adept.
@@ -82,18 +83,18 @@ export default {
     await ctx.setHp(wizard, max - 20);
     const v0 = await vitals(ctx, wizard);
     const n = await cast(wizard, falseLife.itemId, 3, [wizard], /Necromancy Adept/, buttonLike(/Largest|plus grand/i));
-    ctx.log(`Necromancy Adept : ${JSON.stringify(n.asked)}`);
-    ctx.expect((n.asked?.buttons ?? []).length === 3, `Necromancy Adept : « non », plus petit et plus grand dé proposés (${(n.asked?.buttons ?? []).join(" | ")})`);
+    ctx.log(`Necromancy Adept: ${JSON.stringify(n.asked)}`);
+    ctx.expect((n.asked?.buttons ?? []).length === 3, `Necromancy Adept: « non », smaller and larger die offered (${(n.asked?.buttons ?? []).join(" | ")})`);
     const v1 = await vitals(ctx, wizard);
     const healed = v1.hp - v0.hp;
-    ctx.expect((healed >= 4) && (healed <= 9), `Necromancy Adept : soin 1d6 + 3, entre 4 et 9 (${healed})`);
-    ctx.expect(v1.hd === v0.hd - 1, `un dé de vie dépensé (${v0.hd} → ${v1.hd})`);
+    ctx.expect((healed >= 4) && (healed <= 9), `Necromancy Adept: healing 1d6 + 3, between 4 and 9 (${healed})`);
+    ctx.expect(v1.hd === v0.hd - 1, `one hit die spent (${v0.hd} → ${v1.hd})`);
     const toll = await lend(ctx, wizard, PHB("phbsplTolltheDea"));
     const t = await cast(wizard, toll.itemId, 0, [bandit], /Necromancy Adept/, () => null, 6000);
-    ctx.expect(!t.asked, "Necromancy Adept : rien après un tour de magie de nécromancie (Glas)");
+    ctx.expect(!t.asked, "Necromancy Adept: nothing after a necromancy cantrip (Glas)");
     const missile = await ctx.itemId(wizard.id, "magic-missile");
     const m = await cast(wizard, missile, 1, [bandit], /Necromancy Adept/, () => null, 6000);
-    ctx.expect(!m.asked, "Necromancy Adept : rien après un sort d'une autre école (Projectile magique)");
+    ctx.expect(!m.asked, "Necromancy Adept: nothing after a spell of another school (Projectile magique)");
 
     // 4. Transmutation Adept, on the Magicien's turn.
     await lend(ctx, wizard, aun("feats", "aunTransmutation"));
@@ -109,12 +110,12 @@ export default {
     for ( let i = 0; (i < 3) && ((await current()) !== wizard.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
     const w0 = (await vitals(ctx, wizard)).walk;
     const j = await cast(wizard, jump.itemId, 2, [wizard], /Transmutation Adept/, buttonLike(/^Oui$|^Yes$/));
-    ctx.log(`Transmutation Adept : ${JSON.stringify(j.asked)}`);
-    ctx.expect(!!j.asked, "Transmutation Adept : la question vient après Saut au niveau 2, pendant son tour");
+    ctx.log(`Transmutation Adept: ${JSON.stringify(j.asked)}`);
+    ctx.expect(!!j.asked, "Transmutation Adept: the question comes after Saut at level 2, during their turn");
     const w1 = (await vitals(ctx, wizard)).walk;
-    ctx.expect(w1 === w0 + 10, `Transmutation Adept : vitesse +10 pi (5 × 2) — ${w0} → ${w1}`);
+    ctx.expect(w1 === w0 + 10, `Transmutation Adept: speed +10 ft (5 × 2) — ${w0} → ${w1}`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

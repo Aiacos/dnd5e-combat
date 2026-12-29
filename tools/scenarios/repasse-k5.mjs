@@ -1,9 +1,9 @@
 /**
- * §326, lot K5 de la repasse des créatures : les actions légendaires. Arène des sorts : le Lanceur (PNJ, trois actions légendaires le
- * temps du scénario) reçoit le Fouet et le Tentacule de l'Aboleth ; combat avec l'« Ennemi au contact ».
- *  - au tour de l'Ennemi, le Fouet (action légendaire) dépense une action légendaire ;
- *  - le Tentacule qu'il annonce passe gratuit (`cost: "free"` sur la carte) ;
- *  - une seconde action légendaire pendant ce même tour est signalée ; à son propre tour aussi.
+ * §326, batch K5 of the creature pass: legendary actions. Spell arena: the Caster (NPC, three legendary actions for the
+ * duration of the scenario) receives the Aboleth's Lash and Tentacle; combat with the "Enemy in contact".
+ *  - on the Enemy's turn, the Lash (legendary action) spends a legendary action;
+ *  - the Tentacle it announces goes through free (`cost: "free"` on the card);
+ *  - a second legendary action during that same turn is flagged; on its own turn too.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -25,8 +25,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const before = (await ctx.call("get-actor", { actorId: caster.actorId })).system?.resources?.legact ?? {};
     await ctx.call("update-actor", { actorId: caster.actorId, actorData: { "system.resources.legact.max": 3, "system.resources.legact.spent": 0 } });
@@ -50,33 +50,33 @@ export default {
     const tentacle = await lend(`${MM}.mmTentacle000000`);
     const spent = async () => Number((await ctx.call("get-actor", { actorId: caster.actorId })).system?.resources?.legact?.spent) || 0;
 
-    // Combat : l'Ennemi d'abord.
+    // Combat: the Ennemi first.
     await ctx.startCombat([caster, target]);
     const s = await ctx.combat();
     const combat = s.combat ?? s.combats?.[0] ?? s;
     for ( const [t, v] of [[target, 20], [caster, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     const current = async () => { const c = (await ctx.combat()); const cc = c.combat ?? c.combats?.[0] ?? c; return cc.combatants?.find(x => x.id === cc.currentCombatantId)?.tokenId; };
     for ( let i = 0; (i < 3) && ((await current()) !== target.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( !ctx.expect((await current()) === target.id, "combat : au tour de l'Ennemi") ) return;
+    if ( !ctx.expect((await current()) === target.id, "combat: on the Ennemi's turn") ) return;
     await pause(1000);
 
-    ctx.expect(!(await ctx.engine("issues", { tokenId: caster.id, itemId: lash })).some(l => /legendary|légendaire/i.test(l)), "au tour de l'Ennemi : le Fouet est permis");
+    ctx.expect(!(await ctx.engine("issues", { tokenId: caster.id, itemId: lash })).some(l => /legendary|légendaire/i.test(l)), "on the Ennemi's turn: the Fouet is allowed");
     const u = await ctx.use({ tokenId: caster.id, itemId: lash, activityType: "utility" });
     await pause(2500);
-    ctx.expect((await spent()) === 1, `le Fouet dépense une action légendaire (dépensées : ${await spent()})`);
+    ctx.expect((await spent()) === 1, `the Fouet spends a legendary action (spent: ${await spent()})`);
     const issues = await ctx.engine("issues", { tokenId: caster.id, itemId: lash });
-    ctx.expect(issues.some(l => /already|déjà/i.test(l)), `seconde action légendaire dans ce tour : signalée (${issues.join(" | ")})`);
+    ctx.expect(issues.some(l => /already|déjà/i.test(l)), `second legendary action in this turn: flagged (${issues.join(" | ")})`);
     const a = await ctx.use({ tokenId: caster.id, itemId: tentacle, activityType: "attack", targetTokenIds: [target.id], rollDamage: true });
     await ctx.settle(a.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     const card = (await ctx.messagesSince(u.usageMessageId)).find(m => m.id === a.usageMessageId);
-    ctx.expect(card?.flags?.[MODULE_ID]?.cost === "free", `le Tentacule annoncé passe gratuit (coût : ${card?.flags?.[MODULE_ID]?.cost ?? "aucun"})`);
+    ctx.expect(card?.flags?.[MODULE_ID]?.cost === "free", `the announced Tentacule goes through free (cost: ${card?.flags?.[MODULE_ID]?.cost ?? "none"})`);
 
-    // Son propre tour.
+    // Its own turn.
     await ctx.nextTurn();
     await pause(2500);
     if ( (await current()) === caster.id ) {
       const own = await ctx.engine("issues", { tokenId: caster.id, itemId: lash });
-      ctx.expect(own.some(l => /own|sien/i.test(l)), `à son propre tour : signalé (${own.join(" | ")})`);
+      ctx.expect(own.some(l => /own|sien/i.test(l)), `on its own turn: flagged (${own.join(" | ")})`);
     }
   }
 };

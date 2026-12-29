@@ -1,11 +1,11 @@
 /**
- * §223 (#16) : l'Attaque sournoise au choix et l'activité de l'item, monde `dnd-6`. Le Roublard (halfelin, niveau 1) passe niveau 5
- * le temps du scénario (Attaque sournoise 3d6), le Guerrier se tient à côté du Bandit (un allié à 1,50 m), le Bandit reçoit 300 PV.
- *  - réglage « automatique » : l'activité de l'item ne lance rien (ni dégâts, ni PV perdus pour le Roublard) ;
- *  - réglage « demander », en combat : au premier coup, la fenêtre « Au toucher » s'ouvre ; « Rien de tout cela » garde l'Attaque
- *    sournoise ; au second coup du tour, elle se repropose, acceptée : 3d6 ; au troisième, plus de question ni d'Attaque sournoise ;
- *  - réglage « demander », tour suivant : l'activité de l'item réserve l'Attaque sournoise, le coup suivant l'a sans question.
- * Remet le réglage, positions, PV, niveau.
+ * §223 (#16): optional Sneak Attack and the item's activity, world `dnd-6`. The Rogue (halfling, level 1) goes to level 5
+ * for the scenario (Sneak Attack 3d6), the Fighter stands next to the Bandit (an ally at 1.50 m), the Bandit receives 300 HP.
+ *  - "automatic" setting: the item's activity rolls nothing (no damage, no HP lost for the Rogue);
+ *  - "ask" setting, in combat: on the first hit, the "On Hit" window opens; "None of the above" keeps the Sneak
+ *    Attack; on the second hit of the turn, it is offered again, accepted: 3d6; on the third, no more question or Sneak Attack;
+ *  - "ask" setting, next turn: the item's activity reserves the Sneak Attack, the next hit has it without a question.
+ * Puts back the setting, positions, HP, level.
  */
 const MODULE_ID = "dnd5e-combat";
 const HIT_TITLE = /Au toucher|On hit/i;
@@ -17,7 +17,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const rogue = await ctx.token("Roublard");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
@@ -26,7 +26,7 @@ export default {
     for ( const t of [rogue, bandit, fighter] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t) });
     const r0 = homes.get(rogue.id).pos;
 
-    // Les alliés rangés sous le Roublard s'écartent (voir le scénario `roublard`).
+    // The allies lined up under the Rogue move aside (see the `roublard` scenario).
     for ( const name of ["Moine", "Druide", "Rôdeur", "Barde"] ) {
       const t = (await ctx.scene()).tokens.find(x => x.name === name);
       if ( !t ) continue;
@@ -53,7 +53,7 @@ export default {
     const actor = await ctx.call("get-actor", { actorId: rogue.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "rogue"));
     const sneakItem = (actor.items ?? []).find(i => i.system?.identifier === "sneak-attack");
-    if ( !ctx.expect(!!cls && !!sneakItem, "le Roublard a sa classe et son Attaque sournoise") ) return;
+    if ( !ctx.expect(!!cls && !!sneakItem, "the Roublard has its class and its Attaque sournoise") ) return;
     const setLevel = n => ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { "system.levels": n }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => setLevel(cls.system.levels).catch(() => {}));
     await setLevel(5);
@@ -64,18 +64,18 @@ export default {
       const used = await ctx.use({ tokenId: rogue.id, itemId: sneakItem._id, activityType: "damage", targetTokenIds: [] }).catch(err => ({ error: err.message }));
       await pause(2000);
       const msgs = await ctx.messagesSince(since);
-      // L'utilisation annulée ne laisse ni carte d'utilisation ni jet de dégâts.
+      // The canceled use leaves neither a use card nor a damage roll.
       return { used: used?.used === true, card: msgs.some(m => m.type === "usage"), damage: msgs.find(m => m.type === "damage") ?? null,
         hpBefore: hp, hpAfter: await ctx.hp(rogue) };
     };
 
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const hitDialog = async (ids, waitMs) => {
@@ -86,7 +86,7 @@ export default {
       }
       return null;
     };
-    /** Une attaque à l'épée courte ; `answer` : "strike" (valider tel quel), "none" (rien de tout cela) ou null (aucune fenêtre attendue). */
+    /** A shortsword attack; `answer`: "strike" (validate as is), "none" (none of the above) or null (no window expected). */
     const attack = async answer => {
       const since = await ctx.lastMessageId();
       const ids = await known();
@@ -131,49 +131,49 @@ export default {
     const bx = r0.x - grid;
     const by = r0.y;
 
-    await part("automatique : l'activité de l'item ne frappe pas le Roublard", async () => {
+    await part("automatic: the item's activity does not strike the Roublard", async () => {
       await setting("sneakAttackMode", "auto");
       const r = await useSneakItem();
-      ctx.expect(!r.card && !r.damage, `utilisation annulée : ni carte ni jet de dégâts (carte : ${r.card}, utilisée : ${r.used})`);
-      ctx.expect(r.hpAfter === r.hpBefore, `PV du Roublard inchangés (${r.hpBefore} → ${r.hpAfter})`);
+      ctx.expect(!r.card && !r.damage, `use cancelled: neither card nor damage roll (card: ${r.card}, used: ${r.used})`);
+      ctx.expect(r.hpAfter === r.hpBefore, `Roublard's HP unchanged (${r.hpBefore} → ${r.hpAfter})`);
     });
 
-    await part("demander : gardée, puis acceptée, une fois par tour", async () => {
+    await part("ask: kept, then accepted, once per turn", async () => {
       await setting("sneakAttackMode", "ask");
       await tough();
       await place(bandit, bx, by);
       await place(fighter, bx - grid, by);
-      if ( !ctx.expect(await fight(), "combat : au tour du Roublard") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Roublard's turn") ) return;
       const kept = await hitUntil("none");
-      if ( !ctx.expect(!!kept, "premier coup (20 essais au plus)") ) return;
-      ctx.expect(!!kept.dialog, `la question s'ouvre (${kept.dialog?.title ?? "aucune"})`);
-      ctx.expect(!kept.sneak, "« Rien de tout cela » : pas d'Attaque sournoise sur ce coup");
+      if ( !ctx.expect(!!kept, "first blow (20 tries at most)") ) return;
+      ctx.expect(!!kept.dialog, `the question opens (${kept.dialog?.title ?? "none"})`);
+      ctx.expect(!kept.sneak, "« Rien de tout cela »: no Attaque sournoise on this blow");
       const taken = await hitUntil("strike");
-      if ( !ctx.expect(!!taken, "second coup (20 essais au plus)") ) return;
-      ctx.expect(!!taken.dialog && (taken.sneak?.dice === 3), `second coup : reproposée et acceptée, ${taken.sneak?.dice ?? "aucun"}d6`);
+      if ( !ctx.expect(!!taken, "second blow (20 tries at most)") ) return;
+      ctx.expect(!!taken.dialog && (taken.sneak?.dice === 3), `second blow: offered again and accepted, ${taken.sneak?.dice ?? "no "}d6`);
       const third = await hitUntil(null);
-      if ( !ctx.expect(!!third, "troisième coup (20 essais au plus)") ) return;
-      ctx.expect(!third.dialog && !third.sneak, "troisième coup du tour : ni question ni Attaque sournoise");
+      if ( !ctx.expect(!!third, "third blow (20 tries at most)") ) return;
+      ctx.expect(!third.dialog && !third.sneak, "third blow of the turn: neither question nor Attaque sournoise");
     });
 
-    await part("demander : l'activité de l'item réserve l'Attaque sournoise", async () => {
+    await part("ask: the item's activity reserves the Attaque sournoise", async () => {
       await setting("sneakAttackMode", "ask");
       await tough();
       await place(bandit, bx, by);
       await place(fighter, bx - grid, by);
-      if ( !ctx.expect(await fight(), "combat : au tour du Roublard") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Roublard's turn") ) return;
       const r = await useSneakItem();
-      ctx.expect(!r.card && !r.damage && (r.hpAfter === r.hpBefore), `utilisation annulée, PV inchangés (${r.hpBefore} → ${r.hpAfter})`);
+      ctx.expect(!r.card && !r.damage && (r.hpAfter === r.hpBefore), `use cancelled, HP unchanged (${r.hpBefore} → ${r.hpAfter})`);
       const armed = (await ctx.call("get-actor", { actorId: rogue.actorId })).flags?.[MODULE_ID]?.sneakArmed ?? null;
-      ctx.expect(!!armed, `réservation posée sur le Roublard (${armed})`);
+      ctx.expect(!!armed, `reservation placed on the Roublard (${armed})`);
       const a = await hitUntil(null);
-      if ( !ctx.expect(!!a, "coup (20 essais au plus)") ) return;
-      ctx.expect(!a.dialog && (a.sneak?.dice === 3), `réservée : sans question (${a.dialog?.title ?? "aucune"}), ${a.sneak?.dice ?? "aucun"}d6`);
-      // Au tour suivant du Roublard, la réservation est oubliée : la question revient.
+      if ( !ctx.expect(!!a, "blow (20 tries at most)") ) return;
+      ctx.expect(!a.dialog && (a.sneak?.dice === 3), `reserved: without a question (${a.dialog?.title ?? "none"}), ${a.sneak?.dice ?? "no "}d6`);
+      // On the Rogue's next turn, the reservation is forgotten: the question comes back.
       await ctx.nextTurn(); await pause(1500);
-      if ( !ctx.expect(await toRogue(), "tour suivant du Roublard") ) return;
+      if ( !ctx.expect(await toRogue(), "the Roublard's next turn") ) return;
       const b = await hitUntil("strike");
-      ctx.expect(!!b?.dialog && (b?.sneak?.dice === 3), `tour suivant : la question revient (${b?.dialog?.title ?? "aucune"})`);
+      ctx.expect(!!b?.dialog && (b?.sneak?.dice === 3), `next turn: the question comes back (${b?.dialog?.title ?? "none"})`);
     });
   }
 };

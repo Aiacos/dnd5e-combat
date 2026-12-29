@@ -1,14 +1,15 @@
 /**
- * Les auras de sort du Manuel des joueurs 3.0.0 suivent leur porteur (§438, suite), monde `dnd-6`, arène.
- * L'aura est une émanation rattachée au token du lanceur (`attachment.token`) : dnd5e la pose (Manteau du croisé), ou le moteur
- * quand le Manuel coupe la pose (`target.prompt: false` : Aura de pureté, Aura de vie, Cercle de pouvoir). Foundry déplace la zone
- * avec le token, et le comportement `applyActiveEffect` de dnd5e donne puis retire l'effet.
+ * Player's Handbook 3.0.0 spell auras follow their bearer (§438, continued), world `dnd-6`, arena.
+ * The aura is an Emanation attached to the caster's token (`attachment.token`): dnd5e places it (Crusader's Mantle), or the engine
+ * when the Handbook cuts the placement (`target.prompt: false`: Aura of Purity, Aura of Life, Circle of Power).
+ * Foundry moves the area with the token, and dnd5e's `applyActiveEffect` behavior then grants and removes the effect.
  *
- * Pour chaque aura, le Guerrier ne bouge pas, à 10 cases du Paladin :
- *  - l'aura lancée, rien sur le Guerrier, la zone est rattachée au Paladin ;
- *  - le Paladin vient à 1,50 m du Guerrier → la zone a suivi (sa base est à la position du Paladin), l'effet est sur le Guerrier ;
- *  - le Paladin repart → l'effet quitte le Guerrier, la zone a suivi encore.
- * Ne joue que la forme 3.0.0 (activité à comportement de zone) ; sur une fiche 2.2.0, non applicable. Remet positions et effets.
+ * For each aura, the Fighter does not move, 10 cells from the Paladin:
+ *  - aura cast, nothing on the Fighter, the area is attached to the Paladin;
+ *  - the Paladin comes within 1.50 m of the Fighter → the area followed (its base is at the Paladin's position),
+ *    the effect is on the Fighter;
+ *  - the Paladin leaves → the effect leaves the Fighter, the area followed again.
+ * Plays only the 3.0.0 form (activity with area behavior); on a 2.2.0 sheet, not applicable. Resets positions and effects.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -19,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const names = ["Paladin", "Guerrier"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [pal, fighter] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [pal, fighter];
     const grid = await ctx.gridSize();
@@ -41,7 +42,7 @@ export default {
     };
     let regions = [];
     const reset = async () => {
-      // La concentration d'abord : sa fin retire la zone, et dnd5e retire alors lui-même les effets de son comportement.
+      // Concentration first: its end removes the area, and dnd5e then removes the effects of its behavior itself.
       for ( const t of all ) await clearNew(t, e => (e.statuses ?? []).includes("concentrating") || /^Concentrat/i.test(e.name ?? ""));
       await pause(1500);
       for ( const id of regions ) await ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {});
@@ -57,7 +58,7 @@ export default {
     ctx.restore(reset);
     const place = async (t, x, y) => { await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 }); await pause(2500); };
     const regionOf = async id => (await ctx.call("get-scene-object", { type: "Region", objectId: id }).catch(() => null))?.data ?? null;
-    /** La base de l'émanation est-elle à la position du token ? */
+    /** Is the Emanation's base at the token's position? */
     const follows = (region, pos) => (region?.shapes ?? []).some(s => (s.type === "emanation")
       && (Math.abs((s.base?.x ?? NaN) - pos.x) < 1) && (Math.abs((s.base?.y ?? NaN) - pos.y) < 1));
 
@@ -66,38 +67,38 @@ export default {
         const itemId = await ctx.ensureItem(pal, PHB + id, { system: { method: "atwill" } });
         const item = ((await ctx.call("get-actor", { actorId: pal.actorId })).items ?? []).find(i => i._id === itemId);
         const v3 = Object.values(item?.system?.activities ?? {}).some(a => (a.behaviors ?? []).some(b => b.type === "applyActiveEffect"));
-        if ( !v3 ) { ctx.log(`${label} : forme 2.2.0 (pas de comportement de zone), non applicable`); return; }
+        if ( !v3 ) { ctx.log(`${label}: 2.2.0 form (no region behavior), not applicable`); return; }
         const home = homes.get(pal.id);
         const far = { x: home.x - 10 * grid, y: home.y };
         await place(fighter, far.x, far.y);
         const used = await ctx.engine("use", { tokenId: pal.id, itemId });
         regions = (used?.regions ?? []).map(r => r.id);
         await pause(2500);
-        if ( !ctx.expect(regions.length > 0, `${label} : une zone est posée (${JSON.stringify(used?.regions ?? null)})`) ) return;
+        if ( !ctx.expect(regions.length > 0, `${label}: an area is placed (${JSON.stringify(used?.regions ?? null)})`) ) return;
         const regionId = regions[0];
         const on = async () => (await ctx.effectsFrom(fighter, identifier)).length > 0;
 
         let region = await regionOf(regionId);
-        ctx.expect(region?.attachment?.token === pal.id, `${label} : la zone est rattachée au Paladin (${JSON.stringify(region?.attachment ?? null)})`);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : la zone est posée sur le Paladin`);
-        ctx.expect(!(await on()), `${label} : rien sur le Guerrier hors de l'aura`);
+        ctx.expect(region?.attachment?.token === pal.id, `${label}: the area is attached to the Paladin (${JSON.stringify(region?.attachment ?? null)})`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the area is placed on the Paladin`);
+        ctx.expect(!(await on()), `${label}: nothing on the Guerrier outside the aura`);
 
-        // Le porteur vient au Guerrier, qui ne bouge pas.
+        // The bearer comes to the Fighter, who does not move.
         await place(pal, far.x + grid, far.y);
         region = await regionOf(regionId);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : le Paladin avance → la zone l'a suivi`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the Paladin moves forward → the area has followed`);
         await pause(1500);
-        ctx.expect(await on(), `${label} : l'aura arrive sur le Guerrier → l'effet`);
-        ctx.expect((await ctx.effectsFrom(pal, identifier)).length > 0, `${label} : le Paladin garde l'effet de sa propre aura`);
+        ctx.expect(await on(), `${label}: the aura reaches the Guerrier → the effect`);
+        ctx.expect((await ctx.effectsFrom(pal, identifier)).length > 0, `${label}: the Paladin keeps the effect of its own aura`);
 
-        // Le porteur repart.
+        // The bearer moves away again.
         await place(pal, home.x, home.y);
         region = await regionOf(regionId);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : le Paladin repart → la zone l'a suivi`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the Paladin moves back → the area has followed`);
         await pause(1500);
-        ctx.expect(!(await on()), `${label} : l'aura quitte le Guerrier → l'effet part`);
+        ctx.expect(!(await on()), `${label}: the aura leaves the Guerrier → the effect goes`);
       } catch ( err ) {
-        ctx.expect(false, `${label} : ${err.message}`);
+        ctx.expect(false, `${label}: ${err.message}`);
       } finally {
         await reset();
       }

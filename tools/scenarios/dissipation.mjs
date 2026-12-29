@@ -1,11 +1,11 @@
 /**
- * Dissipation de la magie (SPEC §37.2), monde `dnd-6`. Le Clerc reçoit Dissipation de la magie et Bénédiction (Manuel des joueurs, à
- * volonté, rien de consommé) ; il bénit le Guerrier, puis dissipe sur lui (l'effet se reconnaît comme le seul nouveau sur le Guerrier :
- * son nom est traduit). Vérifie :
- *  - Bénédiction lancée au niveau 1, Dissipation au niveau 3 : elle cesse d'office, la concentration du Clerc tombe avec ;
- *  - Bénédiction lancée au niveau 4, Dissipation au niveau 3 : test contre DD 14 — cesse ⇔ test réussi (carte `dispel`) ;
- *  - Bénédiction au niveau 4, Dissipation au niveau 4 : cesse d'office.
- * Remet effets et concentration.
+ * Dispel Magic (SPEC §37.2), `dnd-6` world. The Cleric receives Dispel Magic and Bless (Player's Handbook, at will, nothing
+ * consumed); it blesses the Fighter, then dispels on them (the effect is recognized as the only new one on the Fighter: its
+ * name is translated). Checks:
+ *  - Bless cast at level 1, Dispel Magic at level 3: it ends automatically, the Cleric's concentration ends with it;
+ *  - Bless cast at level 4, Dispel Magic at level 3: check against DC 14 — ends ⇔ check succeeded (`dispel` card);
+ *  - Bless at level 4, Dispel Magic at level 4: ends automatically.
+ * Restores effects and concentration.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Guerrier absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Guerrier missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const atWill = { system: { method: "atwill" } };
@@ -40,11 +40,11 @@ export default {
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await reset(); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await reset(); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const slot = level => ({ spell: { slot: `spell${level}` } });
     const bless = async level => {
@@ -68,12 +68,12 @@ export default {
 
     await part("d'office", async () => {
       const cast = await bless(1);
-      if ( !ctx.expect(cast.on.length === 1 && cast.conc.length === 1, `Bénédiction posée (${cast.on.length}), le Clerc se concentre (${cast.conc.length})`) ) return;
+      if ( !ctx.expect(cast.on.length === 1 && cast.conc.length === 1, `Bénédiction placed (${cast.on.length}), the Clerc concentrates (${cast.conc.length})`) ) return;
       const card = await dispel(3);
-      ctx.expect(card?.ended?.length === 1 && !card.resisted.length, `carte : cesse ${JSON.stringify(card?.ended)}, résiste ${JSON.stringify(card?.resisted)}`);
+      ctx.expect(card?.ended?.length === 1 && !card.resisted.length, `card: ends ${JSON.stringify(card?.ended)}, resists ${JSON.stringify(card?.resisted)}`);
       const left = (await added(fighter));
       const conc = (await added(cleric)).filter(e => (e.statuses ?? []).includes("concentrating"));
-      ctx.expect(!left.length && !conc.length, `Bénédiction retirée (${left.length}), concentration du Clerc tombée (${conc.length})`);
+      ctx.expect(!left.length && !conc.length, `Bénédiction removed (${left.length}), the Clerc's concentration dropped (${conc.length})`);
     });
 
     await part("par un test", async () => {
@@ -81,28 +81,28 @@ export default {
       for ( let n = 1; (n <= 12) && !(seen.ended && seen.resisted); n++ ) {
         await reset();
         const cast = await bless(4);
-        if ( !cast.on.length ) { ctx.expect(false, "Bénédiction au niveau 4 posée"); return; }
+        if ( !cast.on.length ) { ctx.expect(false, "Bénédiction placed at level 4"); return; }
         const card = await dispel(3);
         const r = card?.resisted?.[0] ?? null;
         const e = card?.ended?.[0] ?? null;
         const still = (await added(fighter)).length > 0;
         if ( e ) {
           seen.ended = true;
-          ctx.expect((e.level === 4) && (e.total >= 14) && !still, `niveau ${e.level}, test ${e.total} ≥ DD 14 : cesse (reste ${still})`);
+          ctx.expect((e.level === 4) && (e.total >= 14) && !still, `level ${e.level}, check ${e.total} ≥ DC 14: ends (left ${still})`);
         } else if ( r ) {
           seen.resisted = true;
-          ctx.expect((r.level === 4) && (r.dc === 14) && (r.total < 14) && still, `niveau ${r.level}, test ${r.total} < DD ${r.dc} : résiste (reste ${still})`);
-        } else ctx.expect(false, `carte de Dissipation lue (${JSON.stringify(card)})`);
+          ctx.expect((r.level === 4) && (r.dc === 14) && (r.total < 14) && still, `level ${r.level}, check ${r.total} < DC ${r.dc}: resists (left ${still})`);
+        } else ctx.expect(false, `Dissipation card read (${JSON.stringify(card)})`);
       }
-      ctx.log(`issues vues : cesse ${seen.ended}, résiste ${seen.resisted}`);
-      ctx.expect(seen.ended || seen.resisted, "au moins une issue du test vue");
+      ctx.log(`outcomes seen: ends ${seen.ended}, resists ${seen.resisted}`);
+      ctx.expect(seen.ended || seen.resisted, "at least one outcome of the check seen");
     });
 
     await part("par l'emplacement", async () => {
       const cast = await bless(4);
-      if ( !ctx.expect(cast.on.length === 1, "Bénédiction au niveau 4 posée") ) return;
+      if ( !ctx.expect(cast.on.length === 1, "Bénédiction placed at level 4") ) return;
       const card = await dispel(4);
-      ctx.expect(card?.slot === 4 && card?.ended?.[0]?.level === 4 && card.ended[0].total === null, `Dissipation au niveau 4 : cesse d'office (${JSON.stringify(card?.ended)})`);
+      ctx.expect(card?.slot === 4 && card?.ended?.[0]?.level === 4 && card.ended[0].total === null, `Dissipation at level 4: ends without a check (${JSON.stringify(card?.ended)})`);
     });
   }
 };

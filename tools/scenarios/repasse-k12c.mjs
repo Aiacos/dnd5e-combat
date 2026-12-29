@@ -1,9 +1,9 @@
 /**
- * §333, lot K12 de la repasse des créatures (suite). Arène des sorts : le Lanceur (PNJ), la Cible (999 PV), le Mort-vivant.
- *  - Protection ésotérique de Gennifer (Ravenloft, « If the target is an Undead creature, it has the Stunned condition ») : sur un
- *    échec, la Cible n'est pas Étourdie, le Mort-vivant l'est (`effectsIf` sur les effets d'une sauvegarde) ;
- *  - Disparition du Feu follet : l'Invisibilité tombe après un jet d'attaque (`breaksOn`, lu dans son texte ; celle de l'Esprit frappeur,
- *    même item, ne le dit pas).
+ * §333, batch K12 of the creature pass (continued). Spell arena: the Caster (NPC), the Target (999 HP), the Undead.
+ *  - Gennifer's Esoteric Ward (Ravenloft, "If the target is an Undead creature, it has the Stunned condition"): on a
+ *    failure, the Target is not Stunned, the Undead is (`effectsIf` on the effects of a saving throw);
+ *  - Will-o'-Wisp's Vanish: Invisibility drops after an attack roll (`breaksOn`, read in its text; the Poltergeist's,
+ *    same item, does not say so).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,9 +24,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -68,14 +68,14 @@ export default {
           if ( r?.targets?.find(x => x.name === t.name)?.save?.success !== false ) continue;
           await pause(1500);
           const stunned = (await statuses(t)).includes("stunned");
-          ctx.expect(stunned === stunnedExpected, `Protection ésotérique, échec du ${t.name} : ${stunned ? "Étourdi" : "pas Étourdi"} (${stunnedExpected ? "Étourdi" : "pas Étourdi"} attendu)`);
+          ctx.expect(stunned === stunnedExpected, `Protection ésotérique, failure of ${t.name}: ${stunned ? "Étourdi" : "not Étourdi"} (${stunnedExpected ? "Étourdi" : "not Étourdi"} expected)`);
           checked = true;
         }
-        ctx.expect(checked, `${t.name} rate la sauvegarde de la Protection ésotérique (20 essais au plus)`);
+        ctx.expect(checked, `${t.name} fails the Protection ésotérique save (20 tries at most)`);
       }
     }
 
-    // Disparition : Invisible, puis une attaque la rompt.
+    // Vanish: Invisible, then an attack breaks it.
     const t0 = await ctx.position(target);
     await ctx.call("move-token", { tokenId: caster.id, x: t0.x - grid, y: t0.y, elevation: 0 });
     await pause(800);
@@ -84,11 +84,11 @@ export default {
     const club = await lend(`${PHB}.equipment.Item.phbwepClub000000`, { "system.equipped": true, "system.proficient": 1 });
     await ctx.use({ tokenId: caster.id, itemId: vanish, activityId: "RYoAjqR06oGKDiVC", activityType: "utility", targetTokenIds: [caster.id] });
     await pause(2000);
-    if ( ctx.expect((await statuses(caster)).includes("invisible"), "Disparition : le Lanceur est Invisible") ) {
+    if ( ctx.expect((await statuses(caster)).includes("invisible"), "Disparition: the Lanceur is Invisible") ) {
       const u = await ctx.use({ tokenId: caster.id, itemId: club, activityType: "attack", targetTokenIds: [target.id], rollDamage: true });
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2000);
-      ctx.expect(!(await statuses(caster)).includes("invisible"), "après son jet d'attaque : plus Invisible");
+      ctx.expect(!(await statuses(caster)).includes("invisible"), "after its attack roll: no longer Invisible");
     }
   }
 };

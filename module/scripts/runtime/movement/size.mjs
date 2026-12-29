@@ -1,6 +1,6 @@
 /**
- * Changer de taille (SPEC §16.58) : à la création d'un effet sur un acteur, le changement de taille que son item déclare
- * (adapter/movement/size.mjs) est ajouté à ses changements — sur le client qui crée l'effet, avant l'écriture (pas d'écriture de plus).
+ * Changing size (SPEC §16.58): at the creation of an effect on an actor, the size change that its item declares
+ * (adapter/movement/size.mjs) is added to its changes — on the client that creates the effect, before the write (no extra write).
  */
 
 import { sizeChangeFor } from "../../adapter/movement/size.mjs";

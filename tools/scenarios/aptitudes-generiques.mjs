@@ -1,12 +1,15 @@
 /**
- * §278–§281 : briques génériques ajoutées pour le contenu d'autres modules (un pack d'automatisation de classe tierce). Items de test
- * synthétiques prêtés au Guerrier, leurs règles posées dans la surcouche du monde (`api.mcp.overrideContent`), retirés à la fin :
- *  1. regain à l'initiative (§278) : les utilisations d'un item reviennent, un niveau d'Épuisement part, une utilisation payée ;
- *  2. fin d'état au début du tour (§278) : Effrayé retiré au début du tour du Guerrier, puis un niveau d'Épuisement ;
- *  3. dégâts maximaux promis (§279) : une activité promet le maximum à la prochaine attaque ; touchée, dés au maximum, coût rendu ;
- *  4. prochain coup au maximum (§279) : le Zombi porte un effet d'un item `maxNextHit` — le coup suivant fait le maximum, l'effet part ;
- *  5. empoignade (§281) : la sauvegarde contre la Lutte du Guerrier a le Désavantage (`inescapable`), et le Guerrier qui agrippe le
- *     Zombi a un demi-abri contre l'Ensorceleur, pas contre le Zombi (`grappleCover`).
+ * §278–§281: generic bricks added for the content of other modules (a third-party class automation pack). Synthetic test items
+ * lent to the Fighter, their rules placed in the world overlay (`api.mcp.overrideContent`), removed at the end:
+ *  1. regain at Initiative (§278): an item's uses come back, a level of Exhaustion goes away, a use paid;
+ *  2. condition ending at the start of the turn (§278): Frightened removed at the start of the Fighter's turn, then a level of
+ *     Exhaustion;
+ *  3. promised maximum damage (§279): an activity promises the maximum on the next attack; on a hit, dice at maximum, cost
+ *     returned;
+ *  4. next hit at maximum (§279): the Zombie carries an effect from a `maxNextHit` item — the next hit does the maximum,
+ *     the effect goes away;
+ *  5. grapple (§281): the saving throw against the Fighter's Grapple has Disadvantage (`inescapable`), and the Fighter who
+ *     grapples the Zombie has Half Cover against the Sorcerer, not against the Zombie (`grappleCover`).
  */
 const MODULE_ID = "dnd5e-combat";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -40,7 +43,7 @@ export default {
     const size = await ctx.gridSize();
     const scene = await ctx.scene();
 
-    // --- Items et règles prêtés --------------------------------------------------------------------------------------
+    // --- Lent items and rules ----------------------------------------------------------------------------------------
     const ids = {};
     for ( const [key, it] of Object.entries(ITEMS) ) {
       const itemData = { name: it.name, type: "feat", img: "icons/svg/upgrade.svg",
@@ -64,7 +67,7 @@ export default {
     ctx.restore(() => ctx.removeStatusEffects(zombi, "grappled").catch(() => {}));
     await ctx.call("move-token", { tokenId: hero.id, x: zombi.x - size, y: zombi.y });
 
-    // --- 1. Regain à l'initiative ------------------------------------------------------------------------------------
+    // --- 1. Regain on Initiative ------------------------------------------------------------------------------------
     await ctx.call("update-actor", { actorId: hero.actorId, actorData: { "system.attributes.exhaustion": 2 } });
     await ctx.startCombat([hero, zombi, sorc]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -72,11 +75,11 @@ export default {
     await ctx.call("roll-initiative", { combatId: ctx.ownCombat, combatantIds: [cid] });
     await sleep(2500);
     const afterInit = await actorOf();
-    ctx.expect((await itemOf("secoue"))?.system?.uses?.spent === 0, `initiative : « se secouer » regagne son utilisation (dépensées ${(await itemOf("secoue"))?.system?.uses?.spent})`);
-    ctx.expect(afterInit.system?.attributes?.exhaustion === 1, `initiative : un niveau d'Épuisement retiré (${afterInit.system?.attributes?.exhaustion})`);
-    ctx.expect((await itemOf("pugnace"))?.system?.uses?.spent === 1, "initiative : « pugnace » dépense son utilisation");
+    ctx.expect((await itemOf("secoue"))?.system?.uses?.spent === 0, `initiative: « se secouer » regains its use (spent ${(await itemOf("secoue"))?.system?.uses?.spent})`);
+    ctx.expect(afterInit.system?.attributes?.exhaustion === 1, `initiative: one level of Exhaustion removed (${afterInit.system?.attributes?.exhaustion})`);
+    ctx.expect((await itemOf("pugnace"))?.system?.uses?.spent === 1, "initiative: « pugnace » spends its use");
 
-    // --- 2. Fin d'état au début du tour ------------------------------------------------------------------------------
+    // --- 2. Condition ending at the start of the turn ----------------------------------------------------------------
     await ctx.call("set-status", { tokenId: hero.id, statusId: "frightened", active: true });
     const heroTurn = async () => {
       for ( let i = 0; i < 4; i++ ) {
@@ -87,43 +90,43 @@ export default {
       }
       return false;
     };
-    ctx.expect(await heroTurn(), "le tour du Guerrier arrive");
+    ctx.expect(await heroTurn(), "the Guerrier's turn comes");
     const statuses = async () => (await actorOf()).effects.filter(e => !e.disabled).flatMap(e => e.statuses ?? []);
-    ctx.expect(!(await statuses()).includes("frightened"), `début du tour : Effrayé retiré (${(await statuses()).join(", ") || "aucun état"})`);
-    ctx.expect((await actorOf()).system?.attributes?.exhaustion === 1, "début du tour : l'état passe avant l'Épuisement");
+    ctx.expect(!(await statuses()).includes("frightened"), `start of turn: Effrayé removed (${(await statuses()).join(", ") || "no status"})`);
+    ctx.expect((await actorOf()).system?.attributes?.exhaustion === 1, "start of turn: the status goes before Exhaustion");
     await heroTurn();
-    ctx.expect((await actorOf()).system?.attributes?.exhaustion === 0, `tour suivant, sans état : l'Épuisement baisse (${(await actorOf()).system?.attributes?.exhaustion})`);
+    ctx.expect((await actorOf()).system?.attributes?.exhaustion === 0, `next turn, with no status: Exhaustion drops (${(await actorOf()).system?.attributes?.exhaustion})`);
 
-    // --- 3. Dégâts maximaux promis -----------------------------------------------------------------------------------
+    // --- 3. Promised maximum damage ----------------------------------------------------------------------------------
     const weapon = (await actorOf()).items.find(i => (i.type === "weapon") && i.system?.equipped
       && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack" && a.attack?.type?.value === "melee"));
-    if ( !weapon ) return ctx.expect(false, "le Guerrier a une arme de corps à corps équipée");
+    if ( !weapon ) return ctx.expect(false, "the Guerrier has a melee weapon equipped");
     let hit = null;
     for ( let i = 0; (i < 6) && !hit; i++ ) {
       await ctx.setHp(zombi, hp0);
       await ctx.use({ tokenId: hero.id, itemId: ids.massue, activityType: "utility", consume: true });
       await sleep(800);
       const promise = (await actorOf()).flags?.[MODULE_ID]?.maxDamage;
-      if ( i === 0 ) ctx.expect(!!promise, "la promesse du maximum est posée");
+      if ( i === 0 ) ctx.expect(!!promise, "the promise of maximum damage is set");
       const spent = (await itemOf("massue"))?.system?.uses?.spent;
       const since = await ctx.lastMessageId();
       const used = await ctx.use({ tokenId: hero.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [zombi.id] });
       const r = await ctx.settle(used.usageMessageId);
       await sleep(800);
       if ( r.targets?.[0]?.hit ) hit = { since, spent };
-      else ctx.expect(!(await actorOf()).flags?.[MODULE_ID]?.maxDamage, `raté (${i + 1}) : la promesse est perdue`);
+      else ctx.expect(!(await actorOf()).flags?.[MODULE_ID]?.maxDamage, `miss (${i + 1}): the promise is lost`);
     }
-    if ( !hit ) ctx.expect(false, "aucun coup en six essais");
+    if ( !hit ) ctx.expect(false, "no hit in six tries");
     else {
       const damage = (await ctx.messagesSince(hit.since)).find(m => m.type === "damage");
       const formula = (damage?.rolls ?? []).map(x => x.formula).join(" | ");
-      ctx.expect(/\(\s*\d+\s*\*\s*\d+\s*\)/.test(formula), `touché : dés au maximum (« ${formula} »)`);
-      ctx.expect(!(await actorOf()).flags?.[MODULE_ID]?.maxDamage, "touché : la promesse est tenue, effacée");
+      ctx.expect(/\(\s*\d+\s*\*\s*\d+\s*\)/.test(formula), `hit: maximized dice (« ${formula} »)`);
+      ctx.expect(!(await actorOf()).flags?.[MODULE_ID]?.maxDamage, "hit: the promise is kept, cleared");
       const after = (await itemOf("massue"))?.system?.uses?.spent;
-      ctx.expect(after === hit.spent - 1, `touché : l'utilisation est rendue (${hit.spent} → ${after})`);
+      ctx.expect(after === hit.spent - 1, `hit: the use is given back (${hit.spent} → ${after})`);
     }
 
-    // --- 4. Le prochain coup au maximum ------------------------------------------------------------------------------
+    // --- 4. The next hit at maximum ----------------------------------------------------------------------------------
     const zombiDoc = (await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id })).data;
     const where = zombiDoc.actorLink ? { documentType: "Actor", id: zombiDoc.actorId } : { uuid: `Scene.${scene.sceneId}.Token.${zombi.id}.Actor.${zombiDoc.actorId}` };
     await ctx.call("upsert-embedded-effect", { ...where, effectData: { name: "Essai : en danger", img: "icons/svg/hazard.svg", transfer: false,
@@ -138,20 +141,20 @@ export default {
       await sleep(1200);
       if ( r.targets?.[0]?.hit ) marked = since;
     }
-    if ( !marked ) ctx.expect(false, "aucun coup en six essais (mise en danger)");
+    if ( !marked ) ctx.expect(false, "no hit in six tries (endangered)");
     else {
       const formula = ((await ctx.messagesSince(marked)).find(m => m.type === "damage")?.rolls ?? []).map(x => x.formula).join(" | ");
-      ctx.expect(/\(\s*\d+\s*\*\s*\d+\s*\)/.test(formula), `en danger : dés au maximum (« ${formula} »)`);
+      ctx.expect(/\(\s*\d+\s*\*\s*\d+\s*\)/.test(formula), `endangered: maximized dice (« ${formula} »)`);
       const left = (await ctx.effects(zombi)).filter(e => e.name === "Essai : en danger").length;
-      ctx.expect(left === 0, `en danger : l'effet a servi (${left} restant)`);
+      ctx.expect(left === 0, `endangered: the effect has been used (${left} left)`);
     }
 
-    // --- 5. Empoignade -----------------------------------------------------------------------------------------------
+    // --- 5. Grapple --------------------------------------------------------------------------------------------------
     let unarmed = null;
     for ( const until = Date.now() + 6000; !unarmed && (Date.now() < until); await sleep(400) ) {
       unarmed = (await actorOf()).items.find(i => i.flags?.[MODULE_ID]?.basicAction === "unarmed");
     }
-    if ( !unarmed ) return ctx.expect(false, "attaque à mains nues posée sur le Guerrier");
+    if ( !unarmed ) return ctx.expect(false, "unarmed strike placed on the Guerrier");
     let held = false;
     let formula = "";
     for ( let i = 0; (i < 20) && !held; i++ ) {
@@ -163,12 +166,12 @@ export default {
       formula = (await ctx.messagesSince(since)).flatMap(m => m.rolls ?? []).find(x => /d20/.test(x.formula ?? ""))?.formula ?? formula;
       if ( r?.targets?.[0]?.save?.success === false ) held = true;
     }
-    ctx.expect(/kl|dis/.test(formula), `sauvegarde contre la Lutte avec le Désavantage (« ${formula} »)`);
-    if ( !ctx.expect(held, "le Guerrier agrippe le Zombi") ) return;
+    ctx.expect(/kl|dis/.test(formula), `save against Grapple with Disadvantage (« ${formula} »)`);
+    if ( !ctx.expect(held, "the Guerrier grapples the Zombi") ) return;
     await sleep(1000);
     const fromSorc = await ctx.engine("cover", { attackerId: sorc.id, targetId: hero.id });
     const fromZombi = await ctx.engine("cover", { attackerId: zombi.id, targetId: hero.id });
-    ctx.expect(fromSorc?.degree === "half" || fromSorc?.degree === "threeQuarters", `agrippant : abri contre l'Ensorceleur (${fromSorc?.degree ?? "aucun"})`);
-    ctx.expect((fromZombi?.degree ?? "none") === "none", `agrippant : pas d'abri contre le Zombi agrippé (${fromZombi?.degree ?? "aucun"})`);
+    ctx.expect(fromSorc?.degree === "half" || fromSorc?.degree === "threeQuarters", `grappling: cover against the Ensorceleur (${fromSorc?.degree ?? "none"})`);
+    ctx.expect((fromZombi?.degree ?? "none") === "none", `grappling: no cover against the grappled Zombi (${fromZombi?.degree ?? "none"})`);
   }
 };

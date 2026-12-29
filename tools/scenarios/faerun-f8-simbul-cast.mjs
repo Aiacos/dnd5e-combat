@@ -1,8 +1,8 @@
 /**
- * Heroes of Faerun F8, Simbul's Synostodweomer (`simbuls-synostodweomer`), the cast, « Arène des sorts »:
- *  1. cast by the Lanceur (spellcasting modifier +5) on the Héros beside him (modifier -1): the effect is on the Héros, not on the Lanceur,
- *     it lasts one hour, the level 7 slot is spent, the caster does not concentrate, and the Lanceur's modifier (+5, not the Héros's) is
- *     written on the effect (Q8 = B);
+ * Heroes of Faerun F8, Simbul's Synostodweomer (`simbuls-synostodweomer`), the cast, "Arène des sorts":
+ *  1. cast by the Lanceur (spellcasting modifier +5) on the Héros beside him (modifier -1): the effect is on the Héros, not on the
+ *     Lanceur, it lasts one hour, the level 7 slot is spent, the caster does not concentrate, and the Lanceur's modifier (+5, not
+ *     the Héros's) is written on the effect (Q8 = B);
  *  2. the touch: measured as 5 feet; a creature out of reach (the far one, or the Héros before he steps up) is out of range.
  * Puts back: slots, lent items, effects, hit points, the Héros's place.
  */

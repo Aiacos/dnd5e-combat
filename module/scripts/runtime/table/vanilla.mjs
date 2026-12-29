@@ -1,22 +1,24 @@
 /**
- * §395 : « Lancer sans DAS » — une utilisation passe par dnd5e seul, et tout ce qui en découle jusqu'à sa fin (décision de
- * l'utilisateur, 2026-11-07 : zone qui dure, concentration, effets, cartes, jets). MJ et joueurs, par le menu du clic droit d'un objet
- * de la fiche (ui/item-menu.mjs) ou d'une case de la barre d'une interface voisine (`api.vanilla.use`).
+ * §395: "Use without DAS" — a use goes through dnd5e alone, and everything that follows from it until its end (decision of
+ * the user, 2026-11-07: area that lasts, concentration, effects, cards, rolls). GM and players, through the right-click menu of
+ * an item of the sheet (ui/item-menu.mjs) or of a slot of the bar of a neighboring interface (`api.vanilla.use`).
  *
- * Le routeur saute toutes les inscriptions non `always` d'un hook dont les arguments viennent d'une telle action
- * (adapter/table/vanilla-state.mjs, `concernsVanilla`). Ce fichier pose le marqueur là où dnd5e ne garde pas de lien vers la carte :
- *  - la configuration d'utilisation porte `{ "dnd5e-combat": { vanilla: true } }` (posée par `useWithoutDas`) ; au
- *    `dnd5e.preUseActivity`, la carte d'utilisation reçoit le drapeau (`messageConfig.data.flags`) et l'activité est notée sur ce client ;
- *  - l'effet de concentration (`dnd5e.preBeginConcentrating`, actor.mjs:1104 : les données de l'effet), la zone posée
- *    (`preCreateRegion` / `preCreateMeasuredTemplate` : `flags.dnd5e.activity`, `origin`, `item`) et la créature invoquée
- *    (`dnd5e.preSummonToken` : `tokenUpdates`) reçoivent le drapeau tant que l'activité est notée.
- * Ces inscriptions sont `always` (elles marquent même quand la suite du hook se tait) et `marks` (les suivantes relisent l'état).
+ * The router skips all the non-`always` registrations of a hook whose arguments come from such an action
+ * (adapter/table/vanilla-state.mjs, `concernsVanilla`). This file places the marker where dnd5e keeps no link to the card:
+ *  - the usage configuration carries `{ "dnd5e-combat": { vanilla: true } }` (placed by `useWithoutDas`); at
+ *    `dnd5e.preUseActivity`, the use card receives the flag (`messageConfig.data.flags`) and the activity is recorded on this
+ *    client;
+ *  - the concentration effect (`dnd5e.preBeginConcentrating`, actor.mjs:1104: the effect's data), the placed area
+ *    (`preCreateRegion` / `preCreateMeasuredTemplate`: `flags.dnd5e.activity`, `origin`, `item`) and the summoned creature
+ *    (`dnd5e.preSummonToken`: `tokenUpdates`) receive the flag as long as the activity is recorded.
+ * These registrations are `always` (they mark even when the rest of the hook stays silent) and `marks` (the following ones read
+ * the state again).
  *
- * The world's "without DAS" list (world setting `withoutDas`, core/content/vanilla-list.mjs): dnd5e identifiers whose items ALWAYS go that
- * way, for the GM and the players, whoever uses them and from wherever (sheet, bar, click, macro) — `onPreUse` marks the use itself
- * when the item is listed, and everything above follows. Their passive rules are cut where content is read (adapter/content/content.mjs
- * `contentOf`). Managed through `api.vanilla` (`list`, `listed`, `add`, `remove`); the hook `dnd5e-combat.withoutDasList` tells
- * every client the list changed.
+ * The world's "without DAS" list (world setting `withoutDas`, core/content/vanilla-list.mjs): dnd5e identifiers whose items
+ * ALWAYS go that way, for the GM and the players, whoever uses them and from wherever (sheet, bar, click, macro) — `onPreUse`
+ * marks the use itself when the item is listed, and everything above follows. Their passive rules are cut where content is read
+ * (adapter/content/content.mjs `contentOf`). Managed through `api.vanilla` (`list`, `listed`, `add`, `remove`); the hook
+ * `dnd5e-combat.withoutDasList` tells every client the list changed.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -34,10 +36,10 @@ const LISTED_FLAG = `flags.${MODULE_ID}.vanillaListed`;
 export const usedFromList = message => message?.flags?.[MODULE_ID]?.vanillaListed === true;
 
 /**
- * Utilise un objet ou une activité par dnd5e seul (§395). Un objet à plusieurs activités ouvre le choix de dnd5e.
- * @param {Item|object} subject  Item5e ou activité.
+ * Uses an item or an activity through dnd5e alone (§395). An item with several activities opens dnd5e's choice.
+ * @param {Item|object} subject  Item5e or activity.
  * @param {object} [options]
- * @param {Event} [options.event]  L'évènement d'origine (Alt / Ctrl lus par dnd5e : avantage / désavantage).
+ * @param {Event} [options.event]  The originating event (Alt / Ctrl read by dnd5e: Advantage / Disadvantage).
  */
 export async function useWithoutDas(subject, { event=null }={}) {
   if ( !subject?.use ) return null;
@@ -66,7 +68,7 @@ function onPreConcentrate(_actor, _item, effectData, activity) {
   if ( effectData && isPending(activity?.uuid) ) foundry.utils.setProperty(effectData, FLAG, true);
 }
 
-/** Une zone ou un gabarit créés par ce client pour une activité lancée sans DAS. */
+/** An area or template created by this client for an activity cast without DAS. */
 function onPreCreatePlaced(doc, _data, _options, userId) {
   if ( userId !== game.user.id ) return;
   const f = doc.flags?.dnd5e ?? {};

@@ -1,7 +1,7 @@
 /**
- * Attaque de sort à distance : Trait de feu de l'Ensorceleur sur un Zombi. On tire jusqu'à
- * toucher une fois (quatre essais au plus) pour exercer aussi le chemin des dégâts ; chaque tir,
- * touché ou raté, est vérifié.
+ * Ranged spell attack: Sorcerer's Fire Bolt on a Zombie. We fire until
+ * a hit lands once (four tries at most) so as to exercise the damage path too; each shot,
+ * hit or miss, is checked.
  */
 export default {
   name: "attaque — Trait de feu → Zombi",
@@ -16,25 +16,25 @@ export default {
     for ( let shot = 1; shot <= 4 && !hits; shot++ ) {
       const before = await ctx.hp(zombi);
       const used = await ctx.use({ tokenId: sorc.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
-      ctx.expect(used.used && used.attackRolled, `tir ${shot} : activité utilisée et jet d'attaque lancé`);
+      ctx.expect(used.used && used.attackRolled, `shot ${shot}: activity used and attack roll made`);
       const r = await ctx.settle(used.usageMessageId);
       const target = r.targets[0];
       const { total, isCritical, isFumble } = r.attack.roll;
       const shouldHit = isCritical || (!isFumble && (total >= target.ac));
-      ctx.expect(target.hit === shouldHit, `tir ${shot} : ${total} contre CA ${target.ac} → ${target.hit ? "touché" : "raté"}, comme il se doit`);
-      ctx.expect(r.step === (target.hit ? "done" : "missed"), `tir ${shot} : étape « ${r.step} »`);
+      ctx.expect(target.hit === shouldHit, `shot ${shot}: ${total} against AC ${target.ac} → ${target.hit ? "hit" : "miss"}, as it should be`);
+      ctx.expect(r.step === (target.hit ? "done" : "missed"), `shot ${shot}: step « ${r.step} »`);
 
       const after = await ctx.hp(zombi);
       if ( target.hit ) {
         hits++;
         const damage = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "damage");
-        ctx.expect(!!damage, `tir ${shot} : un jet de dégâts enchaîné`);
-        ctx.expect(!!r.damageRoll && (target.damage?.applied ?? null) !== null, `tir ${shot} : dégâts consignés (${target.damage?.applied} PV)`);
-        ctx.expect(before - after === target.damage?.applied, `tir ${shot} : PV lus sur le token ${before} → ${after}, = ${target.damage?.applied} appliqués`);
-        ctx.expect(!(damage?.flags?.["dnd5e-combat"]?.bonuses ?? damage?.flags?.bonuses)?.length, `tir ${shot} : aucun dégât bonus (pas de Maléfice)`);
+        ctx.expect(!!damage, `shot ${shot}: a damage roll chained`);
+        ctx.expect(!!r.damageRoll && (target.damage?.applied ?? null) !== null, `shot ${shot}: damage recorded (${target.damage?.applied} HP)`);
+        ctx.expect(before - after === target.damage?.applied, `shot ${shot}: HP read on the token ${before} → ${after}, = ${target.damage?.applied} applied`);
+        ctx.expect(!(damage?.flags?.["dnd5e-combat"]?.bonuses ?? damage?.flags?.bonuses)?.length, `shot ${shot}: no bonus damage (no Maléfice)`);
       }
-      else ctx.expect(after === before, `tir ${shot} : PV intacts sur un raté (${after})`);
+      else ctx.expect(after === before, `shot ${shot}: HP intact on a miss (${after})`);
     }
-    ctx.expect(hits > 0, "au moins un tir a touché en quatre essais (chemin des dégâts exercé)");
+    ctx.expect(hits > 0, "at least one shot hit in four tries (damage path exercised)");
   }
 };

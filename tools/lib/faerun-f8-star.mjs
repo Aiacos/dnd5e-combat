@@ -54,7 +54,7 @@ export const DEFLECT_WINDOW = /deflect|renvoy|desvi|devolv/i;
 /**
  * The foe casts `itemId` at the bearer(s). The bearer's d20s are forced to `face`; when the deflection window opens it is answered with
  * `pick` (a label pattern, or null to close it) and the foe's own d20s are then forced to `foeFace`. The caller keeps the hit points
- * (the bearer must never be damaged: a concentration save would end the mote). Rend what the window said, the cards, the error.
+ * (the bearer must never be damaged: a concentration save would end the mote). Returns what the window said, the cards, the error.
  */
 export async function castAtBearer(ctx, { foe, bearer, itemId, slot=null, targets=null, face=20, pick=null, foeFace=null, ms=30000, activityId=null, area=null }) {
   await ctx.engine("rigD20", { face, count: 4 });
