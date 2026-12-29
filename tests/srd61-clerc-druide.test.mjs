@@ -24,7 +24,7 @@ const actorWith = (classes, items) => {
 describe("§431: the class of a feature with the same identifier (potent-spellcasting)", async () => {
   const { featureClassOf, hasClassFeature } = await import("../module/scripts/adapter/content/content.mjs");
 
-  it("lit system.classIdentifier (6.1), puis l'item racine de l'avancement (6.0), puis requirements s'il nomme une classe de l'acteur", () => {
+  it("reads system.classIdentifier (6.1), then the root item of the advancement (6.0), then requirements if it names a class of the actor", () => {
     expect(featureClassOf({ system: { classIdentifier: "druid" } })).toBe("druid");
     expect(featureClassOf({ system: { advancementRootItem: { type: "class", identifier: "cleric" } } })).toBe("cleric");
     expect(featureClassOf({ system: { advancementRootItem: { type: "subclass", system: { classIdentifier: "cleric" } } } })).toBe("cleric");
@@ -91,7 +91,7 @@ describe("§431: Divine Strike and Primal Strike removed by either form of the o
   });
 });
 
-describe("§431 : Calcination des morts-vivants, ancienne et nouvelle forme", async () => {
+describe("§431: Sear Undead, old and new form", async () => {
   const { upgradeOf } = await import("../module/scripts/adapter/areas/pick-targets.mjs");
   const TURN = "aOptL5pMaj3WtR8S", SEAR_OLD = "fW3U8L8Ca9a6O9Wx", SEAR_61 = "rprxorXdFoHbRERZ";
   const rule = SHIPPED["channel-divinity-cleric"].pickTargets;

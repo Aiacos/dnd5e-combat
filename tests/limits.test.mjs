@@ -6,7 +6,7 @@ import { resourceFeedback } from "../module/scripts/core/table/feedback.mjs";
 const rule = { oncePerTurn: true, whenEmpty: "wild-shape" };
 const base = { inCombat: true, ownTurn: true, usedThisTurn: false, remaining: 0 };
 
-describe("Regain sauvage : limites d'utilisation", () => {
+describe("Wild Resurgence: usage limits", () => {
   it("on its turn, not yet used, empty Wild Shape: nothing is wrong", () => {
     expect(usageLimitIssues(rule, base)).toEqual([]);
   });
@@ -14,22 +14,22 @@ describe("Regain sauvage : limites d'utilisation", () => {
     expect(usageLimitIssues(rule, { ...base, ownTurn: false })).toEqual(["notOwnTurn"]);
     expect(usageLimitIssues(rule, { ...base, usedThisTurn: true })).toEqual(["oncePerTurn"]);
   });
-  it("il reste des utilisations de Forme sauvage", () => {
+  it("there are uses of Wild Shape left", () => {
     expect(usageLimitIssues(rule, { ...base, remaining: 2 })).toEqual(["notEmpty"]);
   });
-  it("hors combat : ni tour ni limite par tour", () => {
+  it("out of combat: neither turn nor per-turn limit", () => {
     expect(usageLimitIssues(rule, { inCombat: false, ownTurn: false, usedThisTurn: true, remaining: 0 })).toEqual([]);
   });
-  it("l'emplacement le plus bas disponible", () => {
+  it("the lowest slot available", () => {
     expect(lowestSlotLevel({ 1: 0, 2: 3, 3: 1 })).toBe(2);
     expect(lowestSlotLevel({ 1: 4 })).toBe(1);
     expect(lowestSlotLevel({ 1: 0, 2: 0 })).toBe(null);
   });
   it("resources returned: only for an activity that gives something back", () => {
-    // Regain de Forme sauvage : +1 Forme sauvage, −1 emplacement niv. 2.
+    // Wild Resurgence: +1 Wild Shape, −1 level 2 slot.
     expect(resourceFeedback([{ type: "itemUses", value: -1, name: "Forme sauvage" }, { type: "spellSlots", value: 1, level: 2 }]))
       .toEqual([{ kind: "gain", type: "itemUses", n: 1, name: "Forme sauvage" }, { kind: "spend", type: "spellSlots", n: 1, level: 2 }]);
-    // Un sort ordinaire : rien.
+    // An ordinary spell: nothing.
     expect(resourceFeedback([{ type: "spellSlots", value: 1, level: 3 }])).toEqual([]);
   });
   it("schema", () => {

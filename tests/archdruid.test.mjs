@@ -7,7 +7,7 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { initiativeRegain } from "../module/scripts/core/effects/self-care.mjs";
 
-describe("Archidruide — Forme sauvage persistante", () => {
+describe("Archdruid — persistent Wild Shape", () => {
   const rule = CONTENT["archdruid"].regainOnInitiative;
   it("the entry: Wild Shape goes back up to one use", () => {
     expect(rule).toEqual({ item: "wild-shape", upTo: 1 });

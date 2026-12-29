@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { isPlainDarkness, discNearSegment, sensesThrough } from "../module/scripts/core/vision/light.mjs";
 
-describe("isPlainDarkness — quelle source compte", () => {
+describe("isPlainDarkness — which source counts", () => {
   it("active, not a preview, not the light of an engine area", () => {
     expect(isPlainDarkness({ active: true })).toBe(true);
     expect(isPlainDarkness({ active: false })).toBe(false);

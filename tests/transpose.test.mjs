@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { canTranspose } from "../module/scripts/core/summons/pilot.mjs";
 
-describe("§38.2 : Troc du filou", () => {
+describe("§38.2: Trickster's Transposition", () => {
   const base = { inCombat: true, ownTurn: true, turnKey: "c.2.0", command: null, createdTurn: null, usedTurn: null };
-  it("hors combat : toujours", () => {
+  it("out of combat: always", () => {
     expect(canTranspose({ ...base, inCombat: false, ownTurn: false })).toBe(true);
   });
   it("in combat: the illusion created or moved by a command paid for this turn", () => {

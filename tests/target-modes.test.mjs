@@ -10,7 +10,7 @@ describe("§249: Advantage / Disadvantage given per target", () => {
     // An object indexed by UUID: the core expands its dots, it is not read.
     expect(normalizeTargetModes({ a: "advantage" })).toBeNull();
   });
-  it("la sauvegarde de la cible prend son mode", () => {
+  it("the target's save takes its mode", () => {
     const modes = { a: "advantage", b: "disadvantage" };
     expect(saveModeFor(modes, "a")).toEqual({ advantage: true, disadvantage: false });
     expect(saveModeFor(modes, "b")).toEqual({ advantage: false, disadvantage: true });

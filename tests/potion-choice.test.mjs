@@ -3,12 +3,12 @@ import { potionChoice, chosenPotionMode, costForPotionMode, POTION_MODES } from 
 import { maximizeDice } from "../module/scripts/core/health/max-dice.mjs";
 import { actionSound } from "../module/scripts/core/table/action-feedback.mjs";
 
-describe("potions de soins : action Bonus ou action (issue #31)", () => {
-  it("hors combat : soin maximal sans question", () => {
+describe("healing potions: Bonus Action or action (issue #31)", () => {
+  it("out of combat: maximum healing without a question", () => {
     expect(potionChoice({ inCombat: false })).toEqual({ ask: false, mode: "action", available: { bonus: true, action: true } });
   });
 
-  it("en combat, action et action Bonus libres : la question", () => {
+  it("in combat, action and Bonus Action free: the question", () => {
     expect(potionChoice({ inCombat: true, budget: { action: 1, bonus: 1 } })).toMatchObject({ ask: true, mode: null });
   });
 

@@ -12,14 +12,14 @@ describe("damagedByOriginSide: \"if you or your allies deal damage to it\"", () 
     expect(damagedByOriginSide({ damager: "Actor.b", origin: "Actor.a", damagerDisposition: 1, originDisposition: 1 })).toBe(true);
     expect(damagedByOriginSide({ damager: "Actor.b", origin: "Actor.a", damagerDisposition: -1, originDisposition: -1 })).toBe(true);
   });
-  it("un adversaire, un neutre, un auteur inconnu : non", () => {
+  it("an opponent, a neutral one, an unknown author: no", () => {
     expect(damagedByOriginSide({ damager: "Actor.b", origin: "Actor.a", damagerDisposition: -1, originDisposition: 1 })).toBe(false);
     expect(damagedByOriginSide({ damager: "Actor.b", origin: "Actor.a", damagerDisposition: 0, originDisposition: 0 })).toBe(false);
     expect(damagedByOriginSide({ damager: null, origin: "Actor.a" })).toBe(false);
   });
 });
 
-describe("contenu des quatre points des PJ", () => {
+describe("content of the four points about the PCs", () => {
   it("Suggestion: ends on damage from the caster or an ally", () => {
     expect(CONTENT.suggestion.triggers).toEqual([{ on: "isDamaged", via: "effect", by: "originSide", do: [{ type: "remove" }] }]);
     expect(validateEntry(CONTENT.suggestion)).toEqual([]);
@@ -44,7 +44,7 @@ describe("contenu des quatre points des PJ", () => {
     expect(CONTENT["shadow-stealth"].basicActions).toEqual({ ydslIM9mBqNRGOnq: "hide" });
     for ( const id of ["nimble-escape", "deathless-agility", "shadow-stealth"] ) expect(validateEntry(CONTENT[id])).toEqual([]);
   });
-  it("choose : au moins deux actions connues, rien d'autre", () => {
+  it("choose: at least two known actions, nothing else", () => {
     expect(validateEntry({ basicActions: { CcMi6Alf0pup7o81: { choose: ["hide"] } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ basicActions: { CcMi6Alf0pup7o81: { choose: ["hide", "fly"] } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ basicActions: { CcMi6Alf0pup7o81: { choose: ["hide", "dash"], extra: 1 } } }).length).toBeGreaterThan(0);

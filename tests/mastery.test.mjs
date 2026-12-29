@@ -6,7 +6,7 @@ import { RESOLUTION_BASE } from "./helpers.mjs";
 const hit = { hit: true, damaged: true, melee: true, size: "med", down: false };
 const miss = { ...hit, hit: false, damaged: false };
 
-describe("§21 bottes d'arme : ce que fait chacune", () => {
+describe("§21 weapon masteries: what each one does", () => {
   it("Graze: only on a miss", () => {
     expect(masteryEffect("graze", miss)).toBe("graze");
     expect(masteryEffect("graze", hit)).toBe(null);
@@ -33,14 +33,14 @@ describe("§21 bottes d'arme : ce que fait chacune", () => {
     for ( const m of ["sap", "topple", "slow", "vex", "push"] ) expect(masteryEffect(m, { ...hit, down: true })).toBe(null);
     expect(masteryEffect("cleave", { ...hit, down: true })).toBe("cleave");
   });
-  it("Coup double et inconnues : rien ici", () => {
+  it("Nick and unknown ones: nothing here", () => {
     expect(masteryEffect("nick", hit)).toBe(null);
     expect(masteryEffect(null, hit)).toBe(null);
     expect(MASTERIES).toHaveLength(8);
   });
 });
 
-describe("§21 bottes d'arme : nombres", () => {
+describe("§21 weapon masteries: numbers", () => {
   it("Graze = the modifier, nothing if zero or negative", () => {
     expect(grazeDamage(4)).toBe(4);
     expect(grazeDamage(0)).toBe(0);
@@ -53,7 +53,7 @@ describe("§21 bottes d'arme : nombres", () => {
   });
 });
 
-describe("§21 marques : quand elles tombent", () => {
+describe("§21 marks: when they drop", () => {
   const e = (moment, sourceTurn, turnKey=null) => ({ moment, sourceTurn, turnKey, placedOn: "c.1.0" });
   it("Sap and Slow: at the start of the attacker's next turn", () => {
     expect(markExpires("sap", e("turnStart", true))).toBe(true);
@@ -162,7 +162,7 @@ describe("§24 Monk: Deflect Attacks and schema", () => {
   });
 });
 
-describe("§222 bottes choisies : places, changements au Repos long", () => {
+describe("§222 chosen weapon masteries: places, changes on a Long Rest", () => {
   const fighter = { item: "f", label: "Guerrier 4", identifier: "fighter", kind: "class", classLevel: 4,
     advancements: [{ level: 1, count: 3 }, { level: 4, count: 1 }, { level: 10, count: 1 }, { level: 16, count: 1 }] };
   const barbarian = { item: "b", label: "Barbare 1", identifier: "barbarian", kind: "class", classLevel: 1,

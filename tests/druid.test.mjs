@@ -11,8 +11,8 @@ const facts = ({ shaped=false, weapon=false, attack=true, improved=false, ownTur
   "source.hasFeature": id => improved && (id === "improved-elemental-fury")
 });
 
-describe("§30 Druide : conditions du contenu", () => {
-  it("Forme lunaire : seulement une attaque sous Forme sauvage", () => {
+describe("§30 Druid: conditions of the content", () => {
+  it("Lunar Form: only an attack under Wild Shape", () => {
     const [d] = CONTENT["lunar-form"].triggers;
     expect(holds(d.if, facts({ shaped: true }))).toBe(true);
     expect(holds(d.if, facts({ shaped: false, weapon: true }))).toBe(false);
@@ -23,7 +23,7 @@ describe("§30 Druide : conditions du contenu", () => {
     const [basic, improved] = CONTENT["elemental-fury"].triggers;
     expect(holds(basic.if, facts({ weapon: true }))).toBe(true);
     expect(holds(basic.if, facts({ shaped: true }))).toBe(true);
-    expect(holds(basic.if, facts({}))).toBe(false);   // un sort, sans Forme sauvage
+    expect(holds(basic.if, facts({}))).toBe(false);   // a spell, without Wild Shape
     expect(holds(basic.if, facts({ weapon: true, improved: true }))).toBe(false);
     expect(holds(improved.if, facts({ weapon: true, improved: true }))).toBe(true);
     expect([basic.do[0].formula, improved.do[0].formula]).toEqual(["1d8", "2d8"]);

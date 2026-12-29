@@ -14,7 +14,7 @@ const formSource = () => ({
   effects: [{ _id: "4vZQGHnDrz11Fy0j" }, { _id: "TH1kqbmgrvkMohdQ" }, { _id: "1oBMDR1fQh6rCruX" }]
 });
 
-describe("Ravenloft : sous-classes (§441)", () => {
+describe("Ravenloft: subclasses (§441)", () => {
   it("valid entries", () => {
     for ( const id of ["form-of-dread", "necrotic-husk", "ancient-might"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "source.hasEffect": true, "activity.isAttack": true, "target.hasStatus": true } }), id).toEqual([]);
@@ -59,7 +59,7 @@ const umbralSource = () => ({
   effects: [{ _id: "vAfLEL8A1fNW5JWb", transfer: true, disabled: true }]
 });
 
-describe("Ravenloft : lot C12 (§447)", () => {
+describe("Ravenloft: batch C12 (§447)", () => {
   it("valid entries", () => {
     const facts = { "source.hasEffect": true, "activity.classSpell": true, "activity.isAttack": true, "activity.identifier": true };
     for ( const id of ["umbral-form", "power-of-shadow", "touch-of-death", "grave-touched"] ) {

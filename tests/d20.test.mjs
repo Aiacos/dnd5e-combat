@@ -47,7 +47,7 @@ import { d20Keep } from "../module/scripts/core/rolls/d20.mjs";
 import { rerolledD20 } from "../module/scripts/core/rolls/heroic.mjs";
 import { initiativeReroll } from "../module/scripts/core/turn/initiative.mjs";
 
-describe("garde d'un d20 (§435)", () => {
+describe("d20 guard (§435)", () => {
   it("reads adv / dis from dnd5e 6, kh / kl written by hand", () => {
     expect(d20Keep(["dis"])).toBe("kl");
     expect(d20Keep(["adv"])).toBe("kh");

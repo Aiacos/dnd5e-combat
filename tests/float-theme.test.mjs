@@ -33,7 +33,7 @@ describe("floating text theme (§400)", () => {
     expect(() => floatThemeFrom({ format: "autre", types: {} })).toThrow();
     expect(() => floatThemeFrom("{pas du json")).toThrow();
   });
-  it("l'export porte toutes les sortes et se relit tel quel", () => {
+  it("the export carries all the kinds and reads back as is", () => {
     const out = floatThemeExport({ critical: { ...floatStyleDefault("critical"), color: "#123456" } }, { floatDuration: 3 });
     expect(Object.keys(out.types)).toEqual(expect.arrayContaining(FLOAT_KINDS));
     const back = floatThemeFrom(out);
@@ -65,7 +65,7 @@ describe("floating text theme (§400)", () => {
 
 import { floatOutcome, floatRolled, spinPhase, FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine } from "../module/scripts/core/table/float-text.mjs";
 
-describe("hexagone de jet et initiative (§400, lot 2)", () => {
+describe("roll hexagon and initiative (§400, batch 2)", () => {
   it("the outcome colors the border: success, miss, neutral", () => {
     expect(floatOutcome("saveSuccess")).toBe("ok");
     expect(floatOutcome("checkSuccess")).toBe("ok");
@@ -111,7 +111,7 @@ describe("damage by type (§400, batch 3)", () => {
 
 import { saveKind } from "../module/scripts/core/table/float-text.mjs";
 
-describe("sauvegarde de la fiche (§400)", () => {
+describe("save from the sheet (§400)", () => {
   it("succeeded, failed, or neutral without a DC", () => {
     expect(saveKind({ total: 14, target: 13 })).toBe("saveSuccess");
     expect(saveKind({ total: 9, target: 13, isFailure: true })).toBe("saveFail");
@@ -129,7 +129,7 @@ describe("inherited look (§400)", () => {
   });
 });
 
-describe("tests comme les sauvegardes (§400)", () => {
+describe("checks like the saves (§400)", () => {
   it("a check takes the look of the save with the same outcome, its own theme is ignored", () => {
     const theme = {
       saveSuccess: { ...floatStyleDefault("saveSuccess"), spin: true, motion: "anchor", color: "#111111" },

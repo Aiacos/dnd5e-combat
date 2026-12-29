@@ -14,7 +14,7 @@ describe("supersededEffects — one creature at a time", () => {
     const others = [{ id: "old", bearer: "A" }, placed, { id: "same", bearer: "B" }];
     expect(supersededEffects(rule, placed, others)).toEqual([{ id: "old", bearer: "A" }]);
   });
-  it("sans `single`, rien", () => {
+  it("without `single`, nothing", () => {
     expect(supersededEffects({ effect: "GnIJc9uI54mfAQz8" }, { id: "new", bearer: "B" }, [{ id: "old", bearer: "A" }])).toEqual([]);
   });
 });
@@ -39,7 +39,7 @@ describe("riderAffordable — a boon that costs several uses", () => {
 });
 
 describe("the entry and the schema", () => {
-  it("Paume vibratoire", () => {
+  it("Quivering Palm", () => {
     const entry = CONTENT["quivering-palm"];
     expect(entry.hitRider).toEqual({ effect: "GnIJc9uI54mfAQz8", unarmed: true, pays: "monks-focus", cost: 4 });
     expect(entry.heldEffect).toEqual({ effect: "GnIJc9uI54mfAQz8", single: true, endedBy: "lBn87Q4yyJXWzLqg" });

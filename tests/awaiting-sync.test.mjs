@@ -25,7 +25,7 @@ afterEach(() => {
   delete globalThis.game; delete globalThis.Hooks; delete globalThis.foundry;
 });
 
-describe("diffusion des attentes", () => {
+describe("broadcasting the waits", () => {
   it("an open window: published here and sent to the others without what it asks; its end removes it everywhere", () => {
     const release = markAwaiting(actor, "reaction", { seconds: 10 });
     expect(awaitingList()).toMatchObject([{ userId: "u1", userName: "Alice", token: "Scene.s.Token.t", actor: "Actor.pal", kind: "reaction", player: true, gm: false, seconds: 10 }]);
@@ -42,7 +42,7 @@ describe("diffusion des attentes", () => {
     expect(awaitingList()).toEqual([]);
   });
 
-  it("un autre client ne parle que de ses propres attentes", () => {
+  it("another client only speaks for its own waits", () => {
     const entry = { id: "x", userId: "u2", userName: "Bob", kind: "roll", since: Date.now() };
     expect(receiveAwaiting({ type: "add", entry: { ...entry, userId: "u3" } }, { user: other })).toBe(false);
     expect(receiveAwaiting({ type: "add", entry }, { user: other })).toBe(true);

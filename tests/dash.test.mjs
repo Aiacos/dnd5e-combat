@@ -29,12 +29,12 @@ describe("straightCells (§57, straight-line dash)", () => {
     expect(b).toEqual(a);
   });
 
-  it("sur place : la seule case", () => {
+  it("staying put: the only cell", () => {
     expect(keys(straightCells({ i: 1, j: 1 }, { i: 1, j: 1 }))).toEqual(["1,1"]);
   });
 });
 
-describe("lineDash (contenu)", () => {
+describe("lineDash (content)", () => {
   it("positive range and unit; optional activity", () => {
     expect(validateEntry({ lineDash: { reach: 5, units: "ft" } })).toEqual([]);
     expect(validateEntry({ lineDash: { reach: 5, units: "ft", activity: "pZRawQ5JyoxXkqPu" } })).toEqual([]);

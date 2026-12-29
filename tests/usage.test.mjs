@@ -3,13 +3,13 @@ import { pickSpellSlot, misplacedSelfUses, canCastHigher, forcedSpellSlot, atCas
 
 describe("§68: the slot of a use without a dialog", () => {
   const slots = { spell1: { value: 0, level: 1 }, spell2: { value: 2, level: 2 }, spell3: { value: 1, level: 3 }, pact: { value: 1, level: 2 } };
-  it("celui que dnd5e propose, s'il en reste", () => expect(pickSpellSlot(slots, "spell2", 1)).toBe("spell2"));
+  it("the one dnd5e proposes, if any is left", () => expect(pickSpellSlot(slots, "spell2", 1)).toBe("spell2"));
   it("otherwise the lowest one that still has some (the ordinary slot before the pact at equal level)", () => {
     expect(pickSpellSlot(slots, "spell1", 1)).toBe("spell2");
     expect(pickSpellSlot({ ...slots, spell2: { value: 0, level: 2 } }, "spell1", 1)).toBe("pact");
   });
-  it("jamais en dessous du niveau du sort", () => expect(pickSpellSlot(slots, "spell1", 3)).toBe("spell3"));
-  it("null : plus aucun emplacement", () => {
+  it("never below the spell's level", () => expect(pickSpellSlot(slots, "spell1", 3)).toBe("spell3"));
+  it("null: no slot left", () => {
     expect(pickSpellSlot({ spell1: { value: 0, level: 1 }, pact: { value: 0, level: 1 } }, "spell1", 1)).toBeNull();
   });
 });
@@ -17,7 +17,7 @@ describe("§68: the slot of a use without a dialog", () => {
 describe("§77: the activity's uses placed on the item", () => {
   const self = [{ type: "activityUses", target: "" }, { type: "itemUses", target: "" }, { type: "activityUses", target: "aaaaaaaaaaaaaaaa" }];
   it("the activity without a maximum, the item with one: its own uses become the item's", () => expect(misplacedSelfUses(self, false, true)).toEqual([0]));
-  it("sinon rien", () => {
+  it("otherwise nothing", () => {
     expect(misplacedSelfUses(self, true, true)).toEqual([]);
     expect(misplacedSelfUses(self, false, false)).toEqual([]);
   });
@@ -25,7 +25,7 @@ describe("§77: the activity's uses placed on the item", () => {
 
 describe("§106: a spell castable higher keeps the dnd5e dialog", () => {
   const slots = { spell1: { value: 2, level: 1 }, spell2: { value: 0, level: 2 }, spell3: { value: 1, level: 3 }, pact: { value: 0, level: 3 } };
-  it("un emplacement plus haut reste", () => expect(canCastHigher(slots, 1)).toBe(true));
+  it("a higher slot is left", () => expect(canCastHigher(slots, 1)).toBe(true));
   it("nothing above the spell's level", () => expect(canCastHigher(slots, 3)).toBe(false));
   it("empty slots do not count", () => expect(canCastHigher({ ...slots, spell3: { value: 0, level: 3 } }, 1)).toBe(false));
   it("the pact counts, at its level", () => expect(canCastHigher({ spell1: { value: 0, level: 1 }, pact: { value: 1, level: 3 } }, 2)).toBe(true));

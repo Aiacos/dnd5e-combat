@@ -47,12 +47,12 @@ describe("§291: a single window for the DAS suite", async () => {
     expect(isSuiteTitle(undefined)).toBe(false);
   });
 
-  it("l'onglet porte le nom court", () => {
+  it("the tab carries the short name", () => {
     expect(shortTitle("DAS · Shadows & Ambience")).toBe("Shadows & Ambience");
     expect(shortTitle("Autre module")).toBe("Autre module");
   });
 
-  it("le moteur d'abord, puis par nom", () => {
+  it("the engine first, then by name", () => {
     const order = orderModules([{ id: "b", title: "Loot" }, { id: "core", title: "Core" }, { id: "a", title: "Animations" }], "core");
     expect(order.map(m => m.id)).toEqual(["core", "a", "b"]);
   });

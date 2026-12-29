@@ -10,7 +10,7 @@ describe("chooseRoller", () => {
   it("the connected player rolls for their PC", () => {
     expect(chooseRoller([u("mj", { isGM: true }), u("alice")])).toBe("alice");
   });
-  it("le moteur lance si le joueur est absent", () => {
+  it("the engine rolls if the player is away", () => {
     expect(chooseRoller([u("mj", { isGM: true }), u("alice", { active: false })])).toBeNull();
   });
   it("ignores a connected player who does not own the actor", () => {

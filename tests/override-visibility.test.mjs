@@ -7,7 +7,7 @@ import { OVERRIDE_VISIBILITY_MODES, overridePublic, overrideShown } from "../mod
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("issue #178: overrides visible to", () => {
-  it("trois choix, `all` d'abord", () => {
+  it("three choices, `all` first", () => {
     expect(OVERRIDE_VISIBILITY_MODES).toEqual(["all", "hideGM", "gmOnly"]);
   });
 
@@ -23,12 +23,12 @@ describe("issue #178: overrides visible to", () => {
     expect(overridePublic("hideGM", { byGM: false })).toBe(true);
   });
 
-  it("MJ seulement : aucune n'est publique", () => {
+  it("GM only: none is public", () => {
     expect(overridePublic("gmOnly", { byGM: true })).toBe(false);
     expect(overridePublic("gmOnly", { byGM: false })).toBe(false);
   });
 
-  it("un MJ voit toujours la marque", () => {
+  it("a GM always sees the mark", () => {
     for ( const mode of OVERRIDE_VISIBILITY_MODES ) for ( const byGM of [true, false] ) {
       expect(overrideShown(mode, { byGM, viewerIsGM: true })).toBe(true);
     }

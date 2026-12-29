@@ -9,7 +9,7 @@ describe("resolveAttack", () => {
   it("hits when the total equals the AC", () => {
     expect(resolveAttack(roll(15), [gobelin])[0]).toMatchObject({ hit: true, critical: false, reason: "ac" });
   });
-  it("rate sous la CA", () => {
+  it("misses below the AC", () => {
     expect(resolveAttack(roll(14), [gobelin])[0]).toMatchObject({ hit: false, reason: "miss" });
   });
   it("a natural 20 hits even an unreachable AC, and it is a Critical Hit", () => {
@@ -60,7 +60,7 @@ describe("§39.2 mode of a thrown weapon", () => {
   it("a remembered off hand is left alone (off topic)", () => {
     expect(throwableAttackMode({ ...dagger, requested: "offhand", remembered: "offhand", allBeyondReach: false })).toBeNull();
   });
-  it("sans cible, rien", () => {
+  it("no target, nothing", () => {
     expect(throwableAttackMode({ ...dagger, hasTargets: false, requested: "thrown", remembered: "thrown", allBeyondReach: false })).toBeNull();
   });
 });
@@ -140,7 +140,7 @@ describe("O8e (§348): Disadvantage with other weapons", () => {
     expect(exclusiveWeaponHindrances(rules, null)).toEqual([]);
     expect(exclusiveWeaponHindrances([{ item: "bow", name: "Arc", active: false }], "sword")).toEqual([]);
   });
-  it("validation : true ou { whileEffect }", () => {
+  it("validation: true or { whileEffect }", () => {
     expect(validateEntry({ exclusiveWeapon: true })).toEqual([]);
     expect(validateEntry({ exclusiveWeapon: { whileEffect: "EWoLqkPJeK9dwYhn" } })).toEqual([]);
     expect(validateEntry({ exclusiveWeapon: { whileEffect: "x" } }).length).toBe(1);
@@ -148,7 +148,7 @@ describe("O8e (§348): Disadvantage with other weapons", () => {
   });
 });
 
-describe("hitsRegardless : le jet que l'Inspiration ne peut plus rattraper", () => {
+describe("hitsRegardless: the roll that Inspiration can no longer change", () => {
   it("a 19 at the lowered threshold does not hit automatically: miss, Inspiration is still offered", () => {
     const champion = roll(24, { isCritical: true, natural: 19 });
     expect(hitsRegardless(champion)).toBe(false);

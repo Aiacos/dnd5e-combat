@@ -8,7 +8,7 @@ describe("one sibling activity per moment", () => {
   it("siblingsByMoment: only when they differ", () => {
     expect(siblingsByMoment([{ on: ["turnStart"], activity: "cold" }, { on: ["turnEnd"], activity: "acid" }])).toEqual({ turnStart: "cold", turnEnd: "acid" });
     expect(siblingsByMoment([{ on: ["enter", "turnEnd"], activity: "save" }])).toBeNull();   // Cordon of Arrows
-    expect(siblingsByMoment([{ on: ["enter", "turnEnd"], activity: null }])).toBeNull();     // Rayon de lune
+    expect(siblingsByMoment([{ on: ["enter", "turnEnd"], activity: null }])).toBeNull();     // Moonbeam
   });
   it("siblingFor: the one for the moment, otherwise the only one", () => {
     const hadar = { activity: "acid", activities: { turnStart: "cold", turnEnd: "acid" } };
@@ -32,8 +32,8 @@ describe("one sibling activity per moment", () => {
   });
 });
 
-describe("contenu", () => {
-  it("Faim de Hadar", () => {
+describe("content", () => {
+  it("Hunger of Hadar", () => {
     expect(CONTENT["hunger-of-hadar"].triggers).toEqual([
       { on: "turnStart", do: [{ type: "replay", activity: "G6bH5mBR3kkEYjYe" }] },
       { on: "turnEnd", do: [{ type: "replay", activity: "FGDyvqQz5JQQc5mf" }] }
@@ -96,7 +96,7 @@ describe("template supplied by the content: Yolande, sylvan beings (§86)", () =
     }
     expect(CONTENT["yolandes-regal-presence"].triggers[1]).toEqual({ on: "failedSave", do: [{ type: "status", status: "prone" }, { type: "move", mode: "push", distance: 10, units: "ft", upTo: true }] });
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ selfZone: { court: { type: "radius", size: 10, units: "ft" } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ selfZone: { dnd5eactivity000: { type: "cone", size: 10, units: "ft" } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ selfZone: { dnd5eactivity000: { type: "radius", size: 0, units: "ft" } } }).length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe("Bonus Action maneuvers (§89)", () => {
     expect(CONTENT["evasive-footwork"]).toMatchObject({ basicActions: { d3RqzIKzhqX82OwP: "disengage" }, rolledAc: { activity: "d3RqzIKzhqX82OwP", effect: "rGEvj6OHUjHan8pq" } });
     for ( const id of ["lunging-attack", "feinting-attack", "evasive-footwork"] ) expect(validateEntry(CONTENT[id], { facts: { "target.hasEffectFrom": true } })).toEqual([]);
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ pendingDie: { activity: "aoTn3UKohm5VAuIT", against: "ranged" } }).length).toBeGreaterThan(0);
     expect(validateEntry({ pendingDie: { activity: "court", against: "melee" } }).length).toBeGreaterThan(0);
     expect(validateEntry({ rolledAc: { activity: "d3RqzIKzhqX82OwP" } }).length).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe("the rest of the maneuvers (§90)", () => {
       expect(validateEntry(CONTENT[id])).toEqual([]);
     }
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ sweep: { activity: "court" } }).length).toBeGreaterThan(0);
     expect(validateEntry({ swapPlaces: { activity: "nYe2l7Rml0qyFbf6", distance: 5 } }).length).toBeGreaterThan(0);
     expect(validateEntry({ commandStrike: true }).length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("spells on the caster's turn (§91)", () => {
     expect(CONTENT["delayed-blast-fireball"].zoneEnd).toEqual({ activity: "M15GlfjeWy7Cdiqn" });
     expect(CONTENT.forbiddance.selfZone.T2XK004SAb09LvvP.type).toBe("cube");
   });
-  it("refus", () => {
+  it("refusals", () => {
     const by = [{ from: 1, activity: "WOo8u0FLAzNMpMJN" }];
     expect(validateEntry({ casterPulse: { at: "turnEnd", by } })).toEqual([]);
     expect(validateEntry({ casterPulse: { at: "round", by } }).length).toBeGreaterThan(0);
@@ -215,14 +215,14 @@ describe("spells on the caster's turn (§91)", () => {
 });
 
 describe("Steps of the Fey, Misty Escape, Avenging Angel (§92)", () => {
-  it("contenu", () => {
+  it("content", () => {
     expect(CONTENT["steps-of-the-fey"].afterTeleport.options.slice(0, 2)).toEqual([{ activity: "QUbshQXhUDQqlu2s" }, { activity: "48TdRWDqCVcC9mh4", around: "left" }]);
     expect(CONTENT["avenging-angel"].emanation).toMatchObject({ on: "turnStart", affects: "enemy", radiusFormula: "@scale.paladin.aura", whileActive: true });
     for ( const id of ["steps-of-the-fey", "avenging-angel"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "source.hasEffect": true, "source.hasEffectFromTarget": true, "target.hasEffect": true } }), id).toEqual([]);
     }
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ afterTeleport: { spells: [], options: [{ activity: "QUbshQXhUDQqlu2s" }] } }).length).toBeGreaterThan(0);
     expect(validateEntry({ afterTeleport: { spells: ["misty-step"], options: [{ activity: "QUbshQXhUDQqlu2s", around: "near" }] } }).length).toBeGreaterThan(0);
     expect(validateEntry({ saveDamage: { kj8zIhPbjs4UIHtc: "full" } }).length).toBeGreaterThan(0);
@@ -231,7 +231,7 @@ describe("Steps of the Fey, Misty Escape, Avenging Angel (§92)", () => {
   });
 });
 
-describe("Dons sombres : 1 naturel (§93)", async () => {
+describe("Dark Gifts: natural 1 (§93)", async () => {
   const { rolledNaturalOne } = await import("../module/scripts/core/rolls/natural-one.mjs");
   it("the kept d20 is 1", () => {
     expect(rolledNaturalOne([{ d20: { total: 1 } }])).toBe(true);
@@ -240,7 +240,7 @@ describe("Dons sombres : 1 naturel (§93)", async () => {
     expect(rolledNaturalOne([])).toBe(false);
     expect(rolledNaturalOne(null)).toBe(false);
   });
-  it("contenu", async () => {
+  it("content", async () => {
     const { SOURCE_IDENTIFIERS } = await import("../module/scripts/content/sources.mjs");
     expect(SOURCE_IDENTIFIERS.rhwWatchersGH8OL).toBe("watchers");
     for ( const id of ["aberrant-anatomy", "echoing-soul", "living-shadow", "symbiotic-being", "watchers"] ) {
@@ -252,7 +252,7 @@ describe("Dons sombres : 1 naturel (§93)", async () => {
 });
 
 describe("Ravenloft feats and species (§94)", () => {
-  it("contenu valide", () => {
+  it("valid content", () => {
     for ( const id of ["gathered-whispers", "symbiotic-being", "survivor-ravenloft", "mist-walker", "sharp-eye-ravenloft", "knowledge-from-a-past-life", "lupin-howl", "feral-pounce", "watchers"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "source.hasEffect": true } }), id).toEqual([]);
     }
@@ -260,15 +260,15 @@ describe("Ravenloft feats and species (§94)", () => {
     expect(CONTENT["feral-pounce"].hitRider).toEqual({ save: "rW3uaSjC7gS5YQnM", item: "feral-pounce", oncePerTurn: true });
     expect(CONTENT.watchers.searchBonus).toEqual({ formula: "1d4" });
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ searchBonus: {} }).length).toBeGreaterThan(0);
     expect(validateEntry({ searchBonus: { advantage: "oui" } }).length).toBeGreaterThan(0);
     expect(validateEntry({ rollBonus: { activity: "9wAIIWcBr8lwp7Rm", on: ["save"], statuses: [] } }).length).toBeGreaterThan(0);
   });
 });
 
-describe("sous-classes de Ravenloft (§95)", () => {
-  it("contenu valide", () => {
+describe("Ravenloft subclasses (§95)", () => {
+  it("valid content", () => {
     for ( const id of ["form-of-dread", "necrotic-husk", "wails-from-the-grave", "ghost-walk", "power-of-shadow", "shadow-walk", "wrath-of-the-wild", "ancient-might"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "target.hasEffect": true, "target.hasStatus": true, "activity.isAttack": true, "target.within": true, "target.seesSource": true, "self.hasEffect": true, "source.nearSelf": true, "self.seesSource": true } }), id).toEqual([]);
     }
@@ -276,7 +276,7 @@ describe("sous-classes de Ravenloft (§95)", () => {
     expect(CONTENT["wrath-of-the-wild"].emanation.on).toBe("ownTurnStart");
     expect(CONTENT["form-of-dread"].hitRider.whileActive).toBe(true);
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ atZero: { activity: "court" } }).length).toBeGreaterThan(0);
     expect(validateEntry({ atZero: { activity: "EmL9RVBiEFBPk2Cf", save: { ability: "cha" } } }).length).toBeGreaterThan(0);
     expect(validateEntry({ afterSneak: { activity: "UxZzzGtEv93Yfs6H", radius: 30 } }).length).toBeGreaterThan(0);
@@ -285,14 +285,14 @@ describe("sous-classes de Ravenloft (§95)", () => {
 });
 
 describe("College of Spirits (§96)", () => {
-  it("contenu valide", () => {
+  it("valid content", () => {
     for ( const id of ["avenger-spirit", "brute-spirit", "coward-spirit", "fortune-teller-spirit", "priest-spirit", "shade-spirit", "empowered-channeling"] ) {
       expect(validateEntry(CONTENT[id], { facts: { "activity.isMelee": true, "source.hasEffect": true, "activity.classSpell": true, "activity.cantripOf": true, "activity.type": true } }), id).toEqual([]);
     }
     expect(CONTENT["coward-spirit"].effectStatuses).toEqual({ HKUw9TEea19fIOjW: ["frightened"] });
     expect(CONTENT["avenger-spirit"].noDamage).toEqual(["bUvbdWWaJyHezUM8"]);
   });
-  it("refus", () => {
+  it("refusals", () => {
     expect(validateEntry({ effectStatuses: { HKUw9TEea19fIOjW: [] } }).length).toBeGreaterThan(0);
     expect(validateEntry({ effectStatuses: { court: ["frightened"] } }).length).toBeGreaterThan(0);
   });

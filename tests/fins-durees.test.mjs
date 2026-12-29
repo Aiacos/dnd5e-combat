@@ -18,7 +18,7 @@ describe("charm endings: \"if you or your allies deal damage to it\"", () => {
 });
 
 describe("\"before the end of your next turn\" bounds the effect like \"until\"", () => {
-  it("anglais", () => {
+  it("English", () => {
     expect(expiryFromText("<p>The next attack roll made against it before the end of your next turn has Advantage.</p>", [], { alone: true })).toBe("sourceEnd");
     expect(expiryFromText("<p>…before the start of its next turn.</p>", [], { alone: true })).toBe("targetStart");
   });

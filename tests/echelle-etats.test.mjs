@@ -58,7 +58,7 @@ describe("schema: resave.stages, endsWhen.healedByMagic (§495)", () => {
   });
 });
 
-describe("soin magique (§495)", () => {
+describe("magical healing (§495)", () => {
   const spell = { spellCast: true, item: { type: "spell" }, activityType: "heal" };
   it("a spell, a magic item, a feature said to be magical, a potion: yes", () => {
     expect(healsMagically(-8, spell)).toBe(true);

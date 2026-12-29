@@ -14,7 +14,7 @@ describe("offersReaction", () => {
     expect(offersReaction("players", { playerOwned: false })).toBe(false);
     expect(offersReaction("players")).toBe(false);
   });
-  it("jamais : pour personne", () => {
+  it("never: for nobody", () => {
     expect(offersReaction("off", { playerOwned: true })).toBe(false);
     expect(offersReaction("off", { playerOwned: false })).toBe(false);
   });

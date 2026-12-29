@@ -33,7 +33,7 @@ describe("Defy Death — deathSaveCriticalOf", () => {
 });
 
 describe("the entry and the schema", () => {
-  it("Survivant", () => {
+  it("Survivor", () => {
     expect(CONTENT["survivor"]).toEqual({ deathSaveCritical: 18, turnStartHeal: { activity: "5Fo0QwzexIPyLP3W", bloodied: true } });
     expect(validateEntry(CONTENT["survivor"])).toEqual([]);
   });

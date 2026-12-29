@@ -26,7 +26,7 @@ describe("§278: ending one of one's own conditions", () => {
   });
 });
 
-describe("§278 : regagner au jet d'initiative", () => {
+describe("§278: regaining on the initiative roll", () => {
   it("{ item, upTo } (§236): uses go back up to at least upTo", () => {
     expect(initiativeRegain({ item: "bardic-inspiration", upTo: 2 }, { items: { "bardic-inspiration": { max: 5, spent: 5 } } }))
       .toEqual({ spent: { "bardic-inspiration": 3 }, exhaustion: null, pay: false });

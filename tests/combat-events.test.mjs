@@ -7,7 +7,7 @@ describe("§250: events in the Initiative", () => {
     expect(eventRounds(0, 1)).toEqual({ from: 1, until: 1 });
     expect(eventRounds(3, 2)).toEqual({ from: 3, until: 4 });
   });
-  it("sans fin : rounds null ou nul", () => {
+  it("no end: rounds null or zero", () => {
     expect(eventRounds(2, null)).toEqual({ from: 2, until: null });
     expect(eventRounds(2, 0)).toEqual({ from: 2, until: null });
   });

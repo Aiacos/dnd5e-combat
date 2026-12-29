@@ -66,7 +66,7 @@ describe("declared sense: the verdict on a target", () => {
     expect(senseVerdict(aura, { ...near, matches: false })).toBe(null);
     expect(senseVerdict(aura, { ...near, wards: ["div"] })).toBe(null);
   });
-  it("le meilleur verdict de plusieurs sens l'emporte", () => {
+  it("the best verdict of several senses wins", () => {
     expect(SENSE_VERDICTS).toEqual(["aura", "presence", "locate", "sight"]);
     expect(bestVerdict(["aura", null])).toBe("aura");
     expect(bestVerdict(["aura", "locate"])).toBe("locate");
@@ -108,7 +108,7 @@ describe("`detectedAs`: also perceived as other types", () => {
     expect(detectsTarget(living, humanoid, ["undead"])).toBe(true);
     expect(detectsTarget({ "target.creatureType": ["fiend"] }, humanoid, ["undead"])).toBe(false);
   });
-  it("les autres faits de la condition tiennent toujours", () => {
+  it("the other facts of the condition still hold", () => {
     const facts = { ...humanoid, "target.hasStatus": id => id === "poisoned" };
     expect(detectsTarget({ ...undead, "target.hasStatus": "poisoned" }, facts, ["undead"])).toBe(true);
     expect(detectsTarget({ ...undead, "target.hasStatus": "diseased" }, facts, ["undead"])).toBe(false);
@@ -123,7 +123,7 @@ describe("`senseNeeds`: a sheet sense that depends on hearing or sight", () => {
     expect(mutedSenses(echo, {})).toEqual([]);
     expect(mutedSenses([], { deaf: true, blind: true })).toEqual([]);
   });
-  it("plusieurs items, plusieurs sens", () => {
+  it("several items, several senses", () => {
     const needs = [{ blindsight: "hearing" }, { seeAll: "sight", blindsight: "hearing" }, undefined];
     expect(mutedSenses(needs, { deaf: true, blind: true }).sort()).toEqual(["blindsight", "seeAll"]);
     expect(mutedSenses(needs, { blind: true })).toEqual(["seeAll"]);

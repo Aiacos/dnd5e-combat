@@ -3,7 +3,7 @@ import { versatileGrip } from "../module/scripts/core/attack/attack.mjs";
 import { otherHandBusy } from "../module/scripts/core/spells/hands.mjs";
 
 const modes = ["oneHanded", "twoHanded", "thrown"];
-describe("§149 : arme Polyvalente, la prise", () => {
+describe("§149: Versatile weapon, the grip", () => {
   it("the other hand free: two-handed (without a mode, or one-handed by default / memory)", () => {
     expect(versatileGrip({ mode: null, modes, explicit: false, otherHandBusy: false })).toBe("twoHanded");
     expect(versatileGrip({ mode: "oneHanded", modes, explicit: false, otherHandBusy: false })).toBe("twoHanded");

@@ -35,7 +35,7 @@ describe("maximizedDeltas", () => {
   });
 });
 
-describe("backlashDice — le contrecoup", () => {
+describe("backlashDice — the backlash", () => {
   it("nothing the first time; 2d12 per level the second, 3d12 the third", () => {
     expect(backlashDice(1, 5)).toBe(0);
     expect(backlashDice(2, 1)).toBe(2);
@@ -46,7 +46,7 @@ describe("backlashDice — le contrecoup", () => {
 });
 
 describe("the entry and the schema", () => {
-  it("Surcharge", () => {
+  it("Overchannel", () => {
     expect(CONTENT["overchannel"]).toEqual({ overchannel: { class: "wizard", maxLevel: 5, die: 12 } });
     expect(validateEntry(CONTENT["overchannel"])).toEqual([]);
     expect(validateEntry({ overchannel: { maxLevel: 5 } }).length).toBe(1);

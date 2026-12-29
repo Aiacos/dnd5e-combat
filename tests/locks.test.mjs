@@ -3,7 +3,7 @@ import {
   normalizeLock, isKey, judgeAttempt, normalizeTries, alreadyTried, recordTry, lockChoices, stateAfter, triesKey, attemptReport
 } from "../module/scripts/core/movement/locks.mjs";
 
-describe("serrure d'une porte (§244)", () => {
+describe("lock of a door (§244)", () => {
   it("reads the flag without trusting it: empty or invalid DC = the GM decides", () => {
     expect(normalizeLock(undefined)).toEqual({ pickDc: null, forceDc: null, unforceable: false, key: "" });
     expect(normalizeLock({ pickDc: "", forceDc: null })).toMatchObject({ pickDc: null, forceDc: null });

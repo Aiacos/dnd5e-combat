@@ -3,8 +3,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { existsSync } from "node:fs";
 import { TIMER_FALLBACK_COLOR, TIMER_ICONS, cssColorNumber, timerIconFrame, timerSecondsText, timerState } from "../module/scripts/core/table/timers.mjs";
 
-describe("minuteries", () => {
-  it("avance, secondes restantes arrondies au-dessus, fin", () => {
+describe("timers", () => {
+  it("progress, remaining seconds rounded up, end", () => {
     expect(timerState({ startedAt: 1000, seconds: 5 }, 1000)).toEqual({ pct: 0, left: 5, done: false });
     expect(timerState({ startedAt: 1000, seconds: 5 }, 3600)).toEqual({ pct: 0.52, left: 3, done: false });
     expect(timerState({ startedAt: 1000, seconds: 5 }, 9000)).toEqual({ pct: 1, left: 0, done: true });

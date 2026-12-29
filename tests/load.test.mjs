@@ -28,13 +28,13 @@ beforeAll(async () => {
   once.init.forEach(fn => fn());
 }, LOAD_TIMEOUT);
 
-describe("chargement du module", () => {
-  it("se charge et s'active sans Midi-QOL", () => {
+describe("loading of the module", () => {
+  it("loads and activates without Midi-QOL", () => {
     expect(api.api.active).toBe(true);
     expect(api.api.reason).toBe(null);
   });
 
-  it("expose ses fonctions de test au connecteur sous api.mcp (call-module-api), et elles seules", () => {
+  it("exposes its test functions to the connector under api.mcp (call-module-api), and only them", () => {
     expect(Object.keys(api.api.mcp).sort()).toEqual(["actionEnd", "advanceTime", "aimCone", "animations", "atCost", "attackReasons", "attacksThisTurn", "awaiting", "barrier", "budget", "burning", "castFromBar", "castPicked", "catalyst",
       "chainCheck", "chatCards", "clickCard", "climb", "climbCeiling", "climbDown", "climbHolds", "climbState", "climbToward", "clock", "closeWindow", "combatOutcome", "concentrate", "connectionTest", "contentTable", "controlToken", "controls",
       "cover", "coverPreview", "damageTypes", "dash", "debugClear", "debugReport", "debugThrow", "debugVerbose", "diagnosticBackups", "diagnosticForget", "diagnosticGuardTrial", "diagnosticRepair", "diagnosticRestore", "diagnosticScan",

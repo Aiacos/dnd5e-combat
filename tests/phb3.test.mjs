@@ -19,7 +19,7 @@ function dice(formula, levels) {
 const radius = (formula, druid) => Function("min", "floor", `return (${formula.replace("@classes.druid.levels", String(druid))});`)(Math.min, Math.floor);
 const damageOf = (id, i=0) => CONTENT[id].triggers[i].do.find(s => s.type === "damage").formula;
 
-describe("§438 : identifiants du Manuel 3.0.0", () => {
+describe("§438: identifiers of the 3.0.0 Handbook", () => {
   it("Jallarzi's Storm of Radiance under its SRD identifier", () => {
     expect(SRD_ALIASES["storm-of-radiance"]).toBe("jallarzis-storm-of-radiance");
     expect(CONTENT["storm-of-radiance"]).toEqual(CONTENT["jallarzis-storm-of-radiance"]);
@@ -28,7 +28,7 @@ describe("§438 : identifiants du Manuel 3.0.0", () => {
 });
 
 describe("§438: scales removed — dice read from the class level", () => {
-  it("Coup brutal : 1d10, 2d10 au niveau 17", () => {
+  it("Brutal Strike: 1d10, 2d10 at level 17", () => {
     const f = damageOf("brutal-strike");
     expect(f).not.toMatch(/@scale/);
     expect(dice(f, { barbarian: 9 })).toBe("1d10");
@@ -81,7 +81,7 @@ describe("§438: activities behind a level gate", () => {
     expect(focus.basicActions.Iv2YrISquTZWEjjN).toEqual(["dash", "disengage"]);
     expect(focus.basicActions.R3sqnBDwAjve0FvW).toEqual(["dash", "disengage"]);
     expect(focus.jump.double).toEqual(expect.arrayContaining(["0MuRZ0Ur95xQTKFq", "Iv2YrISquTZWEjjN", "R3sqnBDwAjve0FvW"]));
-    // Ancienne forme intacte.
+    // Old form intact.
     expect(focus.basicActions["7xj7b6e8tDznDSrE"]).toEqual(["disengage", "dodge"]);
   });
   it("flurry: an activity or a list, nothing else", () => {

@@ -45,13 +45,13 @@ describe("§433: the content's rules under both data forms", () => {
 });
 
 describe("§433: the schema accepts these forms", () => {
-  it("brutalStrike : `effect` en identifiant ou en liste d'identifiants", () => {
+  it("brutalStrike: `effect` as an identifier or as a list of identifiers", () => {
     expect(validateEntry({ brutalStrike: { options: { a: { effect: ["L9N4evZo1jt46dap", "uacly0JAXLVwAS6y"] } } } })).toEqual([]);
     expect(validateEntry({ brutalStrike: { options: { a: { effect: [] } } } }).length).toBe(1);
     expect(validateEntry({ brutalStrike: { options: { a: { effect: ["trop-court"] } } } }).length).toBe(1);
   });
 
-  it("effectChanges : `unlessKey`", () => {
+  it("effectChanges: `unlessKey`", () => {
     const change = { key: "system.attributes.movement.walk", type: "add", value: "-15" };
     expect(validateEntry({ effectChanges: { bg9jWpPRIJ0Q2vPY: [{ ...change, unlessKey: "system.attributes.movement.bonus" }] } })).toEqual([]);
     expect(validateEntry({ effectChanges: { bg9jWpPRIJ0Q2vPY: [{ ...change, unlessKey: "" }] } }).length).toBe(1);

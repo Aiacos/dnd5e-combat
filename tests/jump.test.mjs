@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { jumpLimits, jumpCost, hasRunningStart } from "../module/scripts/core/movement/jump.mjs";
 
-describe("saut (§208)", () => {
+describe("jump (§208)", () => {
   it("length: the Strength value with a running start, half without; height: 3 + Strength mod., half without", () => {
     expect(jumpLimits({ str: 16, runningStart: true })).toMatchObject({ long: 16, high: 6 });
     expect(jumpLimits({ str: 16, runningStart: false })).toMatchObject({ long: 8, high: 3 });

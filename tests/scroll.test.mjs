@@ -23,7 +23,7 @@ describe("replaceKeepingScroll", () => {
     expect(content.scrollTop).toBe(30);
   });
 
-  it("repart en haut quand la vue change (autre onglet)", () => {
+  it("goes back to the top when the view changes (another tab)", () => {
     const content = container(fake({ ".pane": [{ scrollTop: 0 }] }));
     const memo = {};
     replaceKeepingScroll(content, fake({ ".pane": [{ scrollTop: 0 }] }), [".pane"], memo, "scan");

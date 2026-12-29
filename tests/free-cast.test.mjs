@@ -26,13 +26,13 @@ describe("freeCastApplies — the spell that takes the free cast", () => {
   });
 });
 
-describe("freeCastHeld — tant que la retenue vaut", () => {
+describe("freeCastHeld — as long as the hold is valid", () => {
   it("until the end of the turn when it was taken", () => {
     expect(freeCastHeld({ turn: "c.1.0", at: 0 }, { turn: "c.1.0" })).toBe(true);
     expect(freeCastHeld({ turn: "c.1.0", at: 0 }, { turn: "c.1.1" })).toBe(false);
     expect(freeCastHeld({ turn: "c.1.0", at: 0 }, { turn: null })).toBe(false);
   });
-  it("hors combat, une minute", () => {
+  it("out of combat, one minute", () => {
     expect(freeCastHeld({ turn: null, at: 100 }, { turn: null, now: 150 })).toBe(true);
     expect(freeCastHeld({ turn: null, at: 100 }, { turn: null, now: 200 })).toBe(false);
     expect(freeCastHeld(null, {})).toBe(false);
@@ -40,7 +40,7 @@ describe("freeCastHeld — tant que la retenue vaut", () => {
 });
 
 describe("the entry and the schema", () => {
-  it("Intervention divine", () => {
+  it("Divine Intervention", () => {
     expect(CONTENT["divine-intervention"]).toEqual({ freeCast: { activity: "dnd5eactivity000", maxLevel: 5, class: "cleric" } });
     expect(validateEntry(CONTENT["divine-intervention"])).toEqual([]);
     expect(validateEntry({ freeCast: { activity: "dnd5eactivity000" } }).length).toBe(1);

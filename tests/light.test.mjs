@@ -13,7 +13,7 @@ describe("light from areas", () => {
 });
 
 describe("light carried by an effect", () => {
-  it("changements token.light en upgrade, sans rayon vif nul", () => {
+  it("token.light changes as upgrade, without a zero bright radius", () => {
     expect(tokenLightChanges({ dim: 10 })).toEqual([{ key: "token.light.dim", type: "upgrade", value: "10", phase: "initial" }]);
   });
   it("takes color and animation from the summoned object", () => {
@@ -31,15 +31,15 @@ describe("Daylight dispels Darkness", () => {
     { id: "haut", x: 50, y: 0, radius: 15, level: 4 },
     { id: "inconnu", x: 50, y: 0, radius: 15, level: null }
   ];
-  it("celles de niveau ≤ 3 que la zone recouvre", () => {
+  it("those of level ≤ 3 that the area overlaps", () => {
     expect(dispelledBy({ x: 0, y: 0, radius: 90 }, 3, darkness)).toEqual(["proche", "inconnu"]);
   });
-  it("tangentes : pas de recouvrement", () => {
+  it("tangent: no overlap", () => {
     expect(dispelledBy({ x: 0, y: 0, radius: 85 }, 3, [{ id: "a", x: 100, y: 0, radius: 15, level: 2 }])).toEqual([]);
   });
 });
 
-describe("sens qui percent", () => {
+describe("senses that pierce", () => {
   it("fog: Blindsight and Tremorsense; Darkness: also Truesight", () => {
     expect(sensesThrough({ fog: true, darkness: false })).toEqual(["blindsight", "feelTremor", "senseAll", "senseInvisibility"]);
     expect(sensesThrough({ fog: true, darkness: true })).toEqual(["blindsight", "feelTremor", "senseAll", "senseInvisibility"]);
@@ -61,13 +61,13 @@ describe("sens qui percent", () => {
   });
 });
 
-describe("issue #42 : Vision du diable", () => {
+describe("issue #42: Devil's Sight", () => {
   it("sees at 120 ft, not beyond", () => {
     expect(devilsSightSees({ distance: 55, range: 120 })).toBe(true);
     expect(devilsSightSees({ distance: 120, range: 120 })).toBe(true);
     expect(devilsSightSees({ distance: 125, range: 120 })).toBe(false);
   });
-  it("sans invocation, rien", () => {
+  it("without the invocation, nothing", () => {
     expect(devilsSightSees({ distance: 5, range: 0 })).toBe(false);
   });
   it("not an Invisible creature, not Blinded, not through fog or a wall", () => {
@@ -76,7 +76,7 @@ describe("issue #42 : Vision du diable", () => {
     expect(devilsSightSees({ distance: 30, range: 120, fog: true })).toBe(false);
     expect(devilsSightSees({ distance: 30, range: 120, lineOfSight: false })).toBe(false);
   });
-  it("distance inconnue : non", () => {
+  it("unknown distance: no", () => {
     expect(devilsSightSees({ distance: NaN, range: 120 })).toBe(false);
   });
 });
@@ -120,11 +120,11 @@ describe("schema of the light key", () => {
     expect(validateEntry({ light: { on: "area", darkness: true, dispels: 2.5 } })).toContain("light.dispels: spell level (integer)");
     expect(validateEntry({ light: { on: "area", darkness: true, couleur: "rouge" } })).toContain("light.couleur: unknown key");
   });
-  it("effectsExpire : un repos de dnd5e", () => {
+  it("effectsExpire: a dnd5e rest", () => {
     expect(validateEntry({ effectsExpire: "longRest" })).toEqual([]);
     expect(validateEntry({ effectsExpire: "dawn" })).toEqual(["effectsExpire: longRest, shortRest"]);
   });
-  it("revealsInvisible : true ou absent", () => {
+  it("revealsInvisible: true or absent", () => {
     expect(validateEntry({ revealsInvisible: true })).toEqual([]);
     expect(validateEntry({ revealsInvisible: "oui" })).toEqual(["revealsInvisible: true or absent"]);
   });
@@ -141,7 +141,7 @@ describe("§52: carried light sources", () => {
     expect(tokenLightChanges({ bright: 20, dim: 40 }).some(c => c.key === "token.light.angle")).toBe(false);
     expect(tokenLightChanges({ bright: 20, dim: 40, angle: 360 }).some(c => c.key === "token.light.angle")).toBe(false);
   });
-  it("carriedLight et kindles se valident", () => {
+  it("carriedLight and kindles are validated", () => {
     expect(validateEntry({ carriedLight: { bright: 20, dim: 40, units: "ft", animation: { type: "torch" } } })).toEqual([]);
     expect(validateEntry({ carriedLight: { bright: 60, dim: 120, units: "ft", angle: 53 } })).toEqual([]);
     expect(validateEntry({ carriedLight: { bright: 20, units: "ft" } })).toHaveLength(1);

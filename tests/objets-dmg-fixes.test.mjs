@@ -12,7 +12,7 @@ const book = (activity, wrong) => ({ effects: [{ _id: "ownBookEffect000" }], sys
 describe("Guide items: effect links copied from another item, empty damage part (dataFixes)", () => {
   for ( const [ident, activity, wrong] of [["manual-of-gainful-exercise", "QoMjlu00wQebXPDg", "9npFjYvEL3twc99F"],
     ["manual-of-bodily-health", "L5OnUjZIn27NHd2E", "9npFjYvEL3twc99F"], ["tome-of-clear-thought", "OCFufJcLGbTJqDqS", "jXvtCEBoDCydH8fa"]] ) {
-    it(`${ident} : « Read » ne pose plus l'effet d'un autre livre ; le +2 vient quand la lecture épuise le livre`, () => {
+    it(`${ident}: "Read" no longer applies another book's effect; the +2 comes when reading uses the book up`, () => {
       const plan = dataFixPlan(book(activity, wrong), ITEM_FIXES[ident].dataFixes);
       expect(plan.item[`system.activities.${activity}.effects`]).toEqual([]);
       expect(ITEM_FIXES[ident].onUsesSpent?.activity).toBe(activity);
@@ -55,7 +55,7 @@ describe("Guide items: effect links copied from another item, empty damage part 
 });
 
 describe("§458: the onUsesSpent key is validated", () => {
-  it("refuse une forme fausse", async () => {
+  it("refuses a wrong form", async () => {
     const { validateEntry } = await import("../module/scripts/core/content/entry.mjs");
     expect(validateEntry({ onUsesSpent: { activity: "MeBH48FuUmQFEhUM", effects: ["yjQAL2g65jahNoBP"] } })).toEqual([]);
     expect(validateEntry({ onUsesSpent: { activity: "court", effects: ["yjQAL2g65jahNoBP"] } }).length).toBe(1);
@@ -64,7 +64,7 @@ describe("§458: the onUsesSpent key is validated", () => {
   });
 });
 
-describe("§459 : sorts du Manuel 3.0.0 dont l'effet a disparu", () => {
+describe("§459: spells of the 3.0.0 Handbook whose effect has disappeared", () => {
   it("Antilife Shell: the effect recreated; Dispel Evil and Good: the orphan link removed", async () => {
     const { SPELL_RULES } = await import("../module/scripts/content/spell-rules.mjs");
     const shell = withDataFixes({ effects: [], system: { activities: { dnd5eactivity000: { effects: [{ _id: "IrE5td3goSQtcc0U" }] } } } },
@@ -114,14 +114,14 @@ describe("SRD 5.2 items: empty carried effect, duration that is not the text's (
     replacement: "" };
 
   for ( const [ident, effect] of [["boots-of-elvenkind", "gHyJQGFKkZJ2rbUe"], ["cloak-of-elvenkind", "hyU6mHq6YNhLZlTY"]] ) {
-    it(`${ident} : le changement vide de l'effet porté devient l'Avantage en Discrétion`, () => {
+    it(`${ident}: the empty change of the worn effect becomes Advantage on Stealth`, () => {
       const item = { effects: [{ _id: effect, transfer: true, system: { changes: [emptyChange] } }], system: {} };
       const plan = dataFixPlan(item, ITEM_FIXES[ident].dataFixes);
       expect(plan.effects).toEqual([{ _id: effect,
         "system.changes": [{ key: "system.skills.ste.roll.mode", value: 1, priority: null, type: "add" }] }]);
     });
 
-    it(`${ident} : un effet déjà rempli (à la main, ou par une autre donnée) ne bouge pas`, () => {
+    it(`${ident}: an effect already filled in (by hand, or by other data) does not change`, () => {
       const filled = { ...emptyChange, key: "system.skills.ste.roll.mode", value: "1" };
       const item = { effects: [{ _id: effect, transfer: true, system: { changes: [filled] } }], system: {} };
       expect(dataFixPlan(item, ITEM_FIXES[ident].dataFixes).fields).toEqual([]);
@@ -247,7 +247,7 @@ describe("\"Falling Net\" (SRD 5.2): a Huge or larger creature succeeds automati
     expect(validateEntry({ saveAutoSuccess: {} })).not.toEqual([]);
   });
 });
-describe("Balai volant (SRD 5.2) : l'activation vise son utilisateur, qui choisit sa charge", () => {
+describe("Broom of Flying (SRD 5.2): the activation targets its user, who chooses its load", () => {
   const entry = ITEM_FIXES["broom-of-flying"];
   it("the activity's empty target becomes the user; an already filled target does not change", () => {
     const item = type => ({ effects: [], system: { activities: { "2wrq53BtZk3dUEuW": { target: { affects: { type } } } } } });

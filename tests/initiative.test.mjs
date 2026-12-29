@@ -3,7 +3,7 @@ import { initiativeReroll, rerolledInitiative } from "../module/scripts/core/tur
 import { lifestealAmount } from "../module/scripts/core/monsters/drain.mjs";
 import { validateEntry, mergeEntries } from "../module/scripts/core/content/content.mjs";
 
-describe("§120 : Hypervigilance (rerollInitiative)", () => {
+describe("§120: Hypervigilance (rerollInitiative)", () => {
   const rule = { atMost: 9 };
   it("rerolls a d20 of 9 or less, not above", () => {
     expect(initiativeReroll(rule, { number: 1, kept: 9 })).toBe("1d20");
@@ -24,7 +24,7 @@ describe("§120 : Hypervigilance (rerollInitiative)", () => {
   });
 });
 
-describe("§120 : Caresse du vampire (lifesteal)", () => {
+describe("§120: Vampiric Touch (lifesteal)", () => {
   it("half the necrotic damage, rounded down", () => {
     const damages = [{ value: 11, type: "necrotic" }, { value: 4, type: "piercing" }];
     expect(lifestealAmount(damages, { damageType: "necrotic", fraction: 0.5 })).toBe(5);

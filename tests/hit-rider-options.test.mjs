@@ -4,8 +4,8 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 // §372: `hitRider` as a list — exclusive options of the same item, named by an activity; own dice, weapon kinds, raised limit.
 const A = "aaaaaaaaaaaaaaaa", B = "bbbbbbbbbbbbbbbb", E = "eeeeeeeeeeeeeeee";
 
-describe("contenu hitRider en liste", () => {
-  it("une faveur seule reste valable", () => expect(validateEntry({ hitRider: { damage: A, oncePerTurn: true } })).toEqual([]));
+describe("hitRider content as a list", () => {
+  it("a single boon stays valid", () => expect(validateEntry({ hitRider: { damage: A, oncePerTurn: true } })).toEqual([]));
 
   it("a list of named options, per-turn limit raised", () => {
     const turn = { oncePerTurn: true, perTurn: { count: 2, while: "other-feature" }, weapons: ["unarmed", "simpleM"] };
@@ -23,7 +23,7 @@ describe("contenu hitRider en liste", () => {
     ] ) expect(validateEntry({ hitRider: bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
   });
 
-  it("maxNextHit : true ou un id d'effet", () => {
+  it("maxNextHit: true or an effect id", () => {
     expect(validateEntry({ maxNextHit: true })).toEqual([]);
     expect(validateEntry({ maxNextHit: E })).toEqual([]);
     expect(validateEntry({ maxNextHit: "court" }).length).toBeGreaterThan(0);

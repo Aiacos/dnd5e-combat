@@ -102,7 +102,7 @@ describe("validation of an entry", () => {
     expect(validateEntry({ choice: "one" }, { facts })).toEqual(["choice: an object"]);
   });
 
-  it("targets (§16.8) : types connus, condition aux faits connus, rien d'autre", () => {
+  it("targets (§16.8): known types, condition with known facts, nothing else", () => {
     expect(validateEntry({ targets: { types: ["humanoid"] } }, { facts })).toEqual([]);
     expect(validateEntry({ targets: { unaffectedIf: { "target.immuneTo": "exhaustion" } } }, { facts })).toEqual([]);
     expect(validateEntry({ targets: { types: ["elf"], unaffectedIf: { "moon.phase": 1 }, only: true } }, { facts })).toEqual([
@@ -153,7 +153,7 @@ describe("validation of an entry", () => {
   });
 });
 
-describe("surcouche : module < monde < item", () => {
+describe("overlay: module < world < item", () => {
   const module = { triggers: [{ on: "isHit", do: [{ type: "use" }] }], aura: { radius: 10, units: "ft", affects: "ally" } };
 
   it("triggers is replaced, aura and onHit are merged field by field", () => {
@@ -455,7 +455,7 @@ describe("content registered by another module", () => {
     expect(JSON.stringify(CONTENT)).toBe(before);
   });
 
-  it("deux modules s'empilent dans l'ordre d'enregistrement", () => {
+  it("two modules stack up in registration order", () => {
     registerTable("premier", { "exemple-riposte": TABLE["exemple-riposte"] });
     registerTable("second", { "exemple-riposte": { triggers: [{ on: "isHit", do: [{ type: "use" }] }] } });
     expect(CONTENT["exemple-riposte"].triggers[0].on).toBe("isHit");
@@ -527,7 +527,7 @@ describe("bricks (SPEC §16): outcome steps, replayed sister, repeated save", ()
       .toEqual(["triggers[0].do: the bearer's damage (to: \"bearer\") requires moments among startOfTurn, endOfTurn, originTurnStart, movesWillingly and via: \"effect\""]);
   });
 
-  it("§19 : savedEffects (ids) et ignoresCloseCombat (true)", () => {
+  it("§19: savedEffects (ids) and ignoresCloseCombat (true)", () => {
     expect(validateEntry({ savedEffects: ["yril8uhQgO1dR507"], ignoresCloseCombat: true }, { facts })).toEqual([]);
     expect(validateEntry({ savedEffects: ["court"], ignoresCloseCombat: "oui" }, { facts }))
       .toEqual(["savedEffects: list of effect ids (16 characters)", "ignoresCloseCombat: true or absent"]);
@@ -596,7 +596,7 @@ describe("bricks (SPEC §16): outcome steps, replayed sister, repeated save", ()
     expect(validateEntry({ triggers: [{ on: ["isDamaged", "hit"], via: "effect", do: [{ type: "remove" }] }] }, { facts })[0]).toMatch(/"remove"/);
   });
 
-  it("advantage / disadvantage : seulement avant un jet d'attaque", () => {
+  it("advantage / disadvantage: only before an attack roll", () => {
     expect(validateEntry({ triggers: [{ on: "preAttackRoll", if: { "source.allyNearTarget": { distance: 5, units: "ft" } }, do: [{ type: "advantage" }] }] }, { facts })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "preAttackRoll", via: "effect", do: [{ type: "disadvantage" }] }] }, { facts })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "isHit", do: [{ type: "advantage" }] }] }, { facts })).toEqual(["triggers[0].do: \"advantage\" requires the preAttackRoll moment"]);
@@ -628,7 +628,7 @@ describe("bricks (SPEC §16): outcome steps, replayed sister, repeated save", ()
   });
 });
 
-describe("surcouche : choice", () => {
+describe("overlay: choice", () => {
   it("is merged field by field, like aura and onHit", () => {
     const merged = mergeEntries([{ choice: { effects: "one" } }, { choice: { prompt: "Laquelle ?" } }]);
     expect(merged).toEqual({ choice: { effects: "one", prompt: "Laquelle ?" } });
@@ -700,7 +700,7 @@ describe("bounce (§16.27): schema", () => {
   });
 });
 
-describe("fusion des couches", () => {
+describe("merging of the layers", () => {
   it("keeps every schema key that the shipped content carries", () => {
     for ( const [id, entry] of Object.entries(CONTENT) ) {
       const merged = mergeEntries([entry]);
@@ -709,8 +709,8 @@ describe("fusion des couches", () => {
   });
 });
 
-describe("§19.5 : cercles", () => {
-  it("sharedHp (true) et secondPhase ({ activity })", () => {
+describe("§19.5: covens", () => {
+  it("sharedHp (true) and secondPhase ({ activity })", () => {
     expect(validateEntry({ sharedHp: true, secondPhase: { activity: "phase2Transform0" } }, { facts })).toEqual([]);
     expect(validateEntry({ sharedHp: 1, secondPhase: { activity: "x", form: "y" } }, { facts }))
       .toEqual(["secondPhase.activity: activity id (16 characters) expected", "sharedHp: true or absent"]);
@@ -718,7 +718,7 @@ describe("§19.5 : cercles", () => {
   });
 });
 
-describe("§19.9 : Dhampir et Domaine de la Tombe", () => {
+describe("§19.9: Dhampir and Grave Domain", () => {
   it("empower ({ damageType, effect, excludeTypes? })", () => {
     expect(validateEntry({ empower: { damageType: "piercing", effect: "j3fPDd7Xi1nx6Xk4", excludeTypes: ["construct", "undead"] } }, { facts })).toEqual([]);
     expect(validateEntry({ empower: { damageType: "", effect: "x", excludeTypes: ["robot"], mode: "heal" } }, { facts })).toEqual([
@@ -729,7 +729,7 @@ describe("§19.9 : Dhampir et Domaine de la Tombe", () => {
     ]);
   });
 
-  it("discharge ({ effect, formula, damageTypes, sees? }) et healsDownedMax", () => {
+  it("discharge ({ effect, formula, damageTypes, sees? }) and healsDownedMax", () => {
     const ok = { effect: "mQRlujPiGJbczcyZ", formula: "@classes.cleric.levels", damageTypes: ["necrotic", "radiant"], sees: true };
     expect(validateEntry({ discharge: ok, healsDownedMax: true }, { facts })).toEqual([]);
     expect(validateEntry({ discharge: { ...ok, damageTypes: [], sees: 1 }, healsDownedMax: "oui" }, { facts })).toEqual([
@@ -772,7 +772,7 @@ describe("§19.9 : Dhampir et Domaine de la Tombe", () => {
 });
 
 describe("§67: a reaction that first joins its source (use … approach)", () => {
-  it("approach : true, avec target source", () => {
+  it("approach: true, with target source", () => {
     expect(validateEntry({ triggers: [{ on: "isDamaged", do: [{ type: "use", target: "source", approach: true }] }] })).toEqual([]);
   });
   it("without target source, or another value: refused", () => {
@@ -788,8 +788,8 @@ describe("§67 quater: an activity on arrival of a teleport (teleport.then)", ()
   });
 });
 
-describe("§69 : terrain difficile d'une zone (difficultTerrain)", () => {
-  it("un objet, types optionnels", () => {
+describe("§69: Difficult Terrain of an area (difficultTerrain)", () => {
+  it("an object, optional types", () => {
     expect(validateEntry({ difficultTerrain: { types: ["plants"] } })).toEqual([]);
     expect(validateEntry({ difficultTerrain: {} })).toEqual([]);
     expect(validateEntry({ difficultTerrain: true })).toEqual([expect.stringContaining("difficultTerrain")]);
@@ -797,13 +797,13 @@ describe("§69 : terrain difficile d'une zone (difficultTerrain)", () => {
   });
 });
 
-describe("§69 : la fusion garde difficultTerrain", () => {
+describe("§69: the merge keeps difficultTerrain", () => {
   it("mergeEntries", () => {
     expect(mergeEntries([null, { difficultTerrain: { types: ["plants"] } }]).difficultTerrain).toEqual({ types: ["plants"] });
   });
 });
 
-describe("§70 : orage (storm)", () => {
+describe("§70: storm", () => {
   it("an item, dice bonus", () => {
     expect(validateEntry({ storm: { bonus: "1d10" } })).toEqual([]);
     expect(validateEntry({ storm: {} })).toEqual([]);
@@ -813,7 +813,7 @@ describe("§70 : orage (storm)", () => {
 });
 
 describe("§71: stable at 0 HP, conditional effects", () => {
-  it("stableAtZero : true ; effectsIf : une condition", () => {
+  it("stableAtZero: true; effectsIf: a condition", () => {
     expect(validateEntry({ stableAtZero: true, effectsIf: { "target.atZero": true } }, { facts: { "target.atZero": () => true } })).toEqual([]);
     expect(validateEntry({ stableAtZero: "oui" })).toEqual([expect.stringContaining("stableAtZero")]);
     expect(validateEntry({ effectsIf: "target.atZero" })).toEqual([expect.stringContaining("effectsIf")]);
@@ -823,7 +823,7 @@ describe("§71: stable at 0 HP, conditional effects", () => {
   });
 });
 
-describe("§72 : sneakAttack en objet", () => {
+describe("§72: sneakAttack as an object", () => {
   it("dice, any weapon, types", () => {
     expect(validateEntry({ sneakAttack: true })).toEqual([]);
     expect(validateEntry({ sneakAttack: { dice: "5d6", anyWeapon: true, alwaysVs: ["undead"] } })).toEqual([]);
@@ -832,7 +832,7 @@ describe("§72 : sneakAttack en objet", () => {
   });
 });
 
-describe("§72 : contest", () => {
+describe("§72: contest", () => {
   it("skill, opposed skills, effect", () => {
     expect(validateEntry({ contest: { activity: "zqYhGCNNd41uNShS", skill: "ins", against: ["dec"], effect: "abcdefghijklmnop", exclusive: true } })).toEqual([]);
     expect(validateEntry({ contest: { skill: "insight", against: [], effect: "x" } }).length).toBe(3);
@@ -840,14 +840,14 @@ describe("§72 : contest", () => {
   });
 });
 
-describe("§72 : use sur soi", () => {
+describe("§72: use on oneself", () => {
   it("target: self", () => {
     expect(validateEntry({ triggers: [{ on: "isAttacked", do: [{ type: "use", target: "self", activity: "abcdefghijklmnop" }] }] })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "isAttacked", do: [{ type: "use", target: "ally" }] }] })).toEqual([expect.stringContaining("self")]);
   });
 });
 
-describe("§73 : wardsAtZero", () => {
+describe("§73: wardsAtZero", () => {
   it("true or absent, merged", () => {
     expect(validateEntry({ wardsAtZero: true })).toEqual([]);
     expect(validateEntry({ wardsAtZero: 1 })).toEqual([expect.stringContaining("wardsAtZero")]);
@@ -856,13 +856,13 @@ describe("§73 : wardsAtZero", () => {
 });
 
 describe("§74: damage that spends an effect", () => {
-  it("spends : un id d'effet", () => {
+  it("spends: an effect id", () => {
     expect(validateEntry({ triggers: [{ on: "preDamageRoll", do: [{ type: "damage", formula: "1d8", damageType: "force", spends: "abcdefghijklmnop" }] }] })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "preDamageRoll", do: [{ type: "damage", formula: "1d8", damageType: "force", spends: "x" }] }] })).toEqual([expect.stringContaining("spends")]);
   });
 });
 
-describe("§75 : zoneCharges", () => {
+describe("§75: zoneCharges", () => {
   it("positive integer, merged", () => {
     expect(validateEntry({ zoneCharges: 4 })).toEqual([]);
     expect(validateEntry({ zoneCharges: 0 })).toEqual([expect.stringContaining("zoneCharges")]);
@@ -870,7 +870,7 @@ describe("§75 : zoneCharges", () => {
   });
 });
 
-describe("§76 : changesForm", () => {
+describe("§76: changesForm", () => {
   it("activity id, known keys, merged", () => {
     expect(validateEntry({ changesForm: { activity: "aaaaaaaaaaaaaaaa" } })).toEqual([]);
     expect(validateEntry({ changesForm: { activity: "court" } })).toEqual([expect.stringContaining("changesForm.activity")]);
@@ -879,7 +879,7 @@ describe("§76 : changesForm", () => {
   });
 });
 
-describe("§498 (B18) : changesForm.revertAfter, shareSpellSlots", () => {
+describe("§498 (B18): changesForm.revertAfter, shareSpellSlots", () => {
   const A = "aaaaaaaaaaaaaaaa";
   it("duration in rounds or seconds, automatic return or not, sharing of slots", () => {
     expect(validateEntry({ changesForm: { activity: A, keepHp: true, revertAfter: { rounds: 10 }, shareSpellSlots: true } })).toEqual([]);
@@ -1027,7 +1027,7 @@ describe("§294: Sear Undead — its own damage does not end the turning", async
 
 describe("§295: term-by-term review, batch C1 (declarative fixes)", async () => {
   const { versatileGrip } = await import("../module/scripts/core/attack/attack.mjs");
-  it("les fins d'effet suivent le texte", () => {
+  it("the effect endings follow the text", () => {
     expect(CONTENT["vicious-mockery"].effectEnds).toEqual({ suEeAQQXl0X2JqzF: "bearerTurnEnd" });
     expect(CONTENT["starry-wisp"].effectEnds).toEqual({ T9kBIL7LS3j0Upwz: "casterTurnEnd" });
     expect(CONTENT["shield"].effectEnds).toEqual({ Bv3EoHGfYCprLdG1: "casterTurnStart" });
@@ -1160,7 +1160,7 @@ describe("§298: review, batch C3 (action cost and turn budget)", async () => {
     expect(validateEntry({ spellsInAttack: { minLevel: 3, maxLevel: 2 } })).toHaveLength(1);
     expect(validateEntry({ spellsInAttack: { minLevel: 1, maxLevel: 2 } })).toEqual([]);
   });
-  it("ouvert par le sort, l'action Attaquer garde ses autres attaques", () => {
+  it("opened by the spell, the Attack action keeps its other attacks", () => {
     const b = spendUse(freshBudget({ reactions: 1 }), { cost: "action", weaponAttack: true, attackCost: 1 }, { ...own, attacksPerAction: 2 });
     expect(b.action).toBe(0);
     expect(b.attacks).toEqual({ granted: 2, used: 1 });
@@ -1295,14 +1295,14 @@ describe("§303: review, batch C8 (spells with their own logic)", () => {
   });
 });
 
-describe("§304 : repasse, lot C9 (dons : clauses secondaires)", () => {
+describe("§304: review, batch C9 (feats: secondary clauses)", () => {
   it("the batch's declarations", () => {
     expect(CONTENT["boon-of-fate"].regainOnInitiative).toEqual({ item: "boon-of-fate", upTo: 1 });
     expect(validateEntry(CONTENT["boon-of-fate"], { facts })).toEqual([]);
   });
 });
 
-describe("§305 : repasse, lot C10 (invocations, compagnons, familiers)", () => {
+describe("§305: review, batch C10 (summons, companions, familiars)", () => {
   it("the batch's declarations", () => {
     expect(CONTENT["find-steed"].summon.vanishesWithCaster).toBe(true);
     expect(CONTENT["wild-companion"].summon).toMatchObject({ endsOnLongRest: true, familiar: true });
@@ -1393,7 +1393,7 @@ describe("§310: review, batch C12-f (damage, healing, HP)", () => {
   });
 });
 
-describe("§311 : repasse, lot C12-c (invocations, compagnons, formes)", () => {
+describe("§311: review, batch C12-c (summons, companions, forms)", () => {
   it("the batch's declarations", () => {
     for ( const id of ["primal-companion", "improved-circle-forms", "conjure-woodland-beings"] ) {
       expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
@@ -1401,7 +1401,7 @@ describe("§311 : repasse, lot C12-c (invocations, compagnons, formes)", () => {
     expect(CONTENT["primal-companion"].summon.commanded).toEqual({ activity: "Jtr7GXnCHb85xHg8" });
     expect(CONTENT["conjure-woodland-beings"].basicActions).toEqual({ GAQKUmYcWR3SjxiV: "disengage" });
   });
-  it("les conditions d'effectWhile : Forme sauvage, effet d'un item", () => {
+  it("the conditions of effectWhile: Wild Shape, effect of an item", () => {
     expect(effectHolds({ wildShaped: true }, { wildShaped: false })).toBe(false);
     expect(effectHolds({ wildShaped: true }, { wildShaped: true })).toBe(true);
     expect(effectHolds({ hasEffect: "starry-form" }, { effectsFrom: new Set(["rage"]) })).toBe(false);
@@ -1457,7 +1457,7 @@ describe("§316: review, batch C12-a (reactions and windows)", () => {
   });
 });
 
-describe("§317 : repasse, lot C12-j (divers)", () => {
+describe("§317: review, batch C12-j (miscellaneous)", () => {
   it("the batch's declarations", () => {
     for ( const id of ["font-of-inspiration", "improved-warding-flare", "steel-wind-strike", "protection-from-evil-and-good"] ) {
       expect(validateEntry(CONTENT[id], { facts }), id).toEqual([]);
@@ -1469,14 +1469,14 @@ describe("§317 : repasse, lot C12-j (divers)", () => {
 });
 
 describe("§352: status step — around", () => {
-  it("around : { radius, units }", () => {
+  it("around: { radius, units }", () => {
     expect(validateEntry({ triggers: [{ on: "hit", do: [{ type: "status", status: "stunned", save: { ability: "con", dc: 17 }, around: { radius: 30, units: "ft" } }] }] })).toEqual([]);
     expect(validateEntry({ triggers: [{ on: "hit", do: [{ type: "status", status: "stunned", around: { radius: 0, units: "ft" } }] }] }).length).toBe(1);
     expect(validateEntry({ triggers: [{ on: "hit", do: [{ type: "status", status: "stunned", around: 30 }] }] }).length).toBe(1);
   });
 });
 
-describe("§353 : swornEnemy", () => {
+describe("§353: swornEnemy", () => {
   it("{ effect: id }", () => {
     expect(validateEntry({ swornEnemy: { effect: "EWoLqkPJeK9dwYhn" } })).toEqual([]);
     expect(validateEntry({ swornEnemy: { effect: "x" } }).length).toBe(1);
@@ -1496,7 +1496,7 @@ describe("§403: average gaps, second batch", () => {
     expect(validateEntry({ durationByLevel: [{ from: 10 }] })).toHaveLength(1);
     expect(validateEntry({ durationByLevel: [{ from: 4, seconds: 600, extra: 1 }] })).toHaveLength(1);
   });
-  it("Frappe du vent d'acier, Choc de vie, Compulsion", () => {
+  it("Steel Wind Strike, Jolt to Life, Compulsion", () => {
     expect(CONTENT["steel-wind-strike"].projectiles.onePerTarget).toBe(true);
     expect(CONTENT["jolt-to-life"].targets.unaffectedIf["activity.id"]).toBe("xg84KvaBJVjFZQpV");
     expect(CONTENT["compulsion"].compels).toBe(true);
@@ -1504,7 +1504,7 @@ describe("§403: average gaps, second batch", () => {
   });
 });
 
-describe("§403 : aura de l'invocateur", () => {
+describe("§403: the summoner's aura", () => {
   it("Conjure Animals: only the summoner, at 1.50 m", async () => {
     const { auraRecipients } = await import("../module/scripts/core/areas/aura.mjs");
     expect(CONTENT["grant-save-advantage"].aura.affects).toBe("summoner");
@@ -1530,7 +1530,7 @@ describe("§403: Freedom of Movement", () => {
   });
 });
 
-describe("§403 : Bourrasque", () => {
+describe("§403: Gust of Wind", () => {
   it("toward the caster in the line: the cost once more", async () => {
     const { windwardExtra } = await import("../module/scripts/core/movement/windward.mjs");
     const caster = { x: 0, y: 0 };

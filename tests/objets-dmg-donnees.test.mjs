@@ -6,7 +6,7 @@ import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 describe("Guide items: damage die from the firearms table (dataFixes)", () => {
   const revolver = denomination => ({ effects: [], system: { damage: { base: { number: 2, denomination, types: ["piercing"], bonus: "" } } } });
 
-  it("Revolver : 2d6 devient 2d8", () => {
+  it("Revolver: 2d6 becomes 2d8", () => {
     expect(dataFixPlan(revolver(6), ITEM_FIXES["revolver"].dataFixes).item).toEqual({ "system.damage.base.denomination": 8 });
   });
 

@@ -27,13 +27,13 @@ describe("§215 gauge of the climbing window", () => {
     expect(g.choosable).toBe(2);
     expect(g.cells.map(c => c.choosable)).toEqual([true, true, false]);
   });
-  it("haut non vu : rien ne le trahit, ni le haut ni le nombre de cases", () => {
+  it("unseen top: nothing gives it away, neither the top nor the number of cells", () => {
     const g = climbGauge({ ...base, remaining: 60, ceilingFeet: 15, top: { kind: "ceiling", at: 20 }, seen: false });
     expect(g.top).toBeNull();
     expect(g.hidden).toBe(true);
     expect(g.choosable).toBe(6);
   });
-  it("haut non vu hors combat : 6 cases au plus", () => {
+  it("unseen top out of combat: 6 cells at most", () => {
     const g = climbGauge({ ...base, ceilingFeet: Infinity, top: null, seen: false });
     expect(g.choosable).toBe(6);
   });
@@ -48,11 +48,11 @@ describe("§215 gauge of the climbing window", () => {
     const g = climbGauge({ ...base, ceilingFeet: 10, top: { kind: "ceiling", at: 15 }, marks: [{ at: 20, name: "Second Floor" }] });
     expect(g.marks).toEqual([]);
   });
-  it("descente : jusqu'au sol", () => {
+  it("descent: down to the ground", () => {
     const g = climbGauge({ ...base, feet: 15, ground: 0, down: true });
     expect(g.cells.map(c => c.at)).toEqual([10, 5, 0]);
   });
-  it("chute : 1d6 par 10 ft, 20d6 au plus", () => {
+  it("fall: 1d6 per 10 ft, 20d6 at most", () => {
     expect(fallDice(5)).toBe(0);
     expect(fallDice(15)).toBe(1);
     expect(fallDice(300)).toBe(20);

@@ -10,7 +10,7 @@ describe("reaction marks: timers", () => {
     vi.useFakeTimers();
     markReactionDamage("A", "1d8", "Riposte");          // missed Riposte: the mark stays
     vi.advanceTimersByTime(50000);
-    markReactionDamage("A", "1d8", "Riposte");          // nouvelle Riposte
+    markReactionDamage("A", "1d8", "Riposte");          // new Riposte
     vi.advanceTimersByTime(20000);                      // the old timer (60 s) would have expired here
     expect(takeReactionDamage("A")).toEqual({ formula: "1d8", name: "Riposte" });
   });

@@ -16,10 +16,10 @@ describe("damage types offered to a spell (spellDamageTypes)", () => {
     expect(retypeOffers([transmuted], ["necrotic"])).toEqual([]);
     expect(retypeOffers([transmuted], ["force"])).toEqual([]);
   });
-  it("plus de quoi payer : rien n'est offert", () => {
+  it("not enough left to pay: nothing is offered", () => {
     expect(retypeOffers([{ ...transmuted, payable: false }], ["fire"])).toEqual([]);
   });
-  it("Sorts psychiques : gratuit, pour tout type de sort", () => {
+  it("Psychic Spells: free, for any type of spell", () => {
     expect(retypeOffers([{ types: ["psychic"] }], ["fire"])).toEqual([{ type: "psychic", cost: null }]);
     expect(retypeOffers([{ types: ["psychic"] }], ["psychic"])).toEqual([]);
   });

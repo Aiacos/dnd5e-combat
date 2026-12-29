@@ -45,7 +45,7 @@ describe("Cone or Line aimed from the caster (§59)", () => {
     near(aimFrom(body, { x: 300, y: 300 }), { x: 200, y: 200, rotation: 45 });
     near(aimFrom(body, { x: 0, y: 0 }), { x: 100, y: 100, rotation: 225 });
   });
-  it("un grand lanceur pivote autour de son centre", () => {
+  it("a large caster pivots around its centre", () => {
     near(aimFrom({ x: 0, y: 0, width: 200, height: 200 }, { x: 100, y: 500 }), { x: 100, y: 200, rotation: 90 });
   });
   it("elliptical space: the apex is on the ellipse", () => {
@@ -59,7 +59,7 @@ describe("Cone or Line aimed from the caster (§59)", () => {
 });
 
 describe("Cube adjoining the caster (§59, Thunderwave)", () => {
-  // Lanceur Moyen en (100, 100), cases de 100 px ; cube de 15 ft = 300 px.
+  // Medium caster at (100, 100), cells of 100 px; 15 ft cube = 300 px.
   const body = { x: 100, y: 100, width: 100, height: 100 };
   const opts = { step: 100 };
   it("on the mouse's side, centered on it when possible", () => {
@@ -73,14 +73,14 @@ describe("Cube adjoining the caster (§59, Thunderwave)", () => {
     expect(cubeBeside(body, { x: 600, y: 900 }, 300, opts)).toEqual({ x: 200, y: 200 });
     expect(cubeBeside(body, { x: 600, y: -700 }, 300, opts)).toEqual({ x: 200, y: -200 });
   });
-  it("en diagonale : le cube touche le lanceur par le coin", () => {
+  it("diagonally: the Cube touches the caster by the corner", () => {
     expect(cubeBeside(body, { x: 700, y: 700 }, 300, opts)).toEqual({ x: 200, y: 200 });
     expect(cubeBeside(body, { x: -500, y: -500 }, 300, opts)).toEqual({ x: -200, y: -200 });
   });
   it("no grid: free position along the side", () => {
     expect(cubeBeside(body, { x: 600, y: 170 }, 300)).toEqual({ x: 200, y: 20 });
   });
-  it("souris au centre : la direction de repli", () => {
+  it("mouse at the centre: the fallback direction", () => {
     expect(cubeBeside(body, { x: 150, y: 150 }, 300, { ...opts, fallback: { x: 0, y: 1 } })).toEqual({ x: 0, y: 200 });
   });
 });

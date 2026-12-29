@@ -29,12 +29,12 @@ describe("fortitudeSave", () => {
   });
 });
 
-describe("contenu", () => {
+describe("content", () => {
   it("undead-fortitude carries the rule, and the entry is valid", () => {
     expect(CONTENT["undead-fortitude"]?.fortitude).toBe(true);
     expect(validateEntry(CONTENT["undead-fortitude"])).toEqual([]);
   });
-  it("fortitude n'admet que true", () => {
+  it("fortitude only accepts true", () => {
     expect(validateEntry({ fortitude: "oui" }).length).toBeGreaterThan(0);
   });
 });

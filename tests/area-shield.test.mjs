@@ -12,8 +12,8 @@ const facts = Object.fromEntries(["activity.isSpell", "activity.areaShape"].map(
 const SHIELD = { triggers: [{ on: "inArea", if: { "activity.isSpell": true, "activity.areaShape": ["cone", "line"] },
   do: [{ type: "use", target: "source" }, { type: "cancelForSelf", ifSourceFails: true }] }] };
 
-describe("§493 : validation", () => {
-  it("le moment `inArea` existe", () => {
+describe("§493: validation", () => {
+  it("the `inArea` moment exists", () => {
     expect(Object.keys(MOMENTS)).toContain("inArea");
   });
   it("an area reaction that imposes a saving throw on the source: valid", () => {
@@ -42,7 +42,7 @@ describe("§493 : validation", () => {
   });
 });
 
-describe("§493 : forme de la zone et issue", () => {
+describe("§493: shape of the area and outcome", () => {
   it("the shape is read from `target.template.type`, null without an area", () => {
     expect(areaShapeOf({ target: { template: { type: "cone" } } })).toBe("cone");
     expect(areaShapeOf({ target: { template: { type: "" } } })).toBe(null);

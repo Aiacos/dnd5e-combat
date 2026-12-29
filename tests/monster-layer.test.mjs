@@ -4,7 +4,7 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { monsterEffectDurations } from "../module/scripts/core/monsters/monster-text.mjs";
 
 // §460: the text layer of NPC abilities, moved out of the adapter so ATLAS computes what the engine plays. Synthetic examples.
-describe("§460 : monsterTextLayer", () => {
+describe("§460: monsterTextLayer", () => {
   it("nothing without text, nor for a text that says nothing", () => {
     expect(monsterTextLayer({ html: "" })).toBeNull();
     expect(monsterTextLayer({ html: "<p>The creature hums a tune.</p>" })).toBeNull();

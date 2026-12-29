@@ -87,7 +87,7 @@ describe("regionElevationFor — elevation slice of an area", () => {
   });
 });
 
-describe("originPointOfShapes — point d'origine d'une zone", () => {
+describe("originPointOfShapes — point of origin of an area", () => {
   const fallback = { x: 1, y: 2 };
   it("center of a circle or an ellipse, origin of a Cone, a Line, a ring", () => {
     expect(originPointOfShapes([{ type: "circle", x: 100, y: 200, radius: 50 }])).toEqual({ x: 100, y: 200 });
@@ -96,11 +96,11 @@ describe("originPointOfShapes — point d'origine d'une zone", () => {
     expect(originPointOfShapes([{ type: "line", x: 10, y: 20, length: 300, width: 100 }])).toEqual({ x: 10, y: 20 });
     expect(originPointOfShapes([{ type: "ring", x: 10, y: 20, radius: 300 }])).toEqual({ x: 10, y: 20 });
   });
-  it("centre d'un rectangle, ancre comprise", () => {
+  it("centre of a rectangle, anchor included", () => {
     expect(originPointOfShapes([{ type: "rectangle", x: 0, y: 0, width: 100, height: 50 }])).toEqual({ x: 50, y: 25 });
     expect(originPointOfShapes([{ type: "rectangle", x: 50, y: 25, width: 100, height: 50, anchorX: 0.5, anchorY: 0.5 }])).toEqual({ x: 50, y: 25 });
   });
-  it("origine ou centre de masse d'un polygone", () => {
+  it("origin or centre of mass of a polygon", () => {
     expect(originPointOfShapes([{ type: "polygon", points: [0, 0, 100, 0, 100, 100, 0, 100], origin: { x: 5, y: 6 } }])).toEqual({ x: 5, y: 6 });
     expect(originPointOfShapes([{ type: "polygon", points: [0, 0, 100, 0, 100, 100, 0, 100] }])).toEqual({ x: 50, y: 50 });
     expect(originPointOfShapes([{ type: "polygon", points: [] }], fallback)).toBe(fallback);

@@ -41,7 +41,7 @@ describe("Player's Handbook spell data corrected (dataFixes)", () => {
   const save = (id, onSave) => ({ activities: {
     [id]: { _id: id, type: "save", damage: { onSave, parts: [{ number: 3, denomination: 6 }] } } } });
   for ( const [ident, id] of [["conjure-animals", "dnd5eactivity100"], ["dream", "dnd5eactivity000"]] ) {
-    it(`${ident} : aucun dégât sur une sauvegarde réussie`, () => {
+    it(`${ident}: no damage on a successful save`, () => {
       expect(plan(ident, save(id, "half")).item).toEqual({ [`system.activities.${id}.damage.onSave`]: "none" });
       // Already right, set by hand to "full", or a spell from another source (not this activity): nothing moves.
       expect(planIsEmpty(plan(ident, save(id, "none")))).toBe(true);

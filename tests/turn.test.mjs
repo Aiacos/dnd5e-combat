@@ -50,7 +50,7 @@ describe("legality", () => {
   });
 });
 
-describe("action Attaquer et attaques multiples", () => {
+describe("Attack action and multiple attacks", () => {
   const fighter = { isOwnTurn: true, attacksPerAction: 2 };
 
   it("the first attack pays for the action and opens the following ones", () => {
@@ -92,7 +92,7 @@ describe("Dash, corrections, movement", () => {
     expect(after).toMatchObject({ action: 0, dodging: true });
     expect(dodge(after)).toBe(after);
   });
-  it("Foncer sans action disponible ne change rien", () => {
+  it("Dashing without an action available changes nothing", () => {
     const spent = spendUse(freshBudget(), cantrip, mine);
     expect(dash(spent)).toBe(spent);
   });
@@ -101,7 +101,7 @@ describe("Dash, corrections, movement", () => {
     expect(off.bonus).toBe(0);
     expect(toggleResource(off, "bonus").bonus).toBe(1);
   });
-  it("ne modifie jamais le budget d'origine", () => {
+  it("never modifies the original budget", () => {
     const budget = freshBudget();
     spendUse(budget, sword, { isOwnTurn: true, attacksPerAction: 2 });
     dash(budget);
@@ -139,7 +139,7 @@ describe("free cost (§16.27)", () => {
 
 import { standUpCost } from "../module/scripts/core/turn/turn.mjs";
 
-describe("§17.2 : se relever", () => {
+describe("§17.2: standing up", () => {
   it("costs half the speed, if enough remains", () => {
     expect(standUpCost({ speed: 30, remaining: 30 })).toEqual({ cost: 15, issue: null });
     expect(standUpCost({ speed: 30, remaining: 15 })).toEqual({ cost: 15, issue: null });
@@ -180,7 +180,7 @@ describe("§157: Haste's limited action", () => {
     expect(b.attacks).toEqual({ granted: 1, used: 1 });
     expect(checkUse(b, sword, mine)).toEqual(["noAction"]);
   });
-  it("ni sort ni autre action", () => {
+  it("neither a spell nor another action", () => {
     const b = { ...spendUse(hasted(), cantrip, mine) };
     expect(checkUse(b, cantrip, mine)).toEqual(["noAction"]);
   });
@@ -192,7 +192,7 @@ describe("§157: Haste's limited action", () => {
     expect(basicAction(b, "dash")).toMatchObject({ limited: 0, dashed: true, action: 0 });
     expect(basicAction(b, "dodge")).toMatchObject({ limited: 1, dodging: true });
   });
-  it("B10 : Utiliser un objet non magique", () => {
+  it("B10: Utilize on a nonmagical object", () => {
     const b = { ...hasted(), action: 0 };
     const kit = { ...cantrip, utilize: true };
     expect(checkUse(b, kit, mine)).toEqual([]);
@@ -247,7 +247,7 @@ describe("O8h (§351): minimum range of siege weapons", () => {
     expect(tooClose({ value: 5, units: "ft" }, null, factors)).toBe(false);
     expect(tooClose({ value: 5, units: "ft" }, { value: 60, units: "league" }, factors)).toBe(false);
   });
-  it("validation : minRange", () => {
+  it("validation: minRange", () => {
     expect(validateEntry({ minRange: { value: 60, units: "ft" } })).toEqual([]);
     expect(validateEntry({ minRange: { value: 0, units: "ft" } }).length).toBe(1);
     expect(validateEntry({ minRange: { value: 60 } }).length).toBe(1);
@@ -263,15 +263,15 @@ describe("§402: each Dash adds the Speed", () => {
     expect(both).toMatchObject({ action: 0, dashed: true, dashes: 2 });
     expect(movementAllowance(both, 30)).toBe(90);
   });
-  it("un budget d'avant le compte (drapeau seul) vaut un Foncer", async () => {
+  it("a budget from before the count (flag only) is worth one Dash", async () => {
     const { movementAllowance, freshBudget } = await import("../module/scripts/core/turn/turn.mjs");
     expect(movementAllowance({ ...freshBudget(), dashed: true }, 30)).toBe(60);
   });
 });
 
-describe("sens du passage de tour", () => {
+describe("direction of the turn change", () => {
   const at = (round, turn) => ({ round, turn, combatantId: "x" });
-  it("tour suivant, round suivant : le combat avance", () => {
+  it("next turn, next round: the combat moves forward", () => {
     expect(turnWentBack(at(1, 0), at(1, 1))).toBe(false);
     expect(turnWentBack(at(1, 2), at(2, 0))).toBe(false);
   });

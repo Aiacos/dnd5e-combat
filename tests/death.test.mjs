@@ -83,7 +83,7 @@ describe("§17.1: the mandatory condition at 0 HP", () => {
 
 import { canStabilize } from "../module/scripts/core/health/death.mjs";
 
-describe("§50 : stabiliser (trousse de soins)", () => {
+describe("§50: stabilizing (Healer's Kit)", () => {
   it("at 0 HP, neither dead nor already stable", () => {
     expect(canStabilize({ hp: 0, statuses: ["unconscious"] })).toBe(true);
     expect(canStabilize({ hp: 3, statuses: [] })).toBe(false);

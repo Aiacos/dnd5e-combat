@@ -8,9 +8,9 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { RESOLUTION_BASE } from "./helpers.mjs";
 
-describe("§20 Attaque sournoise : quand elle s'applique", () => {
+describe("§20 Sneak Attack: when it applies", () => {
   const ok = { weapon: true, finesse: true, rangedWeapon: false, advantageMode: 1, allyNear: false };
-  it("arme de Finesse avec l'Avantage", () => expect(sneakAttackIssue(ok)).toBe(null));
+  it("Finesse weapon with Advantage", () => expect(sneakAttackIssue(ok)).toBe(null));
   it("ranged weapon, without Advantage but an ally 1.50 m from the target", () => {
     expect(sneakAttackIssue({ ...ok, finesse: false, rangedWeapon: true, advantageMode: 0, allyNear: true })).toBe(null);
   });
@@ -64,7 +64,7 @@ describe("§20 Assassinate: a creature that has not yet played", () => {
   });
 });
 
-describe("§20 Esquive totale", () => {
+describe("§20 Evasion", () => {
   const base = RESOLUTION_BASE;
   const T = (n, extra={}) => ({ token: `T${n}`, actor: `A${n}`, name: `Cible ${n}`, ac: 12, ...extra });
   const multipliers = (save, targets, totals) => {
@@ -83,7 +83,7 @@ describe("§20 Esquive totale", () => {
   });
 });
 
-describe("§20 Insaisissable", () => {
+describe("§20 Elusive", () => {
   const ctx = { attacker: ["hidden"], target: ["prone"], adjacent: true, ranged: false, declared: { advantage: ["Tactique de meute"], disadvantage: [] } };
   it("no reason for Advantage counts; Disadvantage does", () => {
     expect(attackModifiers(ctx).advantage.length).toBeGreaterThan(0);
@@ -133,9 +133,9 @@ describe("§20 Rogue schema and content", () => {
   });
 });
 
-describe("§72 : Attaque sournoise d'un PNJ", () => {
+describe("§72: an NPC's Sneak Attack", () => {
   const base = { weapon: true, finesse: false, rangedWeapon: false, advantageMode: 0, allyNear: false };
-  it("toute arme (anyWeapon), avec l'Avantage", () => expect(sneakAttackIssue({ ...base, anyWeapon: true, advantageMode: 1 })).toBe(null));
+  it("any weapon (anyWeapon), with Advantage", () => expect(sneakAttackIssue({ ...base, anyWeapon: true, advantageMode: 1 })).toBe(null));
   it("no anyWeapon, weapon neither Finesse nor ranged: no", () => expect(sneakAttackIssue({ ...base, advantageMode: 1 })).toBe("weaponKind"));
   it("against an Undead (freeTarget): no Advantage or ally required", () => expect(sneakAttackIssue({ ...base, anyWeapon: true, freeTarget: true })).toBe(null));
   it("already used this turn: no, even against an Undead", () => expect(sneakAttackIssue({ ...base, anyWeapon: true, freeTarget: true, spent: true })).toBe("spent"));

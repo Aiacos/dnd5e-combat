@@ -25,7 +25,7 @@ describe("findPath", () => {
     expect(r.cost).toBe(5);
   });
 
-  it("contourne un mur", () => {
+  it("goes around a wall", () => {
     const w = world([
       "S.#..",
       "..#.G",
@@ -88,7 +88,7 @@ describe("findPath", () => {
 });
 
 describe("turningPoints", () => {
-  it("ne garde que les virages", () => {
+  it("keeps only the turns", () => {
     const path = [{ i: 0, j: 0 }, { i: 0, j: 1 }, { i: 0, j: 2 }, { i: 1, j: 3 }, { i: 2, j: 4 }, { i: 2, j: 5 }];
     expect(turningPoints(path)).toEqual([{ i: 0, j: 0 }, { i: 0, j: 2 }, { i: 2, j: 4 }, { i: 2, j: 5 }]);
   });
@@ -97,7 +97,7 @@ describe("turningPoints", () => {
   });
 });
 
-describe("approche d'une cible", () => {
+describe("approaching a target", () => {
   it("gap between footprints", () => {
     const m = { i: 0, j: 0, w: 1, h: 1 };
     expect(footprintGap(m, { i: 0, j: 0, w: 1, h: 1 })).toBe(0);
@@ -135,7 +135,7 @@ describe("approche d'une cible", () => {
   });
 });
 
-describe("attaque de base", () => {
+describe("basic attack", () => {
   it("equipped melee first", () => {
     const pick = chooseBasicAttack([
       { id: "arc", melee: false, equipped: true, sort: 1 },
@@ -150,7 +150,7 @@ describe("attaque de base", () => {
   });
 });
 
-describe("findPath — niveaux (P2)", () => {
+describe("findPath — levels (P2)", () => {
   // Two superimposed levels: "0" and "1". A staircase E links cell (0,3) of one to the other.
   const stairs = { i: 0, j: 3 };
   const world = {
@@ -164,7 +164,7 @@ describe("findPath — niveaux (P2)", () => {
     expect(r.path.map(c => `${c.i},${c.j}@${c.level}`)).toEqual(["0,0@0", "0,1@0", "0,2@0", "0,3@0", "0,3@1", "0,4@1", "1,5@1"]);
     expect(r.cost).toBe(3 + 4 + 2);
   });
-  it("sans escalier, l'autre niveau est inaccessible", () => {
+  it("without stairs, the other level is out of reach", () => {
     const r = findPath({ start: { i: 0, j: 0, level: "0" }, goals: [{ i: 1, j: 5, level: "1" }], canStep: world.canStep });
     expect(r).toBeNull();
   });
@@ -174,7 +174,7 @@ describe("findPath — niveaux (P2)", () => {
     expect(r.path[0]).toEqual({ i: 0, j: 0, level: "0" });
     expect(r.path.at(-1)).toEqual({ i: 0, j: 0, level: "1" });
   });
-  it("un chemin sans niveau se comporte comme avant", () => {
+  it("a path without levels behaves as before", () => {
     const r = findPath({ start: { i: 0, j: 0 }, goals: [{ i: 0, j: 5 }], canStep: (f, t) => t.i >= 0 && t.j >= 0 && t.i < 2 && t.j < 6 });
     expect(r.path).toHaveLength(6);
     expect(r.path[0]).toEqual({ i: 0, j: 0 });
@@ -268,7 +268,7 @@ describe("movement spent (§16.10)", () => {
     const history = [{ cost: 10 }, { cost: 30, teleport: true }, { cost: 5 }, { cost: 10, teleport: true }, { cost: NaN }];
     expect(spentMovement(history)).toEqual({ spent: 15, excluded: 40 });
   });
-  it("un historique vide : rien", () => {
+  it("an empty history: nothing", () => {
     expect(spentMovement([])).toEqual({ spent: 0, excluded: 0 });
     expect(spentMovement(undefined)).toEqual({ spent: 0, excluded: 0 });
   });

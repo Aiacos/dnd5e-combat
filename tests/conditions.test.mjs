@@ -8,7 +8,7 @@ const keys = list => list.map(r => `${r.who}.${r.key}`);
 
 describe("target conditions", () => {
   it.each(["blinded", "paralyzed", "petrified", "restrained", "stunned", "unconscious"])(
-    "attaquer une cible %s donne l'avantage", status => {
+    "attacking a %s target gives Advantage", status => {
       expect(netMode(attack({ target: [status] }))).toBe(1);
     });
   it("attacking an Invisible target or one that dodges gives Disadvantage", () => {
@@ -25,10 +25,10 @@ describe("target conditions", () => {
 });
 
 describe("attacker conditions", () => {
-  it.each(["blinded", "frightened", "prone", "restrained"])("un attaquant %s a le désavantage", status => {
+  it.each(["blinded", "frightened", "prone", "restrained"])("a %s attacker has Disadvantage", status => {
     expect(netMode(attack({ attacker: [status] }))).toBe(-1);
   });
-  it("un attaquant invisible a l'avantage", () => {
+  it("an invisible attacker has Advantage", () => {
     expect(netMode(attack({ attacker: ["invisible"] }))).toBe(1);
   });
   it("a condition dnd5e lists for attack rolls gives Disadvantage and its reason (#491: Poisoned, Heavily Encumbered)", () => {
@@ -53,27 +53,27 @@ describe("situation", () => {
   });
 });
 
-describe("cumul", () => {
+describe("stacking", () => {
   it("an Advantage and a Disadvantage cancel out", () => {
     expect(netMode(attack({ attacker: ["prone"], target: ["restrained"] }))).toBe(0);
   });
   it("two Advantages against one Disadvantage: still a normal roll", () => {
     expect(netMode(attack({ attacker: ["prone"], target: ["restrained", "blinded"] }))).toBe(0);
   });
-  it("garde toutes les raisons pour l'affichage", () => {
+  it("keeps all the reasons for the display", () => {
     const mods = attack({ attacker: ["invisible"], target: ["stunned"] });
     expect(keys(mods.advantage)).toEqual(["attacker.invisible", "target.stunned"]);
   });
 });
 
-describe("plusieurs cibles, un seul jet", () => {
-  it("tranche quand toutes les cibles s'accordent", () => {
+describe("several targets, a single roll", () => {
+  it("decides when all the targets agree", () => {
     expect(combineTargets([attack({ target: ["prone"] }), attack({ target: ["stunned"] })])).toEqual({ mode: 1, agreed: true });
   });
   it("does not decide when they diverge", () => {
     expect(combineTargets([attack({ target: ["prone"] }), attack({})])).toEqual({ mode: 0, agreed: false });
   });
-  it("sans cible, jet normal", () => {
+  it("no target, normal roll", () => {
     expect(combineTargets([])).toEqual({ mode: 0, agreed: true });
   });
 });
@@ -120,7 +120,7 @@ describe("simulated vision (P1): who sees whom", () => {
     expect(keys(attack({ attacker: ["blinded"] }).disadvantage)).toEqual(["attacker.blinded"]);
   });
 
-  it("tout le monde se voit : aucun modificateur", () => {
+  it("everyone sees each other: no modifier", () => {
     expect(netMode(attack({ vision: seen }))).toBe(0);
   });
 
@@ -257,7 +257,7 @@ describe("§16.47: spell rules", () => {
     expect(curable(["poisoned", "prone", "blinded"], ["blinded", "deafened", "paralyzed", "poisoned"])).toEqual(["blinded", "poisoned"]);
     expect(curable(["prone"], ["blinded"])).toEqual([]);
   });
-  it("Charme-personne : avantage si on la combat", () => {
+  it("Charm Person: Advantage if you are fighting it", () => {
     expect(fightingAdvantage({ targetInCombat: true, hostile: true })).toBe(true);
     expect(fightingAdvantage({ targetInCombat: false, hostile: true })).toBe(false);
     expect(fightingAdvantage({ targetInCombat: true, hostile: false })).toBe(false);
@@ -273,7 +273,7 @@ describe("§77: an action or a Bonus Action, not both", () => {
   it("the Bonus Action already taken: no more action", () => {
     expect(conditionUseIssues({ statuses: [], cost: "action", actionOrBonus: true, budget: budget(1, 0) })).toEqual(["actionOrBonus"]);
   });
-  it("rien de pris, ou sans l'effet : libre", () => {
+  it("nothing spent, or without the effect: free", () => {
     expect(conditionUseIssues({ statuses: [], cost: "action", actionOrBonus: true, budget: budget(1, 1) })).toEqual([]);
     expect(conditionUseIssues({ statuses: [], cost: "bonus", budget: budget(0, 1) })).toEqual([]);
   });

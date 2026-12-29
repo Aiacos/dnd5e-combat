@@ -5,7 +5,7 @@ const target = (over={}) => ({ token: "Scene.s.Token.z", hit: null, critical: fa
 const state = (targets, step="awaitingRolls") => ({ step, targets });
 
 describe("visual feedback: new facts of a resolution", () => {
-  it("rien de neuf : rien", () => {
+  it("nothing new: nothing", () => {
     const s = state([target({ hit: true })]);
     expect(feedbackBetween(s, s)).toEqual([]);
   });
@@ -49,7 +49,7 @@ describe("visual feedback: new facts of a resolution", () => {
     expect(feedbackBetween(after, after)).toEqual([]);
   });
 
-  it("annulation par le MJ : rien", () => {
+  it("undone by the GM: nothing", () => {
     expect(feedbackBetween(null, state([target({ hit: false })], "undone"))).toEqual([]);
   });
 });

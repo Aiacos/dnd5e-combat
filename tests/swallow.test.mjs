@@ -11,7 +11,7 @@ const KRAKEN = `<p>A swallowed creature has the &amp;Reference[Restrained apply=
 const TOAD = `<p>In addition, the target takes [[/damage average]] damage at the end of each of the [[lookup @name lowercase]]’s turns.</p>`;
 const FROG = `<p>At the end of the [[lookup @name lowercase]]’s next turn, the swallowed target takes [[/damage 2d4 acid average]] damage. If that damage doesn’t kill it, the [[lookup @name lowercase]] disgorges it.</p>`;
 
-describe("Avaler / Engloutir (M8)", () => {
+describe("Swallow / Engulf (M8)", () => {
   it("reads the damage moment and the regurgitation threshold", () => {
     expect(readSwallow(BEHIR)).toMatchObject({ damageAt: "ownerStart", threshold: 30 });
     expect(readSwallow(KRAKEN)).toMatchObject({ damageAt: "targetStart", threshold: 50 });
@@ -50,7 +50,7 @@ const TARRASQUE = `<p><em>Strength Saving Throw</em>: DC …, … by the … (it
 const CUBE = `<p>The … can move through the spaces of Large or smaller creatures if it has room inside itself to contain them. <em>Dexterity Saving Throw</em>: DC …, each creature whose space the [[lookup @name lowercase]] enters for the first time during this move.</p>`;
 const ENGULFER = `<p>While engulfed, a creature … has the &amp;Reference[Restrained apply=long] condition, and repeats the save at the end of each of its turns.</p>`;
 
-describe("Avaler / Engloutir : limites et engloutir en marchant (§18.21)", () => {
+describe("Swallow / Engulf: limits and engulfing while moving (§18.21)", () => {
   it("ability, grappled target, forbidden item", () => {
     expect(readSwallow(TOAD_FULL)).toMatchObject({ capacity: 1, grappling: true, forbids: "Bite" });
     expect(readSwallow(TARRASQUE)).toMatchObject({ capacity: 6, grappling: false, forbids: null });

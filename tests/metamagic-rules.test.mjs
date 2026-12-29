@@ -7,7 +7,7 @@ import { metamagicLimit, mayHold, freeOption } from "../module/scripts/core/char
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-describe("metamagicLimit — combien d'options un sort peut porter", () => {
+describe("metamagicLimit — how many options a spell can carry", () => {
   it("one, without the rule or when Innate Sorcery is not active", () => {
     expect(metamagicLimit([])).toBe(1);
     expect(metamagicLimit([{ limit: 2, active: false }])).toBe(1);
@@ -18,7 +18,7 @@ describe("metamagicLimit — combien d'options un sort peut porter", () => {
   });
 });
 
-describe("mayHold — retenir une option de plus", () => {
+describe("mayHold — holding one more option", () => {
   it("the first always; the second only if the limit allows it; the same one twice does not count", () => {
     expect(mayHold([], "quickened", 1)).toBe(true);
     expect(mayHold(["quickened"], "subtle", 1)).toBe(false);
@@ -28,7 +28,7 @@ describe("mayHold — retenir une option de plus", () => {
   });
 });
 
-describe("freeOption — sans points de sorcellerie", () => {
+describe("freeOption — without Sorcery Points", () => {
   const rules = [{ freePerTurn: true, active: true }];
   it("once each turn, as long as Innate Sorcery is active", () => {
     expect(freeOption(rules, { usedTurn: null, turn: "c.1.0" })).toBe(true);

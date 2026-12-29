@@ -3,7 +3,7 @@ import { sizeLimitIn, sizeGateOf, siblingSaveOf, soleSaveOf, announcesHitSave } 
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-describe("porte de taille (M3)", () => {
+describe("size gate (M3)", () => {
   it("reads the size in English and in French", () => {
     expect(sizeLimitIn("Large or smaller")).toBe("lg");
     expect(sizeLimitIn("a Medium or smaller creature")).toBe("med");

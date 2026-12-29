@@ -12,7 +12,7 @@ describe("spell failure under Slow", () => {
     expect(failureFor([], ["somatic"])).toBeNull();
   });
 
-  it("garde la plus forte chance, sans cumul", () => {
+  it("keeps the highest chance, without adding them up", () => {
     expect(failureFor([slow, { chance: 50, name: "Autre" }], ["somatic"])).toMatchObject({ chance: 50, name: "Autre" });
     expect(failureFor([slow, slow], ["somatic"]).chance).toBe(25);
   });

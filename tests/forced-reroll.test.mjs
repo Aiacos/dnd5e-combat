@@ -28,7 +28,7 @@ function hitAwaitingReaction(first=roll(15)) {
   return resolution;
 }
 
-describe("§489 : validation de reroll", () => {
+describe("§489: validation of reroll", () => {
   it("the Parry: isHit + use + reroll, then the free riposte on a critical failure", () => {
     expect(v(parry)).toEqual([]);
   });
@@ -42,7 +42,7 @@ describe("§489 : validation de reroll", () => {
     // Arcana lot 9: `keep: "lower"` is the one option (Defensive Divination).
     expect(v({ triggers: [{ on: "allyIsHit", do: [{ type: "use" }, { type: "reroll", keep: "lower" }] }] })).toEqual([]);
   });
-  it("use free : true ou absent", () => {
+  it("use free: true or absent", () => {
     expect(v({ triggers: [{ on: "isMissed", do: [{ type: "use", free: false }] }] })).toEqual(["triggers[0].do[0].free: true or absent"]);
   });
 });
@@ -54,7 +54,7 @@ describe("§489: the core re-judges the hit with the rerolled roll", () => {
     ({ resolution } = advance(resolution, { type: "reactionResolved", token: "T1", used: "Parade", ac: 15, roll: again }));
     expect(resolution.targets[0]).toMatchObject({ hit: false, critical: false, reason: "miss", reaction: "Parade", rerolled: again });
     expect(resolution.step).toBe(STEPS.MISSED);
-    expect(resolution.attack.roll.total).toBe(15);   // le jet d'origine reste celui de l'attaque
+    expect(resolution.attack.roll.total).toBe(15);   // the original roll stays that of the attack
   });
   it("a natural 1 on the new roll: critical failure", () => {
     let resolution = hitAwaitingReaction();
@@ -82,7 +82,7 @@ describe("§489: the core re-judges the hit with the rerolled roll", () => {
   });
 });
 
-describe("§489 : faits attack.fumble et attack.rerolled", () => {
+describe("§489: facts attack.fumble and attack.rerolled", () => {
   let factsFor;
   const actor = { id: "A1" };
   beforeAll(async () => {
@@ -103,7 +103,7 @@ describe("§489 : faits attack.fumble et attack.rerolled", () => {
     const g = factsFor({ target: actor, resolution: resolutionWith({ hit: false, rerolled: roll(9) }) });
     expect(g["attack.fumble"](true)).toBe(false);
   });
-  it("sans relance : le jet de l'attaque", () => {
+  it("no reroll: the attack's roll", () => {
     const f = factsFor({ target: actor, resolution: resolutionWith({ hit: false }, roll(3, { isFumble: true })) });
     expect(f["attack.fumble"](true)).toBe(true);
     expect(f["attack.rerolled"](false)).toBe(true);

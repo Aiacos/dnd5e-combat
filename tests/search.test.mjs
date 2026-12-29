@@ -4,7 +4,7 @@ import { wornOrNotEquipment } from "../module/scripts/adapter/engine/triggers.mj
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-describe("mode du test de Chercher", () => {
+describe("mode of the Search check", () => {
   it("Disadvantage as soon as a hiding place to be judged by the roll is in perceived Dim Light", () => {
     expect(searchRollMode([{ seeable: true }])).toBe("normal");
     expect(searchRollMode([{ seeable: true }, { seeable: true, disadvantage: true }])).toBe("disadvantage");
@@ -12,7 +12,7 @@ describe("mode du test de Chercher", () => {
   it("a hiding place perceived by the senses or out of sight does not count", () => {
     expect(searchRollMode([{ sensed: true, seeable: true, disadvantage: true }, { seeable: false, disadvantage: true }])).toBe("normal");
   });
-  it("aucune cachette : test normal", () => {
+  it("no hiding place: normal check", () => {
     expect(searchRollMode([])).toBe("normal");
   });
 });
@@ -41,7 +41,7 @@ describe("verdicts", () => {
       { id: "b", found: false, reason: "roll", total: 9, dc: 15 }
     ]);
   });
-  it("atteindre le DD suffit", () => {
+  it("reaching the DC is enough", () => {
     expect(searchVerdicts([{ id: "a", dc: 14, seeable: true }], { total: 14 })[0].found).toBe(true);
   });
   it("out of sight: never found; perceived by the senses: found without a roll", () => {
@@ -53,7 +53,7 @@ describe("verdicts", () => {
   });
 });
 
-describe("Perception passive", () => {
+describe("Passive Perception", () => {
   it("reaching the DC is enough; −5 in perceived Dim Light", () => {
     expect(passiveNotice({ passive: 15, seeable: true }, 15)).toEqual({ notices: true, score: 15 });
     expect(passiveNotice({ passive: 15, seeable: true, disadvantage: true }, 15)).toEqual({ notices: false, score: 10 });
@@ -63,7 +63,7 @@ describe("Perception passive", () => {
     expect(passiveNotice({ passive: 30, seeable: false }, 5)).toEqual({ notices: false, score: null });
     expect(passiveNotice({ passive: 1, sensed: true }, 30)).toEqual({ notices: true, score: null });
   });
-  it("sans valeur passive, rien", () => {
+  it("without a passive value, nothing", () => {
     expect(passiveNotice({ passive: undefined, seeable: true }, 5).notices).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { SHIPPED } from "../module/scripts/content/index.mjs";
 
 const base = { ritual: true, requiresSlot: true, inCombat: false, prepared: true, adept: false, slotLeft: true };
 
-describe("§139 : rituels", () => {
+describe("§139: rituals", () => {
   it("prepared with a slot: up to the player; without a slot: as a ritual", () => {
     expect(ritualMode(base)).toBe("ask");
     expect(ritualMode({ ...base, slotLeft: false })).toBe("ritual");
@@ -23,7 +23,7 @@ describe("§139 : rituels", () => {
   });
 });
 
-describe("§139 : Restauration magique", () => {
+describe("§139: Arcane Recovery", () => {
   it("half the level, rounded up", () => {
     expect(recoveryBudget(1)).toBe(1);
     expect(recoveryBudget(5)).toBe(3);
@@ -44,7 +44,7 @@ describe("§139 : Restauration magique", () => {
 });
 
 describe("where the use of a slot restoration is counted", () => {
-  it("Restauration magique : sur l'item", () => {
+  it("Arcane Recovery: on the item", () => {
     expect(recoveryUses({ value: 1, max: 1 })).toEqual({ on: "item", left: true });
     expect(recoveryUses({ value: 0, max: 1 })).toEqual({ on: "item", left: false });
   });

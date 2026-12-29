@@ -16,7 +16,7 @@ const table = {
 afterEach(() => useFactionTable(null));
 
 describe("§181 without a faction: exactly the disposition rule", () => {
-  it("toutes les combinaisons, table vide et table pleine", () => {
+  it("all the combinations, empty table and full table", () => {
     for ( const t of [null, table] ) {
       useFactionTable(t);
       for ( const a of DISPOSITIONS ) for ( const b of DISPOSITIONS ) {
@@ -31,7 +31,7 @@ describe("§181 without a faction: exactly the disposition rule", () => {
     }
   });
 
-  it("deux PJ (faction implicite) gardent leurs dispositions entre eux", () => {
+  it("two PCs (implicit faction) keep their dispositions between them", () => {
     useFactionTable(table);
     expect(alliedSides({ disposition: 1, faction: PARTY }, { disposition: 0, faction: PARTY })).toBe(false);
     expect(hostileSides({ disposition: 1, faction: PARTY }, { disposition: -1, faction: PARTY })).toBe(true);
@@ -45,7 +45,7 @@ describe("§181 without a faction: exactly the disposition rule", () => {
   });
 });
 
-describe("§181 avec factions", () => {
+describe("§181 with factions", () => {
   const bandit = { disposition: -1, faction: "bandits", uuid: "T.bandit" };
   const loup = { disposition: -1, faction: "wildlife", uuid: "T.loup" };
   const goule = { disposition: -1, faction: "undead", uuid: "T.goule" };
@@ -65,7 +65,7 @@ describe("§181 avec factions", () => {
     expect(alliedSides(bandit, { disposition: 0, faction: "bandits" })).toBe(true);
   });
 
-  it("rancune : par faction ou par token", () => {
+  it("grudge: by faction or by token", () => {
     useFactionTable({ ...table, grudges: [["undead", "bandits"]] });
     expect(hostileSides(bandit, goule)).toBe(true);
     useFactionTable({ ...table, grudges: [["T.goule", "T.bandit"]] });

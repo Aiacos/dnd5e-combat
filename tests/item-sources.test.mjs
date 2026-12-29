@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { sourceKind } from "../module/scripts/core/diagnostic/item-sources.mjs";
 
-describe("provenance d'un objet (diagnostic)", () => {
+describe("provenance of an item (diagnostic)", () => {
   it("Player's Handbook, Monster Manual, dnd5e: reference", () => {
     expect(sourceKind("Compendium.dnd-players-handbook.classes.Item.phbftrSurvivor00")).toBe("reference");
     expect(sourceKind("Compendium.dnd-monster-manual.actors.Actor.mmGoblinBoss0000.Item.x")).toBe("reference");

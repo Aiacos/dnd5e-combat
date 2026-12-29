@@ -18,7 +18,7 @@ describe("§388 pingStats", () => {
   });
 });
 
-describe("§388 empreinte du code", () => {
+describe("§388 code fingerprint", () => {
   it("the shape of an API, order irrelevant", () => {
     const a = { ui: { cost() {}, cell() {} }, open() {} };
     const b = { open() {}, ui: { cell() {}, cost() {} } };
@@ -56,7 +56,7 @@ describe("§388 diagnose", () => {
     hidden: false, character: "owned", errors: 0, browserFamily: "chromium" };
   const pings = { count: 10, lost: 0, min: 20, median: 30, worst: 50, jitter: 30, offset: 100 };
 
-  it("tout va bien : ok seulement", () => {
+  it("all is well: only ok", () => {
     const f = diagnose({ pings, probe, reference });
     expect(worstLevel(f)).toBe("ok");
     expect(ids(f)).toEqual(["ok ping", "ok versions", "ok fps"]);
@@ -90,7 +90,7 @@ describe("§388 diagnose", () => {
   });
 });
 
-describe("§388 divers", () => {
+describe("§388 miscellaneous", () => {
   it("browser name without the decoy brands", () => {
     expect(browserName([{ brand: "Not?A_Brand", version: "24" }, { brand: "Chromium", version: "152" }], "ua")).toBe("Chromium 152");
     expect(browserName([{ brand: "Chromium", version: "130" }, { brand: "Google Chrome", version: "130" }, { brand: "Not_A Brand", version: "8" }])).toBe("Google Chrome 130");
@@ -101,7 +101,7 @@ describe("§388 divers", () => {
     expect(f.map(x => x.id)).toContain("frozen");
     expect(f.map(x => x.id)).not.toContain("fps");
   });
-  it("famille du navigateur", () => {
+  it("browser family", () => {
     expect(browserFamily("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/130.0 Safari/537.36")).toBe("chromium");
     expect(browserFamily("Mozilla/5.0 (Windows NT 10.0; rv:131.0) Gecko/20100101 Firefox/131.0")).toBe("firefox");
     expect(browserFamily("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15")).toBe("safari");

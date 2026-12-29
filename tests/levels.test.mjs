@@ -5,7 +5,7 @@ import { createRouter } from "../module/scripts/runtime/router.mjs";
 
 const entry = readFileSync(new URL("../module/scripts/dnd5e-combat.mjs", import.meta.url), "utf8");
 
-describe("niveaux d'automatisation (§117)", () => {
+describe("automation levels (§117)", () => {
   it("three ordered levels, Full by default", () => {
     expect(LEVELS.slice(0, 3)).toEqual(["essentials", "assisted", "full"]);
     expect(DEFAULT_LEVEL).toBe("full");
@@ -38,7 +38,7 @@ describe("niveaux d'automatisation (§117)", () => {
   });
 });
 
-describe("routeur : withoutRoutes", () => {
+describe("router: withoutRoutes", () => {
   it("a function launched without its listeners hooks nothing, and what it asked for can be read", () => {
     const subscribed = [];
     const router = createRouter({ subscribe: hook => subscribed.push(hook), isExecutor: () => true, report: () => {} });

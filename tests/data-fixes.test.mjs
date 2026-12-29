@@ -92,7 +92,7 @@ describe("fixes to the premium data (§335)", () => {
   });
 });
 
-describe("table des corrections d'objets (§335–§338)", () => {
+describe("table of the item fixes (§335–§338)", () => {
   it("never declares the same identifier twice (the second would overwrite the first)", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("../module/scripts/content/item-fixes.mjs", import.meta.url), "utf8");
@@ -120,7 +120,7 @@ describe("dataFixes: an effect that the module has added since (`unless`)", () =
     expect(dataFixPlan(v3, ring).item).toEqual({ "system.activities.v41FhJBMoCPTochw.effects": [{ _id: "InZzuugyN8PbtKGR" }] });
     expect(dataFixPlan(v2, ring).item).toEqual({});
   });
-  it("`unless` est un id d'effet", () => {
+  it("`unless` is an effect id", () => {
     expect(validateDataFixes(fix)).toEqual([]);
     expect(validateDataFixes([{ effect: "dasRobeOfStars00", create: {}, unless: "short" }])).toHaveLength(1);
   });

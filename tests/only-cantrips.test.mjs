@@ -4,7 +4,7 @@ import { checkUse, freshBudget, onlyCantripsIssue } from "../module/scripts/core
 
 const A = "aaaaaaaaaaaaaaaa";
 
-describe("§503 (B23) : plus de sort ce tour, sauf un sort mineur", () => {
+describe("§503 (B23): no more spells this turn, except a cantrip", () => {
   it("schema: afterUse { onlyCantrips, activity? }", () => {
     expect(validateEntry({ afterUse: { onlyCantrips: true } })).toEqual([]);
     expect(validateEntry({ afterUse: { onlyCantrips: { castTime: "action" }, activity: A } })).toEqual([]);

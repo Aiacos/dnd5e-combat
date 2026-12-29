@@ -29,7 +29,7 @@ describe("spendsCharges", () => {
 });
 
 describe("chargesKept", () => {
-  it("un 6 seulement", () => {
+  it("only a 6", () => {
     const rule = { die: 6, on: 6 };
     expect(chargesKept(6, rule)).toBe(true);
     expect(chargesKept(5, rule)).toBe(false);
@@ -38,7 +38,7 @@ describe("chargesKept", () => {
 });
 
 describe("the entry and the schema", () => {
-  it("Utilisation d'objets magiques", () => {
+  it("Use Magic Device", () => {
     expect(CONTENT["use-magic-device"].savesCharges).toEqual({ die: 6, on: 6 });
     expect(validateEntry(CONTENT["use-magic-device"])).toEqual([]);
     expect(validateEntry({ savesCharges: { die: 6 } }).length).toBe(1);

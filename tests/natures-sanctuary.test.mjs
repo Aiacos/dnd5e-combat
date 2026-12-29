@@ -12,7 +12,7 @@ const broken = () => ({
     ["oV51RLBkYFH4MPrS", { _id: "oV51RLBkYFH4MPrS", type: "utility", effects: [] }]]) }
 });
 
-describe("Sanctuaire de dame Nature : effets perdus du compendium (dataFixes)", () => {
+describe("Nature's Sanctuary: effects lost by the compendium (dataFixes)", () => {
   const fixes = ITEM_FIXES["natures-sanctuary"].dataFixes;
 
   it("recreates the four effects, half Cover and terrain Resistance, with their ids", () => {

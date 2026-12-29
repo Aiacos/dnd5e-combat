@@ -69,7 +69,7 @@ describe("§17.3: Frightened, the whole path counts", () => {
     expect(moveIssues(token([]), movement([step(20)]))).toEqual([]);
   });
 
-  it("le MJ n'est jamais retenu", () => {
+  it("the GM is never held back", () => {
     game.user.isGM = true;
     expect(moveIssues(token(), movement([step(20)]))).toEqual([]);
   });

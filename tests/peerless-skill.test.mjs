@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-describe("Talent hors pair", () => {
+describe("Peerless Skill", () => {
   it("a die paid by the item's activity, on an attack or a check, refunded if the roll still fails", () => {
     const rule = CONTENT["peerless-skill"].rollBonus;
     expect(rule).toEqual({ activity: "dnd5eactivity000", on: ["attack", "check"], failRefund: true });

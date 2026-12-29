@@ -58,7 +58,7 @@ describe("§397: a launch left pending after a reload", () => {
     expect(state().by).toBe("mj");
   });
 
-  it("rien en attente : rien ne change", async () => {
+  it("nothing pending: nothing changes", async () => {
     await routes.get("ready")?.();
     expect(game.togglePause).not.toHaveBeenCalled();
     expect(state().pending).toBeFalsy();

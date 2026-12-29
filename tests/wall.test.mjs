@@ -60,22 +60,22 @@ describe("§169: wall with a burning face", () => {
   });
   it("on appearing: the spaces that touch the wall, on both sides, not by a corner", () => {
     const g = { lines: [[0, 0, 300, 0]] };
-    expect(touchesWall(g, { x: 0, y: -100, width: 100, height: 100 })).toBe(true);    // au nord, le long
-    expect(touchesWall(g, { x: 100, y: 0, width: 100, height: 100 })).toBe(true);     // au sud
-    expect(touchesWall(g, { x: 0, y: 100, width: 100, height: 100 })).toBe(false);    // une case plus loin
+    expect(touchesWall(g, { x: 0, y: -100, width: 100, height: 100 })).toBe(true);    // to the north, alongside
+    expect(touchesWall(g, { x: 100, y: 0, width: 100, height: 100 })).toBe(true);     // to the south
+    expect(touchesWall(g, { x: 0, y: 100, width: 100, height: 100 })).toBe(false);    // one cell farther
     expect(touchesWall(g, { x: 300, y: 0, width: 100, height: 100 })).toBe(false);    // by the corner of the end
     const ring = { ring: { x: 0, y: 0, radius: 200 } };
     expect(touchesWall(ring, { x: 150, y: -50, width: 100, height: 100 })).toBe(true);
-    expect(touchesWall(ring, { x: -50, y: -50, width: 100, height: 100 })).toBe(false);   // au centre
+    expect(touchesWall(ring, { x: -50, y: -50, width: 100, height: 100 })).toBe(false);   // in the centre
   });
 });
 
 describe("§170: a wall's lights", () => {
-  it("de part et d'autre de la ligne, bouts compris", () => {
+  it("on both sides of the line, ends included", () => {
     const pts = wallLightPoints({ lines: [[0, 0, 280, 0]] }, 280, 10);
     expect(pts).toEqual([{ x: 0, y: -10 }, { x: 0, y: 10 }, { x: 280, y: -10 }, { x: 280, y: 10 }]);
   });
-  it("autour d'un anneau, dedans et dehors", () => {
+  it("around a ring, inside and outside", () => {
     const pts = wallLightPoints({ ring: { x: 0, y: 0, radius: 280 } }, 280, 10);
     expect(pts.length).toBe(14);
     expect(pts.slice(0, 2)).toEqual([{ x: 270, y: 0 }, { x: 290, y: 0 }]);
@@ -89,7 +89,7 @@ describe("§172: thick wall on the cells", () => {
     expect(s).toEqual({ type: "line", x: 0, y: 50, rotation: 0, length: 400, width: 100 });
     // Spell length 300 px: three cells at most.
     expect(cellWallShapes([{ x: 50, y: 50 }, { x: 350, y: 50 }], 300, 100, 50)[0].length).toBe(300);
-    // Une seule case.
+    // A single cell.
     expect(cellWallShapes([{ x: 50, y: 50 }], 300, 100, 50)).toEqual([{ type: "line", x: 0, y: 50, rotation: 0, length: 100, width: 100 }]);
   });
   it("the ring: a band inside the circle", () => {
@@ -98,7 +98,7 @@ describe("§172: thick wall on the cells", () => {
   });
 });
 
-describe("§173 : la zone autour d'un mur fin", () => {
+describe("§173: the area around a thin wall", () => {
   it("a rectangle around the segment, extended at the ends; a band around the ring", () => {
     expect(auraShapes({ lines: [[0, 0, 100, 0]] }, 20)).toEqual([{ type: "polygon", points: [-20, 20, 120, 20, 120, -20, -20, -20] }]);
     expect(auraShapes({ ring: { x: 0, y: 0, radius: 100 } }, 20)).toEqual([{ type: "ring", x: 0, y: 0, radius: 100, innerWidth: 20, outerWidth: 20 }]);

@@ -15,11 +15,11 @@ const CASES = {
 
 describe("follow-ups of an already cast spell: no second slot (dataFixes)", () => {
   for ( const [ident, { cast, follow }] of Object.entries(CASES) ) {
-    it(`${ident} : la suite ne dépense plus d'emplacement, le lancement si`, () => {
+    it(`${ident}: the follow-up no longer spends a slot, the casting does`, () => {
       const plan = dataFixPlan(spell({ [cast]: true, [follow]: true }), CONTENT[ident].dataFixes);
       expect(plan.item).toEqual({ [`system.activities.${follow}.consumption.spellSlot`]: false });
     });
-    it(`${ident} : rien à faire sur une donnée déjà corrigée, ni sans l'activité`, () => {
+    it(`${ident}: nothing to do on data already corrected, nor without the activity`, () => {
       expect(planIsEmpty(dataFixPlan(spell({ [cast]: true, [follow]: false }), CONTENT[ident].dataFixes))).toBe(true);
       expect(planIsEmpty(dataFixPlan(spell({ [cast]: true }), CONTENT[ident].dataFixes))).toBe(true);
     });

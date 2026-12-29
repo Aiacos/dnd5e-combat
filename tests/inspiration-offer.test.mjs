@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { inspirationOffer } from "../module/scripts/core/characters/inspiration.mjs";
 
-describe("§148 : Inspiration bardique, proposer ou non", () => {
-  it("sans seuil connu : toujours (au joueur de juger)", () => {
+describe("§148: Bardic Inspiration, whether to offer it", () => {
+  it("no known threshold: always (the player is the judge)", () => {
     expect(inspirationOffer({ total: 13, needed: null, max: 6 })).toBe("offer");
   });
   it("success: nothing", () => {

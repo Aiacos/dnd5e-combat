@@ -44,8 +44,8 @@ describe("REA-03 — a « free » reaction (§129)", () => {
   });
 });
 
-describe("camps", () => {
-  it("seuls amicaux et hostiles s'opposent", () => {
+describe("sides", () => {
+  it("only friendly and hostile oppose each other", () => {
     expect(areHostile(1, -1)).toBe(true);
     expect(areHostile(-1, 1)).toBe(true);
     expect(areHostile(1, 1)).toBe(false);
@@ -65,7 +65,7 @@ describe("Opportunity Attack", () => {
     expect(opportunityAttackers(pj, [{ ...zombi, after: 5 }])).toEqual([]);
     expect(opportunityAttackers(pj, [{ ...zombi, before: 10 }])).toEqual([]);
   });
-  it("une allonge de 10 ft couvre deux cases", () => {
+  it("a 10 ft reach covers two cells", () => {
     expect(opportunityAttackers(pj, [{ ...zombi, reach: 10, after: 10 }])).toEqual([]);
     expect(opportunityAttackers(pj, [{ ...zombi, reach: 10, after: 15 }])).toEqual(["T.z"]);
   });
@@ -96,7 +96,7 @@ describe("Opportunity Attack and sight (P1)", () => {
   });
 });
 
-describe("opportunityAttackers — ligne d'effet (P2)", () => {
+describe("opportunityAttackers — line of effect (P2)", () => {
   const pj = { disposition: 1, disengaged: false, teleported: false };
   const zombi = { token: "T.z", disposition: -1, before: 5, after: 10, reach: 5, reactionAvailable: true, hasMeleeAttack: true };
   it("one who cannot strike the mover (floor between them) does not react; unknown does not exclude it", () => {

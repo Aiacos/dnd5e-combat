@@ -75,7 +75,7 @@ describe("Incapacitated: long spells, rituals, long activities", () => {
   });
 });
 
-describe("contenu `freeSomatic`", () => {
+describe("`freeSomatic` content", () => {
   it("War Caster declares it, the key is validated", () => {
     expect(SHIPPED["war-caster"]?.freeSomatic).toBe(true);
     expect(validateEntry({ freeSomatic: true })).toEqual([]);

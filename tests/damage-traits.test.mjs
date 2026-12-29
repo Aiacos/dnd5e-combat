@@ -43,7 +43,7 @@ describe("SRD 5.2 monsters that declare it", () => {
 });
 
 describe("onDamageTaken: the applied effect keeps its source, and drops at the end of the bearer's next turn", () => {
-  it("la copie n'a plus d'id, porte l'item en origine et l'effet d'item en source", () => {
+  it("the copy no longer has an id, carries the item as its origin and the item's effect as its source", () => {
     const item = { _id: "kJYNjmfI0RpvF7CQ", name: "Averse", disabled: true, transfer: true, _stats: { coreVersion: "14" } };
     const data = traitEffectData(item, "Actor.a.Item.i.ActiveEffect.kJYNjmfI0RpvF7CQ", "Actor.a.Item.i");
     expect(data._id).toBeUndefined();

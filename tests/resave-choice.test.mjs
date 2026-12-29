@@ -40,11 +40,11 @@ beforeAll(async () => {
   globalThis.foundry ??= { utils: { throttle: fn => fn, debounce: fn => fn, isNewerVersion: () => false } };
   globalThis.fromUuidSync = uuid => uuids.get(uuid) ?? null;
   globalThis.CONFIG ??= { DND5E: { movementUnits: { ft: { conversion: 1 } } }, specialStatusEffects: {}, queries: {} };
-  await import("../module/scripts/adapter/content/content.mjs");   // l'ordre du module : content charge facts avant KNOWN_FACTS
+  await import("../module/scripts/adapter/content/content.mjs");   // the module's order: content loads facts before KNOWN_FACTS
   ({ savableEffectsOf, factsFor } = await import("../module/scripts/adapter/engine/facts.mjs"));
 });
 
-describe("§485 : validation de resave.own", () => {
+describe("§485: validation of resave.own", () => {
   it("a reaction of the item, at the end of an enemy's turn, with its use step", () => {
     expect(v(indomitable())).toEqual([]);
     expect(v(indomitable({ type: "resave", own: "choose", advantage: true }))).toEqual([]);
@@ -91,7 +91,7 @@ describe("§485: the effects whose save can be replayed", () => {
     own.actor = b;
     expect(savableEffectsOf(b)).toEqual([]);
   });
-  it("le fait self.hasSavableEffect", () => {
+  it("the fact self.hasSavableEffect", () => {
     const empty = actorOf("empty");
     expect(factsFor({ self: bearer })["self.hasSavableEffect"](true)).toBe(true);
     expect(factsFor({ self: empty })["self.hasSavableEffect"](true)).toBe(false);

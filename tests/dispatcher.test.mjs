@@ -23,7 +23,7 @@ function world({ reaction=null, coalesce=false, flushMs=250, think=5, writeMs=0 
     journal.push(`${command.type}${command.on ? `:${command.on}` : ""} @${flags.get(carrier).step}`);
     if ( command.type === "askReactions" ) {
       await new Promise(resolve => setTimeout(resolve, think));   // someone is thinking
-      peeks.push(dispatcher.peek(carrier)?.step ?? null);         // ce qu'un lecteur voit pendant l'attente
+      peeks.push(dispatcher.peek(carrier)?.step ?? null);         // what a reader sees during the wait
       return command.tokens.map(token => ({ type: "reactionResolved", token, ...(reaction ?? { used: null, ac: 12 }) }));
     }
     if ( command.type === "apply" ) return [{ type: "applied", entries: command.entries.map(e => ({

@@ -12,7 +12,7 @@ describe("§505 (B25): swarm — no Temporary Hit Points, targets in its space",
     expect(validateEntry({ blocksTempHp: false })).toEqual([expect.stringContaining("blocksTempHp")]);
     expect(mergeEntries([null, { sharesSpace: "mutual", blocksHealing: true }, { blocksTempHp: true }])).toMatchObject({ sharesSpace: "mutual", blocksHealing: true, blocksTempHp: true });
   });
-  it("targets.requires : une condition de faits connus", () => {
+  it("targets.requires: a condition with known facts", () => {
     expect(validateEntry({ targets: { requires: { "target.sharesSpaceWithSource": true } } }, { facts: FACTS })).toEqual([]);
     expect(validateEntry({ targets: { requires: {} } }, { facts: FACTS })).toEqual([expect.stringContaining("requires")]);
     expect(validateEntry({ targets: { requires: { "target.inconnu": true } } }, { facts: FACTS })).toEqual([expect.stringContaining("unknown fact")]);

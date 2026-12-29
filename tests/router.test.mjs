@@ -13,7 +13,7 @@ function setup({ executor=true }={}) {
   return { hooks, errors, router, fire };
 }
 
-describe("routeur de hooks", () => {
+describe("hook router", () => {
   it("attaches each hook only once, whatever the number of registrants", () => {
     const { hooks, router } = setup();
     router.on("createChatMessage", () => {});
@@ -114,7 +114,7 @@ describe("§220 Theater of the mind", () => {
   });
 });
 
-describe("§395 Lancer sans DAS", () => {
+describe("§395 Casting without DAS", () => {
   it("the router passes the hook's arguments to `paused`, and re-reads the state after a registrant that marks", async () => {
     const { createRouter } = await import("../module/scripts/runtime/router.mjs");
     const hooks = {};

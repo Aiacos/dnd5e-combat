@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
  * tests passed). Outside Foundry, the import stops at the first missing global (`foundry`, `Hooks`…): that is
  * expected; a SyntaxError or a missing export is not.
  */
-describe("liaison du module", () => {
-  it("dnd5e-combat.mjs se lie sans erreur de syntaxe ni d'export", () => {
+describe("linking of the module", () => {
+  it("dnd5e-combat.mjs links without a syntax or export error", () => {
     const entry = fileURLToPath(new URL("../module/scripts/dnd5e-combat.mjs", import.meta.url)).replace(/\\/g, "/");
     const out = execFileSync(process.execPath, ["-e",
       `import(${JSON.stringify("file:///" + entry.replace(/^\//, ""))}).then(() => console.log("ok"), e => console.log(e.name + ": " + e.message))`],

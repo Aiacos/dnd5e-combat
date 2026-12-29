@@ -27,7 +27,7 @@ describe("§121: duration and fuel of carried sources", () => {
     expect(burnoutPlan({ fuel: false })).toEqual({ consume: true, stored: undefined });
     expect(burnoutPlan({ fuel: true })).toEqual({ consume: false, stored: 0 });
   });
-  it("affiche heures et minutes", () => {
+  it("displays hours and minutes", () => {
     expect(burnParts(3600)).toEqual({ h: 1, m: 0 });
     expect(burnParts(3599)).toEqual({ h: 1, m: 0 });
     expect(burnParts(19200)).toEqual({ h: 5, m: 20 });
