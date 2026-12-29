@@ -21,7 +21,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -55,7 +55,7 @@ export default {
     ctx.restore(reset);
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await reset(); }
     };
     const gap = async (a, b) => {
@@ -113,7 +113,7 @@ export default {
     const stopped = m => !!m?.combat && Number.isFinite(m.cap) && (m.cap <= (m.combat.spent ?? 0) + 1e-6);
     const statuses = async t => (await ctx.effects(t)).flatMap(e => e.statuses ?? []);
 
-    await part("Choix de l'ordre", async () => {
+    await part("Order choice", async () => {
       // With no order fixed in advance: on the failed save, the "Which order to give?" window opens on the author's side (the GM
       // here); the scenario chooses "Halt" (connector: list-dialogs, answer-dialog).
       await place(zombi, 0, 3);
@@ -124,74 +124,74 @@ export default {
         const r = await ctx.settle(used.usageMessageId).catch(() => null);
         if ( r?.targets?.find(t => t.name === "Zombi")?.save?.success !== false ) continue;
         const dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 8000 })).windows[0] ?? null;
-        if ( !ctx.expect(!!dialog, `la fenêtre du choix de l'ordre s'ouvre (${dialog?.title ?? "aucune"} : ${(dialog?.buttons ?? []).map(b => b.label).join(", ")})`) ) return;
+        if ( !ctx.expect(!!dialog, `the order choice window opens (${dialog?.title ?? "none"}: ${(dialog?.buttons ?? []).map(b => b.label).join(", ")})`) ) return;
         const halt = (dialog.buttons ?? []).find(b => /Halte|Halt/.test(b.label ?? ""));
         await ctx.call("answer-dialog", { id: dialog.id, button: halt?.action ?? halt?.label });
         await pause(2000);
         posed = (await ctx.effects(zombi)).find(e => e.flags?.[MODULE_ID]?.order);
       }
-      ctx.expect(posed?.flags?.[MODULE_ID]?.order?.order === "halt", `l'ordre choisi est posé (${posed?.name ?? "aucun"})`);
+      ctx.expect(posed?.flags?.[MODULE_ID]?.order?.order === "halt", `the chosen order is set (${posed?.name ?? "none"})`);
     });
     await part("Rampe", async () => {
       await place(zombi, 0, 3);
-      if ( !ctx.expect(await command(zombi, "grovel"), "Rampe : le Zombi rate sa sauvegarde, l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(zombi, "grovel"), "Rampe: the Zombi fails its save, the order is set") ) return;
       await toTurnOf(zombi);
-      ctx.expect(await obeyed(zombi), "Rampe : le Zombi obéit à son tour (message)");
-      ctx.expect((await statuses(zombi)).includes("prone"), "Rampe : le Zombi est À terre à son tour");
-      ctx.expect(stopped(await movement(zombi)), "Rampe : son tour s'achève (plus de déplacement)");
+      ctx.expect(await obeyed(zombi), "Rampe: the Zombi obeys on its turn (message)");
+      ctx.expect((await statuses(zombi)).includes("prone"), "Rampe: the Zombi is À terre on its turn");
+      ctx.expect(stopped(await movement(zombi)), "Rampe: its turn ends (no more movement)");
       await ctx.nextTurn();
       await pause(2500);
-      ctx.expect(!(await ctx.effects(zombi)).some(e => e.flags?.[MODULE_ID]?.order), "l'effet de l'ordre tombe à la fin de son tour");
+      ctx.expect(!(await ctx.effects(zombi)).some(e => e.flags?.[MODULE_ID]?.order), "the order's effect drops at the end of its turn");
     });
     await part("Halte", async () => {
       await place(zombi, 0, 3);
-      if ( !ctx.expect(await command(zombi, "halt"), "Halte : l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(zombi, "halt"), "Halte: the order is set") ) return;
       const before = await ctx.position(zombi);
       await toTurnOf(zombi);
       await obeyed(zombi);
       const after = await ctx.position(zombi);
-      ctx.expect((after.x === before.x) && (after.y === before.y) && stopped(await movement(zombi)), "Halte : le Zombi ne bouge pas, tour achevé");
+      ctx.expect((after.x === before.x) && (after.y === before.y) && stopped(await movement(zombi)), "Halte: the Zombi does not move, turn over");
     });
     await part("Approche", async () => {
       await place(zombi, 0, 4);
-      if ( !ctx.expect(await command(zombi, "approach"), "Approche : l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(zombi, "approach"), "Approche: the order is set") ) return;
       await toTurnOf(zombi);
       await obeyed(zombi);
       const g = await gap(zombi, cleric);
-      ctx.expect(g === 0, `Approche : le Zombi arrive au contact du Clerc (écart ${g} case(s))`);
-      ctx.expect(stopped(await movement(zombi)), "Approche : arrivé au contact, son tour s'achève");
+      ctx.expect(g === 0, `Approche: the Zombi arrives adjacent to the Clerc (gap ${g} square(s))`);
+      ctx.expect(stopped(await movement(zombi)), "Approche: adjacent now, its turn ends");
     });
     await part("Fuis", async () => {
       await place(zombi, 0, 2);
-      if ( !ctx.expect(await command(zombi, "flee"), "Fuis : l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(zombi, "flee"), "Fuis: the order is set") ) return;
       const g0 = await gap(zombi, cleric);
       await toTurnOf(zombi);
       await obeyed(zombi);
       const g1 = await gap(zombi, cleric);
-      ctx.expect(g1 >= g0 + 2, `Fuis : le Zombi s'éloigne du Clerc (écart ${g0} → ${g1} cases)`);
+      ctx.expect(g1 >= g0 + 2, `Fuis: the Zombi moves away from the Clerc (gap ${g0} → ${g1} squares)`);
     });
-    await part("Fuis depuis le contact", async () => {
+    await part("Fuis from adjacent", async () => {
       // Leaving the Cleric's reach provokes their Opportunity Attack, offered BEFORE the movement (window on the GM's side); the
       // scenario answers "do not react" (connector: list-dialogs, answer-dialog), then the flight resumes.
       await place(zombi, 0, 1);
-      if ( !ctx.expect(await command(zombi, "flee"), "Fuis (au contact) : l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(zombi, "flee"), "Fuis (adjacent): the order is set") ) return;
       const g0 = await gap(zombi, cleric);
       const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       await toTurnOf(zombi);
       let dialog = null;
       for ( let n = 0; (n < 3) && !dialog; n++ ) dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 5000 })).windows[0] ?? null;
-      if ( !ctx.expect(!!dialog, `attaque d'opportunité du Clerc proposée (${dialog?.title ?? "aucune fenêtre"})`) ) return;
+      if ( !ctx.expect(!!dialog, `the Clerc's opportunity attack offered (${dialog?.title ?? "no window"})`) ) return;
       const decline = (dialog.buttons ?? []).find(b => !/^use/.test(b.action ?? "")) ?? dialog.buttons?.at(-1);
       await ctx.call("answer-dialog", { id: dialog.id, button: decline?.action ?? decline?.label });
       let g1 = g0;
       await obeyed(zombi);
       g1 = await gap(zombi, cleric);
-      ctx.expect(g1 >= g0 + 2, `Fuis (au contact) : refusée l'attaque d'opportunité (« ${decline?.label} »), le Zombi s'éloigne (écart ${g0} → ${g1} cases)`);
+      ctx.expect(g1 >= g0 + 2, `Fuis (adjacent): the opportunity attack declined (« ${decline?.label} »), the Zombi moves away (gap ${g0} → ${g1} squares)`);
     });
     await part("Lâche", async () => {
       await place(fighter, 2, 0);
       const held = fighterItems.filter(i => (i.system?.equipped === true) && (i.type === "weapon") && (i.system?.type?.value !== "natural"));
-      if ( !ctx.expect(held.length > 0, `le Guerrier tient une arme (${held.map(i => i.name).join(", ")})`) ) return;
+      if ( !ctx.expect(held.length > 0, `the Guerrier holds a weapon (${held.map(i => i.name).join(", ")})`) ) return;
       // The lists re-read each time (`ctx.scene()` keeps the one from the start of the scenario: a pile created afterwards is not
       // in it). A pile is a region and its tile (neighboring module, hook `dnd5e-combat.dropItems`, §40.3).
       const KINDS = ["Token", "Region", "Tile"];
@@ -215,17 +215,17 @@ export default {
           if ( items.some(i => i._id === h._id) ) continue;
           const { folder, ownership, _stats, ...itemData } = h;
           itemData.system = { ...itemData.system, equipped: true };
-          await ctx.engine("restoreItem", { actorId: fighter.actorId, itemData }).catch(err => ctx.log(`arme non rendue : ${err.message}`));
+          await ctx.engine("restoreItem", { actorId: fighter.actorId, itemData }).catch(err => ctx.log(`weapon not given back: ${err.message}`));
         }
       });
-      if ( !ctx.expect(await command(fighter, "drop"), "Lâche : le Guerrier rate sa sauvegarde, l'ordre est posé") ) return;
+      if ( !ctx.expect(await command(fighter, "drop"), "Lâche: the Guerrier fails its save, the order is set") ) return;
       await toTurnOf(fighter);
       await obeyed(fighter);
       await pause(1500);   // a neighboring module's pile is placed item by item
       const items = (await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? [];
       const still = held.filter(h => items.find(i => i._id === h._id)?.system?.equipped === true);
-      ctx.expect(!still.length, `Lâche : plus rien en main (${held.map(i => i.name).join(", ")} lâché)`);
-      ctx.expect(stopped(await movement(fighter)), "Lâche : son tour s'achève");
+      ctx.expect(!still.length, `Lâche: nothing left in hand (${held.map(i => i.name).join(", ")} dropped)`);
+      ctx.expect(stopped(await movement(fighter)), "Lâche: its turn ends");
       const made = await created();
       const gone = held.every(h => !items.some(i => i._id === h._id));
       // Where the Zombi must be able to stop: the pile's cell (no obstacle, no occupied cell, §16.60).
@@ -235,20 +235,20 @@ export default {
         await ctx.call("move-token", { tokenId: fighter.id, x: f.x, y: f.y + grid, elevation: f.elevation });
         await pause(1200);
         const p = await ctx.engine("plan", { tokenId: zombi.id, point, maxCost: 1000 });
-        ctx.expect(p.found && p.arrives, `le Zombi peut s'arrêter sur la case du tas (chemin ${p.found ? (p.arrives ? "jusqu'au bout" : "incomplet") : "introuvable"})`);
+        ctx.expect(p.found && p.arrives, `the Zombi can stop on the pile's square (path ${p.found ? (p.arrives ? "all the way" : "incomplete") : "not found"})`);
       };
       if ( made.Region.length ) {
         // Neighboring module (§40.3): a region smaller than a cell, in the Fighter's cell, and its tile.
-        ctx.expect((made.Region.length === 1) && !made.Token.length, `module voisin : un tas posé au sol (${made.Region.map(r => r.name).join(", ")})`);
-        ctx.expect(gone, "module voisin : l'arme a quitté la fiche du Guerrier");
+        ctx.expect((made.Region.length === 1) && !made.Token.length, `neighbor module: a pile placed on the ground (${made.Region.map(r => r.name).join(", ")})`);
+        ctx.expect(gone, "neighbor module: the weapon has left the Guerrier's sheet");
         const { data } = await ctx.call("get-scene-object", { type: "Region", objectId: made.Region[0].id });
         const shape = data.shapes?.[0] ?? {};
         const f = await ctx.position(fighter);
         const inside = (shape.x >= f.x) && (shape.y >= f.y) && ((shape.x + shape.width) <= f.x + grid) && ((shape.y + shape.height) <= f.y + grid);
-        ctx.expect((shape.width < grid) && (shape.height < grid) && inside, `le tas est petit, dans la case du Guerrier (${shape.width}×${shape.height} px en ${shape.x} × ${shape.y})`);
-        ctx.expect(made.Tile.length === 1, `le tas a sa tuile (${made.Tile.length})`);
+        ctx.expect((shape.width < grid) && (shape.height < grid) && inside, `the pile is small, in the Guerrier's square (${shape.width}×${shape.height} px at ${shape.x} × ${shape.y})`);
+        ctx.expect(made.Tile.length === 1, `the pile has its tile (${made.Tile.length})`);
         await zombiCanStopAt({ x: shape.x + 1, y: shape.y + 1 });
-      } else ctx.log("aucun module ne pose de tas : l'arme est déséquipée, restée dans l'inventaire");
+      } else ctx.log("no module places a pile: the weapon is unequipped, left in the inventory");
     });
   }
 };

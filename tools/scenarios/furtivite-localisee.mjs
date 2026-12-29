@@ -32,20 +32,20 @@ export default {
       flags: { "dnd5e-combat": { hidden: { dc: 20 } } } } });
     await pause(1500);
     const stillHidden = async () => (await ctx.effects(target)).some(e => e.name === HIDDEN_NAME);
-    if ( !ctx.expect(await stillHidden(), "la Cible dans le noir est cachée (effet de Furtivité, DD 20)") ) return;
+    if ( !ctx.expect(await stillHidden(), "the Cible in the dark is hidden (Furtivité effect, DC 20)") ) return;
 
     // 2. Rules and screen.
     const rows = (await ctx.engine("visionMatrix", { observerIds: [vib.id, human.id, blind.id], targetIds: [target.id] })).rows;
     const row = name => rows.find(r => r.observer === name);
-    for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target} : voit ${r.rules.sees}, localise ${r.rules.locates}, case connue ${r.rules.pinpoints} (${r.rules.distance} ft) ; écran ${r.screen}`);
+    for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target}: sees ${r.rules.sees}, locates ${r.rules.locates}, square known ${r.rules.pinpoints} (${r.rules.distance} ft); screen ${r.screen}`);
     const v = row("Vibrations"), h = row("Humain"), b = row("Vision aveugle");
-    ctx.expect(v.rules.sees === false, "Vibrations ne voit pas la créature cachée (attaques au Désavantage)");
-    ctx.expect(v.rules.pinpoints === true, "Vibrations connaît sa case (perception des vibrations)");
-    ctx.expect(v.rules.locates === false, "la discrétion ne change pas : `canLocate` reste faux (Se cacher, Chercher, Perception passive)");
-    ctx.expect(v.screen === "outline", `Vibrations : à l'écran, contour de la perception des vibrations (écran : ${v.screen})`);
-    ctx.expect(h.rules.sees === false && h.rules.pinpoints === false, "l'Humain ne la voit pas et ne sait pas où elle est");
-    ctx.expect(h.screen === "hidden", `l'Humain : rien à l'écran (écran : ${h.screen})`);
-    ctx.expect(b.rules.sees === false && b.rules.pinpoints === false, "la vision aveugle est une vue : elle ne trouve pas une créature cachée");
+    ctx.expect(v.rules.sees === false, "Vibrations does not see the hidden creature (attacks with Disadvantage)");
+    ctx.expect(v.rules.pinpoints === true, "Vibrations knows its square (tremorsense)");
+    ctx.expect(v.rules.locates === false, "discretion does not change: `canLocate` stays false (Se cacher, Chercher, Perception passive)");
+    ctx.expect(v.screen === "outline", `Vibrations: on screen, tremorsense outline (screen: ${v.screen})`);
+    ctx.expect(h.rules.sees === false && h.rules.pinpoints === false, "the Humain does not see it and does not know where it is");
+    ctx.expect(h.screen === "hidden", `the Humain: nothing on screen (screen: ${h.screen})`);
+    ctx.expect(b.rules.sees === false && b.rules.pinpoints === false, "blindsight is a sight: it does not find a hidden creature");
 
     // 3. Legality: Fire Bolt on the Hidden target.
     const bolt = async (token, label) => {
@@ -56,15 +56,15 @@ export default {
       const windows = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 6000 }).catch(() => null))?.windows ?? [];
       const refused = windows.find(w => REFUSAL.test(w.text ?? ""));
       for ( const w of windows ) await ctx.call("answer-dialog", { id: w.id, button: "cancel" }).catch(() => {});
-      ctx.log(`  ${label} : ${windows.length ? windows.map(w => `« ${(w.text ?? "").slice(0, 120)} »`).join(" ; ") : "aucune fenêtre"}`);
+      ctx.log(`  ${label}: ${windows.length ? windows.map(w => `« ${(w.text ?? "").slice(0, 120)} »`).join(" ; ") : "no window"}`);
       return refused;
     };
-    ctx.expect(!(await bolt(vib, "Vibrations")), "Trait de feu de Vibrations sur la créature cachée : pas de refus « caché »");
+    ctx.expect(!(await bolt(vib, "Vibrations")), "Vibrations's Trait de feu on the hidden creature: no « caché » refusal");
     await pause(2000);
-    ctx.expect(!!(await bolt(human, "Humain")), "Trait de feu de l'Humain sur la créature cachée : refusé (« caché : vous ne savez pas où il est »)");
+    ctx.expect(!!(await bolt(human, "Humain")), "the Humain's Trait de feu on the hidden creature: refused (« caché : vous ne savez pas où il est »)");
     await pause(1500);
 
     // 4. Still Hidden.
-    ctx.expect(await stillHidden(), "après les deux tirs, la Cible est toujours cachée");
+    ctx.expect(await stillHidden(), "after both shots, the Cible is still hidden");
   }
 };

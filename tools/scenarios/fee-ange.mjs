@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Occultiste", "Bandit", "Clerc", "Paladin"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Occultiste, Bandit, Clerc ou Paladin absent : non applicable"); return; }
+    if ( !["Occultiste", "Bandit", "Clerc", "Paladin"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Occultiste, Bandit, Clerc or Paladin missing: not applicable"); return; }
     const warlock = await ctx.token("Occultiste");
     const bandit = await ctx.token("Bandit");
     const cleric = await ctx.token("Clerc");
@@ -112,15 +112,15 @@ export default {
     for ( let n = 0; (n < 12) && !taunted; n++ ) {
       const s = await step(/narquoise|Taunting/i);
       if ( n === 0 ) {
-        ctx.expect(s.accepted === true, "téléportation acceptée");
-        ctx.expect((s.asked?.labels ?? []).length === 6, `la question : Aucun + 5 options (${(s.asked?.labels ?? []).join(", ")})`);
+        ctx.expect(s.accepted === true, "teleportation accepted");
+        ctx.expect((s.asked?.labels ?? []).length === 6, `the question: Aucun + 5 options (${(s.asked?.labels ?? []).join(", ")})`);
       }
       const t = s.res?.targets?.find(x => x.name === "Bandit");
       const marked = (await named(bandit, /Nargu|Taunt/i)).length > 0;
-      if ( n === 0 ) ctx.expect(s.res?.plan?.save?.ability === "wis" && !!t?.save && (marked === (t.save.success === false)), `Foulée narquoise : Sagesse du Bandit (${t?.save?.total}), Narguée ⇔ ratée`);
+      if ( n === 0 ) ctx.expect(s.res?.plan?.save?.ability === "wis" && !!t?.save && (marked === (t.save.success === false)), `Foulée narquoise: the Bandit's Sagesse (${t?.save?.total}), Narguée ⇔ failed`);
       if ( marked ) taunted = s;
     }
-    if ( ctx.expect(!!taunted, "le Bandit Nargué (12 essais au plus)") ) {
+    if ( ctx.expect(!!taunted, "the Bandit Nargué (12 tries at most)") ) {
       const scimitar = await ctx.itemId(bandit.id, "scimitar");
       const modeAgainst = async target => {
         const since = await ctx.lastMessageId();
@@ -128,41 +128,41 @@ export default {
         await pause(3500);
         return (await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.options?.advantageMode ?? null;
       };
-      ctx.expect((await modeAgainst(cleric)) === -1, "Nargué : son attaque contre le Clerc au Désavantage");
-      ctx.expect((await modeAgainst(warlock)) !== -1, "Nargué : son attaque contre l'Occultiste sans Désavantage");
+      ctx.expect((await modeAgainst(cleric)) === -1, "Nargué: its attack against the Clerc has Disadvantage");
+      ctx.expect((await modeAgainst(warlock)) !== -1, "Nargué: its attack against the Occultiste has no Disadvantage");
       // §438: Taunted does not end when the Bandit attacks (ending on attack applies only to Disappearing Step,
       // `breaksOnActivity`).
-      ctx.expect((await named(bandit, /Nargu|Taunt/i)).length > 0, "Nargué reste après les attaques du Bandit");
+      ctx.expect((await named(bandit, /Nargu|Taunt/i)).length > 0, "Nargué stays after the Bandit's attacks");
     }
 
     // Dreadful Step, on arrival next to the Bandit.
     const dread = await step(/effroyable.*arriv|Dreadful.*(arriv|destination)/i, { near: true });
     const td = dread.res?.targets?.find(x => x.name === "Bandit");
-    ctx.expect(dread.res?.plan?.save?.ability === "wis" && !!td?.save, `Foulée effroyable : Sagesse du Bandit (${td?.save?.total})`);
-    ctx.expect((td?.save?.success === false) ? ((td?.damage?.applied ?? 0) > 0) : ((td?.damage?.applied ?? 0) === 0), `2d10 psychiques ⇔ ratée (${td?.damage?.applied ?? 0})`);
+    ctx.expect(dread.res?.plan?.save?.ability === "wis" && !!td?.save, `Foulée effroyable: the Bandit's Sagesse (${td?.save?.total})`);
+    ctx.expect((td?.save?.success === false) ? ((td?.damage?.applied ?? 0) > 0) : ((td?.damage?.applied ?? 0) === 0), `2d10 psychic ⇔ failed (${td?.damage?.applied ?? 0})`);
 
     // Refreshing Step: Temporary Hit Points.
     await ctx.call("update-actor", { actorId: warlock.actorId, actorData: { "system.attributes.hp.temp": 0 } });
     await step(/revigorante|Refreshing/i);
     await pause(1500);
     const temp1 = (await ctx.call("get-actor", { actorId: warlock.actorId })).system?.attributes?.hp?.temp ?? 0;
-    ctx.expect((temp1 >= 1) && (temp1 <= 10), `Foulée revigorante : ${temp1} PV temporaires`);
+    ctx.expect((temp1 >= 1) && (temp1 <= 10), `Foulée revigorante: ${temp1} temporary HP`);
 
     // Disappearing Step: Invisible.
     await step(/évanescente|Disappearing/i);
     const invisible = (await ctx.effects(warlock)).some(e => !e.disabled && (e.statuses ?? []).includes("invisible"));
-    ctx.expect(invisible, "Foulée évanescente : l'Occultiste est Invisible");
+    ctx.expect(invisible, "Foulée évanescente: the Occultiste is Invisible");
     // §438: "until you make an attack roll, deal damage, or cast a spell" — the Warlock attacks the Bandit.
     if ( invisible ) {
       const weapon = (await ctx.call("get-actor", { actorId: warlock.actorId })).items.find(i => (i.type === "weapon")
         && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-      if ( ctx.expect(!!weapon, "une arme pour l'Occultiste") ) {
+      if ( ctx.expect(!!weapon, "a weapon for the Occultiste") ) {
         const ids = await known();
         await ctx.use({ tokenId: warlock.id, itemId: weapon._id, activityType: "attack", targetTokenIds: [bandit.id] });
         await answer(ids, /^Rien$|^Aucun|^None|^Non/i, 3000);
         await pause(3500);
         const still = (await ctx.effects(warlock)).some(e => !e.disabled && (e.statuses ?? []).includes("invisible"));
-        ctx.expect(!still, "Foulée évanescente : l'Occultiste attaque, il n'est plus Invisible");
+        ctx.expect(!still, "Foulée évanescente: the Occultiste attacks, it is no longer Invisible");
       }
     }
     await clear();
@@ -177,7 +177,7 @@ export default {
     await tough();
     await ctx.use({ tokenId: paladin.id, itemId: angel, activityId: "PUWfXLPucizXR8p0" });
     await pause(2000);
-    ctx.expect((await named(paladin, /Ange vengeur|Avenging/i)).length > 0, "l'effet Ange vengeur est sur le Paladin");
+    ctx.expect((await named(paladin, /Ange vengeur|Avenging/i)).length > 0, "the Ange vengeur effect is on the Paladin");
     await ctx.startCombat([paladin, bandit]);
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const combat = await state();
@@ -196,10 +196,10 @@ export default {
       const t = r?.targets?.find(x => x.name === "Bandit");
       await pause(1200);
       frightened = (await ctx.effects(bandit)).some(e => !e.disabled && (e.statuses ?? []).includes("frightened"));
-      if ( !saw ) { saw = true; ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save && (frightened === (t.save.success === false)), `début du tour du Bandit dans l'aura : Sagesse (${t?.save?.total}), Effrayé ⇔ ratée`); }
+      if ( !saw ) { saw = true; ctx.expect(r?.plan?.save?.ability === "wis" && !!t?.save && (frightened === (t.save.success === false)), `start of the Bandit's turn in the aura: Sagesse (${t?.save?.total}), Effrayé ⇔ failed`); }
       if ( !frightened ) { await ctx.nextTurn(); await pause(1500); }
     }
-    if ( ctx.expect(frightened, "le Bandit Effrayé (16 essais au plus)") ) {
+    if ( ctx.expect(frightened, "the Bandit Effrayé (16 tries at most)") ) {
       const since = await ctx.lastMessageId();
       const sword = (await ctx.call("get-actor", { actorId: paladin.actorId })).items.find(i => (i.type === "weapon") && i.system?.equipped
         && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
@@ -207,11 +207,11 @@ export default {
       await answer(await known(), /^Rien$|^Aucun|^None|^Non/i, 3000);
       await pause(5000);
       const attack = (await ctx.messagesSince(since)).find(m => m.type === "attack");
-      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === 1, `l'attaque du Paladin contre l'Effrayé a l'Avantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
+      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === 1, `the Paladin's attack against the Effrayé has Advantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
       await ctx.engine("hurt", { tokenId: bandit.id, amount: 3 });
       await pause(2500);
       const still = (await ctx.effects(bandit)).some(e => !e.disabled && (e.statuses ?? []).includes("frightened"));
-      ctx.expect(!still, "blessé, le Bandit n'est plus Effrayé");
+      ctx.expect(!still, "hurt, the Bandit is no longer Effrayé");
     }
   }
 };
