@@ -1,10 +1,10 @@
 /**
- * §311, sous-lot C12-c de la repasse terme par terme : invocations, compagnons, formes. Arène des sorts (Lanceur, Cible).
- * Chaque partie prête ses items depuis le Manuel des joueurs et remet tout.
- *  - Compagnon primitif : en combat, la bête du Lanceur ne peut attaquer (souci « sur ordre ») tant que le Lanceur ne l'a pas commandée ;
- *    après « Command », plus de souci ;
- *  - Appel de familier : une attaque du familier est un souci (« un familier ne peut pas attaquer ») ;
- *  - Plénitude stellaire : l'effet de résistances est éteint hors de la Forme stellaire, allumé quand elle est active.
+ * §311, sub-batch C12-c of the term-by-term review: summons, companions, forms. Spells Arena (Caster, Target).
+ * Each part lends its items from the Player's Handbook and restores everything.
+ *  - Primal Companion: in combat, the Caster's beast cannot attack ("on command" concern) until the Caster has commanded it;
+ *    after "Command", no more concern;
+ *  - Find Familiar: a familiar's attack is a concern ("a familiar cannot attack");
+ *  - Full of Stars: the Resistances effect is off outside Starry Form, on when it is active.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -25,7 +25,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -48,10 +48,10 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
-    /** L'item d'attaque d'un token invoqué (non lié) : le premier qui porte une activité d'attaque. */
+    /** The attack item of a summoned token (unlinked): the first that carries an attack activity. */
     const attackOf = async tokenId => {
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: tokenId });
       const items = data.actorLink ? ((await ctx.call("get-actor", { actorId: data.actorId })).items ?? []) : [...((await ctx.call("get-actor", { actorId: data.actorId })).items ?? []), ...(data.delta?.items ?? [])];
@@ -65,30 +65,30 @@ export default {
       await pause(1000);
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: companion, x: home.x + grid, y: home.y + 2 * grid }).catch(err => ({ error: err.message }));
       const beast = s?.tokens?.[0];
-      if ( !ctx.expect(!!beast, `la bête est invoquée${s?.error ? ` (${s.error})` : ""}`) ) return;
+      if ( !ctx.expect(!!beast, `the beast is summoned${s?.error ? ` (${s.error})` : ""}`) ) return;
       summoned.push(beast.id);
       await pause(2000);
       const strike = await attackOf(beast.id);
-      if ( !ctx.expect(!!strike, "la bête a une attaque") ) return;
+      if ( !ctx.expect(!!strike, "the beast has an attack") ) return;
       const before = await ctx.engine("issues", { tokenId: beast.id, itemId: strike, activityType: "attack" });
-      ctx.expect(before.some(l => /ordre|command/i.test(l)), `sans ordre : « sur ordre seulement » (${before.join(" | ") || "rien"})`);
+      ctx.expect(before.some(l => /ordre|command/i.test(l)), `without a command: « sur ordre seulement » (${before.join(" | ") || "nothing"})`);
       await ctx.use({ tokenId: caster.id, itemId: companion, activityId: "Jtr7GXnCHb85xHg8", targetTokenIds: [beast.id], consume: false });
       await pause(2500);
       const after = await ctx.engine("issues", { tokenId: beast.id, itemId: strike, activityType: "attack" });
-      ctx.expect(!after.some(l => /ordre|command/i.test(l)), `commandée : plus de souci d'ordre (${after.join(" | ") || "rien"})`);
+      ctx.expect(!after.some(l => /ordre|command/i.test(l)), `commanded: no more command problem (${after.join(" | ") || "nothing"})`);
     });
 
     await part("Appel de familier", async () => {
       const familiar = await lend(`${PHB}.spells.Item.phbsplFindFamili`, { "system.method": "atwill" });
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: familiar, x: home.x + grid, y: home.y + 2 * grid, actorUuid: "Actor.mmStirge00000000" }).catch(err => ({ error: err.message }));
       const pet = s?.tokens?.[0];
-      if ( !ctx.expect(!!pet, `le familier est invoqué${s?.error ? ` (${s.error})` : ""}`) ) return;
+      if ( !ctx.expect(!!pet, `the familiar is summoned${s?.error ? ` (${s.error})` : ""}`) ) return;
       summoned.push(pet.id);
       await pause(2000);
       const bite = await attackOf(pet.id);
-      if ( !ctx.expect(!!bite, "le familier a une attaque sur sa fiche") ) return;
+      if ( !ctx.expect(!!bite, "the familiar has an attack on its sheet") ) return;
       const issues = await ctx.engine("issues", { tokenId: pet.id, itemId: bite, activityType: "attack" });
-      ctx.expect(issues.some(l => /familier|familiar/i.test(l)), `son attaque est refusée (${issues.join(" | ") || "rien"})`);
+      ctx.expect(issues.some(l => /familier|familiar/i.test(l)), `its attack is refused (${issues.join(" | ") || "nothing"})`);
     });
 
     await part("Plénitude stellaire", async () => {
@@ -96,9 +96,9 @@ export default {
       const full = await lend(`${PHB}.classes.Item.phbdrdFullOfStar`);
       await pause(2000);
       const fullEffect = async () => ((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === full)?.effects?.find(e => e._id === "Z3dPVHxaYqTIvLPg");
-      // §438 : Manuel 3.0.0, l'item Plénitude stellaire n'a plus d'effet ; les résistances sont des changements de l'effet « Starry Form »,
-      // à condition (`classes.druid.levels` ≥ 14) — dnd5e les applique lui-même. Le Lanceur reçoit un Druide 14 le temps de la partie, et
-      // les résistances se lisent sur les données préparées.
+      // §438: Handbook 3.0.0, the Full of Stars item no longer has an effect; the Resistances are changes of the
+      // "Starry Form" effect, conditional (`classes.druid.levels` ≥ 14) — dnd5e applies them itself. The Caster receives
+      // a level 14 Druid for the duration of the part, and the Resistances are read from the prepared data.
       if ( !(await fullEffect()) ) {
         await lend(`${PHB}.classes.Item.phbdrdDruid00000`, { "system.levels": 14 });
         await pause(1000);
@@ -107,32 +107,32 @@ export default {
           return ["bludgeoning", "piercing", "slashing"].every(t => r.includes(t));
         };
         const shown = async () => ((await ctx.engine("stats", { tokenId: caster.id }))?.resistances ?? []).join(", ") || "aucune";
-        ctx.expect(!(await resists()), `forme 3.0.0, hors de la Forme stellaire : pas de résistances (${await shown()})`);
+        ctx.expect(!(await resists()), `3.0.0 form, outside the Forme stellaire: no resistances (${await shown()})`);
         await ctx.engine("placeItemEffect", { tokenId: caster.id, casterId: caster.id, itemId: starry, effectId: "orMzu14BYojAQkUm" });
         let on3 = false;
         for ( let n = 0; (n < 20) && !on3; n++ ) { await pause(500); on3 = await resists(); }
-        ctx.expect(on3, `forme 3.0.0, sous la Forme stellaire : résistances contondantes, perforantes, tranchantes (${await shown()})`);
+        ctx.expect(on3, `3.0.0 form, under the Forme stellaire: bludgeoning, piercing, slashing resistances (${await shown()})`);
         for ( const e of await ctx.effects(caster) ) {
           if ( /Starry|stellaire/i.test(e.name) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: caster.actorId, effectId: e._id }).catch(() => {});
         }
         let off3 = false;
         for ( let n = 0; (n < 20) && !off3; n++ ) { await pause(500); off3 = !(await resists()); }
-        ctx.expect(off3, `forme 3.0.0, la Forme stellaire finie : elles tombent (${await shown()})`);
+        ctx.expect(off3, `3.0.0 form, the Forme stellaire over: they drop (${await shown()})`);
         return;
       }
-      ctx.expect((await fullEffect())?.disabled === true, "hors de la Forme stellaire : pas de résistances");
-      // « Consume Wild Shape » pose sur le druide une copie de l'effet « Starry Form » (effet d'activité : allumer celui de l'item ne
-      // s'applique pas à l'acteur dans dnd5e 6).
+      ctx.expect((await fullEffect())?.disabled === true, "outside the Forme stellaire: no resistances");
+      // "Consume Wild Shape" places on the druid a copy of the "Starry Form" effect (an activity effect: turning on the item's one
+      // does not apply to the actor in dnd5e 6).
       await ctx.engine("placeItemEffect", { tokenId: caster.id, casterId: caster.id, itemId: starry, effectId: "orMzu14BYojAQkUm" });
       let on = false;
       for ( let n = 0; (n < 20) && !on; n++ ) { await pause(500); on = (await fullEffect())?.disabled === false; }
-      ctx.expect(on, "sous la Forme stellaire : résistances contondantes, perforantes, tranchantes");
+      ctx.expect(on, "under the Forme stellaire: bludgeoning, piercing, slashing resistances");
       for ( const e of await ctx.effects(caster) ) {
         if ( /Starry|stellaire/i.test(e.name) ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: caster.actorId, effectId: e._id }).catch(() => {});
       }
       let off = false;
       for ( let n = 0; (n < 20) && !off; n++ ) { await pause(500); off = (await fullEffect())?.disabled === true; }
-      ctx.expect(off, "la Forme stellaire finie : elles tombent");
+      ctx.expect(off, "the Forme stellaire over: they drop");
     });
   }
 };

@@ -1,9 +1,9 @@
 /**
- * §333, lot K12 de la repasse des créatures (suite). Arène des sorts : le Lanceur (PNJ), le Héros (PJ : CA calculée — une CA fixe
- * ignore les bonus de CA dans dnd5e) et la Cible (999 PV).
- *  - Miasme nocif du Dragon vert (l'effet visait `system.armor.value`) : sur un échec, la CA du Héros baisse de 2 ;
- *  - Maléfice déformant du Fomorien : sur un échec, le Héros gagne un niveau d'Épuisement (un seul) ;
- *  - Visage troublant du Doppelganger (« that can see the doppelganger ») : une Cible Aveuglée n'est jamais Effrayée.
+ * §333, batch K12 of the creature pass (continued). Spell arena: the Caster (NPC), the Hero (PC: computed AC — a fixed AC
+ * ignores AC bonuses in dnd5e) and the Target (999 HP).
+ *  - Green Dragon's Noxious Miasma (the effect targeted `system.armor.value`): on a failure, the Hero's AC drops by 2;
+ *  - Fomorian's Warping Hex: on a failure, the Hero gains one level of Exhaustion (only one);
+ *  - Doppelganger's Unsettling Visage ("that can see the doppelganger"): a Blinded Target is never Frightened.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const heroBefore = (await ctx.engine("stats", { tokenId: hero.id })) ?? {};
     const grid = ARENE_SORTS.grid;
@@ -66,7 +66,7 @@ export default {
       await ctx.call("move-token", { tokenId: caster.id, x: p.x - grid, y: p.y, elevation: 0 });
       await pause(800);
     };
-    /** Rejoue la sauvegarde jusqu'à un échec de la créature, puis rend ses statistiques. */
+    /** Replays the saving throw until the creature fails, then returns its statistics. */
     const untilFailed = async (itemId, activityId, area=false, who=target) => {
       const before = await stats(who);
       for ( let i = 0; i < 20; i++ ) {
@@ -85,12 +85,12 @@ export default {
     await beside(hero);
     const miasma = await lend(`${MM}.mmAdultGreenDrag.Item.mmNoxiousMiasma0`);
     const m = await untilFailed(miasma, "Blm8nddvCOH69bL8", true, hero);
-    if ( ctx.expect(!!m, "le Héros rate la sauvegarde du Miasme (20 essais au plus)") ) ctx.expect(m.after.ac === m.before.ac - 2, `Miasme, échec : CA ${m.before.ac} → ${m.after.ac} (−2 attendu)`);
+    if ( ctx.expect(!!m, "the Héros fails the Miasme save (20 tries at most)") ) ctx.expect(m.after.ac === m.before.ac - 2, `Miasme, failure: AC ${m.before.ac} → ${m.after.ac} (−2 expected)`);
     await clear();
 
     const hex = await lend(`${MM}.mmFomorian000000.Item.mmWarpingHex0000`);
     const h = await untilFailed(hex, "KaTc2c6hOHAqtywC", false, hero);
-    if ( ctx.expect(!!h, "le Héros rate la sauvegarde du Maléfice déformant (20 essais au plus)") ) ctx.expect(h.after.exhaustion === h.before.exhaustion + 1, `Maléfice, échec : Épuisement ${h.before.exhaustion} → ${h.after.exhaustion} (+1 attendu)`);
+    if ( ctx.expect(!!h, "the Héros fails the Maléfice déformant save (20 tries at most)") ) ctx.expect(h.after.exhaustion === h.before.exhaustion + 1, `Maléfice, failure: Exhaustion ${h.before.exhaustion} → ${h.after.exhaustion} (+1 expected)`);
     await beside(target);
 
     const visage = await lend(`${MM}.mmDoppelganger00.Item.mmUnsettlingVisa`);
@@ -105,6 +105,6 @@ export default {
       await pause(1500);
       if ( (await stats(target)).statuses?.includes("frightened") ) frightened = true;
     }
-    ctx.expect(!frightened, "Visage troublant : une Cible Aveuglée n'est jamais Effrayée (6 essais)");
+    ctx.expect(!frightened, "Visage troublant: an Aveuglée Cible is never Effrayée (6 tries)");
   }
 };

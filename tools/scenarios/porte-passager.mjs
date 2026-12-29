@@ -1,7 +1,8 @@
 /**
- * §264 : Porte dimensionnelle avec passager — « une créature consentante à 1,50 m de vous… se téléporte dans un espace à 1,50 m de
- * votre destination ». Le Magicien, le Guerrier à son contact et ciblé, saute à 8 cases : le Guerrier arrive au contact du Magicien.
- * Puis un saut sans cible : le Guerrier reste.
+ * §264: Dimension Door with a passenger — "a willing creature within 5 feet of you… teleports to a space within 5 feet of
+ * your destination". The Wizard, the Fighter in contact with them and targeted, jumps 8 cells: the Fighter arrives in contact
+ * with the Wizard.
+ * Then a jump without a target: the Fighter stays.
  */
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -23,18 +24,18 @@ export default {
 
     const to = { x: m.x + 8 * grid, y: m.y };
     const r = await ctx.engine("teleport", { tokenId: mage.id, itemId: door, ...to, passengers: [guerrier.id] });
-    ctx.expect(r?.accepted, "le Magicien se téléporte");
+    ctx.expect(r?.accepted, "the Magicien teleports");
     await pause(2500);
     const g = await ctx.position(guerrier);
     const dx = Math.abs(g.x - to.x) / grid, dy = Math.abs(g.y - to.y) / grid;
-    ctx.expect((Math.max(dx, dy) === 1), `le Guerrier arrive au contact du Magicien (écart ${dx} × ${dy} cases)`);
-    ctx.expect((g.x === to.x - grid) && (g.y === to.y), "à la même place relative (à gauche)");
+    ctx.expect((Math.max(dx, dy) === 1), `the Guerrier arrives next to the Magicien (gap ${dx} × ${dy} squares)`);
+    ctx.expect((g.x === to.x - grid) && (g.y === to.y), "in the same relative place (on the left)");
 
     const before = await ctx.position(guerrier);
     const r2 = await ctx.engine("teleport", { tokenId: mage.id, itemId: door, x: to.x, y: to.y + 4 * grid });
-    ctx.expect(r2?.accepted, "second saut, sans passager désigné");
+    ctx.expect(r2?.accepted, "second jump, with no passenger designated");
     await pause(2000);
     const after = await ctx.position(guerrier);
-    ctx.expect((after.x === before.x) && (after.y === before.y), "le Guerrier reste sur place");
+    ctx.expect((after.x === before.x) && (after.y === before.y), "the Guerrier stays where it is");
   }
 };

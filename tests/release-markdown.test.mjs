@@ -4,10 +4,14 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { RELEASES } from "../module/scripts/content/releases.mjs";
-import { findRelease, releaseMarkdown, describeWhen } from "../tools/lib/release-markdown.mjs";
+import { countNames, DISPLAY_NAMES, findRelease, releaseMarkdown, describeWhen } from "../tools/lib/release-markdown.mjs";
 
 const EN = JSON.parse(readFileSync(new URL("../module/lang/en.json", import.meta.url), "utf8"));
 const MANIFEST = JSON.parse(readFileSync(new URL("../module/module.json", import.meta.url), "utf8"));
+
+/** The names a shipped note counts, or null. */
+const namesOf = note => note.names
+  ? JSON.parse(readFileSync(new URL(`../docs/releases/${note.version}/names.json`, import.meta.url), "utf8")) : null;
 
 const LANG = {
   "DND5ECOMBAT.Nouveautes.NouveautesTitre": "What's new",
@@ -56,6 +60,32 @@ describe("release note as Markdown", () => {
     expect(md).not.toMatch(/bench|scenario/i);
   });
 
+  it("lists the spells and features by name, folded, before the compatibility; the map credits close the note", () => {
+    const note = { ...NOTE, names: { added: { spells: 2, creatures: 3 } }, credits: [{ name: "Some Maps", url: "https://maps.example" }] };
+    const byName = { added: { spells: { "dnd-players-handbook": ["Alpha", "Beta"] }, creatures: { "other-book": { Ogre: ["Hit", "Run"], Rat: ["Bite"] } } } };
+    const lang = { ...LANG, ...Object.fromEntries(Object.entries(EN).filter(([k]) => /Nouveautes\.(Noms|Credits)/.test(k))) };
+    const md = releaseMarkdown(note, lang, DISPLAY_NAMES, byName);
+    expect(md).toContain("<details><summary>Added: 5 (Spells: 2, Creature features: 3)</summary>\n\n**Spells, Player's Handbook (2024)** — Alpha, Beta.");
+    expect(md).toContain("**Creature features, other-book** — Ogre: Hit, Run; Rat: Bite.\n\n</details>");
+    expect(md).not.toContain("Fixed:");
+    expect(md.indexOf("<details>")).toBeLessThan(md.indexOf("## Compatibility"));
+    expect(md.trimEnd().endsWith("Maps in the screenshots: Some Maps (https://maps.example).")).toBe(true);
+    // Counts and names must agree.
+    expect(() => releaseMarkdown({ ...note, names: { added: { spells: 3 } } }, lang, DISPLAY_NAMES, byName)).toThrow(/does not match/);
+    expect(() => releaseMarkdown(note, lang)).toThrow(/does not match/);
+  });
+
+  it("every shipped note that counts names has its list, each name once, never both added and fixed", () => {
+    for ( const note of RELEASES.filter(r => r.names) ) {
+      const byName = namesOf(note);
+      expect({ added: countNames(byName.added), fixed: countNames(byName.fixed) }, note.version).toEqual({ added: {}, fixed: {}, ...note.names });
+      const flat = list => Object.entries(byName[list] ?? {}).flatMap(([kind, sources]) => Object.entries(sources).flatMap(([source, v]) =>
+        (Array.isArray(v) ? v : Object.entries(v).flatMap(([who, what]) => what.map(f => `${who}: ${f}`))).map(n => `${kind} ${source} ${n}`)));
+      const all = [...flat("added"), ...flat("fixed")];
+      expect(all.filter((n, i) => all.indexOf(n) !== i), note.version).toEqual([]);
+    }
+  });
+
   it("leaves out empty sections", () => {
     const md = releaseMarkdown({ version: "1.0.0", highlights: ["a"], tested: { foundry: "14", system: "6" }, risks: [], checks: [] }, LANG);
     expect(md).not.toMatch(/Risks and recommended checks|Diagnostic|Other DAS modules/);
@@ -75,6 +105,6 @@ describe("release note as Markdown", () => {
 
   it("every shipped note renders, the current version included", () => {
     expect(findRelease(RELEASES, MANIFEST.version)).not.toBeNull();
-    for ( const note of RELEASES ) expect(releaseMarkdown(note, EN)).toMatch(/^## /);
+    for ( const note of RELEASES ) expect(releaseMarkdown(note, EN, DISPLAY_NAMES, namesOf(note))).toMatch(/^## /);
   });
 });

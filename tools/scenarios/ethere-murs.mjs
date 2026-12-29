@@ -1,11 +1,11 @@
 /**
- * §225, lot 3 : se déplacer dans le plan Éthéré. Arène, une boîte de quatre murs autour d'une case à trois cases du Guerrier.
- *  1. Matériel : l'A* du moteur ne trouve pas de chemin vers la case enfermée ; un déplacement du cœur (comme un glisser) y est arrêté.
- *  2. Éthéré : l'action de déplacement passe à « ethereal » ; l'A* y va tout droit, le déplacement du cœur aussi.
- *  3. Murs de force : les quatre murs de la boîte marqués `ethereal` arrêtent l'A* et le déplacement du cœur, même Éthéré.
- *  4. En l'air : le Guerrier Éthéré monte à 15 ft sans tomber (ni « En chute »), et redescend.
- *  5. Retour : l'état retiré, il reprend son action de déplacement d'avant.
- * Remet murs, position, état.
+ * §225, batch 3: moving in the Ethereal plane. Arena, a box of four walls around a cell three cells from the Fighter.
+ *  1. Material: the engine's A* finds no path to the enclosed cell; a core movement (like a slide) is stopped there.
+ *  2. Ethereal: the movement action becomes "ethereal"; the A* goes straight there, so does the core movement.
+ *  3. Walls of force: the box's four walls marked `ethereal` stop the A* and the core movement, even Ethereal.
+ *  4. In the air: the Ethereal Fighter rises to 15 ft without falling (nor "Falling"), and comes back down.
+ *  5. Return: the condition removed, he resumes his previous movement action.
+ * Restores walls, position, condition.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const fighter = await ctx.token("Guerrier").catch(() => null);
-    if ( !fighter ) { ctx.log("Guerrier absent : non applicable"); return; }
+    if ( !fighter ) { ctx.log("Guerrier missing: not applicable"); return; }
     const grid = await ctx.gridSize();
     const home = await ctx.position(fighter);
     const action0 = (await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id })).data?.movementAction ?? null;
@@ -23,7 +23,7 @@ export default {
     const [x0, y0, x1, y1] = [box.x, box.y, box.x + grid, box.y + grid];
     const created = await ctx.call("create-walls", { walls: [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]].map(c => ({ c })) });
     const wallIds = (created?.walls ?? []).map(w => w.id ?? w._id).filter(Boolean);
-    if ( wallIds.length !== 4 ) throw new Error(`boîte non créée (${JSON.stringify(created).slice(0, 200)})`);
+    if ( wallIds.length !== 4 ) throw new Error(`box not created (${JSON.stringify(created).slice(0, 200)})`);
     ctx.restore(async () => {
       await ctx.call("set-status", { tokenId: fighter.id, statusId: "ethereal", active: false }).catch(() => {});
       await pause(800);
@@ -31,60 +31,60 @@ export default {
       await ctx.call("move-token", { tokenId: fighter.id, ...home }).catch(() => {});
     });
     await pause(800);
-    const cell = { i: Math.round(box.y / grid), j: Math.round(box.x / grid) };   // carré : i la ligne, j la colonne
+    const cell = { i: Math.round(box.y / grid), j: Math.round(box.x / grid) };   // square: i the row, j the column
     const target = { x: box.x + (grid / 2), y: box.y + (grid / 2) };
     const inBox = p => (p.x === box.x) && (p.y === box.y);
     const coreMove = () => ctx.engine("rawMove", { tokenId: fighter.id, cell });
     const back = () => ctx.call("move-token", { tokenId: fighter.id, ...home });
 
-    // 1. Matériel.
+    // 1. Material.
     const material = await ctx.engine("plan", { tokenId: fighter.id, point: target });
-    ctx.expect(!material.found || !material.arrives, `matériel : pas de chemin vers la case enfermée (${JSON.stringify({ found: material.found, arrives: material.arrives })})`);
+    ctx.expect(!material.found || !material.arrives, `material: no path to the enclosed square (${JSON.stringify({ found: material.found, arrives: material.arrives })})`);
     if ( cell ) {
       const m = await coreMove();
-      ctx.expect(!inBox(m.after), `matériel : le déplacement du cœur est arrêté par les murs (${m.after.x}, ${m.after.y})`);
+      ctx.expect(!inBox(m.after), `material: the core movement is stopped by the walls (${m.after.x}, ${m.after.y})`);
       await back();
     }
 
-    // 2. Éthéré.
+    // 2. Ethereal.
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "ethereal", active: true });
     await pause(1500);
     const mode = (await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id })).data?.movementAction;
-    ctx.expect(mode === "ethereal", `l'action de déplacement passe à « ethereal » (${mode})`);
+    ctx.expect(mode === "ethereal", `the movement action changes to « ethereal » (${mode})`);
     const through = await ctx.engine("plan", { tokenId: fighter.id, point: target });
-    ctx.expect(through.found && through.arrives, `Éthéré : l'A* traverse les murs (${JSON.stringify({ found: through.found, arrives: through.arrives, steps: through.waypoints?.length })})`);
+    ctx.expect(through.found && through.arrives, `Éthéré: the A* goes through walls (${JSON.stringify({ found: through.found, arrives: through.arrives, steps: through.waypoints?.length })})`);
     if ( cell ) {
       const e = await coreMove();
-      ctx.expect(inBox(e.after), `Éthéré : le déplacement du cœur traverse les murs (${e.after.x}, ${e.after.y})`);
+      ctx.expect(inBox(e.after), `Éthéré: the core movement goes through walls (${e.after.x}, ${e.after.y})`);
       await back();
       await pause(500);
     }
 
-    // 3. Un mur de force.
-    // Les quatre : un seul ne suffit pas, l'Éthéré entrerait par un autre côté.
+    // 3. A wall of force.
+    // All four: one is not enough, the Ethereal would enter by another side.
     for ( const id of wallIds ) await ctx.call("update-scene-object", { type: "Wall", objectId: id, data: { [`flags.${MODULE_ID}.ethereal`]: true } });
     await pause(800);
-    ctx.log(`murs de force vus : ${JSON.stringify(await ctx.engine("etherealWalls", { tokenId: fighter.id, point: target }))}`);
+    ctx.log(`walls of force seen: ${JSON.stringify(await ctx.engine("etherealWalls", { tokenId: fighter.id, point: target }))}`);
     const force = await ctx.engine("plan", { tokenId: fighter.id, point: target });
-    ctx.expect(!force.found || !force.arrives, `mur de force : l'A* ne passe plus (${JSON.stringify({ found: force.found, arrives: force.arrives })})`);
+    ctx.expect(!force.found || !force.arrives, `wall of force: the A* no longer gets through (${JSON.stringify({ found: force.found, arrives: force.arrives })})`);
     if ( cell ) {
       const f = await coreMove();
-      ctx.expect(!inBox(f.after), `mur de force : le déplacement du cœur est refusé (${f.after.x}, ${f.after.y})`);
+      ctx.expect(!inBox(f.after), `wall of force: the core movement is refused (${f.after.x}, ${f.after.y})`);
     }
     for ( const id of wallIds ) await ctx.call("update-scene-object", { type: "Wall", objectId: id, data: { [`flags.${MODULE_ID}.-=ethereal`]: null } });
     await back();
     await pause(500);
 
-    // 4. En l'air, sans chute.
+    // 4. In the air, without falling.
     const up = await ctx.engine("rawMove", { tokenId: fighter.id, elevation: 15 });
-    ctx.expect((up.after.elevation === 15) && !up.falling, `Éthéré : monte à 15 ft et y reste, sans « En chute » (${up.after.elevation} ft, chute : ${up.falling})`);
+    ctx.expect((up.after.elevation === 15) && !up.falling, `Éthéré: goes up to 15 ft and stays there, without « En chute » (${up.after.elevation} ft, fall: ${up.falling})`);
     const down = await ctx.engine("rawMove", { tokenId: fighter.id, elevation: 0 });
-    ctx.expect(down.after.elevation === 0, `redescend au sol (${down.after.elevation} ft)`);
+    ctx.expect(down.after.elevation === 0, `comes back down to the ground (${down.after.elevation} ft)`);
 
-    // 5. Retour.
+    // 5. Coming back.
     await ctx.call("set-status", { tokenId: fighter.id, statusId: "ethereal", active: false });
     await pause(1500);
     const after = (await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id })).data?.movementAction;
-    ctx.expect((after !== "ethereal") && (!action0 || (after === action0)), `l'état retiré, il reprend son action d'avant (${after}, avant : ${action0})`);
+    ctx.expect((after !== "ethereal") && (!action0 || (after === action0)), `with the state removed, it takes its previous action back (${after}, before: ${action0})`);
   }
 };

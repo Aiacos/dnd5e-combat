@@ -1,11 +1,11 @@
 /**
- * §213 : Armes improvisées, demandées au MJ — Arène, Guerrier contre le Zombi (300 PV le temps du test), au contact. Le client du MJ
- * joue les deux côtés : la fenêtre du joueur (objet, geste), puis celle du MJ (décision).
- *  1. Acceptée en arme improvisée : une arme temporaire « (improvisée) » de type `improv`, 1d4 du type choisi, sans maîtrise ; son
- *     attaque part contre le Zombi ; elle disparaît à la fin du tour.
- *  2. Refusée : pas d'arme, pas d'attaque.
- *  3. Acceptée comme un gourdin : l'arme temporaire a les dégâts et le type du gourdin.
- * Remet positions, PV, items temporaires.
+ * §213: Improvised weapons, requested from the GM — Arena, Fighter against the Zombie (300 HP for the length of the test), in
+ * melee contact. The GM's client plays both sides: the player's window (item, gesture), then the GM's (decision).
+ *  1. Accepted as an improvised weapon: a temporary "(improvised)" weapon of type `improv`, 1d4 of the chosen type, no proficiency;
+ *     its attack goes against the Zombie; it disappears at the end of the turn.
+ *  2. Refused: no weapon, no attack.
+ *  3. Accepted as a club: the temporary weapon has the club's damage and type.
+ * Resets positions, HP, temporary items.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier et Zombi requis : non applicable"); return; }
+    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Zombi required: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const zombie = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -35,7 +35,7 @@ export default {
     };
     ctx.restore(dropTemporary);
     const action = (await items()).find(i => i.flags?.[MODULE_ID]?.basicAction === "improvised");
-    if ( !ctx.expect(!!action, "le Guerrier a l'action de base « Arme improvisée »") ) return;
+    if ( !ctx.expect(!!action, "the Guerrier has the basic action « Arme improvisée »") ) return;
 
     const remettre = async () => {
       for ( const [id, h] of homes ) {
@@ -49,12 +49,12 @@ export default {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
       await tough();
       await ctx.call("move-token", { tokenId: zombie.id, x: g.x + grid, y: g.y, elevation: 0 }); await pause(700);
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -66,7 +66,7 @@ export default {
       return (await current()) === hero.id;
     };
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
-    /** Attend la fenêtre dont le titre répond à `title`, la remplit et clique `button`. */
+    /** Waits for the window whose title matches `title`, fills it in and clicks `button`. */
     const fill = async (ids, title, fields, button, ms=15000) => {
       for ( const stop = Date.now() + ms; Date.now() < stop; ) {
         const r = await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: ids, waitMs: 1500, details: true }).catch(() => null);
@@ -77,7 +77,7 @@ export default {
       }
       return null;
     };
-    /** Demande une arme improvisée ; `verdict` : les champs et le bouton du MJ. Rend ce qui a été vu et les messages produits. */
+    /** Requests an improvised weapon; `verdict`: the GM's fields and button. Returns what was seen and the messages produced. */
     const ask = async (object, mode, verdict) => {
       const since = await ctx.lastMessageId();
       const ids = await known();
@@ -89,30 +89,30 @@ export default {
     };
 
     await part("Acceptée", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const r = await ask("une chaise", "melee", { fields: { as: "", type: "bludgeoning" }, button: "accept" });
-      ctx.expect(r.player && r.gm, `la fenêtre du joueur puis celle du MJ (${r.player}, ${r.gm})`);
+      ctx.expect(r.player && r.gm, `the player's window then the GM's (${r.player}, ${r.gm})`);
       const [temp] = await temporary();
-      ctx.expect(!!temp && (temp.system?.type?.value === "improv") && (temp.system?.damage?.base?.denomination === 4), `arme temporaire : ${temp?.name} (${temp?.system?.type?.value}, d${temp?.system?.damage?.base?.denomination})`);
-      ctx.expect(temp?.system?.proficient === 0, `sans maîtrise (${temp?.system?.proficient})`);
-      ctx.expect(r.messages.some(m => m.type === "attack"), "son attaque part contre le Zombi");
+      ctx.expect(!!temp && (temp.system?.type?.value === "improv") && (temp.system?.damage?.base?.denomination === 4), `temporary weapon: ${temp?.name} (${temp?.system?.type?.value}, d${temp?.system?.damage?.base?.denomination})`);
+      ctx.expect(temp?.system?.proficient === 0, `without proficiency (${temp?.system?.proficient})`);
+      ctx.expect(r.messages.some(m => m.type === "attack"), "its attack goes against the Zombi");
       await ctx.nextTurn(); await pause(2500);
-      ctx.expect(!(await temporary()).length, "elle disparaît à la fin du tour");
+      ctx.expect(!(await temporary()).length, "it disappears at the end of the turn");
     });
 
     await part("Refusée", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const r = await ask("un tabouret", "melee", { button: "refuse" });
-      ctx.expect(r.player && r.gm, "demande faite, refusée");
-      ctx.expect(!(await temporary()).length && !r.messages.some(m => m.type === "attack"), "ni arme ni attaque");
+      ctx.expect(r.player && r.gm, "request made, refused");
+      ctx.expect(!(await temporary()).length && !r.messages.some(m => m.type === "attack"), "neither weapon nor attack");
     });
 
     await part("Comme un gourdin", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const r = await ask("un pied de table", "melee", { fields: { as: "club" }, button: "accept" });
       const [temp] = await temporary();
-      ctx.expect(!!temp && (temp.system?.type?.baseItem === "club"), `arme temporaire comme un gourdin : ${temp?.name} (${temp?.system?.type?.value}/${temp?.system?.type?.baseItem})`);
-      ctx.expect(r.messages.some(m => m.type === "attack"), "son attaque part");
+      ctx.expect(!!temp && (temp.system?.type?.baseItem === "club"), `temporary weapon like a club: ${temp?.name} (${temp?.system?.type?.value}/${temp?.system?.type?.baseItem})`);
+      ctx.expect(r.messages.some(m => m.type === "attack"), "its attack goes off");
     });
   }
 };

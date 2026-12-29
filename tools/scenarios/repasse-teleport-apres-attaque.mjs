@@ -1,11 +1,11 @@
 /**
- * §464 (tri « déplacement » de l'ATLAS) : téléportation de soi offerte une fois l'attaque jugée, touchée ou ratée (`teleport.after:
- * "attack"`, lue dans le texte). Arène des sorts : le Lanceur (PNJ) reçoit les Griffes de l'Esprit yugoloth (Manuel des joueurs,
- * invocation d'esprit fiélon : « aussitôt après que l'attaque touche ou rate, l'esprit peut se téléporter jusqu'à 9 m »).
- *  - l'utilisation de l'attaque ne téléporte pas (pas de visée à l'utilisation) ;
- *  - l'attaque jugée, la visée de la téléportation s'ouvre pour le Lanceur ;
- *  - un clic sur une case à 5 cases (25 ft) l'y téléporte.
- * C'est le geste du joueur : visée du moteur, clic (`teleportPick`), validation `dnd5e.teleport`.
+ * §464 ("movement" sort of the ATLAS): self-teleportation offered once the attack is judged, hit or miss (`teleport.after:
+ * "attack"`, read in the text). Spell arena: the Caster (NPC) receives the Yugoloth Spirit's Claws (Player's Handbook,
+ * Fiendish Spirit summon: "immediately after the attack hits or misses, the spirit can teleport up to 30 feet").
+ *  - the attack's use does not teleport (no aiming at use);
+ *  - the attack judged, the teleport aiming opens for the Caster;
+ *  - a click on a cell 5 cells away (25 ft) teleports it there.
+ * This is the player's gesture: engine aiming, click (`teleportPick`), `dnd5e.teleport` validation.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -19,9 +19,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-players-handbook.actors") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !packs.includes("dnd-players-handbook.actors") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -39,7 +39,7 @@ export default {
     const claws = (await ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData, match: { path: "flags.dnd5e.sourceId", value: CLAWS } })).id;
     lent.push(claws);
 
-    // Deux rangées sous leur place : la Cible au contact du Lanceur.
+    // Two rows below their place: the Target in contact with the Caster.
     const start = { x: homes.get(caster.id).x, y: homes.get(caster.id).y + 2 * grid };
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await ctx.call("move-token", { tokenId: target.id, x: start.x + grid, y: start.y, elevation: 0 });
@@ -47,19 +47,19 @@ export default {
     await pause(1000);
 
     const u = await ctx.use({ tokenId: caster.id, itemId: claws, activityType: "attack", targetTokenIds: [target.id], rollDamage: true });
-    if ( !ctx.expect(u.used, "les Griffes sont utilisées") ) return;
+    if ( !ctx.expect(u.used, "the Griffes are used") ) return;
     const before = await ctx.position(caster);
-    ctx.expect((before.x === start.x) && (before.y === start.y), "l'utilisation de l'attaque ne téléporte pas le Lanceur");
+    ctx.expect((before.x === start.x) && (before.y === start.y), "using the attack does not teleport the Lanceur");
     if ( u.usageMessageId ) await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     let state = null;
     for ( let i = 0; (i < 20) && (state?.teleporting !== caster.name); i++ ) { await pause(500); state = await ctx.engine("planning", {}).catch(() => null); }
-    ctx.expect(state?.teleporting === caster.name, `l'attaque jugée, la visée de la téléportation s'ouvre pour le Lanceur (${JSON.stringify(state)})`);
+    ctx.expect(state?.teleporting === caster.name, `attack judged, the teleport aiming opens for the Lanceur (${JSON.stringify(state)})`);
 
     const goal = { x: start.x, y: start.y + 5 * grid };
     const picked = await ctx.engine("teleportPick", { x: goal.x + grid / 2, y: goal.y + grid / 2 }).catch(err => ({ error: err.message }));
-    ctx.expect(picked?.picked === true, `la case est choisie d'un clic (${JSON.stringify(picked)})`);
+    ctx.expect(picked?.picked === true, `the square is chosen with a click (${JSON.stringify(picked)})`);
     await pause(2500);
     const pos = await ctx.position(caster);
-    ctx.expect((pos.x === goal.x) && (pos.y === goal.y), `5 cases (25 ft, limite 30 ft) : téléporté (${pos.x},${pos.y} ; attendu ${goal.x},${goal.y})`);
+    ctx.expect((pos.x === goal.x) && (pos.y === goal.y), `5 squares (25 ft, limit 30 ft): teleported (${pos.x},${pos.y}; expected ${goal.x},${goal.y})`);
   }
 };

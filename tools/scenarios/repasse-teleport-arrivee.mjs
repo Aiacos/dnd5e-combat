@@ -1,12 +1,12 @@
 /**
- * §463 (tri « déplacement » de l'ATLAS) : téléportation de soi dont la zone frappe l'espace d'ARRIVÉE, lue dans le texte des créatures
- * (`teleport.area: "arrival"`). Arène des sorts : le Lanceur (PNJ) reçoit la Téléportation radieuse du Solar (Monster Manual : sauvegarde de
- * Dextérité, dégâts radiants dans une émanation de 3 m autour de lui à l'arrivée, portée de l'activité 60 ft).
- *  - l'utilisation ne pose aucune zone (ni case « Placer le gabarit », ni pose à la souris) ;
- *  - le saut de 4 cases fait (accepté), l'émanation se pose autour du Lanceur arrivé : la Cible, à 1 case de l'arrivée, subit des
- *    dégâts ; la Cible voisine, à 4 cases, et le Lanceur, rien.
- * La visée interactive de la téléportation est coupée le temps du scénario (réglage `teleportPlanning`) : le saut passe par `teleportTo`
- * puis `afterTeleport`, le même chemin que le clic du joueur.
+ * §463 ("movement" sort of the ATLAS): self-teleportation whose area hits the ARRIVAL space, read in the creatures' text
+ * (`teleport.area: "arrival"`). Spell arena: the Caster (NPC) receives the Solar's Radiant Teleportation (Monster Manual:
+ * Dexterity saving throw, radiant damage in a 10 ft Emanation around it on arrival, activity range 60 ft).
+ *  - the use places no area (neither a "Place the template" cell, nor a mouse placement);
+ *  - the 4-cell jump done (accepted), the Emanation is placed around the arrived Caster: the Target, 1 cell from the arrival,
+ *    takes damage; the Neighbouring Target, at 4 cells, and the Caster, nothing.
+ * The interactive teleport aiming is turned off for the duration of the scenario (`teleportPlanning` setting): the jump
+ * goes through `teleportTo` then `afterTeleport`, the same path as the player's click.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -21,9 +21,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, near, far] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -46,7 +46,8 @@ export default {
     const item = (await ctx.call("upsert-actor-item", { actorId: caster.actorId, itemData, match: { path: "flags.dnd5e.sourceId", value: RADIANT } })).id;
     lent.push(item);
 
-    // Départ deux rangées sous la Cible ; arrivée 4 cases plus bas. La Cible à 1 case de l'arrivée, la Cible voisine à 4 cases.
+    // Start two rows below the Target; arrival 4 cells lower. The Target 1 cell from the arrival, the Neighbouring Target at
+    // 4 cells.
     const start = { x: homes.get(caster.id).x, y: homes.get(caster.id).y + 2 * grid };
     const go = { x: start.x, y: start.y + 4 * grid };
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
@@ -56,19 +57,19 @@ export default {
     await pause(1000);
 
     const used = await ctx.engine("use", { tokenId: caster.id, itemId: item, activityType: "save" });
-    ctx.expect(!used.dialog?.templateBox, "pas de case « Placer le gabarit »");
-    ctx.expect(!(used.regions ?? []).length, "aucune zone posée avant le saut");
+    ctx.expect(!used.dialog?.templateBox, "no « Placer le gabarit » button");
+    ctx.expect(!(used.regions ?? []).length, "no area placed before the jump");
 
     const r = await ctx.engine("teleport", { tokenId: caster.id, itemId: item, ...go }).catch(err => ({ error: err.message }));
     await pause(1500);
     const at = await ctx.position(caster);
-    ctx.expect(!r?.error, `la Téléportation radieuse est reconnue comme téléportation de soi${r?.error ? ` (${r.error})` : ""}`);
-    ctx.expect(r?.accepted && (at.x === go.x) && (at.y === go.y), "4 cases (20 ft, portée 60 ft) : téléporté");
+    ctx.expect(!r?.error, `the Téléportation radieuse is recognised as self teleport${r?.error ? ` (${r.error})` : ""}`);
+    ctx.expect(r?.accepted && (at.x === go.x) && (at.y === go.y), "4 squares (20 ft, range 60 ft): teleported");
     if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(3000);
     const nearHp = await ctx.hp(near);
-    ctx.expect(nearHp < 999, `la Cible, à 1 case de l'arrivée, subit des dégâts radiants (${999 - nearHp})`);
-    ctx.expect(await ctx.hp(far) === 999, "la Cible voisine, à 4 cases de l'arrivée, n'est pas touchée");
-    ctx.expect(await ctx.hp(caster) === casterHp, "le Lanceur ne subit pas sa propre zone");
+    ctx.expect(nearHp < 999, `the Cible, 1 square from the arrival, takes radiant damage (${999 - nearHp})`);
+    ctx.expect(await ctx.hp(far) === 999, "the neighbouring Cible, 4 squares from the arrival, is not hit");
+    ctx.expect(await ctx.hp(caster) === casterHp, "the Lanceur does not take its own area");
   }
 };

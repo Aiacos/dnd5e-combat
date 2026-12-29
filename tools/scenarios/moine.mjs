@@ -1,14 +1,14 @@
 /**
- * Le Moine du Manuel des joueurs 2024 (SPEC §24), monde `dnd-6`. Le Guerrier reçoit, prêtées depuis le compendium du Manuel des
- * joueurs, la classe de Moine au niveau 5 (5 points de concentration) et Arts martiaux, Concentration du moine, Frappe
- * étourdissante, Technique de la main ouverte et Parade. Le Bandit reçoit 300 PV. Vérifie :
- *  - Arts martiaux : l'action dépensée (épée à deux mains), la frappe à mains nues se paie de l'action Bonus ;
- *  - Déluge de coups : un point, deux frappes à mains nues gratuites (l'action reste), cartes marquées « Déluge » ;
- *    Technique de la main ouverte au premier coup (Renverser : À terre ⇔ sauvegarde ratée) ;
- *  - Frappe étourdissante : la question, un point, la sauvegarde (Étourdi ⇔ ratée), pas de seconde question dans le tour ;
- *  - Défense patiente (1 point) : Se désengager et Esquiver ; Pas du vent : sans point Foncer seul, d'un point Foncer et Se désengager ;
- *  - Parade : le Bandit touche le moine → la réaction réduit les dégâts du montant de son jet, sans soigner.
- * Remet positions, PV, états ; retire les items prêtés.
+ * The 2024 Player's Handbook Monk (SPEC §24), world `dnd-6`. The Fighter receives, lent from the Player's Handbook
+ * compendium, the level 5 Monk class (5 Focus Points) and Martial Arts, Monk's Focus, Stunning
+ * Strike, Open Hand Technique and Deflect Attacks. The Bandit receives 300 HP. Checks:
+ *  - Martial Arts: the action spent (greatsword), the unarmed strike is paid with the Bonus Action;
+ *  - Flurry of Blows: one point, two free unarmed strikes (the action remains), cards marked "Flurry";
+ *    Open Hand Technique on the first hit (Topple: Prone ⇔ failed saving throw);
+ *  - Stunning Strike: the question, one point, the saving throw (Stunned ⇔ failed), no second question in the turn;
+ *  - Patient Defense (1 point): Disengage and Dodge; Step of the Wind: no point Dash alone, one point Dash and Disengage;
+ *  - Deflect Attacks: the Bandit hits the monk → the Reaction reduces the damage by the amount of its roll, without healing.
+ * Restores positions, HP, conditions; removes the lent items.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "dnd-players-handbook.classes";
@@ -27,9 +27,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Player's Handbook absent: not applicable"); return; }
     const monk = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -74,12 +74,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -92,7 +92,7 @@ export default {
     };
     const budget = () => ctx.engine("budget", { tokenId: monk.id });
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
-    /** Répond aux questions qui s'ouvrent pendant `ms` : `answers` = [motif du titre ou du texte, motif du bouton]. */
+    /** Answers the questions that open during `ms`: `answers` = [title or text pattern, button pattern]. */
     const answerAll = async (ids, answers, ms=9000) => {
       const seen = [];
       for ( const stop = Date.now() + ms; Date.now() < stop; ) {
@@ -118,7 +118,7 @@ export default {
 
     await part("Arts martiaux", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du moine") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the monk's turn") ) return;
       await attack(monk, sword, bandit);
       const b1 = await budget();
       const ids = await known();
@@ -126,25 +126,25 @@ export default {
       await answerAll(ids, [[/Frappe étourdissante|Stunning/i, /^Non$|^No$/i]], 4000);
       await pause(1500);
       const b2 = await budget();
-      ctx.expect(b1?.action === 0 && b2?.bonus === 0, `épée : action ${b1?.action} ; frappe à mains nues : action Bonus ${b1?.bonus} → ${b2?.bonus}`);
+      ctx.expect(b1?.action === 0 && b2?.bonus === 0, `sword: action ${b1?.action}; unarmed strike: Bonus Action ${b1?.bonus} → ${b2?.bonus}`);
     });
 
     await part("Déluge de coups, main ouverte", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du moine") ) return;
-      await ctx.use({ tokenId: monk.id, itemId: focus, activityId: "2ghJTBhilLrFn9xT", consume: true });   // le connecteur ne consomme pas par défaut
+      if ( !ctx.expect(await fight(), "combat: on the monk's turn") ) return;
+      await ctx.use({ tokenId: monk.id, itemId: focus, activityId: "2ghJTBhilLrFn9xT", consume: true });   // the connector doesn't consume by default
       await pause(2500);
       const b = await budget();
-      ctx.expect(b?.flurry === 2 && b?.bonus === 0 && (await spent()) === 1, `Déluge : ${b?.flurry} frappes, action Bonus ${b?.bonus}, points dépensés ${await spent()}`);
+      ctx.expect(b?.flurry === 2 && b?.bonus === 0 && (await spent()) === 1, `Déluge: ${b?.flurry} strikes, Bonus Action ${b?.bonus}, points spent ${await spent()}`);
       let toppled = null;
       for ( let n = 0; n < 2; n++ ) {
         const ids = await known();
         const a = await attack(monk, strike, bandit);
         const answered = await answerAll(ids, [[/main ouverte|Open Hand/i, /Renverser|Topple/i], [/étourdissante|Stunning/i, /^Non$|^No$/i]], a.hit ? 9000 : 1500);
         const card = (await ctx.messagesSince(a.since)).find(m => m.type === "usage" && m.id === a.usage);
-        ctx.expect(card?.flags?.[MODULE_ID]?.flurry === true, `frappe ${n + 1} : carte du Déluge (${a.hit ? "touché" : "raté"})`);
+        ctx.expect(card?.flags?.[MODULE_ID]?.flurry === true, `strike ${n + 1}: the Déluge's card (${a.hit ? "hit" : "missed"})`);
         if ( a.hit && (toppled === null) ) {
-          ctx.expect(answered.some(d => /Renverser|Topple/.test(d.answered ?? "")), "touché : la question de la main ouverte, « Renverser »");
+          ctx.expect(answered.some(d => /Renverser|Topple/.test(d.answered ?? "")), "hit: the open hand question, « Renverser »");
           let save = null;
           for ( const stop = Date.now() + 15000; !save && (Date.now() < stop); await pause(500) ) {
             save = (await ctx.messagesSince(a.since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "cunningStrike");
@@ -153,16 +153,16 @@ export default {
           const t = r?.targets?.[0];
           const prone = (await ctx.engine("stats", { tokenId: bandit.id }))?.statuses?.includes("prone");
           toppled = !!t?.save;
-          ctx.expect(!!t?.save && (prone === !t.save.success), `Renverser : sauvegarde ${t?.save?.total} (${t?.save?.success ? "réussie" : "ratée"}), À terre ${prone}`);
+          ctx.expect(!!t?.save && (prone === !t.save.success), `Renverser: save ${t?.save?.total} (${t?.save?.success ? "made" : "failed"}), À terre ${prone}`);
         }
       }
       const b2 = await budget();
-      ctx.expect(b2?.flurry === 0 && b2?.action === 1, `après : ${b2?.flurry} frappe restante, l'action intacte (${b2?.action})`);
+      ctx.expect(b2?.flurry === 0 && b2?.action === 1, `after: ${b2?.flurry} strike left, the action intact (${b2?.action})`);
     });
 
     await part("Frappe étourdissante", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du moine") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the monk's turn") ) return;
       let asked = null;
       for ( let n = 0; (n < 10) && !asked; n++ ) {
         const ids = await known();
@@ -171,7 +171,7 @@ export default {
         const answered = await answerAll(ids, [[/étourdissante|Stunning/i, /Frappe étourdissante|Stunning Strike/i]]);
         asked = { a, answered };
       }
-      if ( !ctx.expect(!!asked?.answered?.some(d => d.answered), "touché : la question de la Frappe étourdissante") ) return;
+      if ( !ctx.expect(!!asked?.answered?.some(d => d.answered), "hit: the Frappe étourdissante question") ) return;
       let save = null;
       for ( const stop = Date.now() + 15000; !save && (Date.now() < stop); await pause(500) ) {
         save = (await ctx.messagesSince(asked.a.since)).find(m => m.flags?.[MODULE_ID]?.areaTick?.event === "cunningStrike");
@@ -179,43 +179,43 @@ export default {
       const r = save ? await ctx.settle(save.id, { timeoutMs: 30000 }).catch(() => null) : null;
       const t = r?.targets?.[0];
       const stunned = (await ctx.engine("stats", { tokenId: bandit.id }))?.statuses?.includes("stunned");
-      ctx.expect((await spent()) === 1, `un point dépensé (${await spent()})`);
-      ctx.expect(!!t?.save && (stunned === !t.save.success), `Constitution ${t?.save?.total} (${t?.save?.success ? "réussie" : "ratée"}), Étourdi ${stunned}`);
+      ctx.expect((await spent()) === 1, `one point spent (${await spent()})`);
+      ctx.expect(!!t?.save && (stunned === !t.save.success), `Constitution ${t?.save?.total} (${t?.save?.success ? "made" : "failed"}), Étourdi ${stunned}`);
       const ids = await known();
       const again = await attack(monk, strike, bandit, {});
       const more = again.hit ? await answerAll(ids, [[/étourdissante|Stunning/i, /^Non$|^No$/i]], 4000) : [];
-      ctx.expect(!more.some(d => /étourdissante|Stunning/i.test(d.text)), "second coup du tour : pas de seconde question");
+      ctx.expect(!more.some(d => /étourdissante|Stunning/i.test(d.text)), "second hit of the turn: no second question");
     });
 
     await part("Défense patiente, Pas du vent", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du moine") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the monk's turn") ) return;
       await ctx.use({ tokenId: monk.id, itemId: focus, activityId: "7xj7b6e8tDznDSrE", consume: true });
       await pause(2000);
       const b = await budget();
-      ctx.expect(b?.disengaged === true && b?.dodging === true && b?.bonus === 0, `Défense patiente : désengagé ${b?.disengaged}, esquive ${b?.dodging}`);
-      // §79 : l'Esquive (état du moteur, l'effet de l'item n'est pas posé) tient pendant le tour du Bandit et tombe au début du
-      // prochain tour du moine.
+      ctx.expect(b?.disengaged === true && b?.dodging === true && b?.bonus === 0, `Défense patiente: disengaged ${b?.disengaged}, dodging ${b?.dodging}`);
+      // §79: Dodge (engine condition, the item's effect is not applied) holds during the Bandit's turn and falls at the start
+      // of the monk's next turn.
       const dodging = async () => (await ctx.effects(monk)).some(e => !e.disabled && (e.statuses ?? []).includes("dodging"));
       await ctx.nextTurn(); await pause(1500);
-      ctx.expect(await dodging(), "au tour du Bandit, le moine esquive toujours");
+      ctx.expect(await dodging(), "on the Bandit's turn, the monk is still dodging");
       await ctx.nextTurn(); await pause(2000);
-      ctx.expect(!(await dodging()), "au prochain tour du moine, l'Esquive est tombée");
-      // DF #151 : `0MuRZ0Ur95xQTKFq` est le Pas du vent payé dans le Manuel 2.2.0, le GRATUIT (Foncer seul) dans le SRD 5.2 et le
-      // Manuel 3.0.0, où le payé est `Iv2YrISquTZWEjjN`.
+      ctx.expect(!(await dodging()), "on the monk's next turn, the Dodge has ended");
+      // DF #151: `0MuRZ0Ur95xQTKFq` is the paid Step of the Wind in Manual 2.2.0, the FREE one (Dash alone) in SRD 5.2 and
+      // Manual 3.0.0, where the paid one is `Iv2YrISquTZWEjjN`.
       const { data: fdata } = await ctx.call("get-compendium-entry", { uuid: `Compendium.${PHB}.Item.phbmnkMonksFocus` });
       const paidApart = !!fdata?.system?.activities?.Iv2YrISquTZWEjjN;
       if ( paidApart ) {
         await ctx.use({ tokenId: monk.id, itemId: focus, activityId: "0MuRZ0Ur95xQTKFq", consume: true });
         await pause(2000);
         const f = await budget();
-        ctx.expect(f?.dashed === true && f?.disengaged !== true && f?.bonus === 0, `Pas du vent gratuit : Foncer ${f?.dashed}, désengagé ${f?.disengaged}`);
+        ctx.expect(f?.dashed === true && f?.disengaged !== true && f?.bonus === 0, `free Pas du vent: dashed ${f?.dashed}, disengaged ${f?.disengaged}`);
         await ctx.nextTurn(); await pause(1500);
         await ctx.nextTurn(); await pause(2000);
       }
       await ctx.use({ tokenId: monk.id, itemId: focus, activityId: paidApart ? "Iv2YrISquTZWEjjN" : "0MuRZ0Ur95xQTKFq", consume: true });
       await pause(2000);
       const c = await budget();
-      ctx.expect(c?.dashed === true && c?.disengaged === true && c?.bonus === 0, `Pas du vent (1 point) : Foncer ${c?.dashed}, désengagé ${c?.disengaged}`);
+      ctx.expect(c?.dashed === true && c?.disengaged === true && c?.bonus === 0, `Pas du vent (1 point): dashed ${c?.dashed}, disengaged ${c?.disengaged}`);
     });
 
     await part("Parade", async () => {
@@ -231,10 +231,10 @@ export default {
         const dealt = (msgs.find(m => (m.type === "damage") && (m.alias === "Bandit"))?.rolls ?? []).reduce((s, r) => s + (r.total ?? 0), 0);
         const reduce = (msgs.find(m => (m.type === "healing") || ((m.type === "damage") && (m.alias !== "Bandit")))?.rolls ?? []).reduce((s, r) => s + (r.total ?? 0), 0);
         const lost = hp0 - (await ctx.hp(monk));
-        ctx.expect((reduce > 0) && (lost === Math.max(0, dealt - reduce)), `Parade : ${dealt} dégâts, réduits de ${reduce} → ${lost} PV perdus`);
+        ctx.expect((reduce > 0) && (lost === Math.max(0, dealt - reduce)), `Parade: ${dealt} damage, reduced by ${reduce} → ${lost} HP lost`);
         checked = true;
       }
-      ctx.expect(checked, "le Bandit a touché le moine (30 essais au plus)");
+      ctx.expect(checked, "the Bandit hit the monk (30 tries at most)");
     });
   }
 };

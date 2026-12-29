@@ -1,13 +1,14 @@
 /**
- * Aptitudes passives du relevé des trous (SPEC §235), dans l'Arène des sorts : le Lanceur (PNJ sans classe : le sort prêté porte sa
- * classe, `sourceItem`), le Héros (Barbare pré-tiré : classe, Rage, armes), les Cibles. Chaque partie prête ses items et remet tout.
- *  - Incantation puissante (Druide) : Poussière d'étoile → les dégâts portent « @abilities.wis.mod » ; une dague → pas d'Attaque primitive ;
- *  - Incantation puissante (Clerc) : Flamme sacrée ratée → idem ;
- *  - Chasseur implacable : concentré sur la Marque du chasseur, 30 dégâts → pas de jet de concentration ; sans l'aptitude → un jet ;
- *  - Concentration fanatique : le Héros en Rage rate Éclat mental → relance proposée (réponse « Relancer »), une seule fois par Rage ;
- *  - Sorts psychiques : Décharge occulte → le type « psychique » est proposé, choisi, le jet est psychique ;
- *  - Athlète remarquable : coup critique du Héros (cible Paralysée au contact) à son tour → +moitié de Vitesse, désengagé ;
- *  - Inspiration de combat : le Lanceur inspire le Héros ; son coup → dé aux dégâts (réponse « oui ») ; touché → dé à la CA (Réaction,
+ * Passive features from the gaps survey (SPEC §235), in the Spell Arena: the Caster (NPC without a class: the lent spell
+ * carries its class, `sourceItem`), the Hero (pre-made Barbarian: class, Rage, weapons), the Targets. Each part lends its items
+ * and restores everything.
+ *  - Potent Spellcasting (Druid): Stardust → the damage carries "@abilities.wis.mod"; a dagger → no Primal Savagery;
+ *  - Potent Spellcasting (Cleric): Sacred Flame missed → same;
+ *  - Relentless Hunter: concentrating on Hunter's Mark, 30 damage → no Concentration roll; without the feature → a roll;
+ *  - Fanatical Focus: the Hero in Rage fails Mind Sliver → reroll offered (answer "Reroll"), only once per Rage;
+ *  - Psychic Spells: Eldritch Blast → the "psychic" type is offered, chosen, the roll is psychic;
+ *  - Remarkable Athlete: Critical Hit by the Hero (target Paralyzed in contact) on their turn → +half Speed, disengaged;
+ *  - Combat Inspiration: the Caster inspires the Hero; their hit → die to the damage (answer "yes"); hit → die to the AC (Reaction,
  *    `autoReact: "first"`).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
@@ -23,7 +24,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Héros", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, hero, target, other] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, hero, target, other];
     const grid = ARENE_SORTS.grid;
@@ -51,19 +52,20 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const settled = async used => (used?.usageMessageId ? ctx.settle(used.usageMessageId, { timeoutMs: 40000 }).catch(() => null) : null);
     const damageOf = async used => (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "damage") ?? null;
     const bonusesOf = m => m?.flags?.["dnd5e-combat"]?.bonuses ?? [];
     /**
-     * §438 : la Sagesse d'Incantation puissante, comptée une fois. Ancienne forme (Manuel 2.2.0, SRD 6.0) : une part du moteur. Forme du
-     * SRD 6.1 / Manuel 3.0.0 (`potent-spellcasting`) : l'effet de l'item (`dnd5e.bonus`) l'ajoute à la formule, le moteur se tait (§431).
+     * §438: Potent Spellcasting's Wisdom, counted once. Old form (Manual 2.2.0, SRD 6.0): a share of the engine. Form of SRD 6.1
+     * / Manual 3.0.0 (`potent-spellcasting`): the item's effect (`dnd5e.bonus`) adds it to the formula, the engine stays silent
+     * (§431).
      */
     const wisAdded = async (m, t) => {
-      // §438 suite : la part du moteur est écrite avec les données de l'acteur (« 3 », 1e2c134) et lancée comme un jet à part ; la part
-      // du système se lit dans le premier jet seul — sans quoi la part du moteur passait pour celle du système, et un double compte aussi.
+      // §438 continued: the engine's share is written with the actor's data ("3", 1e2c134) and rolled as a separate roll; the
+      // system's share is read in the first roll alone — otherwise the engine's share passed for the system's, and a double too.
       const mod = (await ctx.engine("stats", { tokenId: t.id }))?.mods?.wis;
       const engine = bonusesOf(m).filter(b => (b.formula === "@abilities.wis.mod") || (b.formula === String(mod))).length;
       const formula = (m?.rolls ?? []).map(r => r.formula).join(" + ").replace(/\s/g, "");
@@ -71,7 +73,7 @@ export default {
       const system = Number.isFinite(mod) && (mod > 0) && first.split("+").slice(1).some(t => t === String(mod)) ? 1 : 0;
       return { once: (engine + system) === 1, text: `moteur ${engine}, formule « ${formula} », Sagesse ${mod}` };
     };
-    /** Pendant `action`, répond aux fenêtres du MJ dont le texte correspond, par le premier bouton qui correspond. */
+    /** During `action`, answers the GM's windows whose text matches, with the first button that matches. */
     const answering = async (rules, action) => {
       const known = new Set(((await ctx.call("list-dialogs", {}).catch(() => null))?.windows ?? []).map(w => w.id));
       const seen = [];
@@ -107,7 +109,7 @@ export default {
     const adjacent = async (t, to) => { const p = await ctx.position(to); await ctx.call("move-token", { tokenId: t.id, x: p.x + grid, y: p.y, elevation: 0 }); await pause(800); };
 
     await part("Incantation puissante (Druide)", async () => {
-      // §438 : dnd5e 6.1 lit la classe du sort mineur par son `sourceItem` (« class:druid ») sur la fiche : la classe est prêtée.
+      // §438: dnd5e 6.1 reads the cantrip's class through its `sourceItem` ("class:druid") on the sheet: the class is lent.
       await lend(caster, `${CLASSES}phbdrdDruid00000`, { levels: 7 });
       await lend(caster, `${CLASSES}phbdrdElementalF`);
       await lend(caster, `${CLASSES}phbFuryPotentSpe`);
@@ -118,9 +120,9 @@ export default {
         const r = await settled(used);
         if ( r?.targets?.[0]?.hit ) damage = await damageOf(used);
       }
-      ctx.expect(!!damage, "Druide : Poussière d'étoile touche en 8 essais");
+      ctx.expect(!!damage, "Druide: Poussière d'étoile hits within 8 tries");
       const wisD = await wisAdded(damage, caster);
-      ctx.expect(wisD.once, `Druide : + Sagesse aux dégâts, une fois (${wisD.text})`);
+      ctx.expect(wisD.once, `Druide: + Wisdom to damage, once (${wisD.text})`);
       const dagger = await lend(caster, "Compendium.dnd-players-handbook.equipment.Item.phbwepDagger0000", { equipped: true });
       await adjacent(caster, target);
       let hitDamage = null;
@@ -129,7 +131,7 @@ export default {
         const r = await settled(used);
         if ( r?.targets?.[0]?.hit ) hitDamage = await damageOf(used);
       }
-      ctx.expect(!!hitDamage && !bonusesOf(hitDamage).some(b => b.damageType === "fire"), `Druide à Incantation puissante : pas d'Attaque primitive à la dague (${JSON.stringify(bonusesOf(hitDamage))})`);
+      ctx.expect(!!hitDamage && !bonusesOf(hitDamage).some(b => b.damageType === "fire"), `Druide with Incantation puissante: no Attaque primitive with the dagger (${JSON.stringify(bonusesOf(hitDamage))})`);
     });
 
     await part("Incantation puissante (Clerc)", async () => {
@@ -144,7 +146,7 @@ export default {
         if ( r?.targets?.[0]?.save?.success === false ) damage = await damageOf(used);
       }
       const wisC = await wisAdded(damage, caster);
-      ctx.expect(wisC.once, `Clerc : + Sagesse aux dégâts de la Flamme sacrée, une fois (${wisC.text})`);
+      ctx.expect(wisC.once, `Clerc: + Wisdom to Flamme sacrée damage, once (${wisC.text})`);
     });
 
     await part("Chasseur implacable", async () => {
@@ -153,17 +155,17 @@ export default {
       await settled(await ctx.use({ tokenId: caster.id, itemId: mark, targetTokenIds: [target.id] }));
       await pause(1000);
       const concentrating = async () => (await ctx.effectsFrom(caster, "hunters-mark")).some(e => (e.statuses ?? []).includes("concentrating"));
-      ctx.expect(await concentrating(), "Chasseur implacable : concentré sur la Marque du chasseur");
+      ctx.expect(await concentrating(), "Chasseur implacable: concentrating on the Marque du chasseur");
       await ctx.engineLog();
       await ctx.engine("hurt", { tokenId: caster.id, amount: 30, type: "necrotic" });
       await pause(3000);
       const kept = (await ctx.engineLog()).some(l => /concentration kept without a saving throw/.test(l));
-      ctx.expect(kept && await concentrating(), "Chasseur implacable : 30 dégâts → concentration gardée, sans jet");
+      ctx.expect(kept && await concentrating(), "Chasseur implacable: 30 damage → concentration kept, no roll");
       await ctx.call("remove-embedded-item", { documentType: "Actor", id: caster.actorId, itemId: relentless });
       await pause(800);
       await ctx.engine("hurt", { tokenId: caster.id, amount: 30, type: "necrotic" });
       await pause(4000);
-      ctx.expect((await ctx.engineLog()).some(l => /concentration saving throw/.test(l)), "sans Chasseur implacable : un jet de concentration");
+      ctx.expect((await ctx.engineLog()).some(l => /concentration saving throw/.test(l)), "without Chasseur implacable: a concentration roll");
     });
 
     await part("Concentration fanatique", async () => {
@@ -171,7 +173,7 @@ export default {
       const rage = await ctx.itemId(hero.id, "rage");
       await settled(await ctx.use({ tokenId: hero.id, itemId: rage, targetTokenIds: [hero.id] }));
       await pause(1000);
-      ctx.expect((await ctx.effectsFrom(hero, "rage")).length > 0, "Concentration fanatique : le Héros est en Rage");
+      ctx.expect((await ctx.effectsFrom(hero, "rage")).length > 0, "Concentration fanatique: the Héros is in Rage");
       const sliver = await lend(caster, `${SPELLS}phbsplMindSliver`, { method: "atwill" });
       let asked = null;
       for ( let n = 1; (n <= 12) && !asked; n++ ) {
@@ -180,16 +182,16 @@ export default {
         await settled(result);
         if ( seen.some(s => /Rage/.test(s.text)) ) asked = seen;
       }
-      ctx.expect(!!asked, "Concentration fanatique : relance proposée sur une sauvegarde ratée en Rage");
+      ctx.expect(!!asked, "Concentration fanatique: reroll offered on a save failed in Rage");
       const reroll = (await ctx.engineLog()).find(l => /die added to their saving throw/.test(l));
-      ctx.expect(!!reroll, `Concentration fanatique : relance jouée (${reroll ?? "rien au journal"})`);
+      ctx.expect(!!reroll, `Concentration fanatique: reroll played (${reroll ?? "nothing in the log"})`);
       let again = false;
       for ( let n = 1; (n <= 6) && !again; n++ ) {
         const { result, seen } = await answering([], () => ctx.use({ tokenId: caster.id, itemId: sliver, activityType: "save", targetTokenIds: [hero.id] }));
         await settled(result);
         if ( seen.some(s => /Rage/.test(s.text)) ) again = true;
       }
-      ctx.expect(!again, "Concentration fanatique : pas de seconde relance dans la même Rage");
+      ctx.expect(!again, "Concentration fanatique: no second reroll in the same Rage");
     });
 
     await part("Sorts psychiques", async () => {
@@ -206,8 +208,8 @@ export default {
         damage = out.result;
         seen = out.seen;
       }
-      ctx.expect(!!damage, "Sorts psychiques : Décharge occulte touche en 8 essais");
-      ctx.expect(damage?.rolls?.[0]?.options?.type === "psychic", `Sorts psychiques : dégâts psychiques (${damage?.rolls?.map(r => r.options?.type).join(", ")} ; fenêtres : ${seen.map(s => s.answered).join(", ")})`);
+      ctx.expect(!!damage, "Sorts psychiques: Décharge occulte hits within 8 tries");
+      ctx.expect(damage?.rolls?.[0]?.options?.type === "psychic", `Sorts psychiques: psychic damage (${damage?.rolls?.map(r => r.options?.type).join(", ")}; windows: ${seen.map(s => s.answered).join(", ")})`);
     });
 
     await part("Athlète remarquable", async () => {
@@ -221,10 +223,10 @@ export default {
         const r = await settled(await ctx.use({ tokenId: hero.id, itemId: axe, activityType: "attack", targetTokenIds: [other.id] }));
         crit = r?.targets?.[0]?.critical === true;
       }
-      ctx.expect(crit, "Athlète remarquable : coup critique (cible Paralysée au contact)");
+      ctx.expect(crit, "Athlète remarquable: critical hit (Paralysé target in melee)");
       await pause(1500);
       const budget = await ctx.engine("budget", { tokenId: hero.id });
-      ctx.expect((budget?.bonusMove > 0) && budget?.disengaged === true, `Athlète remarquable : +${budget?.bonusMove} de déplacement, désengagé (${budget?.disengaged})`);
+      ctx.expect((budget?.bonusMove > 0) && budget?.disengaged === true, `Athlète remarquable: +${budget?.bonusMove} movement, disengaged (${budget?.disengaged})`);
     });
 
     await part("Inspiration de combat", async () => {
@@ -233,8 +235,8 @@ export default {
       const inspire = async () => { await settled(await ctx.use({ tokenId: caster.id, itemId: bi, targetTokenIds: [hero.id], consume: false })); await pause(1000); };
       const inspired = async () => (await ctx.effectsFrom(hero, "bardic-inspiration")).length > 0;
       await inspire();
-      ctx.expect(await inspired(), "Inspiration de combat : le Héros est inspiré");
-      // Attaque : le dé aux dégâts d'un coup.
+      ctx.expect(await inspired(), "Inspiration de combat: the Héros is inspired");
+      // Attack: the die to the damage of a hit.
       await adjacent(hero, target);
       const axe = await ctx.itemId(hero.id, "greataxe");
       let offense = null;
@@ -246,13 +248,13 @@ export default {
         });
         if ( seen.some(s => /Inspiration de combat|Combat Inspiration/i.test(s.text)) ) offense = result;
       }
-      ctx.expect(!!offense, "Inspiration de combat : dé proposé aux dégâts d'un coup");
+      ctx.expect(!!offense, "Inspiration de combat: die offered on the damage of a hit");
       await pause(1500);
       ctx.expect((await ctx.engineLog()).some(l => /Combat Inspiration: \+\d+ damage/.test(l)) && !(await inspired()),
-        "Inspiration de combat : dé ajouté aux dégâts, inspiration dépensée");
-      // Défense : touché, la Réaction ajoute le dé à la CA.
+        "Inspiration de combat: die added to damage, inspiration spent");
+      // Defense: on a hit, the Reaction adds the die to the AC.
       await inspire();
-      // Les Cibles de l'arène n'ont aucun item : une dague prêtée.
+      // The arena's Targets have no item: a dagger lent.
       const club = await lend(target, "Compendium.dnd-players-handbook.equipment.Item.phbwepDagger0000", { equipped: true });
       let defended = false;
       for ( let n = 1; (n <= 15) && !defended && club; n++ ) {
@@ -261,7 +263,7 @@ export default {
         await pause(1200);
         defended = (await ctx.engineLog()).some(l => /Combat Inspiration, \+\d+ AC/.test(l));
       }
-      ctx.expect(defended && !(await inspired()), "Inspiration de combat : touché → dé ajouté à la CA par la Réaction, inspiration dépensée");
+      ctx.expect(defended && !(await inspired()), "Inspiration de combat: hit → die added to AC by the Reaction, inspiration spent");
     });
   }
 };

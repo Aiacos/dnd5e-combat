@@ -83,7 +83,7 @@ export default {
       return null;
     };
     ctx.restore(async () => { const d = await legality(300); if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" }).catch(() => {}); });
-    /** Casts without `confirmed`, as a player would; a legality window is given up. Rend the window, or null. */
+    /** Casts without `confirmed`, as a player would; a legality window is given up. Returns the window, or null. */
     const cast = async (itemId, activityId, target) => {
       // The activity's own `use`, as a click does: the connector's use-activity sets `consume` itself, over what "forward" asks for.
       await script(`const a = canvas.tokens.get(args.t).actor.items.get(args.i).system.activities.get(args.a);

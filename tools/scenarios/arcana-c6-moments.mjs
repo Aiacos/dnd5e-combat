@@ -1,19 +1,22 @@
 /**
  * Arcana Unleashed, bench campaign C6: combat moments — summary G checks 39, 41, 44; Heat Tolerant; Detonate.
- *  39. Spell Duelist's Trophy (attuned; `attackHits` with a melee spell attack → Dispelling Touch, `target: "source"`): the Clerc blesses
- *      the Bandit; the Ensorceleur's Shocking Grasp hits the Bandit → the question; yes → Dispel Magic is cast on the Bandit (the
- *      creature hit, not the caster) and Bless ends.
+ *  39. Spell Duelist's Trophy (attuned; `attackHits` with a melee spell attack → Dispelling Touch, `target: "source"`): the Clerc
+ *      blesses the Bandit; the Ensorceleur's Shocking Grasp hits the Bandit → the question; yes → Dispel Magic is cast on the
+ *      Bandit (the creature hit, not the caster) and Bless ends.
  *  44. Arcane Overload, Power Surge (`preDamageRoll`, `damageType: "weapon"`): the Ensorceleur's Fire Bolt (Evocation) hits → asked
  *      before the roll; yes → a part `@prof` is added, of the spell's damage type (fire), and the feat's use is spent.
- *  Heat Tolerant (Geothermal Vent, `takesDamage` via the facility's effect, Fire only): Alara carries the effect; the Ensorceleur's Fire
+ *  Heat Tolerant (Geothermal Vent, `takesDamage` via the facility's effect, Fire only): Alara carries the effect; the Ensorceleur's
+ *  Fire
  *      Bolt hits her (critical, 20 damage) → the Reaction question; yes → 1d4 + her level (5) off the Fire damage.
  *  41. Harvest Undead (`becomesBloodied`): Bramo falls from full to under half his Hit Points (not 0) → one window only; yes → he
  *      regains his Wizard level (5) in Hit Points.
- *  Detonate (`burst`, `excludesOrigin`, `fallenDisadvantage`): Bramo's Detonate on the Bandit (Con save failed) → the explosion (Dex
- *      save) on the Zombi within 60 feet, not on the Bandit; the Bandit dropped to 0 by the spell → the Zombi saves with Disadvantage.
+ *  Detonate (`burst`, `excludesOrigin`, `fallenDisadvantage`): Bramo's Detonate on the Bandit (Con save failed) → the explosion
+ *  (Dex
+ *      save) on the Zombi within 60 feet, not on the Bandit; the Bandit dropped to 0 by the spell → the Zombi saves with
+ *      Disadvantage.
  * Arène de test: Clerc, Ensorceleur, Bandit, Alara, Bramo, Zombi. Needs the module active in the bench's world copy:
  * `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, effets, positions, PV.
+ * Restored: lent items, effects, positions, HP.
  */
 import { answerChoice, aun, available, lend, openDialogs } from "../lib/arcana.mjs";
 
@@ -25,10 +28,10 @@ export default {
   name: "Arcana Unleashed C6 — moments : Spell Duelist's Trophy, Arcane Overload, Heat Tolerant, Harvest Undead, Detonate",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Clerc", "Ensorceleur", "Bandit", "Alara", "Bramo", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const cleric = await ctx.token("Clerc");
     const sorcerer = await ctx.token("Ensorceleur");
     const bandit = await ctx.token("Bandit");
@@ -81,7 +84,7 @@ export default {
     await pause(1500);
     const blessed = async () => (await ctx.effectsFrom(bandit, "bless")).filter(e => !e.disabled).length;
     const blessedBefore = await blessed();
-    ctx.expect(blessedBefore > 0, `le Bandit est béni (${blessedBefore})`);
+    ctx.expect(blessedBefore > 0, `the Bandit is blessed (${blessedBefore})`);
     {
       const known = await openDialogs(ctx);
       await rig(18, 1);
@@ -98,10 +101,10 @@ export default {
       await pause(1500);
       const left = await blessed();
       const spellCards = (await ctx.messagesSince(since)).filter(m => /Dispel/i.test(m.flavor ?? m.title ?? m.content ?? "")).map(m => ({ alias: m.alias, targets: (m.targets ?? []).map(t => t.name) }));
-      ctx.log(`Trophy : ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, card, spellCards, left })}`);
-      ctx.expect(!!asked, "Shocking Grasp touche : la question Dispelling Touch");
-      ctx.expect(!!card && (card.ended?.length ?? 0) >= 1, `Dissipation de la magie jouée : ${JSON.stringify(card?.ended ?? null)}`);
-      ctx.expect(left === 0, `elle vise la créature touchée : la Bénédiction du Bandit cesse (${left} effet(s) restant(s))`);
+      ctx.log(`Trophy: ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, card, spellCards, left })}`);
+      ctx.expect(!!asked, "Shocking Grasp hits: the Dispelling Touch question");
+      ctx.expect(!!card && (card.ended?.length ?? 0) >= 1, `Dissipation de la magie played: ${JSON.stringify(card?.ended ?? null)}`);
+      ctx.expect(left === 0, `it targets the creature touched: the Bandit's Bénédiction ends (${left} effect(s) left)`);
     }
 
     // --- 44. Arcane Overload, Power Surge ------------------------------------------------------------------------------------------------------
@@ -129,12 +132,12 @@ export default {
       const dmg = (await damageAfter(since)).at(-1);
       const rolls = dmg ? await rollsOf(dmg.id) : [];
       const surge = rolls.find(r => String(r.formula).trim() === String(prof)) ?? rolls.find(r => new RegExp(`(^|\\+\\s*)${prof}\\s*$`).test(String(r.formula)));
-      ctx.log(`Arcane Overload : ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, prof, rolls, uses: [u0, await usesOf(sorcerer, overload)] })}`);
-      ctx.expect(!!asked, "Fire Bolt (Évocation) : la question Power Surge avant le jet");
-      ctx.expect(!!surge, `le bonus de maîtrise (${prof}) est ajouté au jet de dégâts`);
+      ctx.log(`Arcane Overload: ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, prof, rolls, uses: [u0, await usesOf(sorcerer, overload)] })}`);
+      ctx.expect(!!asked, "Fire Bolt (Evocation): the Power Surge question before the roll");
+      ctx.expect(!!surge, `the proficiency bonus (${prof}) is added to the damage roll`);
       const types = rolls.map(r => r.type ?? (r.types ?? []).join("/"));
-      ctx.expect(types.length > 0 && types.every(t => /fire/.test(t ?? "")), `44 — la part @prof prend le type du sort : feu (${types.join(" | ")})`);
-      ctx.expect((u0 !== null) && (await usesOf(sorcerer, overload)) === u0 - 1, "l'utilisation du don est dépensée");
+      ctx.expect(types.length > 0 && types.every(t => /fire/.test(t ?? "")), `44 — the @prof part takes the spell's type: fire (${types.join(" | ")})`);
+      ctx.expect((u0 !== null) && (await usesOf(sorcerer, overload)) === u0 - 1, "the feat's use is spent");
     }
 
     // --- Heat Tolerant (Geothermal Vent) -------------------------------------------------------------------------------------------------------
@@ -145,7 +148,7 @@ export default {
       if ( g?.usageMessageId ) await ctx.settle(g.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       let carries = false;
       for ( let i = 0; (i < 12) && !carries; i++ ) { carries = (await ctx.effectsFrom(alara, "geothermal-vent")).some(e => !e.disabled); if ( !carries ) await pause(1000); }
-      ctx.expect(carries, `Alara porte « Heat Tolerant » (${g?.error ?? "ok"})`);
+      ctx.expect(carries, `Alara carries « Heat Tolerant » (${g?.error ?? "ok"})`);
       const max = await maxHp(alara);
       await ctx.setHp(alara, max);
       const known = await openDialogs(ctx);
@@ -162,9 +165,9 @@ export default {
       const total = rolls.reduce((s, x) => s + (x.total ?? 0), 0);
       const lost = max - (await ctx.hp(alara));
       const logs = (await ctx.engineLog()).filter(l => /Heat|reduc|Geothermal/i.test(l)).slice(-4);
-      ctx.log(`Heat Tolerant : ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, total, lost, applied: r?.targets?.find(x => x.name === "Alara")?.damage ?? null, logs })}`);
-      ctx.expect(!!asked, "Alara prend des dégâts de feu : la question Heat Tolerant");
-      ctx.expect((total > 0) && (lost >= Math.max(0, total - 9)) && (lost <= Math.max(0, total - 6)), `1d4 + 5 retirés des dégâts de feu (${total} roulés, ${lost} perdus)`);
+      ctx.log(`Heat Tolerant: ${JSON.stringify({ error: u?.error ?? null, asked: asked && { title: asked.title, buttons: asked.buttons }, total, lost, applied: r?.targets?.find(x => x.name === "Alara")?.damage ?? null, logs })}`);
+      ctx.expect(!!asked, "Alara takes fire damage: the Heat Tolerant question");
+      ctx.expect((total > 0) && (lost >= Math.max(0, total - 9)) && (lost <= Math.max(0, total - 6)), `1d4 + 5 taken off the fire damage (${total} rolled, ${lost} lost)`);
       await ctx.setHp(alara, max);
     }
 
@@ -184,9 +187,9 @@ export default {
       const asked = await answerChoice(ctx, /Harvest Undead/i, buttons => buttons.find(x => /Harvest/i.test(x.label ?? ""))?.action ?? null, { ms: 10000, known });
       await pause(3000);
       const after = await ctx.hp(bramo);
-      ctx.log(`Harvest Undead : ${JSON.stringify({ max, low, windows: windows.map(w => w.title), asked: asked && { title: asked.title, buttons: asked.buttons }, after })}`);
-      ctx.expect(harvest.length === 1, `41 — Ensanglanté : une seule fenêtre Harvest Undead (${harvest.length})`);
-      ctx.expect(after === low + 5, `oui : Bramo regagne son niveau de magicien (${low} → ${after})`);
+      ctx.log(`Harvest Undead: ${JSON.stringify({ max, low, windows: windows.map(w => w.title), asked: asked && { title: asked.title, buttons: asked.buttons }, after })}`);
+      ctx.expect(harvest.length === 1, `41 — Bloodied: a single Harvest Undead window (${harvest.length})`);
+      ctx.expect(after === low + 5, `yes: Bramo regains their wizard level (${low} → ${after})`);
       await ctx.setHp(bramo, max);
     }
 
@@ -220,21 +223,21 @@ export default {
       };
       const bramoHp = await ctx.hp(bramo);
       const d1 = await blast(300);
-      ctx.log(`Detonate : ${JSON.stringify(d1)}`);
-      ctx.expect(d1.bandit === false && d1.banditHp < 300, `le Bandit rate sa sauvegarde de Constitution et prend les dégâts (${d1.banditHp})`);
-      ctx.expect(d1.zSaves.length >= 1 && d1.zombiHp < 100, `l'explosion touche le Zombi à 15 pieds (sauvegarde de Dextérité, ${d1.zombiHp} PV)`);
-      ctx.expect(d1.bSaves.length === 1, `pas d'explosion sur la cible elle-même (${d1.bSaves.length} sauvegarde(s) du Bandit)`);
-      ctx.expect(d1.bramoHp === bramoHp, "Bramo, à 65 pieds, n'est pas touché");
-      ctx.expect(d1.zSaves.every(s => !/kl/.test(s.formula ?? "")), `Bandit debout : le Zombi sauvegarde sans désavantage (${d1.zSaves.map(s => s.formula).join(" | ")})`);
+      ctx.log(`Detonate: ${JSON.stringify(d1)}`);
+      ctx.expect(d1.bandit === false && d1.banditHp < 300, `the Bandit fails their Constitution save and takes the damage (${d1.banditHp})`);
+      ctx.expect(d1.zSaves.length >= 1 && d1.zombiHp < 100, `the explosion hits the Zombi within 15 feet (Dexterity save, ${d1.zombiHp} HP)`);
+      ctx.expect(d1.bSaves.length === 1, `no explosion on the target itself (${d1.bSaves.length} save(s) by the Bandit)`);
+      ctx.expect(d1.bramoHp === bramoHp, "Bramo, 65 feet away, is not hit");
+      ctx.expect(d1.zSaves.every(s => !/kl/.test(s.formula ?? "")), `Bandit standing: the Zombi saves without disadvantage (${d1.zSaves.map(s => s.formula).join(" | ")})`);
       const d2 = await blast(1);
-      ctx.log(`Detonate, Bandit à 0 : ${JSON.stringify(d2)}`);
-      ctx.expect(d2.banditHp === 0, "le sort fait tomber le Bandit à 0");
-      ctx.expect(d2.zSaves.length >= 1 && d2.zSaves.every(s => /kl/.test(s.formula ?? "") || (s.mode === -1)), `Bandit tombé : le Zombi sauvegarde avec désavantage (${d2.zSaves.map(s => s.formula).join(" | ")})`);
+      ctx.log(`Detonate, Bandit at 0: ${JSON.stringify(d2)}`);
+      ctx.expect(d2.banditHp === 0, "the spell drops the Bandit to 0");
+      ctx.expect(d2.zSaves.length >= 1 && d2.zSaves.every(s => /kl/.test(s.formula ?? "") || (s.mode === -1)), `Bandit down: the Zombi saves with disadvantage (${d2.zSaves.map(s => s.formula).join(" | ")})`);
       await ctx.removeStatusEffects(bandit, "dead").catch(() => {});
       await ctx.setHp(bandit, 300);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

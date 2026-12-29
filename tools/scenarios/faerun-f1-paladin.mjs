@@ -25,9 +25,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Paladin", "Bandit", "Mage"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const present = (await ctx.call("run-script", { code: `return !!game.packs.get("dnd-heroes-faerun.options");` }))?.result;
-    if ( !present ) { ctx.log("dnd-heroes-faerun absent : non applicable"); return; }
+    if ( !present ) { ctx.log("dnd-heroes-faerun missing: not applicable"); return; }
     const paladin = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const mage = await ctx.token("Mage");
@@ -85,7 +85,7 @@ export default {
     const strike = async ({ attack=19, save=1, pick="yes", type=/Cold|Froid/i }={}) => {
       const known = await openDialogs(ctx);
       const hp0 = await ctx.hp(paladin);
-      ctx.log(`PV du Paladin avant : ${hp0}`);
+      ctx.log(`Paladin HP before: ${hp0}`);
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { face: attack, count: 1 });
       const u = await ctx.use({ tokenId: bandit.id, itemId: scimitar, activityType: "attack", targetTokenIds: [paladin.id], usageConfig: { [MODULE_ID]: { autoReact: "ask" } } });
@@ -108,31 +108,31 @@ export default {
     // Yes, the Bandit fails his save: the attack's damage halved, 2d10 + Charisma of the chosen type, Reaction and use spent.
     await fresh();
     const y = await strike({ save: 1 });
-    ctx.log(`Rebuffade, oui : ${JSON.stringify({ asked: y.asked?.title, typed: y.typed?.title, halved: y.target?.halved, dealt: y.dealt, lost: y.lost, rebuke: y.rebukeTotal, type: y.rebukeType, bandit: y.bandit })}`);
-    ctx.expect(!!y.asked, "touché : la fenêtre de réaction propose la Rebuffade élémentaire");
-    ctx.expect(y.target?.halved === true && y.lost === Math.floor(y.dealt / 2), `les dégâts de l'attaque sont divisés par deux, arrondi inférieur (${y.dealt} → ${y.lost})`);
-    ctx.expect(!!y.typed, "la fenêtre du type de dégâts s'ouvre pour le Paladin");
-    ctx.expect(y.rebukeType === "cold", `dégâts du type choisi, le froid (${y.rebukeType})`);
+    ctx.log(`Rebuffade, yes: ${JSON.stringify({ asked: y.asked?.title, typed: y.typed?.title, halved: y.target?.halved, dealt: y.dealt, lost: y.lost, rebuke: y.rebukeTotal, type: y.rebukeType, bandit: y.bandit })}`);
+    ctx.expect(!!y.asked, "hit: the reaction window offers the Rebuffade élémentaire");
+    ctx.expect(y.target?.halved === true && y.lost === Math.floor(y.dealt / 2), `the attack's damage is halved, rounded down (${y.dealt} → ${y.lost})`);
+    ctx.expect(!!y.typed, "the damage type window opens for the Paladin");
+    ctx.expect(y.rebukeType === "cold", `damage of the chosen type, cold (${y.rebukeType})`);
     const cha = await page("return canvas.tokens.get(args.t).actor.system.abilities.cha.mod;", { t: paladin.id });
-    ctx.expect(y.rebukeTotal >= 2 + cha && y.rebukeTotal <= 20 + cha, `2d10 + Charisme (${y.rebukeTotal}, Charisme ${cha >= 0 ? "+" : ""}${cha})`);
-    ctx.expect(y.bandit === y.rebukeTotal, `sauvegarde ratée : le Bandit perd tous les dégâts (${y.bandit} / ${y.rebukeTotal})`);
+    ctx.expect(y.rebukeTotal >= 2 + cha && y.rebukeTotal <= 20 + cha, `2d10 + Charisma (${y.rebukeTotal}, Charisma ${cha >= 0 ? "+" : ""}${cha})`);
+    ctx.expect(y.bandit === y.rebukeTotal, `failed save: the Bandit loses all the damage (${y.bandit} / ${y.rebukeTotal})`);
     const used = await usesOf();
-    ctx.expect(used.spent === 1, `une utilisation dépensée (${used.spent}/${used.max})`);
-    ctx.expect((await reactionLeft()) === 0, `la Réaction du Paladin est dépensée (${await reactionLeft()})`);
+    ctx.expect(used.spent === 1, `one use spent (${used.spent}/${used.max})`);
+    ctx.expect((await reactionLeft()) === 0, `the Paladin's Reaction is spent (${await reactionLeft()})`);
     const saveMsg = y.msgs.find(m => (m.type === "save") && (m.alias === "Bandit"));
     const saveDc = await page("const m = game.messages.get(args.id); return m?.rolls?.[0]?.options?.target ?? m?.system?.dc ?? null;", { id: saveMsg?.id ?? "x" });
-    ctx.expect(saveDc === (await dc()), `le Bandit fait sa sauvegarde de Dextérité au DD de sort du Paladin (${saveDc} / ${await dc()})`);
+    ctx.expect(saveDc === (await dc()), `the Bandit makes a Dexterity save at the Paladin's spell DC (${saveDc} / ${await dc()})`);
 
     // The save made: half.
     await fresh();
     const made = await strike({ save: 20 });
-    ctx.expect(!!made.asked && made.bandit === Math.floor(made.rebukeTotal / 2), `sauvegarde réussie : la moitié (${made.bandit} / ${made.rebukeTotal})`);
+    ctx.expect(!!made.asked && made.bandit === Math.floor(made.rebukeTotal / 2), `successful save: half (${made.bandit} / ${made.rebukeTotal})`);
 
     // Resistant to the chosen type (fire): half of the damage on a failed save.
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.traits.dr.value': ['fire'] });", { t: bandit.id });
     await fresh();
     const res = await strike({ save: 1, type: /Fire|Feu/i });
-    ctx.expect(res.rebukeType === "fire" && res.bandit === Math.floor(res.rebukeTotal / 2), `le Bandit résiste au feu : la moitié (${res.bandit} / ${res.rebukeTotal} ${res.rebukeType})`);
+    ctx.expect(res.rebukeType === "fire" && res.bandit === Math.floor(res.rebukeTotal / 2), `the Bandit resists fire: half (${res.bandit} / ${res.rebukeTotal} ${res.rebukeType})`);
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.traits.dr.value': args.dr });", { t: bandit.id, dr: dr0 });
 
     // An ODD damage: halved and rounded down (the damage dice are not forced: strike again until a hit has an odd total, six tries at most).
@@ -148,29 +148,29 @@ export default {
     // A critical hit: halved too.
     await fresh();
     const crit = await strike({ attack: 20, save: 1 });
-    ctx.expect(!!crit.asked && crit.target?.halved === true && crit.lost === Math.floor(crit.dealt / 2), `coup critique : divisé par deux (${crit.dealt} → ${crit.lost})`);
+    ctx.expect(!!crit.asked && crit.target?.halved === true && crit.lost === Math.floor(crit.dealt / 2), `critical hit: halved (${crit.dealt} → ${crit.lost})`);
 
     // Contraries.
     await fresh();
     const no = await strike({ pick: "no" });
-    ctx.expect(!!no.asked && no.target?.halved !== true && no.lost === no.dealt && no.bandit === 0, `« non » : dégâts entiers (${no.dealt} → ${no.lost}), le Bandit indemne`);
-    ctx.expect((await usesOf()).spent === 0 && (await reactionLeft()) === 1, "« non » : ni utilisation ni Réaction dépensée");
+    ctx.expect(!!no.asked && no.target?.halved !== true && no.lost === no.dealt && no.bandit === 0, `« non »: full damage (${no.dealt} → ${no.lost}), the Bandit unharmed`);
+    ctx.expect((await usesOf()).spent === 0 && (await reactionLeft()) === 1, "« non »: neither use nor Reaction spent");
 
     await fresh();
     const miss = await strike({ attack: 1 });
-    ctx.expect(!miss.asked, `attaque ratée : pas de question (${miss.asked?.title ?? "aucune"})`);
+    ctx.expect(!miss.asked, `missed attack: no question (${miss.asked?.title ?? "none"})`);
 
     await fresh();
     await setSpent((await usesOf()).max);
     const none = await strike({});
-    ctx.expect(!none.asked, `plus d'utilisation : pas de question (${none.asked?.title ?? "aucune"})`);
+    ctx.expect(!none.asked, `no use left: no question (${none.asked?.title ?? "none"})`);
 
     await fresh();
     const { combatantId, cap, ...turn } = await ctx.engine("budget", { tokenId: paladin.id });
     await ctx.call("run-script", { code: `await game.combats.get(args.c).combatants.get(args.cb).setFlag("dnd5e-combat", "turn", { ...args.turn, reaction: 0 });`, args: { c: ctx.ownCombat, cb: combatantId, turn } });
     const spentReaction = await reactionLeft();
     const noReaction = await strike({});
-    ctx.expect((spentReaction === 0) && !noReaction.asked, `Réaction déjà dépensée (${spentReaction}) : pas de question (${noReaction.asked?.title ?? "aucune"})`);
+    ctx.expect((spentReaction === 0) && !noReaction.asked, `Reaction already spent (${spentReaction}): no question (${noReaction.asked?.title ?? "none"})`);
 
     // Not an attack roll: the Mage casts Command (a saving throw) on the Paladin, who fails: no question.
     await fresh();
@@ -179,7 +179,7 @@ export default {
     const u = await ctx.use({ tokenId: mage.id, itemId: command, consume: false, targetTokenIds: [paladin.id], usageConfig: { [MODULE_ID]: { autoReact: "ask" } } });
     const spell = await answerChoice(ctx, ASKED, () => null, { ms: 8000, known });
     await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-    ctx.expect(!spell, `une sauvegarde de sort n'est pas un jet d'attaque : pas de question (${spell?.title ?? "aucune"})`);
+    ctx.expect(!spell, `a spell save is not an attack roll: no question (${spell?.title ?? "none"})`);
     // The GM places Command's effect a moment after the card settles; removing it at once misses it and leaves the Paladin « Command: Approach »
     // (no Bonus Action: the next scenario's Divine Smite is never offered). Wait for it, remove it, and prove it is gone.
     await pause(2500);
@@ -191,11 +191,11 @@ export default {
     // The uses: max(1, Charisma modifier) — Charisma 10 gives one.
     await page("await canvas.tokens.get(args.t).actor.update({ 'system.abilities.cha.value': 10 });", { t: paladin.id });
     await pause(800);
-    ctx.expect((await usesOf()).max === 1, `Charisme 10 (modificateur 0) : une utilisation (${(await usesOf()).max})`);
+    ctx.expect((await usesOf()).max === 1, `Charisma 10 (modifier 0): one use (${(await usesOf()).max})`);
 
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

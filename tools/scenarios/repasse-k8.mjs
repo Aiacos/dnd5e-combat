@@ -1,8 +1,8 @@
 /**
- * §329, lot K8 de la repasse des créatures : poussées et tractions lues dans le texte des monstres (`monsterPushes`). Arène des sorts : le
- * Lanceur (PNJ) et la Cible.
- *  - Lancer de marteau du Géant du feu : au toucher, la Cible est repoussée de 15 ft (3 cases) ;
- *  - Tourbillon de l'Élémentaire de l'air : sur un échec, repoussée de 20 ft (4 cases).
+ * §329, batch K8 of the creature pass: pushes and pulls read in the monsters' text (`monsterPushes`). Spell arena: the
+ * Caster (NPC) and the Target.
+ *  - Fire Giant's Hurl Hammer: on a hit, the Target is pushed back 15 ft (3 cells);
+ *  - Air Elemental's Whirlwind: on a failure, pushed back 20 ft (4 cells).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -39,7 +39,7 @@ export default {
       return r.id;
     };
     const place = async () => {
-      // Deux rangées plus bas que la Cible : rien à l'est pour arrêter la poussée.
+      // Two rows lower than the Target: nothing to the east to stop the push.
       const t0 = { x: homes.get(target.id).x, y: homes.get(target.id).y + 2 * grid };
       await ctx.call("move-token", { tokenId: caster.id, x: t0.x - grid, y: t0.y, elevation: 0 });
       await ctx.call("move-token", { tokenId: target.id, x: t0.x, y: t0.y, elevation: 0 });
@@ -62,10 +62,10 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.hit !== true ) continue;
       await pause(2500);
       const n = await cells(t0);
-      ctx.expect(n === 3, `Lancer de marteau, touché : la Cible recule de ${n} case(s) (3 attendues)`);
+      ctx.expect(n === 3, `Lancer de marteau, hit: the Cible is pushed back ${n} square(s) (3 expected)`);
       checked = true;
     }
-    ctx.expect(checked, "le Lancer de marteau touche (20 essais au plus)");
+    ctx.expect(checked, "the Lancer de marteau hits (20 tries at most)");
 
     const whirl = await lend(`${MM}.mmAirElemental00.Item.mmWhirlwind00000`);
     checked = false;
@@ -76,9 +76,9 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== false ) continue;
       await pause(2500);
       const n = await cells(t0);
-      ctx.expect(n === 4, `Tourbillon, échec : la Cible recule de ${n} case(s) (4 attendues)`);
+      ctx.expect(n === 4, `Tourbillon, failure: the Cible is pushed back ${n} square(s) (4 expected)`);
       checked = true;
     }
-    ctx.expect(checked, "la Cible rate la sauvegarde du Tourbillon (20 essais au plus)");
+    ctx.expect(checked, "the Cible fails the Tourbillon save (20 tries at most)");
   }
 };

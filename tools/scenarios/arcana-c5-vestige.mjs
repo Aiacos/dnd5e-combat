@@ -1,12 +1,12 @@
 /**
  * Arcana Unleashed, bench campaign C5 (point carried over from C3): Vestige Recovery's teleport (`wardsAtZero.teleport`, 30 feet).
- * The feature's text makes the vestige teleport; the engine offers it (`mustMove: false`: a window "stay" / "pick a space", "stay" by
- * default). Played here to show what the table sees — not changed (a mandatory teleport needs its own text in the lang files):
+ * The feature's text makes the vestige teleport; the engine offers it (`mustMove: false`: a window "stay" / "pick a space", "stay"
+ * by default). Played here to show what the table sees — not changed (a mandatory teleport needs its own text in the lang files):
  *  - the vestige at 0 Hit Points, "yes" → back to its Hit Point maximum, a Pact Magic slot spent;
  *  - then the window to its controller: two buttons, stay and pick a space within 30 feet; "stay" → the vestige has not moved.
  * Not played: the space picked on the canvas (a click by the vestige's controller).
  * Arène de test: Kaalisti (warlock 5). Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestige (token et acteur), emplacements, position.
+ * Restored: lent items, vestige (token and actor), slots, position.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -18,9 +18,9 @@ export default {
   name: "Arcana Unleashed C5 — Vestige Recovery : la téléportation de 9 m proposée (rester ou choisir), pas imposée",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti missing: not applicable"); return; }
     const warlock = await ctx.token("Kaalisti");
     const grid = await ctx.gridSize();
     const home = await ctx.position(warlock);
@@ -46,7 +46,7 @@ export default {
       .catch(err => ({ error: err.message }));
     await pause(3000);
     const vestige = s?.tokens?.[0] ?? null;
-    if ( !ctx.expect(!!vestige, `vestige invoqué (${vestige?.name ?? s?.error ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!vestige, `vestige summoned (${vestige?.name ?? s?.error ?? "nothing"})`) ) return;
     const before = await ctx.position(vestige);
 
     const hp = await hpOf(vestige);
@@ -60,16 +60,16 @@ export default {
     await pause(2500);
     const after = await ctx.position(vestige);
     const hp1 = await hpOf(vestige);
-    ctx.log(`Vestige Recovery : ${JSON.stringify({ asked: asked && { title: asked.title, buttons: asked.buttons },
+    ctx.log(`Vestige Recovery: ${JSON.stringify({ asked: asked && { title: asked.title, buttons: asked.buttons },
       teleport: where && { title: where.title, text: where.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160), buttons: where.buttons },
       hp: hp1, pact: await pact(), moved: (after.x !== before.x) || (after.y !== before.y) })}`);
-    ctx.expect(!!asked, "à 0 PV, la question Vestige Recovery vient à l'occultiste ; « oui »");
-    ctx.expect(hp1?.value === hp1?.max, `le vestige revient à son maximum de PV (${hp1?.value}/${hp1?.max})`);
-    ctx.expect((await pact()) === 1, "un emplacement de pacte dépensé");
-    ctx.expect(!!where && (where.buttons ?? []).length === 2, `puis la téléportation proposée à son contrôleur : rester, ou choisir une case à 9 m (${where?.buttons?.join(" / ") ?? "aucune fenêtre"})`);
-    ctx.expect((after.x === before.x) && (after.y === before.y), "« rester » : le vestige n'a pas bougé (téléportation facultative dans le moteur, obligatoire dans le texte : laissé)");
+    ctx.expect(!!asked, "at 0 HP, the Vestige Recovery question comes to the warlock; « oui »");
+    ctx.expect(hp1?.value === hp1?.max, `the vestige returns to its maximum HP (${hp1?.value}/${hp1?.max})`);
+    ctx.expect((await pact()) === 1, "one pact slot spent");
+    ctx.expect(!!where && (where.buttons ?? []).length === 2, `then the teleport offered to its controller: stay, or choose a square at 9 m (${where?.buttons?.join(" / ") ?? "no window"})`);
+    ctx.expect((after.x === before.x) && (after.y === before.y), "« rester »: the vestige did not move (teleport optional in the engine, mandatory in the text: left as is)");
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -1,14 +1,14 @@
 /**
- * Silence (SPEC §37.4), monde `dnd-6`. Le Clerc reçoit Silence (Manuel des joueurs, à volonté) et pose la Sphère (6 m) sur le Zombi,
- * lui-même hors de la zone. Vérifie :
- *  - le Zombi, déjà dedans à la pose, porte l'effet (Assourdi, `silenced`) ;
- *  - il sort de la zone : l'effet part (comportement `applyActiveEffect` du cœur) ; il y revient : l'effet revient ;
- *  - la concentration du Clerc retirée : la zone disparaît, l'effet aussi ;
- *  - §226 : le Zombi désigné comme cible à l'utilisation ne reçoit pas de seconde copie (l'activité est utilitaire : avant, le moteur
- *    posait aussi ses effets sur chaque cible, une copie que la sortie de la zone ne retirait pas).
+ * Silence (SPEC §37.4), world `dnd-6`. The Clerc gets Silence (Player's Handbook, at will) and places the Sphere (6 m)
+ * on the Zombi, itself outside the area. Checks:
+ *  - the Zombi, already inside when it is placed, bears the effect (Deafened, `silenced`);
+ *  - it leaves the area: the effect goes (the core's `applyActiveEffect` behaviour); it comes back: the effect comes back;
+ *  - the Clerc's concentration removed: the area disappears, and the effect too;
+ *  - §226: the Zombi designated as a target at the use gets no second copy (the activity is a utility one: before, the engine
+ *    also placed its effects on each target, a copy that leaving the area did not remove).
  * AOE-V04 (#380 step 2): Silence again, the Zombi on a floor between the Sphere's origin and it: it keeps hearing; back on the
  * ground, nothing in between: it is silenced.
- * Remet positions, effets, zone et concentration.
+ * Puts back positions, effects, area and concentration.
  */
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Zombi absent: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -48,29 +48,29 @@ export default {
     const used = await ctx.use({ tokenId: cleric.id, itemId: silenceId, activityType: "utility", consume: false, targetTokenIds: [zombi.id],
       area: { shape: "circle", x: home.x + grid / 2, y: home.y + grid / 2, radius: 4 * grid } });
     regionId = used.regionId ?? null;
-    if ( !ctx.expect(!!regionId, "la Sphère est posée sur le Zombi") ) return;
+    if ( !ctx.expect(!!regionId, "the Sphere is placed on the Zombi") ) return;
     await pause(2500);
     const atCast = await silenced();
     ctx.expect(atCast.length === 1 && (atCast[0].statuses ?? []).includes("deafened"),
-      `déjà dedans à la pose, désigné comme cible : l'effet est porté, une seule fois (${atCast.map(e => `${e.name} [${(e.statuses ?? []).join(", ")}]`).join(" ; ")})`);
+      `already inside at placement, designated as a target: the effect is carried, only once (${atCast.map(e => `${e.name} [${(e.statuses ?? []).join(", ")}]`).join(" ; ")})`);
     const region = (await ctx.call("get-scene-object", { type: "Region", objectId: regionId })).data;
-    // §438 : Manuel 3.0.0 — la donnée porte son propre comportement (`dnd5e.applyActiveEffect`, l'effet « Silenced » du compendium
-    // d'effets) ; le moteur ne pose plus le sien (l'effet n'est porté qu'une fois, vérifié plus haut).
+    // §438: Handbook 3.0.0 — the data carries its own behavior (`dnd5e.applyActiveEffect`, the "Silenced" effect of the effects
+    // compendium); the engine no longer places its own (the effect is carried only once, checked above).
     const kinds = (region.behaviors ?? []).map(b => b.type);
     ctx.expect(kinds.some(t => ["applyActiveEffect", "dnd5e.applyActiveEffect"].includes(t)),
-      `la région porte un comportement « appliquer un effet », du cœur ou de dnd5e (${kinds.join(", ")})`);
+      `the region carries an « appliquer un effet » behavior, from core or dnd5e (${kinds.join(", ")})`);
 
-    // Sortie, puis retour.
+    // Leaving, then coming back.
     await ctx.call("move-token", { tokenId: zombi.id, x: home.x, y: home.y - 6 * grid, elevation: home.elevation });
     await pause(2500);
     const out = await silenced();
-    ctx.expect(!out.length, `sorti de la zone : l'effet part (${out.length})`);
+    ctx.expect(!out.length, `out of the area: the effect leaves (${out.length})`);
     await ctx.call("move-token", { tokenId: zombi.id, x: home.x, y: home.y, elevation: home.elevation });
     await pause(2500);
     const back = await silenced();
-    ctx.expect(back.length === 1, `revenu dans la zone : l'effet revient (${back.length})`);
+    ctx.expect(back.length === 1, `back in the area: the effect comes back (${back.length})`);
 
-    // Fin de la concentration : la zone disparaît, l'effet aussi.
+    // End of Concentration: the area disappears, and so does the effect.
     const target = await targetOf(cleric);
     for ( const e of (await added(cleric)).filter(e => (e.statuses ?? []).includes("concentrating")) ) {
       await ctx.call("remove-embedded-effect", { ...target, effectId: e._id ?? e.id });
@@ -79,7 +79,7 @@ export default {
     const gone = !(await ctx.call("get-scene-object", { type: "Region", objectId: regionId }).catch(() => null))?.data;
     if ( gone ) regionId = null;
     const after = await silenced();
-    ctx.expect(gone && !after.length, `concentration retirée : zone disparue (${gone}), effet retiré (${after.length})`);
+    ctx.expect(gone && !after.length, `concentration removed: area gone (${gone}), effect removed (${after.length})`);
 
     // AOE-V04 (#380 step 2): a floor 10 ft up, one square right of the Sphere's centre, between its point of origin and the Zombi
     // standing on it — the Zombi keeps hearing; back on the ground in the same square, nothing in between — it is silenced.
@@ -109,6 +109,6 @@ export default {
     const below = await silenced();
     ctx.expect(below.length === 1, `back on the ground, nothing in between: the Zombi is silenced, once (${below.length})`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

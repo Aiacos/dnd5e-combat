@@ -1,18 +1,21 @@
 /**
  * Arcana Unleashed, bench campaign C6: necromancy — family 6c (Death's Master, Spirit Lantern, Cursed Invocation).
  *  Death's Master, Extinguish Undead (`seesDrop` → `explode`; `noReactions`):
- *   - an Undead Bramo summoned (his Vestige Companion, Undead) drops to 0 → the question; yes, free (no slot) → the explosion on the
- *     creatures within 10 feet of it, not it: ceil(Hit Dice / 2)d6 necrotic (at least 1d6); a creature that fails can't take Reactions
- *     ("Extinguished");
- *   - an Undead he did not summon (the Zombi) drops to 0 → the question costs the Reaction and a level 5+ slot ("Expend Reaction/Slot").
- *  Spirit Lantern (`onFell`, Ward Ally, Repair Undead): lit, an enemy within its 60-foot Dim Light drops to 0 → a fragment regained;
- *   unlit → nothing; Ward Ally on the Guerrier → the Bandit's attack against him has Disadvantage (against Bramo: not); Repair Undead
- *   heals the Zombi, not the Guerrier.
- *  Cursed Invocation (Undead vestige's Divine Power): the Bandit cursed by Kaalisti's vestige has Disadvantage on attacks against the
+ *   - an Undead Bramo summoned (his Vestige Companion, Undead) drops to 0 → the question; yes, free (no slot) → the explosion on
+ *     the creatures within 10 feet of it, not it: ceil(Hit Dice / 2)d6 necrotic (at least 1d6); a creature that fails can't take
+ *     Reactions ("Extinguished");
+ *   - an Undead he did not summon (the Zombi) drops to 0 → the question costs the Reaction and a level 5+ slot ("Expend
+ *     Reaction/Slot").
+ *  Spirit Lantern (`onFell`, Ward Ally, Repair Undead): lit, an enemy within its 60-foot Dim Light drops to 0 → a fragment
+ *  regained;
+ *   unlit → nothing; Ward Ally on the Guerrier → the Bandit's attack against him has Disadvantage (against Bramo: not); Repair
+ *   Undead heals the Zombi, not the Guerrier.
+ *  Cursed Invocation (Undead vestige's Divine Power): the Bandit cursed by Kaalisti's vestige has Disadvantage on attacks against
+ *  the
  *   vestige and against Kaalisti, not against the Guerrier.
- * Arène de test: Bramo, Kaalisti, Guerrier, Bandit, Zombi; vestiges invoqués puis retirés. Needs the module active in the bench's world
- * copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : items prêtés, vestiges (tokens et acteurs), effets, emplacements, positions, PV.
+ * Arène de test: Bramo, Kaalisti, Guerrier, Bandit, Zombi; vestiges summoned then removed. Needs the module active in the bench's
+ * world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent items, vestiges (tokens and actors), effects, slots, positions, HP.
  */
 import { answerChoice, aun, available, lend, openDialogs, setSlots } from "../lib/arcana.mjs";
 
@@ -28,10 +31,10 @@ export default {
   name: "Arcana Unleashed C6 — nécromancie : Death's Master (explosion, gratuite ou non), Spirit Lantern, Cursed Invocation",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Bramo", "Kaalisti", "Guerrier", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const bramo = await ctx.token("Bramo");
     const warlock = await ctx.token("Kaalisti");
     const fighter = await ctx.token("Guerrier");
@@ -101,22 +104,22 @@ export default {
     await setSlots(ctx, bramo, { spell5: 1 });
     await pause(800);
     const vestige = await summon(bramo, companion.itemId, 28, 37);
-    if ( ctx.expect(!!vestige, `Bramo invoque un vestige mort-vivant (${vestige?.name ?? "rien"})`) ) {
+    if ( ctx.expect(!!vestige, `Bramo summons an undead vestige (${vestige?.name ?? "nothing"})`) ) {
       await ctx.setHp(bandit, 300);
       const s0 = await slot5();
       const d1 = await drop(vestige, /Death's Master|Extinguish/i);
       const extinguished = (await ctx.effectsFrom(bandit, "deaths-master")).some(e => !e.disabled);
-      ctx.log(`Death's Master, vestige : ${JSON.stringify({ ...d1, slot5: [s0, await slot5()], extinguished })}`);
-      ctx.expect(!!d1.asked, "le vestige tombe à 0 : la question Death's Master à Bramo");
+      ctx.log(`Death's Master, vestige: ${JSON.stringify({ ...d1, slot5: [s0, await slot5()], extinguished })}`);
+      ctx.expect(!!d1.asked, "the vestige drops to 0: the Death's Master question to Bramo");
       // The data's formula: `(ceil(max(@scaling, 1) / 2))d6`, @scaling = the Hit Dice the undead had left.
       const dice = Math.max(1, Math.ceil(Math.max(Number(d1.hd) || 0, 1) / 2));
       const necrotic = d1.damage.find(r => r.type === "necrotic");
       const m = /ceil\(max\((\d+),\s*1\)\s*\/\s*2\)\)d6|^(\d+)d6/.exec(necrotic?.formula ?? "");
       const rolled = m ? (m[1] !== undefined ? Math.max(1, Math.ceil(Math.max(Number(m[1]), 1) / 2)) : Number(m[2])) : null;
-      ctx.expect(rolled === dice, `explosion : ${dice}d6 nécrotiques, moitié des ${d1.hd} DV restants arrondie au-dessus, au moins 1 (${necrotic?.formula ?? "pas de jet"})`);
-      ctx.expect(d1.bandit < 300, `le Bandit, à 5 pieds, prend les dégâts (${d1.bandit})`);
-      ctx.expect((await slot5()) === s0, "un mort-vivant invoqué par Bramo : gratuit, pas d'emplacement");
-      ctx.expect(extinguished, "Dextérité ratée : le Bandit ne peut plus réagir (« Extinguished »)");
+      ctx.expect(rolled === dice, `explosion: ${dice}d6 necrotic, half the ${d1.hd} remaining HD rounded up, at least 1 (${necrotic?.formula ?? "no roll"})`);
+      ctx.expect(d1.bandit < 300, `the Bandit, 5 feet away, takes the damage (${d1.bandit})`);
+      ctx.expect((await slot5()) === s0, "an undead summoned by Bramo: free, no slot");
+      ctx.expect(extinguished, "Dexterity failed: the Bandit can no longer react (« Extinguished »)");
       await ctx.removeEffectsFrom(bandit, "deaths-master").catch(() => {});
     }
     await clearSummons();
@@ -128,10 +131,10 @@ export default {
       await ctx.setHp(bandit, 300);
       const s0 = await slot5();
       const d2 = await drop(zombi, /Death's Master|Expend|Extinguish/i);
-      ctx.log(`Death's Master, Zombi : ${JSON.stringify({ ...d2, slot5: [s0, await slot5()] })}`);
-      ctx.expect(!!d2.asked, "le Zombi tombe à 0 : la question Death's Master");
-      ctx.expect((s0 === 1) && ((await slot5()) === 0), `un mort-vivant qu'il n'a pas invoqué : un emplacement de niveau 5 dépensé (${s0} → ${await slot5()})`);
-      ctx.expect(d2.bandit < 300, `l'explosion touche le Bandit (${d2.bandit})`);
+      ctx.log(`Death's Master, Zombi: ${JSON.stringify({ ...d2, slot5: [s0, await slot5()] })}`);
+      ctx.expect(!!d2.asked, "the Zombi drops to 0: the Death's Master question");
+      ctx.expect((s0 === 1) && ((await slot5()) === 0), `an undead they did not summon: a level 5 slot spent (${s0} → ${await slot5()})`);
+      ctx.expect(d2.bandit < 300, `the explosion hits the Bandit (${d2.bandit})`);
       await ctx.removeStatusEffects(zombi, "dead").catch(() => {});
       await ctx.setHp(zombi, 100);
       await ctx.removeEffectsFrom(bandit, "deaths-master").catch(() => {});
@@ -159,8 +162,8 @@ export default {
       let on = false;
       for ( let i = 0; (i < 10) && !on; i++ ) { on = await lit(); if ( !on ) await pause(1000); }
       const u0 = await uses();
-      ctx.log(`Spirit Lantern, lancée : ${JSON.stringify({ error: c?.error ?? null, on, uses: u0 })}`);
-      ctx.expect(on, "la lanterne est allumée (effet sur Bramo)");
+      ctx.log(`Spirit Lantern, cast: ${JSON.stringify({ error: c?.error ?? null, on, uses: u0 })}`);
+      ctx.expect(on, "the lantern is lit (effect on Bramo)");
       if ( u0 && (u0.max > 0) ) {
         await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.uses.spent": args.n });`, { t: bramo.id, i: lantern, n: u0.max });
         await pause(800);
@@ -168,17 +171,17 @@ export default {
         await fell();
         let gained = null;
         for ( let i = 0; (i < 12) && !(gained?.value > 0); i++ ) { await pause(1000); gained = await uses(); }
-        ctx.expect(gained?.value === 1, `allumée : le Bandit tombe à 9 m → un fragment regagné (${JSON.stringify(gained)})`);
+        ctx.expect(gained?.value === 1, `lit: the Bandit drops within 9 m → a fragment regained (${JSON.stringify(gained)})`);
         await ctx.removeStatusEffects(bandit, "dead").catch(() => {});
         // Unlit: the lantern's effect on Bramo (the copy the cast placed) taken off, the Bandit drops again → nothing.
         await ctx.removeEffectsFrom(bramo, "spirit-lantern").catch(() => {});
-        ctx.expect(!(await lit()), "la lanterne est éteinte");
+        ctx.expect(!(await lit()), "the lantern is out");
         await script(`await canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.update({ "system.uses.spent": args.n });`, { t: bramo.id, i: lantern, n: u0.max });
         await pause(800);
         await fell();
         await pause(5000);
         const none = await uses();
-        ctx.expect(none?.value === 0, `éteinte : rien (${JSON.stringify(none)})`);
+        ctx.expect(none?.value === 0, `out: nothing (${JSON.stringify(none)})`);
         await ctx.removeStatusEffects(bandit, "dead").catch(() => {});
         await ctx.setHp(bandit, 300);
       }
@@ -189,7 +192,7 @@ export default {
       if ( w?.usageMessageId ) await ctx.settle(w.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       let warded = false;
       for ( let i = 0; (i < 10) && !warded; i++ ) { warded = (await ctx.effectsFrom(fighter, "spirit-lantern")).some(e => !e.disabled); if ( !warded ) await pause(1000); }
-      ctx.expect(warded, `Ward Ally posé sur le Guerrier (${w?.error ?? "ok"})`);
+      ctx.expect(warded, `Ward Ally placed on the Guerrier (${w?.error ?? "ok"})`);
       await at(bandit, 26, 37);
       await pause(1000);
       const scimitar = await ctx.itemId(bandit.id, "scimitar");
@@ -204,9 +207,9 @@ export default {
       };
       const onWarded = await attackMode(fighter);
       const onBramo = await attackMode(bramo);
-      ctx.log(`Ward Ally : ${JSON.stringify({ onWarded, onBramo })}`);
-      ctx.expect((onWarded?.mode === -1) || /kl/.test(onWarded?.formula ?? ""), `l'attaque du Bandit contre le Guerrier protégé : désavantage (${onWarded?.formula})`);
-      ctx.expect(!((onBramo?.mode === -1) || /kl/.test(onBramo?.formula ?? "")), `contre Bramo : sans désavantage (${onBramo?.formula})`);
+      ctx.log(`Ward Ally: ${JSON.stringify({ onWarded, onBramo })}`);
+      ctx.expect((onWarded?.mode === -1) || /kl/.test(onWarded?.formula ?? ""), `the Bandit's attack against the warded Guerrier: disadvantage (${onWarded?.formula})`);
+      ctx.expect(!((onBramo?.mode === -1) || /kl/.test(onBramo?.formula ?? "")), `against Bramo: without disadvantage (${onBramo?.formula})`);
       await ctx.removeEffectsFrom(fighter, "spirit-lantern").catch(() => {});
       await ctx.setHp(fighter, 13); await ctx.setHp(bramo, (await hpOf(bramo))?.max ?? 32);
     }
@@ -226,9 +229,9 @@ export default {
       await pause(800);
       const rz = await repair(zombi, 50);
       const rf = await repair(fighter, 5);
-      ctx.log(`Repair Undead : ${JSON.stringify({ rz, rf })}`);
-      ctx.expect(rz.after > rz.before, `le Zombi (mort-vivant) est soigné (${rz.before} → ${rz.after})`);
-      ctx.expect(rf.after === rf.before, `le Guerrier (vivant) ne l'est pas (${rf.before} → ${rf.after})`);
+      ctx.log(`Repair Undead: ${JSON.stringify({ rz, rf })}`);
+      ctx.expect(rz.after > rz.before, `the Zombi (undead) is healed (${rz.before} → ${rz.after})`);
+      ctx.expect(rf.after === rf.before, `the Guerrier (living) is not (${rf.before} → ${rf.after})`);
       await ctx.setHp(zombi, 100); await ctx.setHp(fighter, 13);
     }
 
@@ -237,7 +240,7 @@ export default {
       const comp = await lend(ctx, warlock, aun("subclasses", "aunVestigeCompan"));
       await setSlots(ctx, warlock, { pact: 2 });
       const v = await summon(warlock, comp.itemId, 23, 40);
-      if ( ctx.expect(!!v, `Kaalisti invoque son vestige (${v?.name ?? "rien"})`) ) {
+      if ( ctx.expect(!!v, `Kaalisti summons their vestige (${v?.name ?? "nothing"})`) ) {
         await at(bandit, 23, 39); await at(fighter, 24, 39);
         await pause(1200);
         const power = await ctx.itemId(v.id, "divine-power");
@@ -247,7 +250,7 @@ export default {
         await unrig();
         let cursed = false;
         for ( let i = 0; (i < 10) && !cursed; i++ ) { cursed = (await ctx.effectsFrom(bandit, "divine-power")).some(e => !e.disabled); if ( !cursed ) await pause(1000); }
-        ctx.expect(cursed, `le Bandit est maudit (${c?.error ?? "ok"})`);
+        ctx.expect(cursed, `the Bandit is cursed (${c?.error ?? "ok"})`);
         const scimitar = await ctx.itemId(bandit.id, "scimitar");
         const mode = async target => {
           const since = await ctx.lastMessageId();
@@ -261,16 +264,16 @@ export default {
         const onVestige = await mode(v);
         const onWarlock = await mode(warlock);
         const onFighter = await mode(fighter);
-        ctx.log(`Cursed Invocation : ${JSON.stringify({ onVestige, onWarlock, onFighter })}`);
-        ctx.expect(dis(onVestige), `contre le vestige : désavantage (${onVestige?.formula})`);
-        ctx.expect(dis(onWarlock), `contre Kaalisti : désavantage (${onWarlock?.formula})`);
-        ctx.expect(!dis(onFighter), `contre le Guerrier : sans désavantage (${onFighter?.formula})`);
+        ctx.log(`Cursed Invocation: ${JSON.stringify({ onVestige, onWarlock, onFighter })}`);
+        ctx.expect(dis(onVestige), `against the vestige: disadvantage (${onVestige?.formula})`);
+        ctx.expect(dis(onWarlock), `against Kaalisti: disadvantage (${onWarlock?.formula})`);
+        ctx.expect(!dis(onFighter), `against the Guerrier: without disadvantage (${onFighter?.formula})`);
         await ctx.removeEffectsFrom(bandit, "divine-power").catch(() => {});
       }
       await clearSummons();
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

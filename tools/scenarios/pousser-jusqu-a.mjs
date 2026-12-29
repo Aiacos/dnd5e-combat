@@ -9,8 +9,10 @@
  *  - no answer before the timer (4 s): the full distance.
  * Repelling Blast also at character level 5 (two beams): each beam that hits asks its own question.
  * Shield of the Cavalier: Prone is still applied even at 0 ft (#358 step 7 will ask it); only logged here.
+ * The GM's console: the core error that BLFX's own macro for Bigby's Hand may cause is left out (lib/blfx-early-image.mjs); any other fails.
  * Fixed: the windows' timer (4 s, not unlimited). Restored: positions, HP, states, lent items, summoned tokens, class level.
  */
+import { watchEarlyImages } from "../lib/blfx-early-image.mjs";
 import { askTheGm, pause, pushQuestions } from "../lib/push-question.mjs";
 
 const MODULE_ID = "dnd5e-combat";
@@ -82,11 +84,12 @@ export default {
       }
     };
     ctx.restore(remettre);
+    const consoleErrors = await watchEarlyImages(ctx);
     const part = async (name, fn) => {
       try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await remettre();
       await pause(800);
-      const errors = await ctx.clientErrors();
+      const errors = await consoleErrors();
       ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 

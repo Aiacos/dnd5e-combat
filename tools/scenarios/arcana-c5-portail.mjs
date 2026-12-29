@@ -3,11 +3,11 @@
  *  - the Magicien's turn, all his movement left: Portal Step used → 15 feet taken from the turn's movement (budget `stood`), the
  *    "used this turn" mark set;
  *  - again the same turn: refused (once per turn) — the warning window; answered no → nothing spent;
- *  - his next turn, after walking 20 of his 30 feet (10 left): refused (not enough movement) — the window; answered no → nothing spent;
- *    forced ("do it anyway", the scenario's confirmed use) → used, the 15 feet counted.
- * Not played: the same on a player's client (the budget written by the player who owns the combatant — the bench plays with the GM).
- * Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
- * Remis en état : aptitude prêtée, positions, combat.
+ *  - his next turn, after walking 20 of his 30 feet (10 left): refused (not enough movement) — the window; answered no → nothing
+ *    spent; forced ("do it anyway", the scenario's confirmed use) → used, the 15 feet counted.
+ * Not played: the same on a player's client (the budget written by the player who owns the combatant — the bench plays with the
+ * GM). Arène de test: Magicien, Bandit. Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`.
+ * Restored: lent feature, positions, combat.
  */
 import { aun, available, lend } from "../lib/arcana.mjs";
 
@@ -18,9 +18,9 @@ export default {
   name: "Arcana Unleashed C5 — Portal Jumper : 4,50 m de déplacement, une fois par tour, refus forçable",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -53,7 +53,7 @@ export default {
     const budget = async () => (await ctx.engine("budget", { tokenId: mage.id }).catch(() => null)) ?? {};
     const stood = async () => Number((await budget()).stood) || 0;
     const windows = async () => (await ctx.engine("windows").catch(() => [])) ?? [];
-    /** A use the engine judges (not confirmed): the window it opens is closed (answered no). Rend the windows seen. */
+    /** A use the engine judges (not confirmed): the window it opens is closed (answered no). Returns the windows seen. */
     const refused = async () => {
       const known = new Set((await windows()).map(w => w.id));
       const since = await ctx.lastMessageId();
@@ -69,43 +69,43 @@ export default {
       return { seen, cards: cards.length, text: texts.join(" | ") };
     };
 
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn") ) return;
     const s0 = await stood();
     const b0 = await budget();
     await ctx.use({ tokenId: mage.id, itemId: feat, activityId: STEP });
     await pause(2500);
     const s1 = await stood();
     const mark = await script(`return canvas.tokens.get(args.t)?.actor?.getFlag("dnd5e-combat", "usedOnTurn")?.[args.a] ?? null;`, { t: mage.id, a: STEP });
-    ctx.log(`budget avant ${JSON.stringify(b0)} ; après stood=${s1} ; marque ${mark}`);
-    ctx.expect(Math.abs((s1 - s0) - 15) < 0.01, `Portal Step : 4,50 m retirés du déplacement du tour (stood ${s0} → ${s1})`);
-    ctx.expect(!!mark, `la marque « utilisée ce tour » est posée (${mark})`);
+    ctx.log(`budget before ${JSON.stringify(b0)}; after stood=${s1}; mark ${mark}`);
+    ctx.expect(Math.abs((s1 - s0) - 15) < 0.01, `Portal Step: 4.5 m taken off the turn's movement (stood ${s0} → ${s1})`);
+    ctx.expect(!!mark, `the « utilisée ce tour » mark is placed (${mark})`);
 
     const again = await refused();
-    ctx.log(`second usage : ${again.text || again.seen.map(w => w.title).join(", ") || "aucune fenêtre"}, ${again.cards} carte(s)`);
-    ctx.expect(again.seen.length > 0, "second usage du même tour : refusé, la fenêtre « faire quand même » s'ouvre");
-    ctx.expect(!again.cards && (Math.abs((await stood()) - s1) < 0.01), "réponse non : rien utilisé, rien dépensé");
+    ctx.log(`second use: ${again.text || again.seen.map(w => w.title).join(", ") || "no window"}, ${again.cards} card(s)`);
+    ctx.expect(again.seen.length > 0, "second use of the same turn: refused, the « faire quand même » window opens");
+    ctx.expect(!again.cards && (Math.abs((await stood()) - s1) < 0.01), "answer no: nothing used, nothing spent");
 
     // Next turn: 20 of the 30 feet walked, 10 left.
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500);
-    if ( !ctx.expect(await turnOf(mage), "tour suivant du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's next turn") ) return;
     const walked = await ctx.engine("move", { tokenId: mage.id, cell: await script(`const t = canvas.tokens.get(args.t).document;
       return canvas.grid.getOffset({ x: t.x + (4 * canvas.grid.size) + 1, y: t.y + 1 });`, { t: mage.id }) }).catch(err => ({ error: err.message }));
     await pause(1500);
     const moved = (await ctx.position(mage)).x - anchor.x;
-    ctx.log(`après la marche : ${moved / grid} case(s) ; ${walked?.error ?? "ok"}`);
-    ctx.expect(moved === 4 * grid, "le Magicien a marché 6 m (3 m restants)");
+    ctx.log(`after the walk: ${moved / grid} square(s); ${walked?.error ?? "ok"}`);
+    ctx.expect(moved === 4 * grid, "the Magicien walked 6 m (3 m left)");
     const s2 = await stood();
     const short = await refused();
-    ctx.log(`3 m restants : ${short.text || short.seen.map(w => w.title).join(", ") || "aucune fenêtre"}, ${short.cards} carte(s)`);
-    ctx.expect(!!short.text && (short.text !== again.text), "la raison n'est plus « une fois par tour » mais le déplacement");
-    ctx.expect(short.seen.length > 0, "3 m de déplacement restants (moins de 4,50 m) : refusé, la fenêtre s'ouvre");
-    ctx.expect(!short.cards && (Math.abs((await stood()) - s2) < 0.01), "réponse non : rien utilisé, rien dépensé");
+    ctx.log(`3 m left: ${short.text || short.seen.map(w => w.title).join(", ") || "no window"}, ${short.cards} card(s)`);
+    ctx.expect(!!short.text && (short.text !== again.text), "the reason is no longer « une fois par tour » but movement");
+    ctx.expect(short.seen.length > 0, "3 m of movement left (less than 4.5 m): refused, the window opens");
+    ctx.expect(!short.cards && (Math.abs((await stood()) - s2) < 0.01), "answer no: nothing used, nothing spent");
     await ctx.use({ tokenId: mage.id, itemId: feat, activityId: STEP });
     await pause(2500);
     const s3 = await stood();
-    ctx.expect(Math.abs((s3 - s2) - 15) < 0.01, `forcé : utilisé, 4,50 m comptés (stood ${s2} → ${s3})`);
+    ctx.expect(Math.abs((s3 - s2) - 15) < 0.01, `forced: used, 4.5 m counted (stood ${s2} → ${s3})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

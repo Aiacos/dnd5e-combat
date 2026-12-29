@@ -25,7 +25,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const rogue = await ctx.token("Roublard");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");

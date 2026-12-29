@@ -1,15 +1,16 @@
 /**
  * Arcana Unleashed, bench campaign C3 (theme D, checks 16 and 22): the Concentration save and what helps it.
  *  16. The Concentration card: the save dnd5e rolls for the engine's request carries the DC in `rolls[0].options.target` (what the
- *      Core reads to offer a die after a failed save); Scholar's Anchoring Bangle (`rollBonus.succeed`): a failed save → its question;
- *      accepted → the concentration holds, the bangle's use is spent; with no use left → no question, the concentration ends. Ring of
- *      Dedicated Focus: a failed save → its question; accepted → one Hit Point Die spent (also in `arcana-c1-consommation`).
- *  22. Conjuration Adept (`effectWhile.if.concentratingOn` + `boosted`): the feat raised Intelligence — "Conjuration Focus (INT)" is
- *      on while the Magicien concentrates on a Conjuration spell (Flaming Sphere), off once the concentration ends, off while
+ *      Core reads to offer a die after a failed save); Scholar's Anchoring Bangle (`rollBonus.succeed`): a failed save → its
+ *      question; accepted → the concentration holds, the bangle's use is spent; with no use left → no question, the concentration
+ *      ends. Ring of Dedicated Focus: a failed save → its question; accepted → one Hit Point Die spent (also in
+ *      `arcana-c1-consommation`).
+ *  22. Conjuration Adept (`effectWhile.if.concentratingOn` + `boosted`): the feat raised Intelligence — "Conjuration Focus (INT)"
+ *      is on while the Magicien concentrates on a Conjuration spell (Flaming Sphere), off once the concentration ends, off while
  *      concentrating on a Transmutation spell (Fly); the WIS and CHA effects stay off.
  * Dice: each failed save is a forced natural 1 (`rigD20`), the damage a fixed 10 (DC 10).
  * Arène de test: Magicien (wizard 5). Items lent (`lend`). Needs the module active in the bench's world copy:
- * `ACTIVER=dnd-arcana-unleashed`. Remis en état : items prêtés, PV, dés de vie, concentration.
+ * `ACTIVER=dnd-arcana-unleashed`. Restored: lent items, HP, Hit Dice, concentration.
  */
 import { answerChoice, aun, available, keepVitals, lend, openDialogs, readItem, vitals } from "../lib/arcana.mjs";
 
@@ -24,9 +25,9 @@ export default {
   name: "Arcana Unleashed C3 — concentration : DD sur la carte, Scholar's Anchoring Bangle, Ring of Dedicated Focus, Conjuration Adept",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     await keepVitals(ctx, wizard);
     const endConcentration = () => ctx.call("run-script", { code: `const a = canvas.tokens.get(args.t)?.actor;
@@ -59,29 +60,29 @@ export default {
     // 16. Scholar's Anchoring Bangle.
     const bangle = await lend(ctx, wizard, aun("items", "aunScholarsAncLx"), { ready: true });
     await concentrate("fly");
-    if ( !ctx.expect((await concentrating()) > 0, "le Magicien se concentre sur Vol") ) return;
+    if ( !ctx.expect((await concentrating()) > 0, "the Magicien concentrates on Vol") ) return;
     const asked = await failSave(/Bangle|Single-Minded/i, accept);
     const save = await lastSave();
-    ctx.log(`sauvegarde de concentration : ${JSON.stringify(save)} ; question : ${JSON.stringify(asked)}`);
-    ctx.expect(save?.target === 10, `la carte porte le DD dans rolls[0].options.target (${save?.target})`);
-    ctx.expect(save?.d20 === 1, `d20 forcé à 1 (${save?.d20}) : sauvegarde ratée (${save?.total} < 10)`);
-    ctx.expect(!!asked, "Bangle : la question vient après la sauvegarde ratée");
-    ctx.expect((await concentrating()) > 0, "Bangle accepté : la concentration tient");
+    ctx.log(`concentration save: ${JSON.stringify(save)}; question: ${JSON.stringify(asked)}`);
+    ctx.expect(save?.target === 10, `the card carries the DC in rolls[0].options.target (${save?.target})`);
+    ctx.expect(save?.d20 === 1, `d20 forced to 1 (${save?.d20}): save failed (${save?.total} < 10)`);
+    ctx.expect(!!asked, "Bangle: the question comes after the failed save");
+    ctx.expect((await concentrating()) > 0, "Bangle accepted: the concentration holds");
     const b1 = await readItem(ctx, wizard, bangle.itemId);
-    ctx.expect(b1?.uses?.spent === 1, `l'utilisation du bracelet est dépensée (${b1?.uses?.spent}/${b1?.uses?.max})`);
+    ctx.expect(b1?.uses?.spent === 1, `the bracelet's use is spent (${b1?.uses?.spent}/${b1?.uses?.max})`);
     const again = await failSave(/Bangle|Single-Minded/i, accept);
-    ctx.expect(!again, `Bangle sans utilisation : pas de question (${again?.title ?? "aucune"})`);
-    ctx.expect((await concentrating()) === 0, "la concentration est rompue");
+    ctx.expect(!again, `Bangle without a use: no question (${again?.title ?? "none"})`);
+    ctx.expect((await concentrating()) === 0, "the concentration is broken");
 
     // 16. Ring of Dedicated Focus (the bangle, spent, asks nothing).
     await lend(ctx, wizard, aun("items", "aunRingofDediccN"), { ready: true });
     await concentrate("fly");
     const v0 = await vitals(ctx, wizard);
     const ring = await failSave(/Dedicated Focus/i, accept);
-    ctx.log(`Ring of Dedicated Focus : ${JSON.stringify(ring)}`);
-    ctx.expect(!!ring, "Ring of Dedicated Focus : la question vient après la sauvegarde ratée");
+    ctx.log(`Ring of Dedicated Focus: ${JSON.stringify(ring)}`);
+    ctx.expect(!!ring, "Ring of Dedicated Focus: the question comes after the failed save");
     const v1 = await vitals(ctx, wizard);
-    ctx.expect(v1.hd === v0.hd - 1, `un seul dé de vie dépensé (${v0.hd} → ${v1.hd})`);
+    ctx.expect(v1.hd === v0.hd - 1, `a single hit die spent (${v0.hd} → ${v1.hd})`);
     await endConcentration();
 
     // 22. Conjuration Adept.
@@ -93,29 +94,29 @@ export default {
       if ( !adv ) return null;
       await item.update({ ["system.advancement." + (adv.id ?? adv._id) + ".value.assignments"]: { int: 1 } });
       return adv.id ?? adv._id;`, args: { t: wizard.id, i: adept.itemId } }))?.result;
-    if ( !ctx.expect(!!asi, `Conjuration Adept : l'amélioration de caractéristique porte sur l'Intelligence (${asi})`) ) return;
+    if ( !ctx.expect(!!asi, `Conjuration Adept: the ability score improvement goes to Intelligence (${asi})`) ) return;
     const states = async () => {
       await pause(1500);
       const item = await readItem(ctx, wizard, adept.itemId);
       return Object.fromEntries([[INT, "int"], [WIS, "wis"], [CHA, "cha"]].map(([id, k]) => [k, item?.effects?.find(e => e.id === id)?.disabled ?? null]));
     };
     const s0 = await states();
-    ctx.log(`sans concentration : ${JSON.stringify(s0)}`);
-    ctx.expect(s0.int === true, `sans concentration, Conjuration Focus (INT) est éteint (${s0.int})`);
+    ctx.log(`without concentration: ${JSON.stringify(s0)}`);
+    ctx.expect(s0.int === true, `without concentration, Conjuration Focus (INT) is off (${s0.int})`);
     await concentrate("flaming-sphere");
     const s1 = await states();
-    ctx.log(`concentration sur Sphère de feu (Invocation) : ${JSON.stringify(s1)}`);
-    ctx.expect(s1.int === false, `concentration d'Invocation : Conjuration Focus (INT) s'allume (${s1.int})`);
-    ctx.expect((s1.wis !== false) && (s1.cha !== false), `les effets WIS et CHA restent éteints (${s1.wis}, ${s1.cha})`);
+    ctx.log(`concentration on Sphère de feu (Conjuration): ${JSON.stringify(s1)}`);
+    ctx.expect(s1.int === false, `Conjuration concentration: Conjuration Focus (INT) turns on (${s1.int})`);
+    ctx.expect((s1.wis !== false) && (s1.cha !== false), `the WIS and CHA effects stay off (${s1.wis}, ${s1.cha})`);
     await endConcentration();
     const s2 = await states();
-    ctx.expect(s2.int === true, `fin de la concentration : Conjuration Focus (INT) s'éteint (${s2.int})`);
+    ctx.expect(s2.int === true, `end of concentration: Conjuration Focus (INT) turns off (${s2.int})`);
     await concentrate("fly");
     const s3 = await states();
-    ctx.expect(s3.int === true, `concentration de Transmutation (Vol) : Conjuration Focus (INT) reste éteint (${s3.int})`);
+    ctx.expect(s3.int === true, `Transmutation concentration (Vol): Conjuration Focus (INT) stays off (${s3.int})`);
     await endConcentration();
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

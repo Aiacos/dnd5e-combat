@@ -1,9 +1,9 @@
 /**
- * L'état obligatoire à 0 PV (SPEC §17.1), **hors combat** (le système, lui, ne le pose qu'en combat) :
- *  1. un PNJ ordinaire (le Zombi) mis à 0 PV reçoit Mort ;
- *  2. un PJ (le Guerrier dans `dnd-6`, Bramo dans `ravenloft`) mis à 0 PV reçoit Inconscient et À terre ;
- *  3. ses PV remontent : Inconscient tombe (À terre reste, comme le veut la règle).
- * Remis en état : PV, compteurs, états.
+ * The mandatory condition at 0 HP (SPEC §17.1), **out of combat** (the system only applies it in combat):
+ *  1. an ordinary NPC (the Zombie) set to 0 HP gets Dead;
+ *  2. a PC (the Fighter in `dnd-6`, Bramo in `ravenloft`) set to 0 HP gets Unconscious and Prone;
+ *  3. its HP go back up: Unconscious drops (Prone stays, as the rule has it).
+ * Restored: HP, counters, conditions.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const DOWNED = ["unconscious", "incapacitated", "prone", "dead", "stable", "bloodied"];
@@ -16,7 +16,7 @@ export default {
     const names = tokens.map(t => t.name);
     const npcName = ["Zombi"].find(n => names.includes(n));
     const pcName = ["Guerrier", "Bramo"].find(n => names.includes(n));
-    if ( !npcName || !pcName ) { ctx.log("Zombi ou PJ (Guerrier, Bramo) absent : non applicable"); return; }
+    if ( !npcName || !pcName ) { ctx.log("Zombi or PC (Guerrier, Bramo) missing: not applicable"); return; }
     const npc = await ctx.token(npcName);
     const pc = await ctx.token(pcName);
     const statusesOf = async token => (await ctx.effects(token)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []);
@@ -36,22 +36,22 @@ export default {
     ctx.restore(() => ctx.call("update-actor", { actorId: pc.actorId, actorData: {
       "system.attributes.death.success": 0, "system.attributes.death.failure": 0 } }));
 
-    // 1. PNJ ordinaire.
+    // 1. Ordinary NPC.
     await ctx.setHp(npc, 0);
     const npcStatuses = await waitFor(npc, s => s.includes("dead"));
-    ctx.expect(npcStatuses.includes("dead"), `${npc.name} à 0 PV : Mort (${npcStatuses.join(", ")})`);
+    ctx.expect(npcStatuses.includes("dead"), `${npc.name} at 0 HP: Mort (${npcStatuses.join(", ")})`);
 
-    // 2. PJ.
+    // 2. PC.
     const hpPc = await ctx.hp(pc);
     await ctx.setHp(pc, 0);
     const pcStatuses = await waitFor(pc, s => s.includes("unconscious") && s.includes("prone"));
     ctx.expect(pcStatuses.includes("unconscious") && pcStatuses.includes("prone"),
-      `${pc.name} à 0 PV : Inconscient et À terre (${pcStatuses.join(", ")})`);
-    ctx.expect(!pcStatuses.includes("dead"), `${pc.name} n'est pas mort`);
+      `${pc.name} at 0 HP: Inconscient and À terre (${pcStatuses.join(", ")})`);
+    ctx.expect(!pcStatuses.includes("dead"), `${pc.name} is not dead`);
 
-    // 3. Les PV remontent.
+    // 3. The HP go back up.
     await ctx.setHp(pc, hpPc);
     const after = await waitFor(pc, s => !s.includes("unconscious"));
-    ctx.expect(!after.includes("unconscious"), `${pc.name} soigné : plus Inconscient (${after.join(", ") || "aucun état"})`);
+    ctx.expect(!after.includes("unconscious"), `${pc.name} healed: no longer Inconscient (${after.join(", ") || "no status"})`);
   }
 };

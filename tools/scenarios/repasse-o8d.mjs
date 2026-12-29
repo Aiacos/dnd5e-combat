@@ -1,10 +1,12 @@
 /**
- * §347, lot O8d de la repasse des objets : défenses contre les seules attaques à distance. Arène de test (Guerrier, Clerc, Zombi).
- * Le Clerc juste au sud du Guerrier, le Zombi à 4 cases à l'est du Guerrier, une Arbalète légère en main.
- *  1. Bouclier antiprojectiles tenu : la CA du Guerrier contre le carreau vaut 2 de plus harmonisé que non harmonisé.
- *  2. Le Zombi tire sur le Clerc : le Guerrier réagit (prise d'office) et devient la cible.
- *  3. Bouclier d'attraction tenu et harmonisé : le carreau tiré sur le Clerc vise le Guerrier, sans réaction ; touché, il ne subit que
- *     la moitié des dégâts (Résistance). Non harmonisé : le carreau reste sur le Clerc.
+ * §347, batch O8d of the item pass: defenses against ranged attacks only. Test arena (Fighter, Cleric, Zombie).
+ * The Cleric just south of the Fighter, the Zombie 4 cells east of the Fighter, a Light Crossbow in hand.
+ *  1. Missile-Deflecting Shield held: the Fighter's AC against the bolt is 2 higher attuned than not attuned.
+ *  2. The Zombie shoots the Cleric: the Fighter reacts (taken automatically) and becomes the target.
+ *  3. Shield of Missile Attraction held and attuned: the bolt shot at the Cleric targets the Fighter, with no Reaction; on a hit,
+ *     it only takes half damage (Resistance). Not attuned: the bolt stays on the Cleric.
+ * Dice: the bolts of step 3 are forced to a natural 20 (`rigD20`). The Zombi (+0 to hit, 1d8 - 2) only lands on 19 or 20 against AC 19, and
+ * one hit in four deals nothing: twenty unforced tries failed about one play in five (twice in a row on 2026-12-29).
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -16,9 +18,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Clerc or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -38,8 +40,8 @@ export default {
     const attractor = await ctx.ensureItem(fighter, `${DMG}dmgShieldOfMissi`);
     await set(attractor, { system: { equipped: false, attuned: false } });
 
-    /** Le Zombi tire sur `target` (réactions prises d'office) ; rend la cible de la résolution et la résolution. */
-    // Une réaction avant le jet relance l'utilisation : la carte qui porte la résolution est alors la dernière depuis la borne.
+    /** The Zombie shoots at `target` (Reactions taken automatically); returns the resolution's target and the resolution. */
+    // A Reaction before the roll restarts the use: the card that carries the resolution is then the last one since the bound.
     const shoot = async (target, autoReact="first") => {
       const mark = await ctx.lastMessageId();
       const used = await ctx.use({ tokenId: zombi.id, itemId: bow, activityType: "attack", consume: false, targetTokenIds: [target.id],
@@ -60,7 +62,7 @@ export default {
       for ( const s of ["unconscious", "prone"] ) await ctx.removeStatusEffects(fighter, s).catch(() => {});
     };
 
-    // 1. CA contre le carreau.
+    // 1. AC against the bolt.
     await set(catcher, { system: { equipped: true, attuned: false } });
     await pause(400);
     const plain = (await shoot(fighter, "none")).t?.ac;
@@ -68,30 +70,31 @@ export default {
     await set(catcher, { system: { equipped: true, attuned: true } });
     await pause(400);
     const shielded = (await shoot(fighter, "none")).t?.ac;
-    ctx.expect(Number.isFinite(plain) && (shielded === plain + 2), `Bouclier antiprojectiles : CA ${plain} → ${shielded} contre le carreau`);
+    ctx.expect(Number.isFinite(plain) && (shielded === plain + 2), `Bouclier antiprojectiles: AC ${plain} → ${shielded} against the bolt`);
 
     // 2. Interception.
     await standUp();
     const caught = await shoot(cleric);
-    ctx.expect(caught.t?.name === "Guerrier", `Le Guerrier intercepte le carreau tiré sur le Clerc (cible : ${caught.t?.name ?? "?"})`);
+    ctx.expect(caught.t?.name === "Guerrier", `The Guerrier intercepts the bolt shot at the Clerc (target: ${caught.t?.name ?? "?"})`);
     await set(catcher, { system: { equipped: false, attuned: false } });
     await standUp();
 
-    // 3. Bouclier d'attraction.
+    // 3. Shield of Missile Attraction.
     await set(attractor, { system: { equipped: true, attuned: false } });
     await pause(400);
     const free = await shoot(cleric, "none");
-    ctx.expect(free.t?.name === "Clerc", `Bouclier d'attraction non harmonisé : le carreau reste sur le Clerc (${free.t?.name ?? "?"})`);
+    ctx.expect(free.t?.name === "Clerc", `Bouclier d'attraction not attuned: the bolt stays on the Clerc (${free.t?.name ?? "?"})`);
     await ctx.setHp(cleric, hpC);
     await set(attractor, { system: { equipped: true, attuned: true } });
     await pause(400);
     let halved = null;
     for ( let i = 0; (i < 20) && (halved === null); i++ ) {
       await standUp();
+      await ctx.engine("rigD20", { face: 20, count: 2 });   // the attack, then the first damage die (its highest face)
       const { t, used } = await shoot(cleric, "none");
-      if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction : le carreau tiré sur le Clerc vise le Guerrier (${t?.name ?? "?"})`);
+      if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction: the bolt shot at the Clerc targets the Guerrier (${t?.name ?? "?"})`);
       if ( !t?.hit ) continue;
-      // La carte de dégâts suit le jet et ses animations : en fin de longue passe, elle peut tarder plusieurs secondes.
+      // The damage card follows the roll and its animations: at the end of a long pass, it may be several seconds late.
       let damage = null;
       for ( let w = 0; !damage && (w < 10); w++ ) {
         await pause(1000);
@@ -103,7 +106,7 @@ export default {
       if ( total > 0 ) halved = { total, lost };
     }
     ctx.expect(!!halved && (halved.lost === Math.floor(halved.total / 2)),
-      `Résistance : ${halved?.total ?? "?"} dégâts de carreau, ${halved?.lost ?? "?"} PV perdus`);
+      `Resistance: ${halved?.total ?? "?"} bolt damage, ${halved?.lost ?? "?"} HP lost`);
     await set(attractor, { system: { equipped: false, attuned: false } });
   }
 };

@@ -1,16 +1,17 @@
 /**
- * Sorts du clerc et du druide codés mais jamais joués (issues #4 à #6, le 2026-09-27). Le Clerc lance (sorts ajoutés à
- * volonté pour le scénario, retirés à la fin), le Zombi (mort-vivant) frappe ou subit :
- *  1. Protection contre le mal et le bien sur le Guerrier : l'attaque du Zombi a le Désavantage ; sans la protection, non.
- *  2. Lien de protection sur le Guerrier : le Zombi le touche, le Clerc perd autant de PV — par le moteur (le drapeau de
- *     BLFX, s'il en pose un, est retiré de l'effet pour que ce soit le moteur qui partage).
- *  3. Cécité/surdité sur le Zombi, Cécité choisie : un seul effet (Aveuglé) ; au combat, sauvegarde répétée à la fin de
- *     chacun de ses tours, l'effet tombe sur une réussite.
- *  4. Tempête de neige sur le Zombi : rien à la pose (§300) ; au début de son tour, le sort rejoue (message marqué `areaTick`).
- *  5. Aura de vitalité, « Soins de début de tour » sur le Guerrier blessé : le soin lancé est appliqué.
- *  6. Convocation de fée, au combat : l'esprit entre juste après le Clerc (initiative entre le Clerc et le suivant) ; la fin
- *     de la concentration le retire. Placement à une case fixe (`api.mcp.summonAt`).
- * Chaque partie remet PV, effets, états, zones, positions et combat.
+ * Cleric and druid spells coded but never played (issues #4 to #6, 2026-09-27). The Cleric casts (spells added at
+ * will for the scenario, removed at the end), the Zombie (Undead) strikes or suffers:
+ *  1. Protection from Evil and Good on the Fighter: the Zombie's attack has Disadvantage; without the protection, not.
+ *  2. Warding Bond on the Fighter: the Zombie hits him, the Cleric loses as many HP — through the engine (the BLFX
+ *     flag, if one is placed, is removed from the effect so that the engine does the sharing).
+ *  3. Blindness/Deafness on the Zombie, Blindness chosen: a single effect (Blinded); in combat, repeated saving throw at the end of
+ *     each of its turns, the effect ends on a success.
+ *  4. Sleet Storm on the Zombie: nothing at placement (§300); at the start of its turn, the spell replays (message marked
+ *     `areaTick`).
+ *  5. Aura of Vitality, "Start-of-turn healing" on the wounded Fighter: the healing cast is applied.
+ *  6. Summon Fey, in combat: the spirit enters right after the Cleric (Initiative between the Cleric and the next one);
+ *     the end of Concentration removes it. Placement on a fixed cell (`api.mcp.summonAt`).
+ * Each part puts back HP, effects, conditions, areas, positions and combat.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -23,7 +24,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -62,7 +63,7 @@ export default {
     ctx.restore(reset);
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await reset(); }
     };
     const named = async (t, pattern) => (await ctx.effects(t)).filter(e => pattern.test(e.name ?? ""));
@@ -80,7 +81,7 @@ export default {
       await ctx.call("move-token", { tokenId: zombi.id, x: p.x - grid, y: p.y, elevation: p.elevation });
       await pause(800);
     };
-    /** Une attaque du Zombi ; `untilHit` : rejouée jusqu'à toucher. Rend la résolution, le jet et les messages. */
+    /** A Zombie attack; `untilHit`: replayed until it hits. Returns the resolution, the roll and the messages. */
     const strike = async (target, { untilHit=false }={}) => {
       for ( let i = 0; i < (untilHit ? 20 : 1); i++ ) {
         const since = await ctx.lastMessageId();
@@ -108,46 +109,46 @@ export default {
       ctx.ownCombat = null;
     };
 
-    // 1. Protection contre le mal et le bien.
+    // 1. Protection from Evil and Good.
     await part("Protection contre le mal et le bien", async () => {
-      if ( !ctx.expect(!!weapon, `le Zombi a une attaque (${weapon?.name})`) ) return;
+      if ( !ctx.expect(!!weapon, `the Zombi has an attack (${weapon?.name})`) ) return;
       await castOn("protection-from-evil-and-good", fighter);
-      ctx.expect((await named(fighter, /Protégé|Protected/i)).length === 1, "Protection : l'effet est posé sur le Guerrier");
+      ctx.expect((await named(fighter, /Protégé|Protected/i)).length === 1, "Protection: the effect is on the Guerrier");
       await nextTo(fighter);
       const withIt = await strike(fighter);
-      ctx.expect(withIt?.attack?.options?.advantageMode === -1, `attaque du Zombi (mort-vivant) contre le Guerrier protégé : Désavantage (${withIt?.attack?.formula}, mode ${withIt?.attack?.options?.advantageMode})`);
+      ctx.expect(withIt?.attack?.options?.advantageMode === -1, `Zombi (Undead) attack against the protected Guerrier: Disadvantage (${withIt?.attack?.formula}, mode ${withIt?.attack?.options?.advantageMode})`);
       await clearNew(fighter);
       await clearNew(cleric);
       await pause(800);
       const without = await strike(fighter);
-      ctx.expect(without?.attack?.options?.advantageMode !== -1, `sans la protection : pas de Désavantage (${without?.attack?.formula}, mode ${without?.attack?.options?.advantageMode})`);
+      ctx.expect(without?.attack?.options?.advantageMode !== -1, `without the protection: no Disadvantage (${without?.attack?.formula}, mode ${without?.attack?.options?.advantageMode})`);
     });
 
-    // 2. Lien de protection, par le moteur.
+    // 2. Warding Bond, through the engine.
     await part("Lien de protection", async () => {
       if ( !weapon ) return;
       await castOn("warding-bond", fighter);
       const bond = (await named(fighter, /^Lié$|Warding Bond|Bond/i))[0];
-      if ( !ctx.expect(!!bond, "Lien de protection : l'effet « Lié » est posé sur le Guerrier") ) return;
+      if ( !ctx.expect(!!bond, "Lien de protection: the « Lié » effect is on the Guerrier") ) return;
       if ( bond.flags?.["boss-loot-assets-premium"]?.blfxCustom ) {
         await ctx.call("upsert-embedded-effect", { ...(await targetOf(fighter)), match: { path: "_id", value: bond._id ?? bond.id },
           effectData: { "flags.boss-loot-assets-premium.-=blfxCustom": null } });
-        ctx.log("drapeau BLFX retiré de l'effet : c'est le moteur qui partage");
+        ctx.log("BLFX flag removed from the effect: the engine does the sharing");
       }
       await nextTo(fighter);
-      // Des PV temporaires laissés par un scénario précédent absorberaient la part du Clerc : retirés le temps de la lecture.
+      // Temporary Hit Points left by a previous scenario would absorb the Cleric's share: removed for the duration of the reading.
       await ctx.call("update-actor", { actorId: cleric.actorId, actorData: { "system.attributes.hp.temp": 0 } }).catch(() => {});
       const clericBefore = await ctx.hp(cleric);
       const hit = await strike(fighter, { untilHit: true });
-      if ( !ctx.expect(!!hit, "le Zombi touche le Guerrier (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!hit, "the Zombi hits the Guerrier (20 tries at most)") ) return;
       const lostFighter = hp0.get(fighter.id) - await ctx.hp(fighter);
       const lostCleric = clericBefore - await ctx.hp(cleric);
       const shared = hit.messages.some(m => m.flags?.[MODULE_ID]?.shared) || (await ctx.engineLog()).slice(-15).some(l => /partag|Lien|shar|link/i.test(l));
-      ctx.expect(shared, "partage annoncé par le moteur");
-      ctx.expect((lostFighter > 0) && (lostCleric === Math.min(lostFighter, clericBefore)), `le Guerrier perd ${lostFighter} PV, le Clerc aussi : ${lostCleric}`);
+      ctx.expect(shared, "sharing announced by the engine");
+      ctx.expect((lostFighter > 0) && (lostCleric === Math.min(lostFighter, clericBefore)), `the Guerrier loses ${lostFighter} HP, the Clerc too: ${lostCleric}`);
     });
 
-    // 3. Cécité/surdité, Cécité choisie, puis sauvegarde répétée en fin de tour.
+    // 3. Blindness/Deafness, Blindness chosen, then repeated saving throw at end of turn.
     await part("Cécité/surdité", async () => {
       let blinded = null;
       for ( let n = 1; (n <= 20) && !blinded; n++ ) {
@@ -155,12 +156,12 @@ export default {
         const posed = await named(zombi, /Cécité|Surdité|Blind|Deaf/i);
         if ( posed.length ) blinded = posed;
       }
-      if ( !ctx.expect(!!blinded, "Cécité/surdité : le Zombi rate une sauvegarde (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!blinded, "Cécité/surdité: the Zombi fails a save (20 tries at most)") ) return;
       ctx.expect((blinded.length === 1) && (await statuses(zombi)).includes("blinded") && !(await statuses(zombi)).includes("deafened"),
-        `un seul effet, Aveuglé (${blinded.map(e => e.name).join(", ")})`);
+        `a single effect, Aveuglé (${blinded.map(e => e.name).join(", ")})`);
       await combatWith([cleric, zombi], [[cleric, 20], [zombi, 10]]);
-      // Le sort dure 1 minute (10 rounds) : on s'arrête avant, pour que l'effet ne tombe que sur une sauvegarde réussie.
-      // Deux combattants : un changement de tour sur deux finit le tour du Zombi.
+      // The spell lasts 1 minute (10 rounds): we stop before, so that the effect ends only on a successful saving throw.
+      // Two combatants: every second turn change ends the Zombie's turn.
       let removed = null;
       let resaves = 0;
       for ( let turn = 0; (turn < 16) && !removed; turn++ ) {
@@ -174,15 +175,16 @@ export default {
         const t = r?.targets?.find(x => x.name === "Zombi");
         await pause(800);
         const still = (await statuses(zombi)).includes("blinded");
-        ctx.expect(!!t?.save && (still === !t.save.success), `sauvegarde répétée ${t?.save?.total} contre DD ${r?.plan?.save?.dc} : ${t?.save?.success ? "réussie, Aveuglé retiré" : "ratée, Aveuglé reste"}`);
+        ctx.expect(!!t?.save && (still === !t.save.success), `repeated save ${t?.save?.total} against DC ${r?.plan?.save?.dc}: ${t?.save?.success ? "success, Aveuglé removed" : "failure, Aveuglé stays"}`);
         if ( !still ) removed = t;
       }
-      ctx.expect(resaves > 0, `sauvegarde répétée jouée à la fin des tours du Zombi (${resaves})`);
-      ctx.expect(!!removed?.save?.success, "Aveuglé tombe sur une sauvegarde répétée réussie (en 8 rounds au plus)");
+      ctx.expect(resaves > 0, `repeated save played at the end of the Zombi's turns (${resaves})`);
+      ctx.expect(!!removed?.save?.success, "Aveuglé drops on a successful repeated save (within 8 rounds)");
       await endCombat();
     });
 
-    // 4. Tempête de neige : rien à la pose (§300, texte 2024 : sauvegarde à l'entrée et au début du tour), rejeu au début du tour du Zombi.
+    // 4. Sleet Storm: nothing at placement (§300, 2024 text: saving throw on entry and at the start of the turn),
+    // replay at the start of the Zombie's turn.
     await part("Tempête de neige", async () => {
       await ctx.removeStatusEffects(zombi, "prone");
       const box = await ctx.box(zombi);
@@ -192,18 +194,18 @@ export default {
       const r = await ctx.settle(used.usageMessageId).catch(() => null);
       await pause(1500);
       const t = r?.targets?.find(x => x.name === "Zombi");
-      ctx.expect(!t?.save, `Tempête de neige : pas de sauvegarde à la pose (${t?.save?.total ?? "aucune"})`);
-      ctx.expect(!(await statuses(zombi)).includes("prone"), "le Zombi reste debout à la pose");
+      ctx.expect(!t?.save, `Tempête de neige: no save at placement (${t?.save?.total ?? "none"})`);
+      ctx.expect(!(await statuses(zombi)).includes("prone"), "the Zombi stays standing at placement");
       await combatWith([cleric, zombi], [[cleric, 20], [zombi, 10]]);
       const since = await ctx.lastMessageId();
-      await ctx.nextTurn();   // Clerc → Zombi : début de son tour dans la zone
+      await ctx.nextTurn();   // Cleric → Zombie: start of its turn in the area
       await pause(3500);
       const tick = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.areaTick));
-      ctx.expect(!!tick, "début du tour du Zombi dans la zone : le sort rejoue (message marqué areaTick)");
+      ctx.expect(!!tick, "start of the Zombi's turn in the area: the spell replays (message marked areaTick)");
       await endCombat();
     });
 
-    // 5. Aura de vitalité : le soin de début de tour.
+    // 5. Aura of Vitality: the start-of-turn healing.
     await part("Aura de vitalité", async () => {
       await ctx.setHp(fighter, Math.max(1, hp0.get(fighter.id) - 9));
       const before = await ctx.hp(fighter);
@@ -214,27 +216,27 @@ export default {
       await pause(1200);
       const healing = rollOf((await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "healing" || m.type === "damage"));
       const after = await ctx.hp(fighter);
-      ctx.expect(!!r && (r.step === "done"), `résolution tranchée (${r?.step ?? "aucune"})`);
+      ctx.expect(!!r && (r.step === "done"), `resolution settled (${r?.step ?? "none"})`);
       ctx.expect((after > before) && (after - before === Math.min(healing?.total ?? -1, hp0.get(fighter.id) - before)),
-        `soin appliqué : ${before} → ${after} PV (jet ${healing?.total ?? "?"})`);
+        `healing applied: ${before} → ${after} HP (roll ${healing?.total ?? "?"})`);
     });
 
-    // 6. Convocation de fée, au combat.
+    // 6. Summon Fey, in combat.
     await part("Convocation de fée", async () => {
       await combatWith([cleric, zombi], [[cleric, 15], [zombi, 10]]);
       const p = await ctx.position(cleric);
       const itemId = await ctx.itemId(cleric.id, "summon-fey");
       const s = await ctx.engine("summonAt", { tokenId: cleric.id, itemId, x: p.x + grid, y: p.y + grid });
       const spirit = s?.tokens?.[0];
-      if ( !ctx.expect(!!spirit, `un esprit féerique est invoqué (${spirit?.name ?? JSON.stringify(s)})`) ) return;
+      if ( !ctx.expect(!!spirit, `a fey spirit is summoned (${spirit?.name ?? JSON.stringify(s)})`) ) return;
       await pause(2500);
       const c = await ctx.combat();
       const cb = (c.combatants ?? []).find(x => (x.tokenId === spirit.id) || (x.name === spirit.name));
-      ctx.expect(!!cb && (cb.initiative < 15) && (cb.initiative > 10), `il entre au combat juste après le Clerc (initiative ${cb?.initiative ?? "absente"})`);
+      ctx.expect(!!cb && (cb.initiative < 15) && (cb.initiative > 10), `it joins the combat right after the Clerc (initiative ${cb?.initiative ?? "missing"})`);
       await ctx.removeEffectsNamed(cleric, /concentr/i);
       await pause(2500);
       const left = await ctx.liveTokens();
-      ctx.expect(!left.some(t => t.id === spirit.id), "fin de la concentration : l'esprit est retiré");
+      ctx.expect(!left.some(t => t.id === spirit.id), "end of concentration: the spirit is removed");
       await endCombat();
     });
   }

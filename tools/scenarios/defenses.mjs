@@ -1,9 +1,9 @@
 /**
- * Défenses de sorts (SPEC §16.46). Monde `ravenloft` : Bramo (magicien 5), Kaalisti, le Zombi.
- *  1. Voile défensif : la trace est posée sur Bramo (icône, concentration) ; le Coup du Zombi contre lui porte « -1d4 ».
- *  2. Résistance (profil Feu, choisi d'office) : un seul effet posé ; Fire Bolt de Kaalisti sur Bramo — les dégâts de feu
- *     sont réduits (journal du moteur « réduit les dégâts »).
- * Vigueur arcanique demande un clic (combien de dés de vie) : hors scénario. Remet PV, effets et concentration.
+ * Spell defenses (SPEC §16.46). `ravenloft` world: Bramo (wizard 5), Kaalisti, the Zombie.
+ *  1. Blade Ward: the trace is placed on Bramo (icon, concentration); the Zombie's Strike against him carries "-1d4".
+ *  2. Resistance (Fire profile, chosen automatically): a single effect placed; Kaalisti's Fire Bolt on Bramo — the fire damage
+ *     is reduced (engine log "reduces the damage").
+ * Arcane Vigor asks for a click (how many Hit Dice): outside the scenario. Restores HP, effects and concentration.
  */
 const MODULE_ID = "dnd5e-combat";
 const FIRE = "S7XVvtgRT8uEP1iw";
@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Bramo", "Kaalisti", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Bramo, Kaalisti ou le Zombi absent : non applicable"); return; }
+    if ( !["Bramo", "Kaalisti", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Bramo, Kaalisti or the Zombi missing: not applicable"); return; }
     const bramo = await ctx.token("Bramo");
     const warlock = await ctx.token("Kaalisti");
     const zombi = await ctx.token("Zombi");
@@ -23,28 +23,28 @@ export default {
     ctx.restore(() => ctx.removeEffectsNamed(bramo, /Voile défensif|Blade Ward|Protection|concentr/i));
     const effects = async () => (await ctx.call("get-actor", { actorId: bramo.actorId })).effects ?? [];
 
-    // 1. Voile défensif.
+    // 1. Blade Ward.
     const ward = await ctx.use({ tokenId: bramo.id, identifier: "blade-ward", activityId: "1wca3rjsdb0agWqk" });
-    ctx.expect(ward.used, "Voile défensif lancé");
+    ctx.expect(ward.used, "Voile défensif cast");
     await pause(2000);
     const trace = (await effects()).find(e => e.flags?.[MODULE_ID]?.trace);
-    ctx.expect(!!trace && (trace.showIcon === 2), `trace visible sur Bramo (${trace?.name})`);
+    ctx.expect(!!trace && (trace.showIcon === 2), `trace visible on Bramo (${trace?.name})`);
     const slam = await ctx.use({ tokenId: zombi.id, identifier: "slam", activityType: "attack", targetTokenIds: [bramo.id] });
     await ctx.settle(slam.usageMessageId).catch(() => null);
     const attack = (await ctx.messagesSince(slam.usageMessageId)).find(m => m.type === "attack");
     const bonuses = attack?.flags?.[MODULE_ID]?.bonuses ?? [];
-    ctx.expect(bonuses.some(b => b.formula === "-1d4"), `Coup du Zombi contre Bramo : « -1d4 » (${JSON.stringify(bonuses)})`);
+    ctx.expect(bonuses.some(b => b.formula === "-1d4"), `the Zombi's blow against Bramo: « -1d4 » (${JSON.stringify(bonuses)})`);
     await ctx.setHp(bramo, hp0);
-    await ctx.removeEffectsNamed(bramo, /concentr/i);   // la trace part avec la concentration
+    await ctx.removeEffectsNamed(bramo, /concentr/i);   // the trace goes away with the concentration
     await pause(1500);
 
-    // 2. Résistance (feu).
+    // 2. Resistance (fire).
     const res = await ctx.use({ tokenId: bramo.id, identifier: "resistance", targetTokenIds: [bramo.id], usageConfig: { [MODULE_ID]: { choice: FIRE } } });
-    ctx.expect(res.used, "Résistance lancée (feu)");
+    ctx.expect(res.used, "Résistance cast (fire)");
     await ctx.settle(res.usageMessageId).catch(() => null);
     await pause(1500);
     const protections = (await effects()).filter(e => /Protection/i.test(e.name ?? ""));
-    ctx.expect(protections.length === 1, `un seul effet posé (${protections.map(e => e.name).join(", ")})`);
+    ctx.expect(protections.length === 1, `a single effect placed (${protections.map(e => e.name).join(", ")})`);
     let reduced = false;
     for ( let n = 1; (n <= 10) && !reduced; n++ ) {
       await ctx.setHp(bramo, hp0);
@@ -55,6 +55,6 @@ export default {
       reduced = (await ctx.engineLog()).some(l => /réduit les dégâts|reduces the damage/.test(l));
     }
     for ( const l of (await ctx.engineLog()).filter(l => /Bramo|réduit|reduces|Protection|touché|raté|hit|miss/.test(l)).slice(-8) ) ctx.log(l);
-    ctx.expect(reduced, "Fire Bolt touche Bramo : les dégâts de feu sont réduits");
+    ctx.expect(reduced, "Fire Bolt hits Bramo: the fire damage is reduced");
   }
 };

@@ -126,19 +126,19 @@ function onTokenMenu(entries, { target }={}) {
   entries.push({ icon: "fa-solid fa-person-running", label: loc("Menu.DonnerActionsBase"), run: () => giveBasics(doc), group: MENU_GROUPS.GM });
 }
 
-/** §107 : les acteurs des familiers posés sur les scènes (invoqués avant cette version). */
+/** §107: the actors of familiars placed on scenes (summoned before this version). */
 function familiarActorsOnScenes() {
   const out = [];
   for ( const scene of game.scenes ) for ( const token of scene.tokens ) if ( isFamiliarToken(token) && token.actor ) out.push(token.actor);
   return out;
 }
 
-/** Combat à deux armes : le modificateur revient aux dégâts de la main secondaire (sur le client de l'auteur). */
+/** Two-Weapon Fighting: the modifier returns to the off-hand damage (on the author's client). */
 function onPreRollDamage(config) {
   const actor = config.subject?.actor;
   const roll = config.rolls?.[0];
   if ( !config.attackMode?.endsWith?.("offhand") || !roll || !actor ) return true;
-  // §131 : Expert des arbalètes — « l'attaque supplémentaire de la propriété Légère avec une arbalète Légère ».
+  // §131: Crossbow Expert — "the extra attack of the Light property with a Light crossbow".
   const crossbow = rangedFeatsOf(actor, config.subject, config.attackMode).offhandModifier;
   if ( !crossbow && !actor.items.some(i => identifierOf(i).id === "two-weapon-fighting") ) return true;
   if ( !((roll.data?.mod ?? 0) > 0) || roll.parts?.includes("@mod") ) return true;
@@ -148,13 +148,13 @@ function onPreRollDamage(config) {
 }
 
 export function registerBasics() {
-  // Fenêtres du combat (réaction, choix, sauvegarde) : résolues seules au bout de ce délai (adapter/table/dialogs.mjs).
+  // Combat windows (reaction, choice, saving throw): resolved by themselves at the end of this timeout (adapter/table/dialogs.mjs).
   game.settings.register(MODULE_ID, "combatWindowSeconds", {
     name: "DND5ECOMBAT.Reglage.combatWindowSeconds.Nom", hint: "DND5ECOMBAT.Reglage.combatWindowSeconds.Aide",
     scope: "world", config: true, type: Number, default: 10, range: { min: 3, max: 60, step: 1 }
   });
-  // Sauvegarde à plusieurs caractéristiques au choix de la cible (Lutte, Bousculade) : pour une cible jetée
-  // par le MJ, demander (fenêtre chez le MJ) ou prendre la meilleure. Un joueur choisit toujours.
+  // Save with several abilities at the target's choice (Grapple, Shove): for a target rolled
+  // by the GM, ask (window on the GM) or take the best. A player always chooses.
   game.settings.register(MODULE_ID, "npcSaveChoice", {
     name: "DND5ECOMBAT.Reglage.npcSaveChoice.Nom", hint: "DND5ECOMBAT.Reglage.npcSaveChoice.Aide",
     scope: "world", config: true, type: String, default: "ask",
@@ -167,7 +167,7 @@ export function registerBasics() {
     scope: "world", config: true, type: String, default: NPC_CHOICES[0],
     choices: Object.fromEntries(NPC_CHOICES.map(v => [v, `DND5ECOMBAT.Reglage.npcChoices.${v}`]))
   });
-  // §18.9 : Résistance légendaire d'un PNJ qui rate une sauvegarde — demander au MJ, toujours la dépenser, ou jamais.
+  // §18.9: Legendary Resistance of an NPC that fails a save — ask the GM, always spend it, or never.
   game.settings.register(MODULE_ID, "legendaryResistance", {
     name: "DND5ECOMBAT.Reglage.legendaryResistance.Nom", hint: "DND5ECOMBAT.Reglage.legendaryResistance.Aide",
     scope: "world", config: true, type: String, default: "ask",
@@ -187,7 +187,7 @@ export function registerBasics() {
   const placed = { executor: true, label: "basic actions added" };
   route("ready", () => provide([...game.actors, ...familiarActorsOnScenes()], "load").catch(err => console.error(`${MODULE_ID} | basic actions`, err)), placed);
   route("createActor", actor => provide([actor], "create"), placed);
-  // §107 : un familier invoqué (ou rappelé de sa poche) — l'acteur de son token.
+  // §107: a familiar summoned (or recalled from its pocket) — the actor of its token.
   route("createToken", tokenDoc => (isFamiliarToken(tokenDoc) ? provide([tokenDoc.actor], "token") : null), placed);
   route("combatStart", combat => provide(combat.combatants.map(c => c.actor), "combat"), placed);
   // Added before the start: a character's moment only, an NPC gets them when the combat starts (#420).

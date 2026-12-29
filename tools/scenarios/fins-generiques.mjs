@@ -1,9 +1,10 @@
 /**
- * §258 : fins génériques (`endsWhen`), relevées par l'audit CAT / CPR.
- *  1. Armure du mage sur le Magicien, puis une armure de cuir enfilée : l'effet tombe (`armor: "any"`).
- *  2. Immobilisation de personne sur le Guerrier jusqu'à une sauvegarde réussie : la concentration du Magicien tombe aussitôt
- *     (`unaffected`, réglage `endUnaffected`) ; sur un échec, elle reste.
- *  3. Lien de garde du Magicien sur le Guerrier, puis le Guerrier emmené à plus de 18 m : le lien tombe (`apart`, `spell`).
+ * §258: generic endings (`endsWhen`), surveyed by the CAT / CPR audit.
+ *  1. Mage Armor on the Wizard, then leather armor put on: the effect ends (`armor: "any"`).
+ *  2. Hold Person on the Fighter until a successful save: the Wizard's Concentration ends at once
+ *     (`unaffected`, setting `endUnaffected`); on a failure, it stays.
+ *  3. Warding Bond from the Wizard on the Fighter, then the Fighter taken more than 18 m away:
+ *     the bond ends (`apart`, `spell`).
  *  4. Issue #150 — Warding Bond again: the warded Fighter drops to 0 HP and stays warded (SRD 5.2: "if you drop to 0 Hit Points",
  *     the caster only); then the Wizard drops to 0 HP and the bond ends (`zeroHp: "caster"`).
  */
@@ -31,13 +32,13 @@ export default {
     ctx.restore(() => ctx.removeEffectsFrom(mage, "warding-bond"));
     const endedSince = async (since, reason) => (await ctx.messagesSince(since)).filter(m => m.flags?.[MODULE_ID]?.ended?.reason === reason);
 
-    // 1. Armure du mage, puis une armure enfilée.
+    // 1. Mage Armor, then armor put on.
     await ctx.ensureItem(mage, `${PHB}phbsplMageArmor0`, { system: { method: "atwill" } });
     let since = await ctx.lastMessageId();
     await ctx.use({ tokenId: mage.id, identifier: "mage-armor", targetTokenIds: [mage.id] });
     await pause(2000);
     const warded = await ctx.effectsFrom(mage, "mage-armor");
-    ctx.expect(warded.length > 0, `Armure du mage posée sur le Magicien (${warded.length})`);
+    ctx.expect(warded.length > 0, `Armure du mage set on the Magicien (${warded.length})`);
     const { data } = await ctx.call("get-compendium-entry", { uuid: "Compendium.dnd5e.equipment24.Item.phbarmLeatherArm" });
     const { _id, folder, ownership, _stats, ...itemData } = data;
     itemData.system = { ...itemData.system, equipped: false };
@@ -46,10 +47,10 @@ export default {
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: mage.actorId, itemId: lent.id }).catch(() => {}));
     await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: { "system.equipped": true }, match: { path: "_id", value: lent.id } });
     await pause(2500);
-    ctx.expect(!(await ctx.effectsFrom(mage, "mage-armor")).length, "armure de cuir enfilée : Armure du mage tombe");
-    ctx.expect((await endedSince(since, "armor")).length > 0, "une carte de chat le dit à la table");
+    ctx.expect(!(await ctx.effectsFrom(mage, "mage-armor")).length, "leather armor put on: Armure du mage drops");
+    ctx.expect((await endedSince(since, "armor")).length > 0, "a chat card tells the table");
 
-    // 2. Immobilisation de personne : réussie, la concentration tombe ; ratée, elle reste.
+    // 2. Hold Person: on a success, Concentration ends; on a failure, it stays.
     await ctx.ensureItem(mage, `${PHB}phbsplHoldPerson`, { system: { method: "atwill" } });
     let sawSuccess = false, sawFailure = false;
     for ( let i = 0; (i < 20) && !(sawSuccess && sawFailure); i++ ) {
@@ -60,41 +61,41 @@ export default {
       const used = await ctx.use({ tokenId: mage.id, identifier: "hold-person", activityType: "save", targetTokenIds: [guerrier.id] });
       const r = await ctx.settle(used.usageMessageId);
       const t = r.targets.find(x => x.name === "Guerrier");
-      if ( !t?.save ) { ctx.expect(false, "le Guerrier n'a pas fait de sauvegarde"); return; }
+      if ( !t?.save ) { ctx.expect(false, "the Guerrier made no save"); return; }
       await pause(2000);
       const held = (await concentrations()).length > 0;
       if ( t.save.success && !sawSuccess ) {
         sawSuccess = true;
-        ctx.expect(!held, `sauvegarde réussie (${t.save.total}) : plus de concentration`);
-        ctx.expect((await endedSince(since, "unaffected")).length > 0, "une carte de chat dit pourquoi");
+        ctx.expect(!held, `save succeeded (${t.save.total}): no more concentration`);
+        ctx.expect((await endedSince(since, "unaffected")).length > 0, "a chat card says why");
       }
       else if ( !t.save.success && !sawFailure ) {
         sawFailure = true;
-        ctx.expect(held, `sauvegarde ratée (${t.save.total}) : la concentration reste`);
+        ctx.expect(held, `save failed (${t.save.total}): the concentration stays`);
       }
     }
-    ctx.expect(sawSuccess, "au moins une sauvegarde réussie en 20 essais");
+    ctx.expect(sawSuccess, "at least one save succeeded in 20 tries");
     await dropConcentration();
     await ctx.removeStatusEffects(guerrier, "paralyzed");
 
-    // 3. Lien de garde, puis le Guerrier emmené à plus de 18 m.
+    // 3. Warding Bond, then the Fighter taken more than 18 m away.
     await ctx.ensureItem(mage, `${PHB}phbsplWardingBon`, { system: { method: "atwill" } });
     since = await ctx.lastMessageId();
     await ctx.use({ tokenId: mage.id, identifier: "warding-bond", targetTokenIds: [guerrier.id] });
     await pause(2000);
     const bond = await ctx.effectsFrom(guerrier, "warding-bond");
-    ctx.expect(bond.length > 0, `Lien de garde posé sur le Guerrier (${bond.length})`);
+    ctx.expect(bond.length > 0, `Lien de garde set on the Guerrier (${bond.length})`);
     if ( !bond.length ) return;
     const home = await ctx.position(guerrier);
     const magePos = await ctx.position(mage);
     const size = await ctx.gridSize();
     ctx.restore(() => ctx.call("move-token", { tokenId: guerrier.id, x: home.x, y: home.y, elevation: home.elevation }).catch(() => {}));
-    // 14 cases (70 ft) du Magicien, du côté où la scène a de la place.
+    // 14 cells (70 ft) from the Wizard, on the side where the scene has room.
     const dx = (magePos.x > 14 * size) ? -14 : 14;
     await ctx.call("move-token", { tokenId: guerrier.id, x: magePos.x + (dx * size), y: magePos.y });
     await pause(2500);
-    ctx.expect(!(await ctx.effectsFrom(guerrier, "warding-bond")).length, "à plus de 18 m : le Lien de garde tombe");
-    ctx.expect((await endedSince(since, "apart")).length > 0, "une carte de chat le dit à la table");
+    ctx.expect(!(await ctx.effectsFrom(guerrier, "warding-bond")).length, "more than 18 m away: the Lien de garde drops");
+    ctx.expect((await endedSince(since, "apart")).length > 0, "a chat card tells the table");
 
     // 4. Issue #150: only the caster dropping to 0 HP ends Warding Bond.
     await ctx.call("move-token", { tokenId: guerrier.id, x: home.x, y: home.y, elevation: home.elevation });

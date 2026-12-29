@@ -1,8 +1,8 @@
 /**
- * §362, lot O9g de la repasse des objets : Bottes de rapidité. Arène de test (Guerrier, Zombi).
- *  Bottes créées depuis le Guide (la correction de donnée fait viser « soi » à « Click Heels »), portées et harmonisées, le Zombi désigné
- *  comme cible : avant, pas de Désavantage aux attaques d'opportunité ; « Click Heels » — l'effet est sur le Guerrier (pas sur le Zombi),
- *  sa Vitesse double, et les attaques d'opportunité contre lui ont le Désavantage.
+ * §362, batch O9g of the item pass: Boots of Speed. Test arena (Fighter, Zombie).
+ *  Boots created from the Guide (the data fix makes "Click Heels" target "self"), worn and attuned, the Zombie designated
+ *  as the target: before, no Disadvantage on Opportunity Attacks; "Click Heels" — the effect is on the Fighter (not on the Zombie),
+ *  its Speed doubles, and Opportunity Attacks against it have Disadvantage.
  */
 const MODULE_ID = "dnd5e-combat";
 const DMG = "Compendium.dnd-dungeon-masters-guide.equipment.Item.";
@@ -13,9 +13,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const [fighter, zombi] = await Promise.all(["Guerrier", "Zombi"].map(n => ctx.token(n)));
     const fixes = await ctx.engine("setting", { key: "dataFixes" });
@@ -36,10 +36,10 @@ export default {
     await pause(2000);
     const onFighter = (await ctx.effects(fighter)).some(e => /Boots of Speed/i.test(e.name ?? ""));
     const onZombi = (await ctx.effects(zombi)).some(e => /Boots of Speed/i.test(e.name ?? ""));
-    ctx.expect(onFighter && !onZombi, `« Click Heels » : l'effet est sur le Guerrier (${onFighter}), pas sur le Zombi ciblé (${onZombi})`);
+    ctx.expect(onFighter && !onZombi, `« Click Heels »: the effect is on the Guerrier (${onFighter}), not on the targeted Zombi (${onZombi})`);
     const walk1 = await walk(fighter);
-    ctx.expect(walk1 === 2 * walk0, `Vitesse doublée : ${walk0} → ${walk1}`);
+    ctx.expect(walk1 === 2 * walk0, `Speed doubled: ${walk0} → ${walk1}`);
     const after = await ctx.engine("hampered", { tokenId: fighter.id });
-    ctx.expect(!before && /Speed|rapidit/i.test(after ?? ""), `attaques d'opportunité au Désavantage seulement talons claqués (${before} → ${after})`);
+    ctx.expect(!before && /Speed|rapidit/i.test(after ?? ""), `opportunity attacks with Disadvantage only once heels are clicked (${before} → ${after})`);
   }
 };

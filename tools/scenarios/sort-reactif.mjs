@@ -1,8 +1,8 @@
 /**
- * Sort réactif (Mage de guerre, SPEC §16.26) — **interactif** : Rahadin quitte l'allonge de Sylaene à son tour ; la fenêtre
- * d'attaque d'opportunité s'ouvre à l'écran du MJ (Sylaene n'a pas de joueur connecté) et propose, en plus de ses armes,
- * ses sorts « réactifs ». Le MJ choisit un sort : le scénario vérifie qu'il est lancé sur Rahadin, payé par la réaction.
- * Monde `ravenloft` seulement ; hors du lot par défaut (`node tools/scenario.mjs sort-reactif`).
+ * Reactive spell (War Mage, SPEC §16.26) — **interactive**: Rahadin leaves Sylaene's reach on his turn; the Opportunity Attack
+ * window opens on the GM's screen (Sylaene has no connected player) and offers, besides her weapons,
+ * her "reactive" spells. The GM picks a spell: the scenario checks that it is cast on Rahadin, paid for by the Reaction.
+ * World `ravenloft` only; outside the default batch (`node tools/scenario.mjs sort-reactif`).
  */
 const MODULE_ID = "dnd5e-combat";
 const VICTIM = "Rahadin, chambellan du château";
@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Sylaene") || !tokens.some(t => t.name === VICTIM) ) { ctx.log("Sylaene ou Rahadin absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Sylaene") || !tokens.some(t => t.name === VICTIM) ) { ctx.log("Sylaene or Rahadin absent: not applicable"); return; }
     const sylaene = await ctx.token("Sylaene");
     const victim = await ctx.token(VICTIM);
     const grid = await ctx.gridSize();
@@ -30,25 +30,25 @@ export default {
       await sleep(800);
     }
     const since = await ctx.lastMessageId();
-    ctx.log(">>> Rahadin s'éloigne : dans la fenêtre d'attaque d'opportunité de Sylaene, choisis un sort « (sort réactif) ».");
-    await ctx.call("move-token", { tokenId: victim.id, x: at.x + (4 * grid), y: at.y, action: "walk" }).catch(err => ctx.log(`déplacement : ${err.message}`));
+    ctx.log(">>> Rahadin moves away: in Sylaene's opportunity attack window, choose a spell « (sort réactif) ».");
+    await ctx.call("move-token", { tokenId: victim.id, x: at.x + (4 * grid), y: at.y, action: "walk" }).catch(err => ctx.log(`movement: ${err.message}`));
 
     let usage = null;
     for ( const until = Date.now() + 90000; !usage && (Date.now() < until); await sleep(1000) ) {
       usage = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.alias === "Sylaene"));
     }
-    ctx.expect(!!usage, "Sylaene a réagi");
+    ctx.expect(!!usage, "Sylaene reacted");
     if ( !usage ) return;
     const flags = usage.flags?.[MODULE_ID] ?? usage.flags ?? {};
-    ctx.expect(flags.cost === "reaction", `payé par la réaction (${flags.cost})`);
-    // La dépense est consignée par le MJ juste après la carte : on l'attend.
+    ctx.expect(flags.cost === "reaction", `paid with the reaction (${flags.cost})`);
+    // The expenditure is logged by the GM right after the card: we wait for it.
     let spent = flags.spent;
     for ( const until = Date.now() + 6000; !spent && (Date.now() < until); await sleep(400) ) {
       const again = (await ctx.call("list-chat-messages", { limit: 30, flagScope: MODULE_ID })).messages?.find(m => m.id === usage.id);
       spent = again?.flags?.[MODULE_ID]?.spent ?? again?.flags?.spent;
     }
-    ctx.expect(spent?.after?.reaction === 0, `réaction de Sylaene dépensée (${spent?.before?.reaction} → ${spent?.after?.reaction})`);
+    ctx.expect(spent?.after?.reaction === 0, `Sylaene's reaction spent (${spent?.before?.reaction} → ${spent?.after?.reaction})`);
     const targets = (usage.targets ?? []).map(t => t.name ?? t);
-    ctx.expect(targets.includes(VICTIM) || (usage.text ?? "").length > 0, `visé : ${targets.join(", ") || "(voir la carte)"}`);
+    ctx.expect(targets.includes(VICTIM) || (usage.text ?? "").length > 0, `targeted: ${targets.join(", ") || "(see the card)"}`);
   }
 };

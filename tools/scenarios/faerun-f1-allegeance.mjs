@@ -46,9 +46,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Roublard") ) { ctx.log("Roublard requis : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Roublard") ) { ctx.log("Roublard required: not applicable"); return; }
     const present = (await ctx.call("run-script", { code: `return !!game.packs.get("dnd-heroes-faerun.options");` }))?.result;
-    if ( !present ) { ctx.log("dnd-heroes-faerun absent : non applicable"); return; }
+    if ( !present ) { ctx.log("dnd-heroes-faerun missing: not applicable"); return; }
     const rogue = await ctx.token("Roublard");
     const home = { pos: await ctx.position(rogue), hp: await ctx.hp(rogue) };
     const { before: fixes0 } = await ctx.engine("setting", { key: "dataFixes", value: true });
@@ -106,42 +106,42 @@ export default {
     };
 
     // --- Before any choice -------------------------------------------------------------------------------------------------------
-    ctx.expect(r?.resistanceDisabled.every(d => d === false), `data : les trois effets de Résistance de l'objet sont activés (${JSON.stringify(r?.resistanceDisabled)})`);
-    ctx.expect(shownSpells(r).length === 0, `avant tout choix : aucun tour de magie dans le grimoire (${JSON.stringify(shownSpells(r))})`);
-    ctx.expect(r.dr.length === 0, `avant tout choix : aucune résistance (${JSON.stringify(r.dr)})`);
+    ctx.expect(r?.resistanceDisabled.every(d => d === false), `data: the three Resistance effects of the item are enabled (${JSON.stringify(r?.resistanceDisabled)})`);
+    ctx.expect(shownSpells(r).length === 0, `before any choice: no cantrip in the spellbook (${JSON.stringify(shownSpells(r))})`);
+    ctx.expect(r.dr.length === 0, `before any choice: no Resistance (${JSON.stringify(r.dr)})`);
 
     // --- Bane --------------------------------------------------------------------------------------------------------------------
     const bane = await choose("bane");
-    ctx.expect(bane.used, "Bane : l'activité s'utilise");
-    ctx.expect(bane.s.profileFlags.find(p => p.id === PROFILES.bane)?.chosen === true, "Bane : le profil est celui qui est choisi");
-    ctx.expect(bane.s.riderActivities.length === 1 && bane.s.riderActivities[0].on === PROFILES.bane, `Bane : une activité de lancer, rattachée à son profil (${JSON.stringify(bane.s.riderActivities)})`);
-    ctx.expect(bane.s.riderEffects.length === 1 && bane.s.riderEffects[0].disabled === false, `Bane : un effet de Résistance, activé (${JSON.stringify(bane.s.riderEffects)})`);
-    ctx.expect(JSON.stringify(shownSpells(bane.s)) === JSON.stringify([SPELLS.bane]), `Bane : Illusion mineure seule dans le grimoire (${JSON.stringify(shownSpells(bane.s))})`);
-    ctx.expect(bane.s.spells.find(x => x.shown)?.ability === "int", `Bane : le tour de magie se lance avec l'Intelligence (${bane.s.spells.find(x => x.shown)?.ability})`);
-    ctx.expect(JSON.stringify(bane.s.dr) === JSON.stringify(["psychic"]), `Bane : la seule résistance est psychique (${JSON.stringify(bane.s.dr)})`);
+    ctx.expect(bane.used, "Bane: the activity can be used");
+    ctx.expect(bane.s.profileFlags.find(p => p.id === PROFILES.bane)?.chosen === true, "Bane: the profile is the chosen one");
+    ctx.expect(bane.s.riderActivities.length === 1 && bane.s.riderActivities[0].on === PROFILES.bane, `Bane: a cast activity, attached to its profile (${JSON.stringify(bane.s.riderActivities)})`);
+    ctx.expect(bane.s.riderEffects.length === 1 && bane.s.riderEffects[0].disabled === false, `Bane: a Resistance effect, enabled (${JSON.stringify(bane.s.riderEffects)})`);
+    ctx.expect(JSON.stringify(shownSpells(bane.s)) === JSON.stringify([SPELLS.bane]), `Bane: Illusion mineure only in the spellbook (${JSON.stringify(shownSpells(bane.s))})`);
+    ctx.expect(bane.s.spells.find(x => x.shown)?.ability === "int", `Bane: the cantrip is cast with Intelligence (${bane.s.spells.find(x => x.shown)?.ability})`);
+    ctx.expect(JSON.stringify(bane.s.dr) === JSON.stringify(["psychic"]), `Bane: the only Resistance is psychic (${JSON.stringify(bane.s.dr)})`);
     const baneCost = await lostBy("bane");
-    ctx.expect(baneCost.psychic === 5 && baneCost.poison === 10 && baneCost.necrotic === 10, "Bane : 10 psychiques coûtent 5 PV ; poison et nécrotique, 10 (les contraires)");
+    ctx.expect(baneCost.psychic === 5 && baneCost.poison === 10 && baneCost.necrotic === 10, "Bane: 10 psychic costs 5 HP; poison and necrotic, 10 (the opposites)");
 
     // --- Bane again --------------------------------------------------------------------------------------------------------------
     const again = await choose("bane");
-    ctx.expect(again.s.riderActivities.length === 1 && again.s.riderEffects.length === 1, `Bane choisi de nouveau : une seule copie de chaque (${again.s.riderActivities.length} / ${again.s.riderEffects.length})`);
-    ctx.expect(again.s.spells.filter(x => x.id === SPELLS.bane && x.shown).length === 1, "Bane choisi de nouveau : un seul Illusion mineure dans le grimoire");
+    ctx.expect(again.s.riderActivities.length === 1 && again.s.riderEffects.length === 1, `Bane chosen again: a single copy of each (${again.s.riderActivities.length} / ${again.s.riderEffects.length})`);
+    ctx.expect(again.s.spells.filter(x => x.id === SPELLS.bane && x.shown).length === 1, "Bane chosen again: a single Illusion mineure in the spellbook");
 
     // --- Myrkul ------------------------------------------------------------------------------------------------------------------
     const myrkul = await choose("myrkul");
-    ctx.expect(myrkul.s.riderActivities.length === 1 && myrkul.s.riderActivities[0].on === PROFILES.myrkul, `Myrkul : les activités de Bane sont parties, celle de Myrkul est là (${JSON.stringify(myrkul.s.riderActivities)})`);
-    ctx.expect(myrkul.s.riderEffects.length === 1 && myrkul.s.riderEffects[0].on === PROFILES.myrkul, `Myrkul : la Résistance de Bane est partie, celle de Myrkul est là (${JSON.stringify(myrkul.s.riderEffects)})`);
-    ctx.expect(JSON.stringify(shownSpells(myrkul.s)) === JSON.stringify([SPELLS.myrkul]), `Myrkul : Contact glacial seul dans le grimoire (${JSON.stringify(shownSpells(myrkul.s))})`);
-    ctx.expect(JSON.stringify(myrkul.s.dr) === JSON.stringify(["necrotic"]), `Myrkul : la seule résistance est nécrotique (${JSON.stringify(myrkul.s.dr)})`);
+    ctx.expect(myrkul.s.riderActivities.length === 1 && myrkul.s.riderActivities[0].on === PROFILES.myrkul, `Myrkul: Bane's activities are gone, Myrkul's is there (${JSON.stringify(myrkul.s.riderActivities)})`);
+    ctx.expect(myrkul.s.riderEffects.length === 1 && myrkul.s.riderEffects[0].on === PROFILES.myrkul, `Myrkul: Bane's Resistance is gone, Myrkul's is there (${JSON.stringify(myrkul.s.riderEffects)})`);
+    ctx.expect(JSON.stringify(shownSpells(myrkul.s)) === JSON.stringify([SPELLS.myrkul]), `Myrkul: Contact glacial only in the spellbook (${JSON.stringify(shownSpells(myrkul.s))})`);
+    ctx.expect(JSON.stringify(myrkul.s.dr) === JSON.stringify(["necrotic"]), `Myrkul: the only Resistance is necrotic (${JSON.stringify(myrkul.s.dr)})`);
     const myrkulCost = await lostBy("myrkul");
-    ctx.expect(myrkulCost.necrotic === 5 && myrkulCost.psychic === 10 && myrkulCost.poison === 10, "Myrkul : 10 nécrotiques coûtent 5 PV ; l'ancien psychique, plus rien (10)");
+    ctx.expect(myrkulCost.necrotic === 5 && myrkulCost.psychic === 10 && myrkulCost.poison === 10, "Myrkul: 10 necrotic costs 5 HP; the former psychic one, nothing any more (10)");
 
     // --- Bhaal -------------------------------------------------------------------------------------------------------------------
     const bhaal = await choose("bhaal");
-    ctx.expect(JSON.stringify(shownSpells(bhaal.s)) === JSON.stringify([SPELLS.bhaal]), `Bhaal : Protection contre les lames seule dans le grimoire (${JSON.stringify(shownSpells(bhaal.s))})`);
-    ctx.expect(JSON.stringify(bhaal.s.dr) === JSON.stringify([RESISTS.bhaal]), `Bhaal : la seule résistance est le poison (${JSON.stringify(bhaal.s.dr)})`);
+    ctx.expect(JSON.stringify(shownSpells(bhaal.s)) === JSON.stringify([SPELLS.bhaal]), `Bhaal: Protection contre les lames only in the spellbook (${JSON.stringify(shownSpells(bhaal.s))})`);
+    ctx.expect(JSON.stringify(bhaal.s.dr) === JSON.stringify([RESISTS.bhaal]), `Bhaal: the only Resistance is poison (${JSON.stringify(bhaal.s.dr)})`);
     const bhaalCost = await lostBy("bhaal");
-    ctx.expect(bhaalCost.poison === 5 && bhaalCost.necrotic === 10 && bhaalCost.psychic === 10, "Bhaal : 10 poison coûtent 5 PV ; l'ancien nécrotique, plus rien");
+    ctx.expect(bhaalCost.poison === 5 && bhaalCost.necrotic === 10 && bhaalCost.psychic === 10, "Bhaal: 10 poison costs 5 HP; the former necrotic one, nothing any more");
 
     // --- The choice through the real dialog ----------------------------------------------------------------------------------------
     const viaDialog = await chooseInDialog("bane");
@@ -160,14 +160,14 @@ export default {
     await run(`await canvas.tokens.get(args.t).actor.longRest({ dialog: false, chat: true, newDay: true });`, { t: rogue.id });
     await pause(3000);
     const rested = await state();
-    ctx.expect(rested.profileFlags.find(p => p.id === PROFILES.bhaal)?.chosen === true, "Repos long sans clic : le profil choisi reste");
+    ctx.expect(rested.profileFlags.find(p => p.id === PROFILES.bhaal)?.chosen === true, "Long Rest without a click: the chosen profile stays");
     ctx.expect(JSON.stringify(shownSpells(rested)) === JSON.stringify([SPELLS.bhaal]) && JSON.stringify(rested.dr) === JSON.stringify([RESISTS.bhaal]),
-      `Repos long sans clic : le tour de magie et la Résistance restent (${JSON.stringify(shownSpells(rested))} ${JSON.stringify(rested.dr)})`);
+      `Long Rest without a click: the cantrip and the Resistance stay (${JSON.stringify(shownSpells(rested))} ${JSON.stringify(rested.dr)})`);
     const restCard = (await ctx.messagesSince(since)).find(m => m.type === "rest");
     const button = await run(`const m = game.messages.get(args.id); return m ? [...(m.system?.activations ?? [])] : null;`, { id: restCard?.id });
-    ctx.expect(Array.isArray(button) && button.some(u => u.includes(activityId)), `la carte du Repos long propose le bouton « Choose Allegiance » (${JSON.stringify(button)})`);
+    ctx.expect(Array.isArray(button) && button.some(u => u.includes(activityId)), `the Long Rest card offers the « Choose Allegiance » button (${JSON.stringify(button)})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -25,7 +25,7 @@ export const setActor = (ctx, token, update) => script(ctx, `await canvas.tokens
 export const setCounterDc = (ctx, token, itemId, dc) => script(ctx, `await canvas.tokens.get(args.t).actor.items.get(args.i).update({
   "system.activities.dnd5eactivity000.save.dc": { calculation: "", formula: String(args.dc) } }); return true;`, { t: token.id, i: itemId, dc });
 
-/** Counterspell at will on a token (no slot to refill). Rend the item id. */
+/** Counterspell at will on a token (no slot to refill). Returns the item id. */
 export async function lendCounterspell(ctx, token) {
   return lendPhb(ctx, token, "counterspell", "atwill");
 }
@@ -47,8 +47,8 @@ export const readState = (ctx, caster, target, smite) => script(ctx, `const a = 
     statuses: [...b.statuses], effects: b.effects.map(e => e.name) };`, { c: caster.id, t: target.id, i: smite });
 
 /**
- * Answers the GM's windows until they are quiet for `quietMs`: `rule(window)` rends the button to press (or null: left alone, the timer
- * decides). Rend the windows seen: `{ title, counter, labels, pressed }`. `delay`: the time taken to answer a Counterspell window.
+ * Answers the GM's windows until they are quiet for `quietMs`: `rule(window)` returns the button to press (or null: left alone, the timer
+ * decides). Returns the windows seen: `{ title, counter, labels, pressed }`. `delay`: the time taken to answer a Counterspell window.
  */
 export async function answerWindows(ctx, rule, { known=[], quietMs=9000, ms=90000, delay=0, until=null }={}) {
   const seen = []; const done = [...known];

@@ -1,9 +1,9 @@
 /**
- * §334, rayons oculaires du Tyrannœil (identifiant propre `mm-beholder-eye-rays`). Arène des sorts : le Lanceur (PNJ), la Cible
- * (999 PV), le Mort-vivant.
- *  - Rayon pétrifiant : un premier échec rend Entravé, pas Pétrifié ;
- *  - Rayon ralentissant : un échec retire les Réactions et ne laisse qu'une action ou une action Bonus ;
- *  - Rayon de sommeil : le Mort-vivant n'est pas affecté.
+ * §334, Beholder's eye rays (own identifier `mm-beholder-eye-rays`). Spell arena: the Caster (NPC), the Target
+ * (999 HP), the Undead.
+ *  - Petrification Ray: a first failure makes Restrained, not Petrified;
+ *  - Slowing Ray: a failure removes Reactions and leaves only an action or a Bonus Action;
+ *  - Sleep Ray: the Undead is not affected.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -52,7 +52,7 @@ export default {
     });
     const stats = async t => (await ctx.engine("stats", { tokenId: t.id })) ?? {};
     const ids = await ctx.engine("identify", { tokenId: caster.id });
-    ctx.expect(ids.find(r => r.id === rays)?.identifier === "mm-beholder-eye-rays", `identifiant ${ids.find(r => r.id === rays)?.identifier ?? "?"}`);
+    ctx.expect(ids.find(r => r.id === rays)?.identifier === "mm-beholder-eye-rays", `identifier ${ids.find(r => r.id === rays)?.identifier ?? "?"}`);
     const beside = async t => { const p = await ctx.position(t); await ctx.call("move-token", { tokenId: caster.id, x: p.x - grid, y: p.y, elevation: 0 }); await pause(800); };
     const failRay = async (t, activityId) => {
       for ( let i = 0; i < 20; i++ ) {
@@ -69,12 +69,12 @@ export default {
 
     await beside(target);
     const petrify = await failRay(target, "q67AgIfRplRO2e9p");
-    if ( ctx.expect(!!petrify, "la Cible rate la sauvegarde du Rayon pétrifiant (20 essais au plus)") ) {
-      ctx.expect(petrify.statuses.includes("restrained") && !petrify.statuses.includes("petrified"), `premier échec : Entravé, pas Pétrifié (${petrify.statuses.join(", ")})`);
+    if ( ctx.expect(!!petrify, "the Cible fails the Rayon pétrifiant save (20 tries at most)") ) {
+      ctx.expect(petrify.statuses.includes("restrained") && !petrify.statuses.includes("petrified"), `first failure: Entravé, not Pétrifié (${petrify.statuses.join(", ")})`);
     }
     const slow = await failRay(target, "lq2AtXFOVBz6IHMh");
-    if ( ctx.expect(!!slow, "la Cible rate la sauvegarde du Rayon ralentissant (20 essais au plus)") ) {
-      ctx.expect(slow.reactionBlocked === true && slow.actionOrBonus === true, `Rayon ralentissant : Réactions perdues (${slow.reactionBlocked}), action ou Bonus (${slow.actionOrBonus})`);
+    if ( ctx.expect(!!slow, "the Cible fails the Rayon ralentissant save (20 tries at most)") ) {
+      ctx.expect(slow.reactionBlocked === true && slow.actionOrBonus === true, `Rayon ralentissant: Reactions lost (${slow.reactionBlocked}), action or Bonus (${slow.actionOrBonus})`);
     }
     await clear(target);
 
@@ -86,6 +86,6 @@ export default {
       await pause(1200);
       if ( r?.targets?.find(x => x.name === "Mort-vivant")?.save || (await stats(undead)).statuses?.includes("unconscious") ) slept = true;
     }
-    ctx.expect(!slept, "Rayon de sommeil : le Mort-vivant n'est ni sauvegardé ni endormi (4 essais)");
+    ctx.expect(!slept, "Rayon de sommeil: the Undead is neither made to save nor put to sleep (4 tries)");
   }
 };

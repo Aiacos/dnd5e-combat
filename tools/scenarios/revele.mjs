@@ -1,8 +1,8 @@
 /**
- * Poussière d'étoile : la cible « ne peut bénéficier de l'état Invisible » (SPEC §16.36, `revealsInvisible`). Monde
- * `ravenloft` : Zombi rendu Invisible ; Sylaene lui tire Poussière d'étoile — « cible non vue » (désavantage) tant qu'elle ne
- * l'a pas touché ; une fois touché (effet « Illuminé »), le tir suivant ne porte plus cette raison. Non applicable sans
- * Sylaene et le Zombi.
+ * Starry Wisp: the target "can't benefit from the Invisible condition" (SPEC §16.36, `revealsInvisible`). World
+ * `ravenloft`: Zombie made Invisible; Sylaene shoots Starry Wisp at it — "target not seen" (Disadvantage) as long as she has
+ * not hit it; once it is hit (effect "Illuminated"), the next shot no longer carries that reason. Not applicable without
+ * Sylaene and the Zombie.
  */
 const MODULE_ID = "dnd5e-combat";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -12,7 +12,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene ou le Zombi absent : non applicable"); return; }
+    if ( !["Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Sylaene or the Zombi missing: not applicable"); return; }
     const druid = await ctx.token("Sylaene");
     const zombi = await ctx.token("Zombi");
     const hp0 = await ctx.hp(zombi);
@@ -48,36 +48,36 @@ export default {
       first ??= shot;
       hit = shot.hit;
     }
-    ctx.log(`premier tir : ${first.reasons.join(", ") || "aucune raison"}`);
-    ctx.expect(first.reasons.includes("target.unseen"), "Zombi invisible, pas encore illuminé : « cible non vue »");
-    ctx.expect(hit, "Poussière d'étoile finit par toucher");
+    ctx.log(`first shot: ${first.reasons.join(", ") || "no reason"}`);
+    ctx.expect(first.reasons.includes("target.unseen"), "Zombi invisible, not yet illuminated: « cible non vue »");
+    ctx.expect(hit, "Poussière d'étoile eventually hits");
     if ( !hit ) return;
     await pause(1500);
     const lit = (await ctx.effects(zombi)).some(e => /Illumin|Starry|Poussi/i.test(e.name ?? ""));
-    ctx.expect(lit, "le Zombi porte « Illuminé »");
+    ctx.expect(lit, "the Zombi carries « Illuminé »");
     const after = await shoot();
-    ctx.log(`tir suivant : ${after.reasons.join(", ") || "aucune raison"}`);
-    ctx.expect(!after.reasons.includes("target.unseen"), "illuminé : il ne bénéficie plus d'Invisible (plus de « cible non vue »)");
+    ctx.log(`next shot: ${after.reasons.join(", ") || "no reason"}`);
+    ctx.expect(!after.reasons.includes("target.unseen"), "illuminated: it no longer benefits from Invisible (no more « cible non vue »)");
 
-    // Jusque dans l'affichage : l'effet d'Invisibilité est suspendu tant que dure la révélation, puis reprend.
+    // Even in the display: the Invisibility effect is suspended for as long as the reveal lasts, then resumes.
     const invisibleEffects = async () => (await ctx.effects(zombi)).filter(e => (e.statuses ?? []).includes("invisible"));
     const veiled = await invisibleEffects();
-    ctx.expect(veiled.length && veiled.every(e => e.disabled), `effet d'Invisibilité suspendu (${veiled.map(e => `${e.name}: ${e.disabled ? "désactivé" : "actif"}`).join(", ")})`);
+    ctx.expect(veiled.length && veiled.every(e => e.disabled), `Invisibilité effect suspended (${veiled.map(e => `${e.name}: ${e.disabled ? "désactivé" : "actif"}`).join(", ")})`);
     await ctx.removeEffectsNamed(zombi, /Illumin|Starry|Poussi/i);
     await pause(1500);
     const back = await invisibleEffects();
-    ctx.expect(back.length && back.every(e => !e.disabled), "illumination retirée : l'invisibilité reprend");
+    ctx.expect(back.length && back.every(e => !e.disabled), "illumination removed: the invisibility resumes");
 
-    // Illuminé d'abord, invisible ensuite : l'effet naît suspendu.
+    // Illuminated first, invisible afterwards: the effect is born suspended.
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: false });
     await ctx.removeStatusEffects(zombi, "invisible");
     let lit2 = false;
     for ( let n = 1; (n <= 12) && !lit2; n++ ) lit2 = (await shoot()).hit;
-    ctx.expect(lit2, "Zombi de nouveau illuminé");
+    ctx.expect(lit2, "Zombi illuminated again");
     await pause(1500);
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: true });
     await pause(1500);
     const born = await invisibleEffects();
-    ctx.expect(born.length && born.every(e => e.disabled), "rendu invisible en étant illuminé : l'effet naît suspendu");
+    ctx.expect(born.length && born.every(e => e.disabled), "made invisible while illuminated: the effect is born suspended");
   }
 };

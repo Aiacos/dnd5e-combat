@@ -1,15 +1,18 @@
 /**
- * Heroes of Faerun F8, lot B1, Tyro of the Gauntlet (`tyro-of-the-gauntlet`, premium module `dnd-heroes-faerun` 2.1.1), « Arène des sorts », the Lanceur.
- * Terms: Stand as One — when an ally within 5 ft who is not Incapacitated would be pushed or pulled, the character may take a Reaction to
- * prevent it. Vigilant — when the character takes the Ready action, the next attack roll against it before the start of its next turn has
- * Disadvantage.
- *  - Thunderwave on the Allié (5 ft from the Lanceur), the offer accepted: the Allié is not pushed, the Lanceur's Reaction is spent;
+ * Heroes of Faerun F8, lot B1, Tyro of the Gauntlet (`tyro-of-the-gauntlet`, premium module `dnd-heroes-faerun` 2.1.1),
+ * "Arène des sorts", the Lanceur.
+ * Terms: Stand as One — when an ally within 5 ft who is not Incapacitated would be pushed or pulled, the character may take a
+ * Reaction to prevent it. Vigilant — when the character takes the Ready action, the next attack roll against it before the start of
+ * its next turn has Disadvantage.
+ *  - Thunderwave on the Allié (5 ft from the Lanceur), the offer accepted: the Allié is not pushed, the Lanceur's Reaction is
+ *    spent;
  *  - the offer declined: the Allié is pushed, the Reaction kept (the opposite);
  *  - the Allié Incapacitated: no offer, pushed;
  *  - the Allié moved three squares away (farther than 5 ft): no offer, pushed;
- *  - the Héros (a character) takes the Ready action: it carries the effect; the next attack roll against it has Disadvantage and uses the effect up;
- *    the attack after that has none.
- * Played in a combat (the Reaction is a budget of the turn). Restores: lent items, effects, statuses, positions, Hit Points, settings, dice.
+ *  - the Héros (a character) takes the Ready action: it carries the effect; the next attack roll against it has Disadvantage and
+ *    uses the effect up; the attack after that has none.
+ * Played in a combat (the Reaction is a budget of the turn). Restores: lent items, effects, statuses, positions, Hit Points,
+ * settings, dice.
  */
 import { lend } from "../lib/arcana.mjs";
 import { HOF, pause, hasHeroes, phbSpell, watchWindows, aimFor, hitFace, unrig, combatWith, lastAttack } from "../lib/faerun-f3.mjs";

@@ -1,9 +1,10 @@
 /**
- * §325, lot K4 de la repasse des créatures : l'empoignade d'un monstre — l'allonge de la capacité qui agrippe et le DD d'évasion qu'elle
- * écrit (activité « Escape Check » du Monster Manual). Arène des sorts : le Lanceur (PNJ) reçoit des capacités prêtées, la Cible à 3 m.
- *  - Pince du Chuul (allonge 3 m) : la Cible agrippée à 3 m le reste (elle était relâchée aussitôt, portée des mains nues) ; DD d'évasion
- *    = Athlétisme passif du Lanceur, la formule de la donnée ;
- *  - Tentacule de l'Aboleth : DD d'évasion 14, celui de la donnée (et non 8 + For + maîtrise du Lanceur).
+ * §325, batch K4 of the creature pass: a monster's grapple — the reach of the ability that grapples and the escape DC it
+ * writes ("Escape Check" activity of the Monster Manual). Spell arena: the Caster (NPC) receives borrowed abilities, the
+ * Target at 3 m.
+ *  - Chuul's Pincer (reach 3 m): the Target grappled at 3 m stays so (it was released at once, unarmed-strike range); escape DC
+ *    = the Caster's passive Athletics, the data's formula;
+ *  - Aboleth's Tentacle: escape DC 14, the data's (and not 8 + Str + the Caster's proficiency).
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
 
@@ -23,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -65,22 +66,22 @@ export default {
       return null;
     };
 
-    // Pince du Chuul, à 3 m.
+    // Chuul's Pincer, at 3 m.
     const pincer = await lend("Compendium.dnd-monster-manual.actors.Actor.mmChuul000000000.Item.mmPincer00000000");
     let state = await grab(pincer, 2);
-    if ( ctx.expect(!!state, "la Pince touche la Cible à 3 m (20 essais au plus)") ) {
+    if ( ctx.expect(!!state, "the Pince hits the Cible at 3 m (20 tries at most)") ) {
       const g = state[0];
-      ctx.expect(!!g && g.withinReach === true, `la Cible reste agrippée à 3 m (allonge ${g?.reach?.value ?? "?"} ${g?.reach?.units ?? ""})`);
+      ctx.expect(!!g && g.withinReach === true, `the Cible stays grappled at 3 m (reach ${g?.reach?.value ?? "?"} ${g?.reach?.units ?? ""})`);
       const passive = (await ctx.call("get-actor", { actorId: caster.actorId, preparedPaths: ["system.skills.ath.passive"] }).catch(() => null))?.prepared?.["system.skills.ath.passive"] ?? null;
-      ctx.log(`DD d'évasion ${g?.escapeDc}, Athlétisme passif du Lanceur ${passive}`);
-      ctx.expect(Number.isFinite(g?.escapeDc) && ((passive === null) || (g.escapeDc === passive)), `DD d'évasion lu dans la donnée (${g?.escapeDc})`);
+      ctx.log(`escape DC ${g?.escapeDc}, passive Athletics of the Lanceur ${passive}`);
+      ctx.expect(Number.isFinite(g?.escapeDc) && ((passive === null) || (g.escapeDc === passive)), `escape DC read from the data (${g?.escapeDc})`);
     }
     await release();
-    // Tentacule de l'Aboleth : DD 14.
+    // The Aboleth's Tentacle: DC 14.
     const tentacle = await lend("Compendium.dnd-monster-manual.actors.Actor.mmAboleth0000000.Item.mmTentacle000000");
     state = await grab(tentacle, 2);
-    if ( ctx.expect(!!state, "le Tentacule touche la Cible (20 essais au plus)") ) {
-      ctx.expect(state[0]?.escapeDc === 14, `DD d'évasion du Tentacule : ${state[0]?.escapeDc} (14 attendu)`);
+    if ( ctx.expect(!!state, "the Tentacule hits the Cible (20 tries at most)") ) {
+      ctx.expect(state[0]?.escapeDc === 14, `escape DC of the Tentacule: ${state[0]?.escapeDc} (14 expected)`);
     }
   }
 };

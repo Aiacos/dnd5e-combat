@@ -75,7 +75,8 @@ return { rect: { x: r.x, y: r.y, width: r.width, height: r.height }, cut, theme:
   lines: mine.map(n => n.textContent.replace(/\\s+/g, " ").trim()),
   koColor: ko ? getComputedStyle(ko).color : null, okColor: el.querySelector(".das-results li.ok span:last-child") ? getComputedStyle(el.querySelector(".das-results li.ok span:last-child")).color : null };`;
 
-// Ticks only this actor's task, repairs through the window and its confirmation, while the rebuilt item is refused twice.
+// Ticks only this actor's task, repairs through the window and its confirmation, while the rebuilt item is refused twice. The confirmation is
+// the dialog that opens after the click: another module's may already be there (BBMM's « New modules detected », opened when the world loads).
 const REPAIR = `
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async test => { for ( let i = 0; i < 300; i++ ) { if ( test() ) return true; await wait(100); } return false; };
@@ -88,10 +89,12 @@ try {
   const box = [...app.element.querySelectorAll("input[data-task]")].find(b => b.closest(".das-task").textContent.includes(args.name));
   if ( !box ) return { error: "task not found" };
   box.checked = true; box.dispatchEvent(new Event("change"));
+  const before = new Set(foundry.applications.instances.values());
+  const yes = () => [...foundry.applications.instances.values()].filter(a => !before.has(a) && (a instanceof foundry.applications.api.DialogV2))
+    .map(a => a.element?.querySelector("button[data-action=yes]")).find(Boolean);
   app.element.querySelector("[data-action=repair]").click();
-  await until(() => [...foundry.applications.instances.values()].some(a => a instanceof foundry.applications.api.DialogV2));
-  const dialog = [...foundry.applications.instances.values()].find(a => a instanceof foundry.applications.api.DialogV2);
-  dialog.element.querySelector("button[data-action=yes]").click();
+  if ( !await until(yes) ) return { error: "no confirmation window" };
+  yes().click();
   await until(() => app.element.querySelector(".das-results"));
   return { refused };
 } finally { Hooks.off("preCreateItem", hook); }`;

@@ -1,12 +1,12 @@
 /**
- * Relevé des sorts, lot 1, seconde moitié (SPEC §157), monde `dnd-6`, arène — sorts prêtés depuis le Manuel des joueurs :
- *  - Flèche acide de Melf ratée : la moitié des dégâts, pas d'acide persistant ;
- *  - Fracassement sur une Créature artificielle (le Zombi le devient le temps du test) : sauvegarde avec le Désavantage ;
- *  - Héroïsme (combat) : les PV temporaires reviennent au début du tour du Guerrier ;
- *  - Sommeil (combat, le Bandit) : à la fin de son tour, réussie → l'effet tombe, ratée → Inconscient ;
- *  - Hâte (combat) : au début de son tour, le Guerrier a l'action limitée ;
- *  - Bouclier contre Projectile magique (le Zombi le lance sur le Magicien, réaction prise d'office) : Bouclier posé, aucun dégât.
- * Remet positions, PV, effets, emplacements, type de créature, combat.
+ * Spell survey, batch 1, second half (SPEC §157), world `dnd-6`, arena — spells lent from the Player's Handbook:
+ *  - Melf's Acid Arrow missed: half damage, no lingering acid;
+ *  - Shatter on a Construct (the Zombie becomes one for the test): save with Disadvantage;
+ *  - Heroism (combat): the Temporary Hit Points return at the start of the Fighter's turn;
+ *  - Sleep (combat, the Bandit): at the end of its turn, succeeded → the effect ends, failed → Unconscious;
+ *  - Haste (combat): at the start of its turn, the Fighter has the limited action;
+ *  - Shield against Magic Missile (the Zombie casts it on the Wizard, reaction taken automatically): Shield placed, no damage.
+ * Restores positions, HP, effects, spell slots, creature type, combat.
  */
 const MODULE_ID = "dnd5e-combat";
 const PHB = "Compendium.dnd-players-handbook.spells.Item.";
@@ -18,7 +18,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Guerrier", "Clerc", "Bandit", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, fighter, cleric, bandit, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, fighter, cleric, bandit, zombi];
     const homes = new Map();
@@ -67,14 +67,14 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const lend = (t, id) => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
     const settled = async used => (await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null));
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId; };
-    /** Combat à l'ordre donné (initiatives 20, 15, 10…), tour du premier. */
+    /** Combat in the given order (initiatives 20, 15, 10…), the first one's turn. */
     const fight = async order => {
       await ctx.startCombat(order);
       const c = await state();
@@ -96,11 +96,11 @@ export default {
         const t = r?.targets?.find(x => x.name === "Zombi");
         if ( t?.hit !== false ) continue;
         const lost = homes.get(zombi.id).hp - await ctx.hp(zombi);
-        ctx.expect(lost > 0, `Melf raté (${r.attack?.roll?.total} contre CA ${t.ac}) : ${lost} PV perdus (la moitié)`);
-        ctx.expect(!(await ctx.effectsFrom(zombi, "melfs-acid-arrow")).length, "Melf raté : pas d'acide persistant");
+        ctx.expect(lost > 0, `Melf missed (${r.attack?.roll?.total} vs AC ${t.ac}): ${lost} HP lost (half)`);
+        ctx.expect(!(await ctx.effectsFrom(zombi, "melfs-acid-arrow")).length, "Melf missed: no persistent acid");
         return;
       }
-      ctx.expect(false, "Melf : aucun raté en 20 essais");
+      ctx.expect(false, "Melf: no miss in 20 tries");
     });
 
     await part("Fracassement", async () => {
@@ -116,30 +116,30 @@ export default {
         area: { shape: "circle", x: g.x + grid / 2, y: g.y + grid / 2, radius: grid } }));
       await pause(1500);
       const log = (await ctx.engineLog()).filter(l => /Shatter|Fracassement/.test(l) && /Disadvantage/.test(l));
-      ctx.expect(log.length > 0, `Fracassement : le Zombi (Créature artificielle) sauvegarde avec le Désavantage (${log.at(-1) ?? "rien au journal"})`);
+      ctx.expect(log.length > 0, `Fracassement: the Zombi (Créature artificielle) saves with Disadvantage (${log.at(-1) ?? "nothing in the log"})`);
     });
 
     await part("Héroïsme", async () => {
       const id = await lend(cleric, "phbsplHeroism000");
-      if ( !ctx.expect(await fight([cleric, fighter]), "Héroïsme : tour du Clerc") ) return;
-      // Les PV temporaires attendent le clic « Soins » de la carte (api.mcp.rollCard), comme au scénario clerc.
+      if ( !ctx.expect(await fight([cleric, fighter]), "Héroïsme: the Clerc's turn") ) return;
+      // The Temporary Hit Points wait for the click on the card's "Healing" (api.mcp.rollCard), as in the cleric scenario.
       const u = await ctx.use({ tokenId: cleric.id, itemId: id, targetTokenIds: [fighter.id], consume: false });
       await pause(1500);
       await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => null);
       await settled(u);
       await pause(2000);
-      ctx.expect((await ctx.effectsFrom(fighter, "heroism")).length > 0, "Héroïsme : l'effet est sur le Guerrier");
+      ctx.expect((await ctx.effectsFrom(fighter, "heroism")).length > 0, "Héroïsme: the effect is on the Guerrier");
       const given = await temp(fighter);
-      ctx.expect(given > 0, `Héroïsme : ${given} PV temporaires à la pose`);
+      ctx.expect(given > 0, `Héroïsme: ${given} temporary HP when set`);
       await setTemp(fighter, 0);
       await next();
-      ctx.expect((await current()) === fighter.id, "Héroïsme : tour du Guerrier");
-      ctx.expect((await temp(fighter)) === given, `Héroïsme : début du tour du Guerrier → ${await temp(fighter)} PV temporaires`);
+      ctx.expect((await current()) === fighter.id, "Héroïsme: the Guerrier's turn");
+      ctx.expect((await temp(fighter)) === given, `Héroïsme: start of the Guerrier's turn → ${await temp(fighter)} temporary HP`);
     });
 
     await part("Sommeil", async () => {
       const id = await lend(mage, "phbsplSleep00000");
-      if ( !ctx.expect(await fight([mage, bandit]), "Sommeil : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([mage, bandit]), "Sommeil: the Magicien's turn") ) return;
       const g = await ctx.position(bandit);
       const grid = await ctx.gridSize();
       let asleep = false;
@@ -150,41 +150,41 @@ export default {
         await pause(1500);
         asleep = r?.targets?.find(x => x.name === "Bandit")?.save?.success === false;
       }
-      if ( !ctx.expect(asleep, "Sommeil : le Bandit rate (15 essais au plus)") ) return;
-      ctx.expect((await ctx.effectsFrom(bandit, "sleep")).some(e => (e.statuses ?? []).includes("incapacitated")), "Sommeil : Neutralisé");
-      await next();   // tour du Bandit
-      await next();   // fin de son tour : la seconde sauvegarde
+      if ( !ctx.expect(asleep, "Sommeil: the Bandit fails (15 tries at most)") ) return;
+      ctx.expect((await ctx.effectsFrom(bandit, "sleep")).some(e => (e.statuses ?? []).includes("incapacitated")), "Sommeil: Neutralisé");
+      await next();   // the Bandit's turn
+      await next();   // end of its turn: the second save
       await pause(2500);
       const fx = await ctx.effectsFrom(bandit, "sleep");
       const unconscious = fx.some(e => (e.statuses ?? []).includes("unconscious"));
-      ctx.expect(!fx.length || unconscious, `Sommeil : seconde sauvegarde → ${!fx.length ? "réussie, l'effet tombe" : unconscious ? "ratée, Inconscient" : "rien (défaut)"}`);
+      ctx.expect(!fx.length || unconscious, `Sommeil: second save → ${!fx.length ? "success, the effect drops" : unconscious ? "failure, Inconscient" : "nothing (defect)"}`);
     });
 
     await part("Hâte", async () => {
       const id = await lend(mage, "phbsplHaste00000");
-      if ( !ctx.expect(await fight([mage, fighter]), "Hâte : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([mage, fighter]), "Hâte: the Magicien's turn") ) return;
       await settled(await ctx.use({ tokenId: mage.id, itemId: id, activityType: "utility", targetTokenIds: [fighter.id], consume: false }));
       await pause(1500);
-      ctx.expect((await ctx.effectsFrom(fighter, "haste")).length > 0, "Hâte : l'effet est sur le Guerrier");
+      ctx.expect((await ctx.effectsFrom(fighter, "haste")).length > 0, "Hâte: the effect is on the Guerrier");
       await next();
       const b = await ctx.engine("budget", { tokenId: fighter.id });
-      ctx.expect(b?.limited === 1, `Hâte : début du tour du Guerrier, action limitée (${b?.limited}), action ${b?.action}`);
-      // B10 : l'action prise (Esquiver), l'action limitée permet Utiliser un objet non magique, pas un objet magique (action Magie).
+      ctx.expect(b?.limited === 1, `Hâte: start of the Guerrier's turn, limited action (${b?.limited}), action ${b?.action}`);
+      // B10: the action taken (Dodge), the limited action allows Utilize on a nonmagical object, not a magic item (Magic action).
       const dodge = await ctx.itemId(fighter.id, "dnd5e-combat-dodge");
-      if ( !ctx.expect(!!dodge, "Hâte : le Guerrier a l'action Esquiver") ) return;
+      if ( !ctx.expect(!!dodge, "Hâte: the Guerrier has the Esquiver action") ) return;
       await settled(await ctx.use({ tokenId: fighter.id, itemId: dodge, consume: false }));
       await pause(800);
       const spent = await ctx.engine("budget", { tokenId: fighter.id });
-      ctx.expect((spent?.action === 0) && (spent?.limited === 1), `Hâte : après Esquiver, action ${spent?.action}, action limitée ${spent?.limited}`);
+      ctx.expect((spent?.action === 0) && (spent?.limited === 1), `Hâte: after Esquiver, action ${spent?.action}, limited action ${spent?.limited}`);
       const kit = await ctx.ensureItem(fighter, "Compendium.dnd-players-handbook.equipment.Item.phbagHealersKit0");
       const bead = await ctx.ensureItem(fighter, "Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgBeadOfForce00");
       const kitIssues = await ctx.engine("issues", { tokenId: fighter.id, itemId: kit });
       const beadIssues = await ctx.engine("issues", { tokenId: fighter.id, itemId: bead });
-      ctx.expect(!kitIssues.length, `Hâte : Utiliser la trousse de soins (${kitIssues.join(" ; ") || "aucun souci"})`);
-      ctx.expect(beadIssues.length > 0, `Hâte : pas la perle de force, objet magique (${beadIssues.join(" ; ") || "aucun souci"})`);
+      ctx.expect(!kitIssues.length, `Hâte: Utiliser la trousse de soins (${kitIssues.join(" ; ") || "no problem"})`);
+      ctx.expect(beadIssues.length > 0, `Hâte: not the perle de force, magic item (${beadIssues.join(" ; ") || "no problem"})`);
     });
 
-    await part("Bouclier contre Projectile magique", async () => {
+    await part("Bouclier against Projectile magique", async () => {
       await lend(mage, "phbsplShield0000").then(() => null);
       const shieldId = await ctx.itemId(mage.id, "shield");
       await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: { "system.method": "spell" }, match: { path: "_id", value: shieldId } }).catch(() => {});
@@ -196,10 +196,10 @@ export default {
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: zombi.id, itemId: mm, targetTokenIds: [mage.id], consume: false, usageConfig: { [MODULE_ID]: { autoReact: "first" } } });
       await pause(12000);
-      ctx.expect((await ctx.effectsFrom(mage, "shield")).length > 0, "Bouclier : pris en réaction, l'effet est sur le Magicien");
-      ctx.expect((await ctx.hp(mage)) === hp, `Bouclier : aucun dégât de Projectile magique (${hp} → ${await ctx.hp(mage)})`);
+      ctx.expect((await ctx.effectsFrom(mage, "shield")).length > 0, "Bouclier: taken as a reaction, the effect is on the Magicien");
+      ctx.expect((await ctx.hp(mage)) === hp, `Bouclier: no damage from Projectile magique (${hp} → ${await ctx.hp(mage)})`);
       const usages = (await ctx.messagesSince(since)).filter(m => m.type === "usage").length;
-      ctx.log(`${usages} carte(s) d'utilisation (projectiles et Bouclier)`);
+      ctx.log(`${usages} usage card(s) (projectiles and Bouclier)`);
     });
   }
 };

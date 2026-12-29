@@ -1,12 +1,12 @@
 /**
- * §16.47 : effets qui cessent quand leur porteur agit (`breaksOn` : Invisibilité, PHB 2024 — « le sort prend fin
- * aussitôt après que la cible a effectué un jet d'attaque, infligé des dégâts ou lancé un sort »). Sur le client de
- * l'auteur, qui possède ses effets :
- *  - jet d'attaque : après le jet (`dnd5e.rollAttackV2`), qui a profité de l'invisibilité ;
- *  - sort ou utilisation à dégâts qui n'est pas une attaque : après l'utilisation (`dnd5e.postUseActivity`). Les effets
- *    de l'item utilisé lui-même ne tombent pas (se lancer Invisibilité ne la rompt pas) ;
- *  - §23 : jet de sauvegarde (`save`) : après le jet (`dnd5e.rollSavingThrow`, actor.mjs:1657), qui a subi l'effet (Éclat mental :
- *    « soustrait 1d4 au prochain jet de sauvegarde »). A Concentration save is one (dnd5e's `rollConcentration` calls
+ * §16.47: effects that end when their bearer acts (`breaksOn`: Invisibility, PHB 2024 — "the spell ends
+ * immediately after the target makes an attack roll, deals damage, or casts a spell"). On the client of
+ * the author, who owns its effects:
+ *  - attack roll: after the roll (`dnd5e.rollAttackV2`), which benefited from the invisibility;
+ *  - spell or damaging use that is not an attack: after the use (`dnd5e.postUseActivity`). The effects
+ *    of the used item itself do not drop (casting Invisibility on oneself does not break it);
+ *  - §23: saving throw (`save`): after the roll (`dnd5e.rollSavingThrow`, actor.mjs:1657), which suffered the effect (Mind Sliver:
+ *    "subtracts 1d4 from the next saving throw"). A Concentration save is one (dnd5e's `rollConcentration` calls
  *    `rollSavingThrow`); only the effects present when the roll began end (`dnd5e.preRollSavingThrowV2`).
  * On the active GM, #487: damage really dealt to another creature (`dealsDamage`: Psychic Veil), once the engine has applied it.
  */
@@ -50,7 +50,7 @@ async function breakEffects(actor, moments, exceptItem=null, { present=null }={}
     if ( !item || (exceptItem && (item.uuid === exceptItem.uuid)) ) return false;
     // The effect of an ally Reaction window (runtime/items/ally-reaction.mjs) is not broken by what its bearer does: the sheet says so for the caster only.
     if ( e.getFlag?.(MODULE_ID, "allyEffect") ) return false;
-    // §438 : `breaksOnActivity` — seulement les effets posés par cette activité (Foulée évanescente, pas Nargué du même item).
+    // §438: `breaksOnActivity` — only the effects placed by this activity ("Evanescent Stride", not "Taunted" of the same item).
     const entry = contentOf(item).entry;
     const on = entry?.breaksOnActivity ? effectBreakMoments(entry, originActivityIdOf(e, item)) : (entry?.breaksOn ?? []);
     return moments.some(m => on.includes(m));
@@ -65,15 +65,16 @@ async function breakEffects(actor, moments, exceptItem=null, { present=null }={}
 }
 
 /**
- * §366 : `breaksOnOrigin` — sur le MJ actif, à chaque carte d'attaque, de dégâts (pas de soins) ou d'utilisation à sauvegarde : les
- * effets que l'auteur de la carte a posés (par un autre item) et dont l'item déclare ce moment tombent, sur toute créature de la scène.
+ * §366: `breaksOnOrigin` — on the active GM, at each attack card, damage card (not healing) or save use card: the
+ * effects that the card's author placed (through another item) and whose item declares this moment drop, on every creature of the
+ * scene.
  * `against: "bearer"`: only on the creature the card aims at; the author is the effect's chosen origin when there is one
  * (`chosenOrigin`, adapter/engine/facts.mjs `originActorOf`).
  */
 async function breakOnOrigin(message) {
   let moment = null;
-  // dnd5e 6 : quand l'item de la carte n'existe plus, `getAssociatedItem` passe par `getOriginatingMessage()`, qui peut rendre
-  // `system.origin` (des données, pas un message) — « Receiver must be an instance of class ChatMessage5e ». Lecture sans risque.
+  // dnd5e 6: when the card's item no longer exists, `getAssociatedItem` goes through `getOriginatingMessage()`, which may
+  // return `system.origin` (data, not a message) — "Receiver must be an instance of class ChatMessage5e". Safe read.
   const read = fn => { try { return fn() ?? null; } catch { return null; } };
   const activity = read(() => message.getAssociatedActivity?.());
   if ( message.type === "attack" ) moment = "attack";
@@ -156,8 +157,8 @@ export function registerBreaks() {
   route("dnd5e.postUseActivity", activity => {
     if ( !activity?.actor || (activity.type === "attack") ) return;
     const moments = breakMoments({ attack: false, damage: (activity.damage?.parts?.length ?? 0) > 0, spell: isSpellCast(activity.item) });
-    // §299 : « forcesSave » — l'utilisation impose un jet de sauvegarde (Voile psychique : « ou forcez une créature à faire un jet de
-    // sauvegarde »).
+    // §299: "forcesSave" — the use imposes a saving throw ("Psychic Veil": "or force a creature to make a saving
+    // throw").
     if ( activity.type === "save" ) moments.push("forcesSave");
     breakEffects(activity.actor, moments, activity.item).catch(err => console.error(`${MODULE_ID} | effect end`, err));
   }, { label: "effect ending on spell or damage not removed" });

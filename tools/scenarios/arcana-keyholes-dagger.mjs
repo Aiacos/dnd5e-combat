@@ -6,10 +6,10 @@
  *    `…REMOTE` id — what lot 6's `effectEnds` (KEYHOLES_FORMS) recognises.
  *  - V1: the data gives the forms no duration (instantaneous): nothing in dnd5e removes them. Lot 6 ends each form at the start of
  *    the wielder's next turn (`effectEnds: casterTurnStart`). The evolution, permanent, stays.
- * Arène de test, Magicien and Bandit: the dagger lent as dnd5e imports it (source kept), equipped and attuned; Evolve to Ten, then in
- * combat on the Magicien's turn Transform Weapon (Ten), Club form; the Bandit's turn: the form is still there; the Magicien's next turn:
- * it is gone, the evolution stays.
- * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Remis en état : dague prêtée, combat.
+ * Arène de test, Magicien and Bandit: the dagger lent as dnd5e imports it (source kept), equipped and attuned; Evolve to Ten, then
+ * in combat on the Magicien's turn Transform Weapon (Ten), Club form; the Bandit's turn: the form is still there; the Magicien's
+ * next turn: it is gone, the evolution stays.
+ * Needs the module active in the bench's world copy: `ACTIVER=dnd-arcana-unleashed`. Restored: lent dagger, combat.
  */
 import { aun, available, dasIdentifier, lend, readItem } from "../lib/arcana.mjs";
 
@@ -22,29 +22,29 @@ export default {
   name: "Arcana Unleashed — Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien ou Bandit absent : non applicable"); return; }
+    if ( !["Magicien", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien or Bandit missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const lent = await lend(ctx, mage, aun("items", "aunKeyholesDagoQ"), { ready: true });
     const dagger = lent.itemId;
     const who = await dasIdentifier(ctx, mage, dagger);
-    ctx.log(`dague prêtée : ${JSON.stringify(lent)} ; moteur : ${JSON.stringify(who)}`);
-    ctx.expect(who?.identifier === "keyholes-dagger", `le moteur reconnaît la dague comme keyholes-dagger (${who?.identifier}, de ${who?.from})`);
+    ctx.log(`lent dagger: ${JSON.stringify(lent)}; engine: ${JSON.stringify(who)}`);
+    ctx.expect(who?.identifier === "keyholes-dagger", `the engine recognises the dagger as keyholes-dagger (${who?.identifier}, from ${who?.from})`);
 
     // --- V5: the remote evolution ---------------------------------------------------------------------------------------
     const evo = await ctx.engine("enchant", { tokenId: mage.id, itemId: dagger, activityId: EVOLVE_TEN, targetItemId: dagger });
     await pause(1200);
     const d1 = await readItem(ctx, mage, dagger);
     const evoEffect = d1?.effects?.find(e => e.id === evo?.effectId);
-    ctx.log(`Evolve to Ten : ${JSON.stringify(evo)} → ${JSON.stringify(evoEffect)}`);
-    ctx.expect(!!evoEffect, "Evolve to Ten : l'enchantement distant est posé (dnd5e lit le pack effects)");
-    ctx.expect(evoEffect?.profile === "OnLei5igs3REMOTE", `il porte l'id du profil distant (${evoEffect?.profile})`);
+    ctx.log(`Evolve to Ten: ${JSON.stringify(evo)} → ${JSON.stringify(evoEffect)}`);
+    ctx.expect(!!evoEffect, "Evolve to Ten: the remote enchantment is placed (dnd5e reads the effects pack)");
+    ctx.expect(evoEffect?.profile === "OnLei5igs3REMOTE", `it carries the id of the remote profile (${evoEffect?.profile})`);
     const acts = (await ctx.call("run-script", { code: `return [...(canvas.tokens.get(args.t)?.actor?.items.get(args.i)?.system.activities ?? [])].map(a => a.id);`,
       args: { t: mage.id, i: dagger } }))?.result ?? [];
-    if ( !ctx.expect(acts.includes(TRANSFORM_TEN), `l'évolution ajoute « Transform Weapon (Ten) » (${acts.length} activités)`) ) return;
-    ctx.expect((await dasIdentifier(ctx, mage, dagger))?.identifier === "keyholes-dagger", "évoluée, la dague reste keyholes-dagger");
+    if ( !ctx.expect(acts.includes(TRANSFORM_TEN), `the evolution adds « Transform Weapon (Ten) » (${acts.length} activities)`) ) return;
+    ctx.expect((await dasIdentifier(ctx, mage, dagger))?.identifier === "keyholes-dagger", "evolved, the dagger stays keyholes-dagger");
 
     // --- V1: the weapon form, in combat -----------------------------------------------------------------------------------
     await ctx.startCombat([mage, bandit]);
@@ -55,27 +55,27 @@ export default {
     }
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     const turnOf = async token => { for ( let i = 0; (i < 4) && ((await current()) !== token.id); i++ ) { await ctx.nextTurn(); await pause(1200); } return (await current()) === token.id; };
-    if ( !ctx.expect(await turnOf(mage), "tour du Magicien") ) return;
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's turn") ) return;
 
     const form = await ctx.engine("enchant", { tokenId: mage.id, itemId: dagger, activityId: TRANSFORM_TEN, targetItemId: dagger, profile: CLUB });
     await pause(1200);
     const d2 = await readItem(ctx, mage, dagger);
     const formEffect = d2?.effects?.find(e => e.id === form?.effectId);
-    ctx.log(`forme Club : ${JSON.stringify(formEffect)} ; arme de base ${d2?.baseItem} ; nom ${d2?.name}`);
-    if ( !ctx.expect(!!formEffect, "Transform Weapon (Ten) : la forme Club est posée") ) return;
-    ctx.expect(formEffect.profile === CLUB, `la forme porte l'id de son profil distant, celui de KEYHOLES_FORMS (${formEffect.profile})`);
-    ctx.expect(d2.baseItem === "club", `la dague est devenue un gourdin (arme de base ${d2.baseItem})`);
-    ctx.expect(d2.effects.some(e => e.id === evo?.effectId), "évolution et forme empilées");
-    ctx.log(`durée de la forme dans la donnée : ${JSON.stringify(formEffect.duration)}`);
+    ctx.log(`Club shape: ${JSON.stringify(formEffect)}; base weapon ${d2?.baseItem}; name ${d2?.name}`);
+    if ( !ctx.expect(!!formEffect, "Transform Weapon (Ten): the Club shape is placed") ) return;
+    ctx.expect(formEffect.profile === CLUB, `the shape carries the id of its remote profile, the one of KEYHOLES_FORMS (${formEffect.profile})`);
+    ctx.expect(d2.baseItem === "club", `the dagger became a club (base weapon ${d2.baseItem})`);
+    ctx.expect(d2.effects.some(e => e.id === evo?.effectId), "evolution and shape stacked");
+    ctx.log(`duration of the shape in the data: ${JSON.stringify(formEffect.duration)}`);
 
-    if ( !ctx.expect(await turnOf(bandit), "tour du Bandit") ) return;
+    if ( !ctx.expect(await turnOf(bandit), "the Bandit's turn") ) return;
     await pause(1500);
-    ctx.expect((await readItem(ctx, mage, dagger))?.effects?.some(e => e.id === form.effectId), "tour du Bandit : la forme est toujours là");
-    if ( !ctx.expect(await turnOf(mage), "tour suivant du Magicien") ) return;
+    ctx.expect((await readItem(ctx, mage, dagger))?.effects?.some(e => e.id === form.effectId), "the Bandit's turn: the shape is still there");
+    if ( !ctx.expect(await turnOf(mage), "the Magicien's next turn") ) return;
     await pause(2500);
     const d3 = await readItem(ctx, mage, dagger);
-    ctx.expect(!d3?.effects?.some(e => e.id === form.effectId), "début du tour suivant du Magicien : la forme est finie");
-    ctx.expect(d3?.effects?.some(e => e.id === evo?.effectId), "l'évolution, permanente, reste");
-    ctx.expect(d3?.baseItem !== "club", `la dague a repris sa forme (arme de base ${d3?.baseItem})`);
+    ctx.expect(!d3?.effects?.some(e => e.id === form.effectId), "start of the Magicien's next turn: the shape is over");
+    ctx.expect(d3?.effects?.some(e => e.id === evo?.effectId), "the evolution, permanent, remains");
+    ctx.expect(d3?.baseItem !== "club", `the dagger got its shape back (base weapon ${d3?.baseItem})`);
   }
 };

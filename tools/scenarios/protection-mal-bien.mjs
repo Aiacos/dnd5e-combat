@@ -1,7 +1,7 @@
 /**
- * §268 : Protection contre le Mal et le Bien — « la cible ne peut être Charmée ni Effrayée par elles » (aberrations, célestes,
- * élémentaires, fées, fiélons, morts-vivants). Le Magicien protège le Guerrier ; le Mage (PNJ), donné pour fiélon le temps du test,
- * lui lance Charme-personne : le Guerrier n'est pas affecté. Redevenu humanoïde, le Mage le charme sur une sauvegarde ratée.
+ * §268: Protection from Evil and Good — "the target cannot be Charmed or Frightened by them" (aberrations, celestials,
+ * elementals, fey, fiends, Undead). The Wizard protects the Fighter; the Mage (NPC), given as a fiend for the test,
+ * casts Charm Person on him: the Fighter is not affected. Back to Humanoid, the Mage charms him on a failed save.
  */
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -10,7 +10,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier", "Mage"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier, Mage requis : non applicable"); return; }
+    if ( !["Magicien", "Guerrier", "Mage"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier, Mage required: not applicable"); return; }
     const [magicien, guerrier, mage] = await Promise.all(["Magicien", "Guerrier", "Mage"].map(n => ctx.token(n)));
     const { data: m0 } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
     const type0 = m0.delta?.system?.details?.type?.value ?? null;
@@ -28,7 +28,7 @@ export default {
     await ctx.ensureItem(magicien, "Compendium.dnd-players-handbook.spells.Item.phbEvilAndGoodPr", { system: { method: "atwill" } });
     await ctx.use({ tokenId: magicien.id, identifier: "protection-from-evil-and-good", targetTokenIds: [guerrier.id] });
     await pause(2000);
-    if ( !ctx.expect((await ctx.effectsFrom(guerrier, "protection-from-evil-and-good")).length > 0, "le Guerrier est protégé") ) return;
+    if ( !ctx.expect((await ctx.effectsFrom(guerrier, "protection-from-evil-and-good")).length > 0, "the Guerrier is protected") ) return;
 
     await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplCharmPerso", { system: { method: "atwill" } });
     await setType("fiend");
@@ -36,9 +36,9 @@ export default {
     let used = await ctx.use({ tokenId: mage.id, identifier: "charm-person", activityType: "save", targetTokenIds: [guerrier.id] });
     let r = await ctx.settle(used.usageMessageId).catch(() => null);
     let t = r?.targets?.find(x => x.name === "Guerrier");
-    ctx.expect(t?.unaffected?.reason === "immune", `Mage fiélon : le Guerrier n'est pas affecté (${t?.unaffected?.reason ?? (t?.save ? "sauvegarde jouée" : "?")})`);
+    ctx.expect(t?.unaffected?.reason === "immune", `Mage fiend: the Guerrier is not affected (${t?.unaffected?.reason ?? (t?.save ? "save played" : "?")})`);
     await pause(1500);
-    ctx.expect(!(await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("charmed")), "pas Charmé");
+    ctx.expect(!(await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("charmed")), "not Charmé");
 
     await setType("humanoid");
     await pause(800);
@@ -49,6 +49,6 @@ export default {
       t = r?.targets?.find(x => x.name === "Guerrier");
       if ( t?.save && !t.save.success ) { await pause(1500); charmed = (await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("charmed")); break; }
     }
-    ctx.expect(charmed, "Mage humanoïde : sauvegarde ratée, le Guerrier est Charmé");
+    ctx.expect(charmed, "humanoid Mage: save failed, the Guerrier is Charmé");
   }
 };

@@ -1,7 +1,7 @@
 /**
- * M8 (SPEC §18.14) — Mort explosive. Monde `ravenloft` : la Mort explosive du Méphite de poussière (Monster Manual) prêtée
- * au Loup. Bramo et le Zombi à 1,50 m, l'Ours brun à 4,50 m. Le Loup tombe à 0 PV → Mort → une carte : sauvegarde de
- * Dextérité de Bramo et du Zombi (pas de l'Ours), dégâts appliqués. Une seconde écriture de 0 PV ne relance rien.
+ * M8 (SPEC §18.14) — Death Burst. World `ravenloft`: the Dust Mephit's Death Burst (Monster Manual) lent
+ * to the Wolf. Bramo and the Zombie at 1.50 m, the Brown Bear at 4.50 m. The Wolf drops to 0 HP → Death → a card: Dexterity
+ * saving throw of Bramo and the Zombie (not the Bear), damage applied. A second write of 0 HP triggers nothing.
  */
 const MEPHIT = "Compendium.dnd-monster-manual.actors.Actor.mmDustMephit0000";
 const MODULE_ID = "dnd5e-combat";
@@ -11,10 +11,10 @@ export default {
   name: "mort explosive — le Méphite explose en mourant",
 
   async run(ctx) {
-    // Absents de `dnd-6` : posés le temps du scénario depuis leur fiche (Monster Manual 2024, sinon SRD 2024 de dnd5e).
+    // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise dnd5e's 2024 SRD).
     await ctx.cast({ "Loup": "mmWolf0000000000", "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Zombi", "Ours brun", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun ou Bramo absent : non applicable"); return; }
+    if ( !["Loup", "Zombi", "Ours brun", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun or Bramo absent: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const zombi = await ctx.token("Zombi");
     const bear = await ctx.token("Ours brun");
@@ -49,20 +49,20 @@ export default {
     const bursts = async since => (await ctx.messagesSince(since)).filter(m => (m.flags?.[MODULE_ID]?.areaTick?.event === "emanation")
       && (m.flags[MODULE_ID].areaTick.moment === "death"));
     const cards = await bursts(mark);
-    if ( !ctx.expect(cards.length === 1, `le Loup meurt : une carte de Mort explosive (${cards.length})`) ) return;
+    if ( !ctx.expect(cards.length === 1, `the Loup dies: a Mort explosive card (${cards.length})`) ) return;
     const r = await ctx.settle(cards[0].id).catch(() => null);
     const on = (r?.targets ?? []).map(t => String(t.token ?? ""));
-    ctx.expect(on.some(u => u.endsWith(bramo.id)) && on.some(u => u.endsWith(zombi.id)), `Bramo et le Zombi, à 1,50 m, sont pris (${on.length} cible(s))`);
-    ctx.expect(!on.some(u => u.endsWith(bear.id)), "l'Ours brun, à 4,50 m, non");
-    ctx.expect(!on.some(u => u.endsWith(wolf.id)), "le Loup lui-même, non");
-    ctx.expect((r?.targets ?? []).every(t => t.save && (t.save.success !== null)), `sauvegardes de Dextérité jouées (${(r?.targets ?? []).map(t => `${t.name} ${t.save?.total}`).join(", ")})`);
+    ctx.expect(on.some(u => u.endsWith(bramo.id)) && on.some(u => u.endsWith(zombi.id)), `Bramo and the Zombi, at 1.5 m, are caught (${on.length} target(s))`);
+    ctx.expect(!on.some(u => u.endsWith(bear.id)), "the Ours brun, at 4.5 m, is not");
+    ctx.expect(!on.some(u => u.endsWith(wolf.id)), "the Loup itself is not");
+    ctx.expect((r?.targets ?? []).every(t => t.save && (t.save.success !== null)), `Dexterity saves played (${(r?.targets ?? []).map(t => `${t.name} ${t.save?.total}`).join(", ")})`);
     await sleep(800);
     const lost = (await ctx.hp(bramo)) < hpBefore.bramo || (await ctx.hp(zombi)) < hpBefore.zombi;
-    ctx.expect(lost, `dégâts appliqués (Bramo ${hpBefore.bramo} → ${await ctx.hp(bramo)}, Zombi ${hpBefore.zombi} → ${await ctx.hp(zombi)})`);
+    ctx.expect(lost, `damage applied (Bramo ${hpBefore.bramo} → ${await ctx.hp(bramo)}, Zombi ${hpBefore.zombi} → ${await ctx.hp(zombi)})`);
 
     const again = await ctx.lastMessageId();
     await ctx.setHp(wolf, 0);
     await sleep(2000);
-    ctx.expect(!(await bursts(again)).length, "déjà mort : pas de seconde explosion");
+    ctx.expect(!(await bursts(again)).length, "already dead: no second explosion");
   }
 };
