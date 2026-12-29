@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const itemId = await ctx.ensureItem(mage, SHILLELAGH, { system: { method: "atwill" } });
     const { data: mTok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
@@ -24,8 +24,8 @@ export default {
     };
     const identifier = ((await ctx.call("get-actor", { actorId: mTok.actorId })).items ?? []).find(i => i._id === itemId)?.system?.identifier;
     const before = await profiles();
-    ctx.log(`Gourdin magique (${identifier}) : ${before} profil(s) d'enchantement`);
-    if ( !ctx.expect(before > 0, `Gourdin magique porte ses profils d'enchantement (${before})`) ) return;
+    ctx.log(`Gourdin magique (${identifier}): ${before} enchantment profile(s)`);
+    if ( !ctx.expect(before > 0, `Gourdin magique carries its enchantment profiles (${before})`) ) return;
 
     const { before: rule0 } = await ctx.engine("overrideContent", { identifier, entry: { endsWhen: { incapacitated: "bearer" } } });
     ctx.restore(() => ctx.engine("overrideContent", { identifier, entry: rule0 }).catch(() => {}));
@@ -34,9 +34,9 @@ export default {
     await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: true });
     await pause(3000);
     const after = await profiles();
-    ctx.expect(after === before, `Neutralisé, rien d'enchanté : les ${before} profils restent sur le sort (${after})`);
+    ctx.expect(after === before, `Neutralisé, nothing enchanted: the ${before} profiles stay on the spell (${after})`);
     await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false });
     await pause(800);
-    ctx.expect((await profiles()) === before, "toujours là après la fin de l'état");
+    ctx.expect((await profiles()) === before, "still there after the status ends");
   }
 };

@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Clerc", "Paladin", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const mage = await ctx.token("Magicien");
     const clerc = await ctx.token("Clerc");
@@ -72,11 +72,11 @@ export default {
     };
     const part = async (name, fn) => {
       if ( only && !name.toLowerCase().includes(only.toLowerCase()) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /** Casts the Wizard's spell on the Zombie until it fails its save (20 tries); returns the resolution, or null. */
     const until = async (itemId, extra={}) => {
@@ -99,10 +99,10 @@ export default {
 
     await part("Assassin imaginaire", async () => {
       const killer = await ctx.ensureItem(mage, `${SPELLS}.phbsplPhantasmal`);
-      if ( !ctx.expect(await fight(mage, zombi), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(mage, zombi), "combat: on the Magicien's turn") ) return;
       const cast = await until(killer);
-      if ( !ctx.expect(!!cast, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
-      ctx.expect((await newEffects(zombi)).length > 0, `le Zombi porte l'effet (${(await newEffects(zombi)).map(e => e.name).join(", ")})`);
+      if ( !ctx.expect(!!cast, "the Zombi fails its save (20 tries at most)") ) return;
+      ctx.expect((await newEffects(zombi)).length > 0, `the Zombi carries the effect (${(await newEffects(zombi)).map(e => e.name).join(", ")})`);
       let last = null;
       let failed = 0;
       let ended = false;
@@ -119,56 +119,56 @@ export default {
         await pause(2000);
         const after = await ctx.hp(zombi);
         const still = (await newEffects(zombi)).length > 0;
-        if ( t.save.success ) { ended = !still; ctx.expect(!still && (after === before), `fin de tour, sauvegarde réussie (${t.save.total}) : l'effet tombe, pas de dégâts (${before} → ${after} PV)`); }
+        if ( t.save.success ) { ended = !still; ctx.expect(!still && (after === before), `end of turn, save succeeded (${t.save.total}): the effect drops, no damage (${before} → ${after} HP)`); }
         else {
           failed++;
           const dealt = (await ctx.messagesSince(resave.id)).some(m => m.flags?.[MODULE_ID]?.bearerDamage?.item === "phantasmal-killer");
-          ctx.expect(still && dealt && (after < before), `fin de tour, sauvegarde ratée (${t.save.total}) : les dégâts de nouveau (${before} → ${after} PV), l'effet reste`);
+          ctx.expect(still && dealt && (after < before), `end of turn, save failed (${t.save.total}): the damage again (${before} → ${after} HP), the effect stays`);
         }
       }
-      ctx.expect(failed + (ended ? 1 : 0) > 0, `au moins une sauvegarde rejouée (${failed} ratée(s)${ended ? ", puis réussie" : ""})`);
+      ctx.expect(failed + (ended ? 1 : 0) > 0, `at least one save repeated (${failed} failed${ended ? ", then succeeded" : ""})`);
     });
 
     await part("Sphère de vitriol", async () => {
       const sphere = await ctx.ensureItem(mage, `${SPELLS}.phbsplVitriolicS`);
-      if ( !ctx.expect(await fight(mage, zombi), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(mage, zombi), "combat: on the Magicien's turn") ) return;
       const cast = await until(sphere, { area: { shape: "rectangle", ...(await ctx.box(zombi)) } });
-      if ( !ctx.expect(!!cast, "le Zombi rate sa sauvegarde (20 essais au plus)") ) return;
-      ctx.expect((await newEffects(zombi)).length > 0, `le Zombi porte l'acide persistant (${(await newEffects(zombi)).map(e => e.name).join(", ")})`);
+      if ( !ctx.expect(!!cast, "the Zombi fails its save (20 tries at most)") ) return;
+      ctx.expect((await newEffects(zombi)).length > 0, `the Zombi carries the persistent acid (${(await newEffects(zombi)).map(e => e.name).join(", ")})`);
       const before = await ctx.hp(zombi);
       await ctx.nextTurn();   // end of the Magicien's turn: nothing
       await pause(2500);
-      ctx.expect(((await ctx.hp(zombi)) === before) && ((await newEffects(zombi)).length > 0), "fin du tour du Magicien : ni dégâts ni fin de l'effet");
+      ctx.expect(((await ctx.hp(zombi)) === before) && ((await newEffects(zombi)).length > 0), "end of the Magicien's turn: neither damage nor end of the effect");
       await ctx.nextTurn();   // end of the Zombi's turn: 5d4 acid, the effect drops
       await pause(4000);
       const after = await ctx.hp(zombi);
       const dealt = (await ctx.messagesSince(cast.since)).some(m => m.flags?.[MODULE_ID]?.bearerDamage?.item === "vitriolic-sphere");
-      ctx.expect(dealt && (after < before) && ((before - after) <= 20), `fin du tour du Zombi : 5d4 dégâts d'acide (${before} → ${after} PV)`);
-      ctx.expect((await newEffects(zombi)).length === 0, "l'acide persistant est retiré");
+      ctx.expect(dealt && (after < before) && ((before - after) <= 20), `end of the Zombi's turn: 5d4 acid damage (${before} → ${after} HP)`);
+      ctx.expect((await newEffects(zombi)).length === 0, "the persistent acid is removed");
     });
 
     await part("Hâte", async () => {
       const haste = await ctx.ensureItem(mage, `${SPELLS}.phbsplHaste00000`);
-      if ( !ctx.expect(await fight(mage, clerc), "combat : au tour du Magicien") ) return;
+      if ( !ctx.expect(await fight(mage, clerc), "combat: on the Magicien's turn") ) return;
       const used = await ctx.use({ tokenId: mage.id, itemId: haste, activityId: "dnd5eactivity000", targetTokenIds: [clerc.id] });
       if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
       const hasted = await newEffects(clerc);
-      if ( !ctx.expect(hasted.length === 1, `le Clerc porte la Hâte (${hasted.map(e => e.name).join(", ")})`) ) return;
+      if ( !ctx.expect(hasted.length === 1, `the Clerc carries the Hâte (${hasted.map(e => e.name).join(", ")})`) ) return;
       await endConcentration();
       await pause(2500);
       const lethargy = async () => (await newEffects(clerc)).filter(e => (e._id ?? e.id) !== (hasted[0]._id ?? hasted[0].id));
       const after = await newEffects(clerc);
-      ctx.expect(!after.some(e => (e._id ?? e.id) === (hasted[0]._id ?? hasted[0].id)), "la concentration rompue, la Hâte cesse");
-      ctx.expect((await lethargy()).length === 1, `la léthargie est posée (${(await lethargy()).map(e => e.name).join(", ")})`);
+      ctx.expect(!after.some(e => (e._id ?? e.id) === (hasted[0]._id ?? hasted[0].id)), "concentration broken, the Hâte ends");
+      ctx.expect((await lethargy()).length === 1, `the lethargy is set (${(await lethargy()).map(e => e.name).join(", ")})`);
       const stats = await ctx.engine("stats", { tokenId: clerc.id });
-      ctx.expect(stats?.statuses?.includes("incapacitated"), `le Clerc est Neutralisé (${(stats?.statuses ?? []).join(", ")})`);
+      ctx.expect(stats?.statuses?.includes("incapacitated"), `the Clerc is Neutralisé (${(stats?.statuses ?? []).join(", ")})`);
       await ctx.nextTurn();   // end of the Wizard's turn, start of the Cleric's
       await pause(2500);
-      ctx.expect((await lethargy()).length === 1, "au début du tour du Clerc, la léthargie tient");
+      ctx.expect((await lethargy()).length === 1, "at the start of the Clerc's turn, the lethargy holds");
       await ctx.nextTurn();   // end of the Clerc's turn
       await pause(2500);
-      ctx.expect((await lethargy()).length === 0, "à la fin du tour du Clerc, la léthargie tombe");
+      ctx.expect((await lethargy()).length === 0, "at the end of the Clerc's turn, the lethargy drops");
     });
 
     await part("Châtiment de fournaise", async () => {
@@ -198,7 +198,7 @@ export default {
       await pause(800);
       await setUses(1);                                   // no free Divine Smite: only one possible answer
       await setSlots({ ...slots0, spell1: 1, spell2: 0, spell3: 0, spell4: 0, spell5: 0 });
-      if ( !ctx.expect(await fight(pal, zombi), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(pal, zombi), "combat: on the Paladin's turn") ) return;
       const sword = await ctx.itemId(pal.id, "longsword");
       const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       const seenDialogs = [];
@@ -224,12 +224,12 @@ export default {
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
         if ( r?.targets?.find(t => t.name === "Zombi")?.hit === true ) hit = { since, asked };
       }
-      if ( !ctx.expect(!!hit && hit.asked, `l'épée longue touche le Zombi, le Châtiment de fournaise choisi (10 essais au plus)${hit?.asked ? "" : ` — touché : ${!!hit} ; fenêtres vues : ${seenDialogs.join(" ; ") || "aucune"}`}`) ) { ctx.log((await ctx.engineLog()).slice(-14).join(" ¦ ").slice(0, 1800)); return; }
+      if ( !ctx.expect(!!hit && hit.asked, `the longsword hits the Zombi, the Châtiment de fournaise chosen (10 tries at most)${hit?.asked ? "" : ` — hit: ${!!hit}; windows seen: ${seenDialogs.join(" ; ") || "none"}`}`) ) { ctx.log((await ctx.engineLog()).slice(-14).join(" ¦ ").slice(0, 1800)); return; }
       await pause(2500);
       // The burn alone: the longsword also applies its mastery mark (Sap).
       const burn = async () => (await newEffects(zombi)).filter(e => String(e._stats?.duplicateSource ?? "").endsWith(".ActiveEffect.A0tTvLeRetrC708K"));
       const seared = await burn();
-      if ( !ctx.expect(seared.length === 1, `le Zombi porte la brûlure (${seared.map(e => e.name).join(", ")})`) ) return;
+      if ( !ctx.expect(seared.length === 1, `the Zombi carries the burn (${seared.map(e => e.name).join(", ")})`) ) return;
       let last = null;
       let ended = false;
       let burns = 0;
@@ -249,11 +249,11 @@ export default {
         const after = await ctx.hp(zombi);
         const still = (await burn()).length > 0;
         burns++;
-        ctx.expect(burned && (after < before) && ((before - after) <= 6), `début du tour du Zombi : 1d6 dégâts de feu (${before} → ${after} PV)`);
-        if ( t.save.success ) { ended = !still; ctx.expect(!still, `sauvegarde réussie (${t.save.total}) : la brûlure cesse`); }
-        else ctx.expect(still, `sauvegarde ratée (${t.save.total}) : la brûlure continue`);
+        ctx.expect(burned && (after < before) && ((before - after) <= 6), `start of the Zombi's turn: 1d6 fire damage (${before} → ${after} HP)`);
+        if ( t.save.success ) { ended = !still; ctx.expect(!still, `save succeeded (${t.save.total}): the burn ends`); }
+        else ctx.expect(still, `save failed (${t.save.total}): the burn goes on`);
       }
-      ctx.expect(burns > 0, `au moins un début de tour brûlant (${burns})`);
+      ctx.expect(burns > 0, `at least one burning start of turn (${burns})`);
     });
   }
 };

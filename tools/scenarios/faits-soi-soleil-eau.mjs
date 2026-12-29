@@ -13,7 +13,7 @@ export default {
 
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
-    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Bandit missing: not applicable"); return; }
     const grid = await ctx.gridSize();
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -39,11 +39,11 @@ export default {
 
     // 1. In sunlight: Disadvantage on the check ("2d20kl" or "2d20dis" depending on dnd5e).
     const light = (await ctx.engine("stealth", { tokenId: fighter.id }))?.light;
-    if ( light !== 2 ) ctx.log(`lumière au départ : ${light} (l'arène n'est pas en plein jour ?)`);
+    if ( light !== 2 ) ctx.log(`light at the start: ${light} (is the arena not in daylight?)`);
     const sunny = await ctx.engine("rollCheck", { tokenId: fighter.id, skill: "ath" });
-    ctx.expect(/kl|dis/.test(sunny?.formula ?? ""), `au soleil : test d'Athlétisme avec Désavantage (« ${sunny?.formula} »)`);
+    ctx.expect(/kl|dis/.test(sunny?.formula ?? ""), `in sunlight: Athlétisme test with Disadvantage (« ${sunny?.formula} »)`);
     const save = await ctx.engine("rollSave", { tokenId: fighter.id, ability: "dex" });
-    ctx.expect(!/kl|dis/.test(save?.formula ?? ""), `au soleil : la sauvegarde, elle, sans Désavantage (« ${save?.formula} »)`);
+    ctx.expect(!/kl|dis/.test(save?.formula ?? ""), `in sunlight: the save, however, without Disadvantage (« ${save?.formula} »)`);
 
     // 2. A "running water" region under the Fighter.
     const p = await ctx.position(fighter);
@@ -64,7 +64,7 @@ export default {
     }
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 3) && ((await current()) !== bandit.id); i++ ) { await ctx.nextTurn(); await pause(800); }
-    if ( !ctx.expect((await current()) === bandit.id, "tour du Bandit") ) return;
+    if ( !ctx.expect((await current()) === bandit.id, "Bandit's turn") ) return;
     await ctx.setHp(fighter, 60);
     const selfCards = async since => (await ctx.messagesSince(since)).filter(m => m.flags?.["dnd5e-combat"]?.selfDamage);
     let mark = await ctx.lastMessageId();
@@ -72,11 +72,11 @@ export default {
     await pause(3000);
     let cards = await selfCards(mark);
     const items = cards.map(m => m.flags["dnd5e-combat"].selfDamage.item);
-    ctx.expect(items.includes("das-test-burns-in-sunlight"), `début du tour du Guerrier au soleil : une carte de dégâts radiants (${items.join(", ") || "aucune"})`);
-    ctx.expect(items.includes("das-test-fears-running-water"), "dans l'eau courante : une carte de dégâts de froid");
+    ctx.expect(items.includes("das-test-burns-in-sunlight"), `start of the Guerrier's turn in sunlight: a radiant damage card (${items.join(", ") || "none"})`);
+    ctx.expect(items.includes("das-test-fears-running-water"), "in running water: a cold damage card");
     await pause(800);
     const hp = await ctx.hp(fighter);
-    ctx.expect(hp <= 35, `PV du Guerrier : ${hp} (60 − 20 − 5, résistances non comprises)`);
+    ctx.expect(hp <= 35, `Guerrier's HP: ${hp} (60 − 20 − 5, resistances not included)`);
 
     // 4. In shade and out of the water: no more Disadvantage, no more damage.
     const dark = await ctx.call("create-region", { sceneId, name: "Obscurité (essai)", color: "#000000",
@@ -86,16 +86,16 @@ export default {
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: darkId }).catch(() => {}));
     await ctx.call("move-token", { tokenId: fighter.id, x: p.x + grid * 4, y: p.y, elevation: p.elevation });
     await pause(1500);
-    ctx.log(`lumière à l'ombre : ${(await ctx.engine("stealth", { tokenId: fighter.id }))?.light}`);
+    ctx.log(`light in the shade: ${(await ctx.engine("stealth", { tokenId: fighter.id }))?.light}`);
     const shaded = await ctx.engine("rollCheck", { tokenId: fighter.id, skill: "ath" });
-    ctx.expect(!/kl|dis/.test(shaded?.formula ?? ""), `à l'ombre : test sans Désavantage (« ${shaded?.formula} »)`);
+    ctx.expect(!/kl|dis/.test(shaded?.formula ?? ""), `in the shade: test without Disadvantage (« ${shaded?.formula} »)`);
     await ctx.setHp(fighter, 60);
     mark = await ctx.lastMessageId();
     for ( let i = 0; i < 2; i++ ) { await ctx.nextTurn(); await pause(2000); }
-    ctx.expect((await current()) === fighter.id, "de nouveau le tour du Guerrier");
+    ctx.expect((await current()) === fighter.id, "the Guerrier's turn again");
     cards = await selfCards(mark);
-    ctx.expect(!cards.length, `à l'ombre, hors de l'eau : aucun dégât de ses traits (${cards.length} carte(s))`);
-    ctx.expect((await ctx.hp(fighter)) === 60, `PV du Guerrier inchangés (${await ctx.hp(fighter)})`);
+    ctx.expect(!cards.length, `in the shade, out of the water: no damage from its traits (${cards.length} card(s))`);
+    ctx.expect((await ctx.hp(fighter)) === 60, `Guerrier's HP unchanged (${await ctx.hp(fighter)})`);
   }
 };
 

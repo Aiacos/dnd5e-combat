@@ -23,7 +23,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     if ( !tokens.some(t => t.name === "Magicien") || !tokens.some(t => t.name === "Clerc") ) {
-      ctx.log("Magicien ou Clerc absent : non applicable"); return;
+      ctx.log("Magicien or Clerc missing: not applicable"); return;
     }
     const mage = await ctx.token("Magicien");
     const cleric = await ctx.token("Clerc");
@@ -91,14 +91,14 @@ export default {
     await ctx.engine("castFromBar", { tokenId: mage.id, itemId: phbId, x: pos.x + grid, y: pos.y + grid });
     await ritualFirst();
     let form = await formDialog();
-    if ( ctx.expect(!!form, "1. barre (MJ, Manuel) : la fenêtre « Choisir la forme » s'ouvre") ) {
+    if ( ctx.expect(!!form, "1. bar (GM, Handbook): the « Choisir la forme » window opens") ) {
       await ctx.call("answer-dialog", { id: form.id, button: "summon" });
       await ritualFirst();   // with a slot left, the relaunch asks "as a Ritual or with a slot" after the form
       const browser = await waitFor(async () => (await browsers())[0]);
-      ctx.expect(!!browser, "1. puis le navigateur de compendium pour choisir la créature (mode FP)");
+      ctx.expect(!!browser, "1. then the compendium browser to choose the creature (CR mode)");
       await closeAll();
       await pause(1500);
-      ctx.expect((await alertCards(mark)).length === 0, "1. navigateur fermé sans choisir : aucun avertissement");
+      ctx.expect((await alertCards(mark)).length === 0, "1. browser closed without choosing: no warning");
     }
 
     // 2. GM, from the sheet, with a 1st-level slot: dnd5e's own window.
@@ -110,7 +110,7 @@ export default {
     const plain = await lendCopy(PHB, "Familier fiche", () => ({}));
     await ctx.engine("castFromBar", { tokenId: mage.id, itemId: plain.id, sheet: true, x: pos.x + grid, y: pos.y + grid });
     const usage = await waitFor(async () => (await ctx.engine("windows")).find(w => w.className === "SummonUsageDialog"));
-    ctx.expect(!!usage, "2. fiche (MJ, avec un emplacement) : la fenêtre d'invocation de dnd5e s'ouvre");
+    ctx.expect(!!usage, "2. sheet (GM, with a slot): dnd5e's summoning window opens");
     await closeAll();
 
     // 3. GM, SRD 2024, from the bar.
@@ -125,13 +125,13 @@ export default {
       await ctx.engine("castFromBar", { tokenId: mage.id, itemId: srdId, x: pos.x + grid, y: pos.y + grid });
       await ritualFirst();
       form = await formDialog();
-      if ( ctx.expect(!!form, "3. barre (MJ, SRD 2024) : la fenêtre « Choisir la forme » s'ouvre") ) {
+      if ( ctx.expect(!!form, "3. bar (GM, SRD 2024): the « Choisir la forme » window opens") ) {
         await ctx.call("answer-dialog", { id: form.id, button: "summon" });
         await ritualFirst();
-        ctx.expect(!!(await waitFor(async () => (await browsers())[0])), "3. puis le navigateur de compendium");
+        ctx.expect(!!(await waitFor(async () => (await browsers())[0])), "3. then the compendium browser");
       }
       await closeAll();
-    } else ctx.log("3. Appel de familier du SRD 2024 introuvable : partie sautée");
+    } else ctx.log("3. SRD 2024 Appel de familier not found: part skipped");
 
     // 4. No profile: the GM is told.
     const empty = await lendCopy(PHB, "Familier sans profil", () => ({ profiles: [] }));
@@ -139,9 +139,9 @@ export default {
     await ctx.engine("castFromBar", { tokenId: mage.id, itemId: empty.id, x: pos.x + grid, y: pos.y + grid });
     await pause(2500);
     ctx.expect(!(await ctx.call("list-dialogs", { dialogsOnly: true })).windows?.some(d => (d.buttons ?? []).some(b => b.action === "summon")),
-      "4. sans profil : pas de fenêtre « Choisir la forme »");
+      "4. without a profile: no « Choisir la forme » window");
     let texts = await alertCards(mark);
-    ctx.expect(texts.some(t => t.includes(empty.name)), `4. sans profil : carte d'alerte au MJ qui nomme l'objet (${texts.join(" | ") || "aucune"})`);
+    ctx.expect(texts.some(t => t.includes(empty.name)), `4. without a profile: alert card to the GM naming the item (${texts.join(" | ") || "none"})`);
 
     // 5. A profile that names no creature, outside CR mode.
     const blank = await lendCopy(PHB, "Familier sans creature", a => ({
@@ -155,7 +155,7 @@ export default {
     if ( form ) await ctx.call("answer-dialog", { id: form.id, button: "summon" });
     await pause(2500);
     texts = await alertCards(mark);
-    ctx.expect(texts.some(t => t.includes(blank.name)), `5. profil sans créature : carte d'alerte au MJ (${texts.join(" | ") || "aucune"})`);
+    ctx.expect(texts.some(t => t.includes(blank.name)), `5. profile without a creature: alert card to the GM (${texts.join(" | ") || "none"})`);
     await closeAll();
 
     // 5b. SUM-26: profiles, but none at this cast level (every profile from level 9): the GM is told.
@@ -186,7 +186,7 @@ export default {
       if ( canvas.scene?.id !== scene.id ) { await scene.view(); await new Promise(r => setTimeout(r, 4000)); }
       return { gm: game.user.isGM, canCreate: game.user.can("TOKEN_CREATE"), allow: game.settings.get("dnd5e", "allowSummoning") };`,
       { scene: sceneId });
-    if ( !ctx.expect(!seen.gm && seen.canCreate && seen.allow, `6. client joueur qui peut invoquer (${JSON.stringify(seen)})`) ) return;
+    if ( !ctx.expect(!seen.gm && seen.canCreate && seen.allow, `6. player client that can summon (${JSON.stringify(seen)})`) ) return;
     const playerCast = (itemId, click) => ctx.asPlayer(`
       const shown = () => [...foundry.applications.instances.values()].filter(w => w.rendered);
       const actor = game.actors.get(args.actor);
@@ -219,13 +219,13 @@ export default {
       return { form: !!form, browser: !!browser, notes, user: game.user.name };`,
       { actor: ctok.actorId, item: itemId, click });
     const ok = await playerCast(playerPhb, true);
-    ctx.expect(ok.form, "6. barre (joueur) : la fenêtre « Choisir la forme » s'ouvre chez le joueur");
-    ctx.expect(ok.browser, "6. puis le navigateur de compendium chez le joueur");
+    ctx.expect(ok.form, "6. bar (player): the « Choisir la forme » window opens at the player");
+    ctx.expect(ok.browser, "6. then the compendium browser at the player");
     mark = await ctx.lastMessageId();
     const bad = await playerCast(playerEmpty, false);
-    ctx.expect(!bad.form, "6. sans profil (joueur) : pas de fenêtre « Choisir la forme »");
-    ctx.expect(bad.notes.some(n => String(n).includes(empty.name)), `6. sans profil : le joueur est averti (${bad.notes.join(" | ") || "rien"})`);
+    ctx.expect(!bad.form, "6. without a profile (player): no « Choisir la forme » window");
+    ctx.expect(bad.notes.some(n => String(n).includes(empty.name)), `6. without a profile: the player is warned (${bad.notes.join(" | ") || "nothing"})`);
     texts = await alertCards(mark);
-    ctx.expect(texts.some(t => t.includes(bad.user) && t.includes(empty.name)), `6. carte d'alerte au MJ qui nomme le joueur (${texts.join(" | ") || "aucune"})`);
+    ctx.expect(texts.some(t => t.includes(bad.user) && t.includes(empty.name)), `6. alert card to the GM naming the player (${texts.join(" | ") || "none"})`);
   }
 };

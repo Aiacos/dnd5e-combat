@@ -24,7 +24,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const grid = await ctx.gridSize();
     const pos = await ctx.position(mage);
@@ -50,23 +50,23 @@ export default {
       && ((await ctx.engine("sequencer", {})).available);
     for ( const [n, { item: source, index, label, fx, sheet=false }] of CASES.entries() ) {
       const itemId = await ctx.ensureItem(mage, SPELLS + source);
-      if ( sheet && slots5 ) { ctx.log(`${source} : le Magicien a des emplacements de niveau 5, cas « sans emplacement » sauté`); continue; }
+      if ( sheet && slots5 ) { ctx.log(`${source}: the Magicien has level 5 slots, « sans emplacement » case skipped`); continue; }
       const started = await ctx.engine("castFromBar", { tokenId: mage.id, itemId, sheet, x: pos.x + ((n + 1) * grid), y: pos.y + grid });
       if ( sheet ) {
         const asked = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 8000 });
         const forced = (asked.windows ?? []).find(d => (d.buttons ?? []).some(b => ["yes", "go"].includes(b.action)) && !(d.fields ?? []).some(f => f.name === "profile"));
-        if ( !ctx.expect(!!forced, `${source} : le MJ peut lancer sans emplacement (« Plus de charge »)`) ) continue;
+        if ( !ctx.expect(!!forced, `${source}: the GM can cast without a slot (« Plus de charge »)`) ) continue;
         await ctx.call("answer-dialog", { id: forced.id, button: (forced.buttons ?? []).some(b => b.action === "go") ? "go" : "yes" });
       }
       const wanted = started.profiles[index];
-      if ( !ctx.expect(!!wanted, `${source} : la forme ${label} existe (${started.profiles.map(p => p.name).join(" / ")})`) ) continue;
+      if ( !ctx.expect(!!wanted, `${source}: the ${label} form exists (${started.profiles.map(p => p.name).join(" / ")})`) ) continue;
       let dialog = null;
       for ( let i = 0; !dialog && (i < 8); i++ ) {
         const found = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 1000 });
         dialog = (found.windows ?? []).find(d => (d.fields ?? []).some(f => f.name === "profile"));
         if ( !dialog ) await pause(500);
       }
-      if ( !ctx.expect(!!dialog, `${source} : la fenêtre « Choisir la forme » s'ouvre (${sheet ? "relance sans emplacement" : "barre"}, sans la fenêtre de dnd5e)`) ) continue;
+      if ( !ctx.expect(!!dialog, `${source}: the « Choisir la forme » window opens (${sheet ? "relaunch without a slot" : "bar"}, without dnd5e's window)`) ) continue;
       await ctx.call("answer-dialog", { id: dialog.id, fields: { profile: wanted.id }, button: "summon" });
       let captured = null;
       for ( let i = 0; i < 20; i++ ) {
@@ -74,11 +74,11 @@ export default {
         captured = await ctx.engine("summonCaptured", {});
         if ( captured?.tokens ) break;
       }
-      ctx.expect(captured?.summoned?.profile === wanted.id, `${source} : dnd5e invoque la forme choisie, ${wanted.name} (${captured?.summoned?.name ?? "rien"})`);
+      ctx.expect(captured?.summoned?.profile === wanted.id, `${source}: dnd5e summons the chosen form, ${wanted.name} (${captured?.summoned?.name ?? "nothing"})`);
       const placed = captured?.tokens ?? [];
       summoned.push(...placed.map(t => t.id));
       for ( const t of placed ) if ( t.actorId ) actorsMade.add(t.actorId);
-      ctx.expect(placed.length > 0, `${source} : la créature est posée (${placed.map(t => t.name).join(", ") || "aucune"})`);
+      ctx.expect(placed.length > 0, `${source}: the creature is placed (${placed.map(t => t.name).join(", ") || "none"})`);
       // The appearance (darsh-animations, BLFX "After Summon"): Sequencer effects running shortly after placement.
       let files = [];
       for ( let i = 0; animated && !(fx && !summonFx) && (i < 10); i++ ) {
@@ -86,9 +86,9 @@ export default {
         files = (await ctx.engine("sequencer", {})).effects.map(e => e.file);
         if ( files.length && (!fx || files.some(f => f.includes(fx))) ) break;
       }
-      if ( fx && !summonFx ) ctx.log(`${source} : darsh-animations sans les animations d'invocation (§22) : apparition non vérifiée`);
+      if ( fx && !summonFx ) ctx.log(`${source}: darsh-animations without the summoning animations (§22): appearance not checked`);
       else if ( animated ) ctx.expect(files.length > 0 && (!fx || files.some(f => f.includes(fx))),
-        `${source} : une animation d'apparition joue (${files.map(f => f.split("/").pop()).slice(0, 3).join(", ") || "aucune"})`);
+        `${source}: an appearance animation plays (${files.map(f => f.split("/").pop()).slice(0, 3).join(", ") || "none"})`);
       await pause(2500);
     }
 
@@ -103,8 +103,8 @@ export default {
       if ( !form ) await pause(500);
     }
     const countField = form?.fields?.find(f => f.name === "count");
-    if ( ctx.expect(!!form, "Création de morts-vivants : la fenêtre demande le nombre, sans cible à désigner") ) {
-      ctx.expect((countField.options ?? []).map(o => o.value).join(",") === "1,2,3", `de 1 à 3 goules au niveau 6 (${(countField.options ?? []).map(o => o.value).join(",")})`);
+    if ( ctx.expect(!!form, "Création de morts-vivants: the window asks for the number, with no target to designate") ) {
+      ctx.expect((countField.options ?? []).map(o => o.value).join(",") === "1,2,3", `from 1 to 3 ghouls at level 6 (${(countField.options ?? []).map(o => o.value).join(",")})`);
       await ctx.call("answer-dialog", { id: form.id, fields: { count: "1" }, button: "summon" });
       if ( !slots6 ) {
         const asked = await ctx.call("list-dialogs", { dialogsOnly: true, waitMs: 6000 });
@@ -120,13 +120,13 @@ export default {
       const placed = captured?.tokens ?? [];
       summoned.push(...placed.map(t => t.id));
       for ( const t of placed ) if ( t.actorId ) actorsMade.add(t.actorId);
-      ctx.expect(captured?.summoned?.count === 1, `dnd5e pose le nombre choisi : ${captured?.summoned?.count ?? "rien"} (niveau ${captured?.summoned?.level ?? "?"})`);
-      ctx.expect(placed.length === 1, `une seule goule posée (${placed.length})`);
-      ctx.expect(captured?.summoned?.level === 6, `au niveau du sort, 6 (${captured?.summoned?.level})`);
+      ctx.expect(captured?.summoned?.count === 1, `dnd5e sets the chosen number: ${captured?.summoned?.count ?? "nothing"} (level ${captured?.summoned?.level ?? "?"})`);
+      ctx.expect(placed.length === 1, `a single ghoul placed (${placed.length})`);
+      ctx.expect(captured?.summoned?.level === 6, `at the spell's level, 6 (${captured?.summoned?.level})`);
       // §386: the Monster Manual 2024 ghoul (otherwise the SRD 2024 one), not the SRD 2014 one that the spell's data designate.
       const mm = (await ctx.call("list-compendiums", {})).some(p => p.id === "dnd-monster-manual.actors");
       const wanted = mm ? "Compendium.dnd-monster-manual.actors." : "Compendium.dnd5e.actors24.";
-      ctx.expect(String(captured?.summoned?.uuid ?? "").startsWith(wanted), `goule du ${mm ? "Monster Manual 2024" : "SRD 2024"} (${captured?.summoned?.uuid})`);
+      ctx.expect(String(captured?.summoned?.uuid ?? "").startsWith(wanted), `ghoul from the ${mm ? "Monster Manual 2024" : "SRD 2024"} (${captured?.summoned?.uuid})`);
     }
 
     // §387: Animate Dead — with no bones or corpse to target, Skeleton or Zombie, and how many: at level 4, "level × 2 − 5" = 3.
@@ -141,8 +141,8 @@ export default {
       if ( !deadForm ) await pause(500);
     }
     const deadCount = deadForm?.fields?.find(f => f.name === "count");
-    if ( ctx.expect(!!deadForm, "Animation des morts : la fenêtre demande la forme et le nombre, sans cible à désigner") ) {
-      ctx.expect((deadCount.options ?? []).map(o => o.value).join(",") === "1,2,3", `de 1 à 3 au niveau 4 (${(deadCount.options ?? []).map(o => o.value).join(",")})`);
+    if ( ctx.expect(!!deadForm, "Animation des morts: the window asks for the form and the number, with no target to designate") ) {
+      ctx.expect((deadCount.options ?? []).map(o => o.value).join(",") === "1,2,3", `from 1 to 3 at level 4 (${(deadCount.options ?? []).map(o => o.value).join(",")})`);
       await ctx.call("answer-dialog", { id: deadForm.id, fields: { profile: zombie.id, count: "2" }, button: "summon" });
       let captured = null;
       for ( let i = 0; i < 20; i++ ) {
@@ -153,8 +153,8 @@ export default {
       const placed = captured?.tokens ?? [];
       summoned.push(...placed.map(t => t.id));
       for ( const t of placed ) if ( t.actorId ) actorsMade.add(t.actorId);
-      ctx.expect(captured?.summoned?.profile === zombie.id, `Zombi invoqué (${captured?.summoned?.name ?? "rien"})`);
-      ctx.expect(placed.length === 2, `deux zombis posés (${placed.length})`);
+      ctx.expect(captured?.summoned?.profile === zombie.id, `Zombi summoned (${captured?.summoned?.name ?? "nothing"})`);
+      ctx.expect(placed.length === 2, `two zombies placed (${placed.length})`);
     }
   }
 };

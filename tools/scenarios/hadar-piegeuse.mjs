@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Guerrier or Zombi missing: not applicable"); return; }
     await ctx.stage({ ...RESTORED_KEEP, tokens: { ...RESTORED_KEEP.tokens, Zombi: [2800, 4900] } });
     const mage = await ctx.token("Magicien");
     const guerrier = await ctx.token("Guerrier");
@@ -38,13 +38,13 @@ export default {
     const box = await ctx.box(guerrier);
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const used = await ctx.use({ tokenId: mage.id, itemId: hadar, activityType: "utility", area: { shape: "circle", ...centre, radius: box.width / 2 } });
-    ctx.expect(used.used && !!used.regionId, "Faim de Hadar posée sur le Guerrier");
+    ctx.expect(used.used && !!used.regionId, "Faim de Hadar set on the Guerrier");
     if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     await sleep(2000);
     const region = used.regionId ? (await ctx.call("get-scene-object", { type: "Region", objectId: used.regionId })).data : null;
     const state = region?.flags?.[MODULE_ID]?.area;
     ctx.expect(state?.activities?.turnStart === "G6bH5mBR3kkEYjYe" && state?.activities?.turnEnd === "FGDyvqQz5JQQc5mf",
-      `zone qui dure, une activité par moment (${JSON.stringify(state && { on: state.on, activities: state.activities })})`);
+      `lasting area, one activity per moment (${JSON.stringify(state && { on: state.on, activities: state.activities })})`);
 
     await ctx.startCombat([mage, guerrier]);
     const ticks = async () => (await ctx.messagesSince(used.usageMessageId)).filter(m => (m.type === "usage") && tickOf(m)?.token?.endsWith(guerrier.id));
@@ -55,18 +55,18 @@ export default {
       await ctx.nextTurn(); await sleep(2500);
       start = (await ticks()).find(m => tickOf(m).event === "turnStart");
     }
-    if ( ctx.expect(!!start, "début du tour du Guerrier dans la sphère : le froid est rejoué") ) {
+    if ( ctx.expect(!!start, "start of the Guerrier's turn in the sphere: the cold is replayed") ) {
       const r = await ctx.settle(start.id).catch(() => null);
       await sleep(1500);
       const after = await ctx.hp(guerrier);
-      ctx.expect(r?.step === "done" && (after < before), `froid : résolution « ${r?.step} », PV ${before} → ${after}`);
+      ctx.expect(r?.step === "done" && (after < before), `cold: resolution « ${r?.step} », HP ${before} → ${after}`);
     }
     await ctx.nextTurn(); await sleep(3000);
     const end = (await ticks()).find(m => tickOf(m).event === "turnEnd");
-    if ( ctx.expect(!!end, "fin du tour du Guerrier dans la sphère : la sauvegarde d'acide est rejouée, malgré le froid du même tour") ) {
+    if ( ctx.expect(!!end, "end of the Guerrier's turn in the sphere: the acid save is replayed, despite the cold of the same turn") ) {
       const r = await ctx.settle(end.id).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Guerrier");
-      ctx.expect(r?.plan?.save?.ability === "dex" && !!t?.save, `acide : sauvegarde de Dextérité ${t?.save?.total} contre DD ${r?.plan?.save?.dc} (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(r?.plan?.save?.ability === "dex" && !!t?.save, `acid: Dextérité save ${t?.save?.total} against DC ${r?.plan?.save?.dc} (${t?.save?.success ? "succeeded" : "failed"})`);
     }
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
@@ -96,19 +96,19 @@ export default {
       await sleep(1000);
       caught = await restrained();
     }
-    if ( !ctx.expect(caught, "Frappe piégeuse : le Zombi est Entravé (15 essais au plus)") ) return;
+    if ( !ctx.expect(caught, "Frappe piégeuse: the Zombi is Entravé (15 tries at most)") ) return;
     // §81: the data puts 1d6 on the casting save; the 2024 rule gives it only at the start of turns.
     const afterCast = await ctx.hp(zombi);
-    ctx.expect(afterCast === castHp, `lancement : aucun dégât, réussie ou ratée (${castHp} → ${afterCast} PV)`);
+    ctx.expect(afterCast === castHp, `casting: no damage, succeeded or failed (${castHp} → ${afterCast} HP)`);
     await ctx.startCombat([mage, zombi]);
     let hurt = false;
     for ( let i = 0; (i < 3) && !hurt; i++ ) {
       const before = await ctx.hp(zombi);
       await ctx.nextTurn(); await sleep(3500);
       const after = await ctx.hp(zombi);
-      if ( after < before ) { hurt = true; ctx.log(`Zombi : ${before} → ${after} PV`); }
+      if ( after < before ) { hurt = true; ctx.log(`Zombi: ${before} → ${after} HP`); }
     }
-    ctx.expect(hurt, "au début du tour du Zombi entravé : dégâts perforants de la Frappe piégeuse");
+    ctx.expect(hurt, "at the start of the restrained Zombi's turn: piercing damage from Frappe piégeuse");
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await endConcentration();
@@ -127,18 +127,18 @@ export default {
     await sleep(2500);
     const wallState = wall.regionId ? (await ctx.call("get-scene-object", { type: "Region", objectId: wall.regionId })).data?.flags?.[MODULE_ID]?.area : null;
     ctx.expect(wallState?.activity === "dMiM7Qec4keU3w7B" && wallState?.on?.includes("enter"),
-      `mur d'épines : zone qui dure, « Traversal Save » à l'entrée (${JSON.stringify(wallState && { on: wallState.on, activity: wallState.activity })})`);
+      `mur d'épines: lasting area, « Traversal Save » on entry (${JSON.stringify(wallState && { on: wallState.on, activity: wallState.activity })})`);
     const sinceWall = await ctx.lastMessageId();
     await ctx.engine("move", { tokenId: zombi.id, point: { x: cell.x + grid / 2, y: cell.y + grid / 2 } });
     let entered = null;
     for ( const stop = Date.now() + 15000; !entered && (Date.now() < stop); await sleep(800) ) {
       entered = (await ctx.messagesSince(sinceWall)).find(m => (m.type === "usage") && (tickOf(m)?.event === "enter") && tickOf(m)?.token?.endsWith(zombi.id));
     }
-    if ( ctx.expect(!!entered, "le Zombi entre dans le mur : la sauvegarde de traversée est rejouée") ) {
+    if ( ctx.expect(!!entered, "the Zombi enters the wall: the traversal save is replayed") ) {
       const r = await ctx.settle(entered.id).catch(() => null);
       const damage = (await ctx.messagesSince(entered.id)).find(m => m.type === "damage");
       const formula = (damage?.rolls ?? []).map(x => x.formula).join(" | ");
-      ctx.expect(r?.plan?.save?.ability === "dex" && /7d8/.test(formula), `traversée : sauvegarde de Dextérité, dégâts ${formula || "aucun"}`);
+      ctx.expect(r?.plan?.save?.ability === "dex" && /7d8/.test(formula), `traversal: Dextérité save, damage ${formula || "none"}`);
     }
   }
 };

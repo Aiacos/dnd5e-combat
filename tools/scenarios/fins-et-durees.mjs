@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Zombi") ) { ctx.log("pas de Zombi sur la scène : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Zombi") ) { ctx.log("no Zombi on the scene: not applicable"); return; }
     // In `dnd-6`, the reference cast, Zombi included (in the Wizard's sight); elsewhere, nothing is placed.
     await ctx.stage({ ...RESTORED_KEEP, tokens: { ...RESTORED_KEEP.tokens, Zombi: [2800, 4900] } });
     let pcRef = null;
@@ -26,7 +26,7 @@ export default {
       const a = await ctx.call("get-actor", { actorId: t.actorId }).catch(() => null);
       if ( a?.type === "character" ) { pcRef = t; break; }
     }
-    if ( !pcRef ) { ctx.log("aucun personnage joueur sur la scène : non applicable"); return; }
+    if ( !pcRef ) { ctx.log("no player character on the scene: not applicable"); return; }
     const caster = await ctx.token(pcRef.name);
     const zombi = await ctx.token("Zombi");
     const hp = await ctx.hp(zombi);
@@ -36,7 +36,7 @@ export default {
     const charmId = await ctx.ensureItem(caster, CHARM, { system: { method: "atwill" } });
     const boltId = await ctx.ensureItem(caster, BOLT, { system: { method: "atwill" } });
     const charmed = async () => (await ctx.effects(zombi)).filter(e => !e.disabled && /charm/i.test(e.name ?? ""));
-    ctx.log(`lanceur : ${caster.name}`);
+    ctx.log(`caster: ${caster.name}`);
 
     // 1. Charm Monster. The Zombi gets 200 HP for the length of the scenario: it must survive Guiding Bolt, so that the charm
     // ends from the caster's damage and not from death.
@@ -54,10 +54,10 @@ export default {
       await sleep(800);
       ok = (await charmed()).length > 0;
     }
-    if ( !ctx.expect(ok, "Charme-monstre posé sur le Zombi (sauvegarde ratée, 12 essais au plus)") ) return;
+    if ( !ctx.expect(ok, "Charme-monstre set on the Zombi (save failed, 12 tries at most)") ) return;
     await ctx.engine("hurt", { tokenId: zombi.id, amount: 3 });
     await sleep(1500);
-    ctx.expect((await charmed()).length > 0, "3 dégâts d'auteur inconnu : le charme tient");
+    ctx.expect((await charmed()).length > 0, "3 damage of unknown author: the charm holds");
 
     // 2. The caster's Guiding Bolt: its damage ends the charm, its mark lasts until the end of the caster's next turn.
     let hit = false;
@@ -67,15 +67,15 @@ export default {
       hit = !!r?.targets?.[0]?.hit;
     }
     await sleep(2000);
-    if ( !ctx.expect(hit, "Rayon traçant : touché (15 essais au plus)") ) return;
+    if ( !ctx.expect(hit, "Rayon traçant: hit (15 tries at most)") ) return;
     const alive = await ctx.hp(zombi);
-    ctx.expect(alive > 0, `le Zombi survit au Rayon traçant (${alive} PV)`);
-    ctx.expect((await charmed()).length === 0, "dégâts infligés par le lanceur : le charme cesse");
+    ctx.expect(alive > 0, `the Zombi survives the Rayon traçant (${alive} HP)`);
+    ctx.expect((await charmed()).length === 0, "damage dealt by the caster: the charm ends");
     const mark = (await ctx.effects(zombi)).find(e => /Rayon traçant|Guiding Bolt/i.test(e.name ?? ""));
-    if ( ctx.expect(!!mark, `marque du Rayon traçant posée (${(await ctx.effects(zombi)).map(e => e.name).join(", ")})`) ) {
+    if ( ctx.expect(!!mark, `Rayon traçant mark set (${(await ctx.effects(zombi)).map(e => e.name).join(", ")})`) ) {
       const d = mark.duration ?? {};
       // No value: the generic "1 turn" duration is replaced (the core stores the empty unit as "seconds").
-      ctx.expect(d.expiry === "sourceEnd" && !d.value,`marque : fin du prochain tour du lanceur (${JSON.stringify(d)})`);
+      ctx.expect(d.expiry === "sourceEnd" && !d.value,`mark: end of the caster's next turn (${JSON.stringify(d)})`);
     }
   }
 };
