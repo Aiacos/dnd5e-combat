@@ -83,6 +83,7 @@ import { registerBoons } from "./runtime/characters/boons.mjs";
 import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
+import { registerLegendaryAsk } from "./runtime/turn/legendary-ask.mjs";
 import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
 import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
@@ -583,6 +584,7 @@ Hooks.once("init", () => {
   gated(registerFortitude);   // §61: Undead Fortitude (the due save leaves with the HP, adapter/health/death.mjs)
   gated(registerDamageTraits);   // trait that answers a type of damage taken ("Freeze", "Aversion to Fire")
   gated(registerExtraTurns);   // consecutive turns (Time Stop)
+  gated(registerLegendaryAsk);   // legendary actions asked of the GM between turns (setting legendaryActions; after the turns in a row)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)
   gated(registerUseMarks);   // #409: the engine's own mark on the user of an activity (Celestial Revelation)
   gated(registerDrain);

@@ -222,28 +222,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. regeneration at start of turn _(MJ)_
 17. "creature starts its turn" window not opened _(MJ)_
 18. turns in a row: note not removed _(MJ)_
-19. turn ended in another creature's space: Prone not judged _(MJ)_
-20. weapon mastery: mark not removed _(MJ)_
-21. Heroic Warrior: inspiration not given _(MJ)_
-22. feat turn start _(MJ)_
-23. spell effect end not played _(MJ)_
-24. effect end by distance at turn end: not judged _(MJ)_
-25. study to escape: not offered _(MJ)_
-26. Rage: end not evaluated _(MJ)_
-27. swallow: turn not handled _(MJ)_
-28. climbing: check not asked _(MJ)_
-29. Ready: held spell not lost at turn start _(MJ)_
-30. burning: start-of-turn fire damage not dealt _(MJ)_
-31. improvised weapon: not removed at end of turn _(MJ)_
-32. Blink: d6 not rolled _(MJ)_
-33. flammable: not burnt out _(MJ)_
-34. help: ends on the helper's turn _(MJ)_
-35. Stealth Attack: cover not judged _(MJ)_
-36. antimagic: cone not ended _(MJ)_
-37. Compulsion: direction not played _(MJ)_
-38. imposed command: not carried out _(MJ)_
-39. control spells: turn behaviour not played _(MJ)_
-40. involuntary change: not played _(MJ)_
+19. legendary actions: wait not cleared (combatant removed)
+20. legendary actions: wait not cleared (previous turn) _(MJ)_
+21. turn ended in another creature's space: Prone not judged _(MJ)_
+22. weapon mastery: mark not removed _(MJ)_
+23. Heroic Warrior: inspiration not given _(MJ)_
+24. feat turn start _(MJ)_
+25. spell effect end not played _(MJ)_
+26. effect end by distance at turn end: not judged _(MJ)_
+27. study to escape: not offered _(MJ)_
+28. Rage: end not evaluated _(MJ)_
+29. swallow: turn not handled _(MJ)_
+30. climbing: check not asked _(MJ)_
+31. Ready: held spell not lost at turn start _(MJ)_
+32. burning: start-of-turn fire damage not dealt _(MJ)_
+33. improvised weapon: not removed at end of turn _(MJ)_
+34. Blink: d6 not rolled _(MJ)_
+35. flammable: not burnt out _(MJ)_
+36. help: ends on the helper's turn _(MJ)_
+37. Stealth Attack: cover not judged _(MJ)_
+38. antimagic: cone not ended _(MJ)_
+39. Compulsion: direction not played _(MJ)_
+40. imposed command: not carried out _(MJ)_
+41. control spells: turn behaviour not played _(MJ)_
+42. involuntary change: not played _(MJ)_
 
 ### `controlToken`
 
@@ -535,15 +537,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. lingering terrain not removed with the combat _(MJ)_
 8. auras: recalculation requested
 9. turns in a row: note not removed (combat ended) _(MJ)_
-10. critical marks not removed _(MJ)_
-11. feat effect not synced _(MJ)_
-12. base actions: not taken back at the end of the combat _(MJ)_
-13. improvised weapon: not removed with the combat _(MJ)_
-14. flammable: fire not put out with the combat _(MJ)_
-15. help: end of combat _(MJ)_
-16. combat launch: music not restored _(MJ)_
-17. combat launch: window not following the tracker
-18. sneak: cones redrawn
+10. legendary actions: wait not cleared (combat ended)
+11. critical marks not removed _(MJ)_
+12. feat effect not synced _(MJ)_
+13. base actions: not taken back at the end of the combat _(MJ)_
+14. improvised weapon: not removed with the combat _(MJ)_
+15. flammable: fire not put out with the combat _(MJ)_
+16. help: end of combat _(MJ)_
+17. combat launch: music not restored _(MJ)_
+18. combat launch: window not following the tracker
+19. sneak: cones redrawn
 
 ### `deleteCombatant`
 
@@ -699,29 +702,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 11. spent enchantment not removed _(MJ)_
 12. emanation: immunity after saving throw _(MJ)_
 13. Boon of Terror: flight not played _(MJ)_
-14. drain on save or on hit: effect not applied _(MJ)_
-15. curse: early end not offered _(MJ)_
-16. weapon mastery not played _(MJ)_
-17. Cunning Strikes not played _(MJ)_
-18. Superior Hunter's Prey: extra damage not offered _(MJ)_
-19. critical mark not placed _(MJ)_
-20. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
-21. Quivering Palm: vibrations not ended _(MJ)_
-22. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
-23. smite: saving throw not played _(MJ)_
-24. hit follow-up not offered _(MJ)_
-25. maneuver: promised die not cleared _(MJ)_
-26. Wails from the Grave not offered _(MJ)_
-27. failed save against my spell: feature not used _(MJ)_
-28. ammunition rule not played _(MJ)_
-29. attack enchantment not removed _(MJ)_
-30. concentration end when nobody is affected: not played _(MJ)_
-31. Brutal Strike: effects not applied _(MJ)_
-32. swallow: the frog doesn't spit out _(MJ)_
-33. effect ending on damage dealt not removed _(MJ)_
-34. Skulker: hiding not kept _(MJ)_
-35. imposed command: effect not placed _(MJ)_
-36. control spells: dropped items not handled _(MJ)_
+14. legendary actions: resolution not followed
+15. drain on save or on hit: effect not applied _(MJ)_
+16. curse: early end not offered _(MJ)_
+17. weapon mastery not played _(MJ)_
+18. Cunning Strikes not played _(MJ)_
+19. Superior Hunter's Prey: extra damage not offered _(MJ)_
+20. critical mark not placed _(MJ)_
+21. Potent Spellcasting: Temporary Hit Points not offered _(MJ)_
+22. Quivering Palm: vibrations not ended _(MJ)_
+23. Monk: Stunning Strike or Open Hand Technique not offered _(MJ)_
+24. smite: saving throw not played _(MJ)_
+25. hit follow-up not offered _(MJ)_
+26. maneuver: promised die not cleared _(MJ)_
+27. Wails from the Grave not offered _(MJ)_
+28. failed save against my spell: feature not used _(MJ)_
+29. ammunition rule not played _(MJ)_
+30. attack enchantment not removed _(MJ)_
+31. concentration end when nobody is affected: not played _(MJ)_
+32. Brutal Strike: effects not applied _(MJ)_
+33. swallow: the frog doesn't spit out _(MJ)_
+34. effect ending on damage dealt not removed _(MJ)_
+35. Skulker: hiding not kept _(MJ)_
+36. imposed command: effect not placed _(MJ)_
+37. control spells: dropped items not handled _(MJ)_
 
 ### `dnd5e-combat.sneak`
 
@@ -751,6 +755,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e-combat.usage`
 
 1. use lock: not given back after a use given up (#418)
+2. legendary actions: use not followed
 
 ### `dnd5e-combat.useIssues`
 
@@ -1307,6 +1312,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `preUpdateCombat`
 
 1. turns in a row: tracker not held _(stop)_
+2. legendary actions: turn not held _(stop)_
 
 ### `preUpdateCombatant`
 
@@ -1550,11 +1556,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. debug: turn
 2. vision: declared senses to read again
 3. turns in a row: turn not started
-4. use mark: spent mark not removed _(MJ)_
-5. feat effect not synced _(MJ)_
-6. second turn not removed _(MJ)_
-7. chosen Resistance not offered at the start of the turn _(MJ)_
-8. sneak: cones redrawn
+4. legendary actions: wait not cleared
+5. use mark: spent mark not removed _(MJ)_
+6. feat effect not synced _(MJ)_
+7. second turn not removed _(MJ)_
+8. chosen Resistance not offered at the start of the turn _(MJ)_
+9. sneak: cones redrawn
 
 ### `updateCombatant`
 
@@ -1673,5 +1680,6 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `userConnected`
 
 1. debug: relay
-2. awaiting: a disconnected user's prompts not cleared
-3. GM queue: a roll due by a player who left
+2. legendary actions: turn not passed when the GM left
+3. awaiting: a disconnected user's prompts not cleared
+4. GM queue: a roll due by a player who left
