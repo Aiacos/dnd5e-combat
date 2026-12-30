@@ -126,6 +126,21 @@ export function imposeForcedMode(config, message) {
 }
 
 /**
+ * Nothing forced on a requested roll: the modes of its configuration also go into the options of each roll. The configuration holds the
+ * request's and Help's (`rollArguments`) and, for a skill or a tool, the sheet's; the options hold the sheet's for a save or a check, and
+ * the engine's rules. dnd5e adds both up for the dice, but its window looks at the options alone for its default button: with Advantage on
+ * one side and Disadvantage on the other, it opened on one of them instead of Normal. Only what is true is written: the dice do not change.
+ * @param {object} config   dnd5e's roll process configuration, modified in place.
+ * @param {object} message  Its message configuration, which tells a requested roll (`rollArguments`).
+ */
+export function joinRequestedModes(config, message) {
+  if ( !message?.data?.flags?.[MODULE_ID]?.groupRollResult ) return;
+  for ( const roll of config.rolls ?? [] ) {
+    for ( const mode of ["advantage", "disadvantage"] ) if ( config[mode] ) (roll.options ??= {})[mode] = true;
+  }
+}
+
+/**
  * What dnd5e combines for this roll: the sheet paths, the rules category (`check` / `save`) and the roll data (`roll` filled in
  * as dnd5e does: actor.mjs:1376-1385 skill/tool, :1600-1605 check/save).
  */
