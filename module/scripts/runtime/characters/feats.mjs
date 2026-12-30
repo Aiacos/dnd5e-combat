@@ -399,11 +399,11 @@ export async function markConcentrationBreaker(source, target, activity=null) {
 }
 
 /**
- * The requests (id of their card) whose window has taken the mark: unanswered, the window closes and the same save is rolled without it,
- * when the mark is gone from the actor.
- * @type {Set<string>}
+ * The requests (id of their card) whose window is open: did it take the mark? Unanswered, the window closes and the same save is rolled
+ * without it, when the mark is gone from the actor: that roll keeps what the window had. A mark placed since is for the next save.
+ * @type {Map<string, boolean>}
  */
-const takenBreakers = new Set();
+const windowBreakers = new Map();
 
 /**
  * The Concentration roll, on the client that rolls it: Disadvantage if there is a recent mark (under a minute), which drops. The modes go
@@ -418,17 +418,19 @@ function onPreRollConcentration(config, dialog, message) {
     log(`Extended Spell: Advantage on ${actor.name}'s Concentration saving throw`);
   }
   const prompt = message?.data?.flags?.[MODULE_ID]?.concentrationPrompt;
-  if ( prompt && takenBreakers.delete(prompt) ) {
-    give("disadvantage");
+  if ( prompt && windowBreakers.has(prompt) ) {
+    if ( windowBreakers.get(prompt) ) give("disadvantage");
+    windowBreakers.delete(prompt);
     return true;
   }
   const fresh = actor?.uuid ? freshBreakers.get(actor.uuid) : null;
   if ( fresh ) freshBreakers.delete(actor.uuid);
   const mark = fresh ?? actor?.getFlag?.(MODULE_ID, "concentrationBreaker");
+  const recent = !!mark && ((Date.now() - (mark.at ?? 0)) <= 60000);
+  if ( prompt && (dialog?.configure !== false) ) windowBreakers.set(prompt, recent);
   if ( !mark ) return true;
-  if ( (Date.now() - (mark.at ?? 0)) <= 60000 ) {
+  if ( recent ) {
     give("disadvantage");
-    if ( prompt && (dialog?.configure !== false) ) takenBreakers.add(prompt);
     log(`Concentration breaker: Disadvantage on ${actor.name}'s Concentration saving throw (${mark.source})`);
   }
   if ( actor.isOwner ) {
@@ -437,6 +439,12 @@ function onPreRollConcentration(config, dialog, message) {
     if ( fresh ) setTimeout(() => actor.unsetFlag(MODULE_ID, "concentrationBreaker").catch(logQuiet), 3000);
   }
   return true;
+}
+
+/** The window of a Concentration save is answered: its rolls leave, no other roll of this request follows. */
+function onConcentrationConfigured(rolls, config, dialog, message) {
+  const prompt = message?.data?.flags?.[MODULE_ID]?.concentrationPrompt;
+  if ( prompt && rolls?.length ) windowBreakers.delete(prompt);
 }
 
 /** Sentinel, Halt — "when you hit a creature with an Opportunity Attack, its Speed becomes 0 for the rest of the turn". */
@@ -806,6 +814,7 @@ export function registerFeats() {
   for ( const hook of ["dnd5e.preRollAbilityCheckV2", "dnd5e.preRollSavingThrowV2"] ) route(hook, onPreRollD20, { cancellable: true, label: "Indomitable Might" });
   route("dnd5e.preRollDeathSaveV2", onPreRollDeathSave, { cancellable: true, label: "Survivor: death saves" });
   route("dnd5e.preRollConcentrationV2", onPreRollConcentration, { cancellable: true, label: "Mage Slayer: concentration" });
+  route("dnd5e.postConcentrationRollConfiguration", onConcentrationConfigured, { label: "Mage Slayer: answered window not forgotten" });
   route("dnd5e.postUseActivity", (activity, usageConfig) => (activity?.actor?.isOwner ? spellRecall(activity, usageConfig) : null), { label: "Boon of Spell Recall" });
   route("dnd5e.preUseActivity", onPreUseCharges, { cancellable: true, label: "Use Magic Device: charges not noted" });
   route("dnd5e.postUseActivity", activity => (activity?.actor?.isOwner ? keepCharges(activity) : null),

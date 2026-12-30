@@ -1,8 +1,9 @@
 /**
  * The mode of a Concentration save the engine rolls: the button dnd5e's window opens on, and the roll that leaves alone when the window
- * closes without an answer. The real hook of runtime/characters/feats.mjs (Mage Slayer, Extended Spell) and the real callers of
+ * closes without an answer. The real hooks of runtime/characters/feats.mjs (Mage Slayer, Extended Spell) and the real callers of
  * adapter/spells/concentration.mjs; `rollConcentration` below copies what dnd5e 6.1.2 does of it (`Actor5e#rollConcentration`,
- * `D20Roll.applyKeybindings`, `D20RollConfigurationDialog#_prepareButtonsContext`).
+ * `D20Roll.applyKeybindings`, `D20RollConfigurationDialog#_prepareButtonsContext`, `BasicRoll.buildConfigure` for the hook that follows
+ * the window).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
@@ -33,9 +34,13 @@ const defaultButton = rolls => {
   return (advantage && !disadvantage) ? "advantage" : (!advantage && disadvantage) ? "disadvantage" : "normal";
 };
 
-/** A concentrating creature: `sheet`, the modes its sheet gives; `marked`, just hurt by a Mage Slayer; `extended`, an Extended Spell. */
-function creature({ sheet={}, marked=false, extended=false }={}) {
-  const flags = marked ? { concentrationBreaker: { source: "Slayer", at: Date.now() } } : {};
+/**
+ * A concentrating creature: `sheet`, the modes its sheet gives; `marked`, just hurt by a Mage Slayer; `extended`, an Extended Spell;
+ * `hitAgain`, a Mage Slayer hurts it once more while its window is open.
+ */
+function creature({ sheet={}, marked=false, extended=false, hitAgain=false }={}) {
+  const mark = () => ({ source: "Slayer", at: Date.now() });
+  const flags = marked ? { concentrationBreaker: mark() } : {};
   const actor = { uuid: "Actor.a", name: "Caster", isOwner: true, concentration: { effects: new Set([1]) },
     effects: [{ statuses: new Set(["concentrating"]), getFlag: (_, key) => (key === "extendedSpell") && extended }],
     getFlag: (_, key) => flags[key], unsetFlag: async (_, key) => { delete flags[key]; },
@@ -45,13 +50,16 @@ function creature({ sheet={}, marked=false, extended=false }={}) {
       for ( const { options } of process.rolls ) options.advantageMode =
         Number(!!(options.advantage || process.advantage)) - Number(!!(options.disadvantage || process.disadvantage));
       seen.push({ window: configure, mode: process.rolls[0].options.advantageMode, ...(configure ? { opens: defaultButton(process.rolls) } : {}) });
-      return (configure && !answered) ? null : [{}];
+      if ( configure && hitAgain ) { hitAgain = false; flags.concentrationBreaker = mark(); }
+      const rolls = (configure && !answered) ? [] : [{}];
+      routes.get("dnd5e.postConcentrationRollConfiguration")?.(rolls, process, { configure }, message);
+      return rolls.length ? rolls : null;
     } };
   return actor;
 }
 let cards = 0;   // each request has its own card
-const byGM = actor => rollConcentration({ actor, dc: 10 }, `card-${++cards}`, { ask: true });
-const byPlayer = actor => { globalThis.fromUuid = async () => actor; return handleConcentrationQuery({ actor: actor.uuid, dc: 10, prompt: `card-${++cards}` }); };
+const byGM = (actor, card=`card-${++cards}`) => rollConcentration({ actor, dc: 10 }, card, { ask: true });
+const byPlayer = (actor, card=`card-${++cards}`) => { globalThis.fromUuid = async () => actor; return handleConcentrationQuery({ actor: actor.uuid, dc: 10, prompt: card }); };
 
 describe.each([["the GM's window", byGM], ["the player's window", byPlayer]])("a Concentration save, %s", (_, ask) => {
   const opens = async options => { await ask(creature(options)); return seen; };
@@ -83,6 +91,22 @@ describe.each([["the GM's window", byGM], ["the player's window", byPlayer]])("a
     const actor = creature({ marked: true });
     await ask(actor);
     await rollConcentration({ actor, dc: 10 }, "next-card");
+    expect(seen.map(r => r.mode)).toEqual([-1, 0]);
+  });
+
+  it("no answer, and a Mage Slayer's hit while the window was open: that mark is for the next save, not for the roll that leaves alone", async () => {
+    answered = false;
+    const actor = creature({ hitAgain: true });
+    await ask(actor);
+    await ask(actor);
+    expect(seen.map(r => r.mode)).toEqual([0, 0, -1, -1]);
+  });
+
+  it("an answered window is forgotten: a later roll of the same request has no Disadvantage left", async () => {
+    const actor = creature({ marked: true });
+    const card = `card-${++cards}`;
+    await ask(actor, card);
+    await ask(actor, card);
     expect(seen.map(r => r.mode)).toEqual([-1, 0]);
   });
 });
