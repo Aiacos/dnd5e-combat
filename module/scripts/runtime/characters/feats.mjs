@@ -398,20 +398,37 @@ export async function markConcentrationBreaker(source, target, activity=null) {
   return true;
 }
 
-/** The Concentration roll, on the client that rolls it: Disadvantage if there is a recent mark (under a minute), which drops. */
-function onPreRollConcentration(config) {
+/**
+ * The requests (id of their card) whose window has taken the mark: unanswered, the window closes and the same save is rolled without it,
+ * when the mark is gone from the actor.
+ * @type {Set<string>}
+ */
+const takenBreakers = new Set();
+
+/**
+ * The Concentration roll, on the client that rolls it: Disadvantage if there is a recent mark (under a minute), which drops. The modes go
+ * into the options of the roll, where dnd5e keeps the sheet's: its window looks there alone for its default button (as `saveRollPart`).
+ */
+function onPreRollConcentration(config, dialog, message) {
   const actor = config?.subject;
+  const give = mode => { for ( const roll of config.rolls ?? [] ) (roll.options ??= {})[mode] = true; };
   // Extended Spell: "if the spell requires Concentration, you have Advantage on saving throws to maintain it".
   if ( actor?.effects?.some(e => e.statuses?.has?.("concentrating") && e.getFlag(MODULE_ID, "extendedSpell")) ) {
-    config.advantage = true;
+    give("advantage");
     log(`Extended Spell: Advantage on ${actor.name}'s Concentration saving throw`);
+  }
+  const prompt = message?.data?.flags?.[MODULE_ID]?.concentrationPrompt;
+  if ( prompt && takenBreakers.delete(prompt) ) {
+    give("disadvantage");
+    return true;
   }
   const fresh = actor?.uuid ? freshBreakers.get(actor.uuid) : null;
   if ( fresh ) freshBreakers.delete(actor.uuid);
   const mark = fresh ?? actor?.getFlag?.(MODULE_ID, "concentrationBreaker");
   if ( !mark ) return true;
   if ( (Date.now() - (mark.at ?? 0)) <= 60000 ) {
-    config.disadvantage = true;
+    give("disadvantage");
+    if ( prompt && (dialog?.configure !== false) ) takenBreakers.add(prompt);
     log(`Concentration breaker: Disadvantage on ${actor.name}'s Concentration saving throw (${mark.source})`);
   }
   if ( actor.isOwner ) {
