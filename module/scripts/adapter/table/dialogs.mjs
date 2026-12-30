@@ -310,6 +310,14 @@ function waitForForce(config, { fallback, front, track={} }) {
   });
 }
 
+/** The roll windows the delay closed (#532: not closed by their user, so their use is not given up). */
+const closedByDelay = new WeakSet();
+
+/** Was this roll window closed by the delay, not by its user? */
+export function closedByTheDelay(app) {
+  return closedByDelay.has(app);
+}
+
 /**
  * Closes the dnd5e roll window of an actor (a player's saving throw) when the delay runs out; returns
  * a function to cancel the timer. `onTimeout` is called if the delay is what closed it.
@@ -330,6 +338,7 @@ export function closeRollDialogAfter(actor, onTimeout, seconds=null, { awaiting=
       const subject = app.config?.subject;
       if ( (subject === actor) || (subject?.uuid === actor.uuid) || (subject?.actor === actor) ) {
         onTimeout();
+        closedByDelay.add(app);
         app.close();
       }
     }

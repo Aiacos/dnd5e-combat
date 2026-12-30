@@ -57,6 +57,11 @@ import { registerVision } from "./runtime/vision/vision.mjs";
 import { canSee as visionCanSee, pinpointsTarget, sensedThrough, isVisionAvailable } from "./adapter/vision/vision.mjs";
 import { registerSpace } from "./runtime/movement/space.mjs";
 import { registerSelfAreas } from "./runtime/areas/self-area.mjs";
+import { registerPlacedFirst } from "./runtime/areas/placed-first.mjs";
+import { registerFormerConcentration, formerConcentrationSource } from "./runtime/spells/former-concentration.mjs";
+import { registerGivenUp } from "./runtime/engine/given-up.mjs";
+import { asksAfterPayment } from "./ui/after-payment.mjs";
+import { registerAreaFirst, areaFirstTools } from "./ui/area-first.mjs";
 import { registerAreas } from "./runtime/areas/areas.mjs";
 import { registerCarried } from "./runtime/areas/carried.mjs";
 import { registerCasterEffects } from "./runtime/spells/caster-effects.mjs";
@@ -211,7 +216,7 @@ import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/health/knocko
 import { describeRoutes, skippedRoutes } from "./runtime/router.mjs";
 // Test code (runtime/testing/testing*.mjs) is loaded on the first api.mcp call, not here (wave C, journal §648).
 import { lazyTestApi } from "./runtime/testing/test-loader.mjs";
-import { registerPointer, pendingTargeting } from "./ui/pointer.mjs";
+import { registerPointer, pendingTargeting, exclusive, stopTargeting, whilePlacing } from "./ui/pointer.mjs";
 import { registerClaimWatch } from "./ui/click-claim-watch.mjs";
 import { registerLifecycle, usageTargetingSource } from "./runtime/engine/lifecycle.mjs";
 import { registerAmmo } from "./runtime/attack/ammo.mjs";
@@ -522,6 +527,8 @@ Hooks.once("init", () => {
   gated(registerHudColumn);   // #460: the menu's Token HUD column follows its token's changes
   gated(registerProjectiles);   // after aiming (the targets are designated), before legality
   gated(registerUsage);   // §68: before metamagic and legality — the chosen slot is the one they will read
+  areaFirstTools({ launch: exclusive, clear: stopTargeting, aside: whilePlacing });
+  gated(registerAreaFirst);   // #532: right after the use without a window, before legality and the gates — the place of an area, then the use
   gated(registerMetamagic);   // §32: before registerTurn — Quickened Spell changes the cost that legality reads
   gated(registerAtWillSpells); // Arcana F10: a granted spell cast at will — before registerTurn, which counts the slot
   gated(registerFreeCast);    // Divine Intervention: before registerTurn too — the retained spell goes off at no action cost
@@ -566,6 +573,10 @@ Hooks.once("init", () => {
   gated(registerContest);   // §72: contest (Insightful Fighting)
   gated(registerStorm);   // §70: Call Lightning, the storm die already there
   gated(registerSelfAreas);   // §47: a "self" area is placed on the caster automatically
+  gated(registerPlacedFirst);   // #532: after every listener of dnd5e's placement hooks — it keeps the place they let through for after the payment
+  formerConcentrationSource(asksAfterPayment);
+  gated(registerFormerConcentration);   // #532: the Concentration a use replaces, kept while that use may still be given up
+  gated(registerGivenUp);   // #532: a summon placed nowhere, a roll window closed without rolling — the use is erased
   gated(registerBursts);
   gated(registerCoatings);   // §345: the coated blade (Dagger of Venom) loses its poison on the first hit that lands
   gated(registerGrants);   // C12-d: activities given to another creature (Dragon's Breath)

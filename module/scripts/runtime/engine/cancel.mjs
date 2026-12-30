@@ -11,6 +11,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { concentrationEffectOf } from "../../adapter/spells/concentration.mjs";
+import { settleFormer } from "../spells/former-concentration.mjs";
 import { log, loc } from "../shared.mjs";
 
 /** Beyond that, a card is no longer "the action in progress". */
@@ -24,15 +25,29 @@ function noDiceYet(message) {
 }
 
 /** The latest use card of this activity, from this client, recent and with no die. */
-function pendingUsageOf(activity) {
+export function pendingUsageOf(activity) {
   const recent = game.messages.contents.slice(-30).reverse();
   return recent.find(m => m.isAuthor && (m.type === "usage") && (m.getAssociatedActivity?.()?.uuid === activity.uuid)
     && ((Date.now() - (m.timestamp ?? 0)) < PENDING_MS) && noDiceYet(m)) ?? null;
 }
 
-/** Erases a use: resources returned, Concentration removed, card deleted (the GM gives back the budget). */
+/** The cards being erased on this client: a use is given back once (a window that closes, then the right click that closed it). */
+const erasing = new Set();
+
+/**
+ * Erases a use: resources returned, Concentration removed, card deleted (the GM gives back the budget).
+ * #532: the Concentration this use was replacing, kept until it is applied (runtime/spells/former-concentration.mjs), stays.
+ */
 export async function cancelUsage(message) {
+  if ( !message?.id || erasing.has(message.id) || !game.messages.has(message.id) ) return;
+  erasing.add(message.id);
+  try { await eraseUsage(message); }
+  finally { erasing.delete(message.id); }
+}
+
+async function eraseUsage(message) {
   const activity = message.getAssociatedActivity?.();
+  if ( activity ) await settleFormer(activity, false);
   if ( activity && message.system?.deltas ) await activity.refund(message.system.deltas);
   const effect = concentrationEffectOf(message);
   if ( effect ) await effect.parent?.endConcentration?.(effect);

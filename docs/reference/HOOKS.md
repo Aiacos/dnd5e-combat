@@ -125,15 +125,15 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 | Hook | Annulable | Émis dans |
 |---|---|---|
-| `dnd5e.createMeasuredTemplate` | oui | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs` |
+| `dnd5e.createMeasuredTemplate` | oui | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs`, `runtime/areas/placed-first.mjs` |
 | `dnd5e.determineOccupiedGridSpaceBlocking` |  | `adapter/movement/path-world.mjs` |
 | `dnd5e.determineOccupiedGridSpaceDifficult` |  | `adapter/movement/path-world.mjs` |
-| `dnd5e.postCreateMeasuredTemplate` |  | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs`, `runtime/movement/space.mjs`, `ui/pointer.mjs` |
+| `dnd5e.postCreateMeasuredTemplate` |  | `adapter/areas/self-area.mjs`, `adapter/spells/storm.mjs`, `runtime/areas/placed-first.mjs`, `runtime/movement/space.mjs`, `ui/pointer.mjs` |
 | `dnd5e.teleport` | oui | `runtime/movement/teleport.mjs` |
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-182 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+186 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -182,6 +182,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `closeApplicationV2`
 
 1. aim pile: the banner's line not refreshed
+
+### `closeRollConfigurationDialog`
+
+1. roll window closed: use not erased
 
 ### `combatRound`
 
@@ -797,6 +801,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. ranged area: within range, clear path _(stop)_
 2. area: elevation slice not set _(stop)_
+3. area placed first: place not kept _(stop)_
 
 ### `dnd5e.createScrollFromSpell`
 
@@ -830,6 +835,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. coven: healing not shared _(MJ)_
 2. floating texts: hit points
+
+### `dnd5e.postActivityConsumption`
+
+1. former concentration: not kept
 
 ### `dnd5e.postAttackRollConfiguration`
 
@@ -881,35 +890,38 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 16. summon on targets: neighbour summons
 17. contest not played
 18. self area: automatic placement
-19. coating: weapon not coated
-20. turns in a row: number not rolled
-21. damage by count: number not noted
-22. use mark: effect not put
-23. Boon of Spell Recall
-24. Use Magic Device: charges
-25. maneuver: promised die or AC not applied
-26. Exhaustion not lowered on use
-27. spell ended by a special function: not ended
-28. typed Resistance used by hand: not asked
-29. escape
-30. jump: Step of the Wind doubling not noted
-31. Ready: readied action not chosen
-32. improvised weapon: not requested
-33. effect ending on spell or damage not removed
-34. potion: conditions not removed
-35. healer's kit: stabilization
-36. hide
-37. search
-38. light object: the caster does not shed light
-39. caster light: not lit
-40. light source: not lit
-41. Wild Shape: transformation not done
-42. enchantment: weapon not enchanted
-43. summon permissions / data: caster not told
-44. ethereal: Ethereal Jaunt / Stride not applied
-45. Arcane Vigor: Hit Point Dice not spent
-46. restoration: condition not removed
-47. tinderbox: nothing lit
+19. area placed first: regions not created
+20. former concentration: the card not seen
+21. summon given up: use not erased
+22. coating: weapon not coated
+23. turns in a row: number not rolled
+24. damage by count: number not noted
+25. use mark: effect not put
+26. Boon of Spell Recall
+27. Use Magic Device: charges
+28. maneuver: promised die or AC not applied
+29. Exhaustion not lowered on use
+30. spell ended by a special function: not ended
+31. typed Resistance used by hand: not asked
+32. escape
+33. jump: Step of the Wind doubling not noted
+34. Ready: readied action not chosen
+35. improvised weapon: not requested
+36. effect ending on spell or damage not removed
+37. potion: conditions not removed
+38. healer's kit: stabilization
+39. hide
+40. search
+41. light object: the caster does not shed light
+42. caster light: not lit
+43. light source: not lit
+44. Wild Shape: transformation not done
+45. enchantment: weapon not enchanted
+46. summon permissions / data: caster not told
+47. ethereal: Ethereal Jaunt / Stride not applied
+48. Arcane Vigor: Hit Point Dice not spent
+49. restoration: condition not removed
+50. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -954,12 +966,17 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. straight-line dash: no area _(stop)_
 2. cone or line: targeting around the caster (map) _(stop)_
 3. self area: automatic placement (canvas) _(stop)_
-4. aim label: dnd5e's placement
+4. area placed first: placement not noted
+5. aim label: dnd5e's placement
 
 ### `dnd5e.preDisplayCardV2`
 
 1. antimagic: forcing from the sheet not offered _(stop)_
 2. weapon mastery window not opened _(stop)_
+
+### `dnd5e.preEndConcentration`
+
+1. former concentration: ended too early _(stop)_
 
 ### `dnd5e.preRollAbilityCheckV2`
 
@@ -1061,29 +1078,30 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 6. targeting: target expected _(stop)_
 7. projectiles: one per target, the rest chained _(stop)_
 8. use without dialog _(stop)_
-9. metamagic: spell not modified _(stop)_
-10. at-will spell: slot not lifted _(stop)_
-11. free cast: spell not modified _(stop)_
-12. cast option: spell not modified _(stop)_
-13. healing potion: Bonus Action or action not chosen _(stop)_
-14. worn form lock: attempt not punished
-15. Pole Strike: weapon not chosen _(stop)_
-16. hitInstead: damage or sibling activity not chosen _(stop)_
-17. use lock: second use not held (#418) _(stop)_
-18. use legality _(stop)_
-19. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
-20. summon on targets: neighbours asked
-21. Ritual: cast without a spell slot _(stop)_
-22. self area: without the "Place Template" box _(stop)_
-23. Sneak Attack: item activity not redirected _(stop)_
-24. Use Magic Device: charges not noted _(stop)_
-25. chosen Resistance not asked _(stop)_
-26. Reckless Attack: prompt _(stop)_
-27. swallow: Bite not refused _(stop)_
-28. potion: concentration not removed
-29. ground item: area placed on use, copy kept
-30. light object: placed on cast _(stop)_
-31. light source: dnd5e consumption not skipped
+9. area placed first: use not suspended _(stop)_
+10. metamagic: spell not modified _(stop)_
+11. at-will spell: slot not lifted _(stop)_
+12. free cast: spell not modified _(stop)_
+13. cast option: spell not modified _(stop)_
+14. healing potion: Bonus Action or action not chosen _(stop)_
+15. worn form lock: attempt not punished
+16. Pole Strike: weapon not chosen _(stop)_
+17. hitInstead: damage or sibling activity not chosen _(stop)_
+18. use lock: second use not held (#418) _(stop)_
+19. use legality _(stop)_
+20. gates: Sanctuary, Counterspell, pre-attack reactions, Portent _(stop)_
+21. summon on targets: neighbours asked
+22. Ritual: cast without a spell slot _(stop)_
+23. self area: without the "Place Template" box _(stop)_
+24. Sneak Attack: item activity not redirected _(stop)_
+25. Use Magic Device: charges not noted _(stop)_
+26. chosen Resistance not asked _(stop)_
+27. Reckless Attack: prompt _(stop)_
+28. swallow: Bite not refused _(stop)_
+29. potion: concentration not removed
+30. ground item: area placed on use, copy kept
+31. light object: placed on cast _(stop)_
+32. light source: dnd5e consumption not skipped
 
 ### `dnd5e.preUseLinkedSpell`
 
@@ -1122,8 +1140,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.rollAttack`
 
-1. empowerment not consumed
-2. natural 1: attack not read
+1. former concentration: not ended at the attack roll
+2. empowerment not consumed
+3. natural 1: attack not read
 
 ### `dnd5e.rollAttackV2`
 
@@ -1131,6 +1150,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. vanishing weapon spent by a throw
 3. effect ending on attack roll not removed
 4. hide: ends on attack roll
+
+### `dnd5e.rollDamage`
+
+1. former concentration: not ended at the damage roll
 
 ### `dnd5e.rollDeathSave`
 
