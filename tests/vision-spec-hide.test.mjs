@@ -10,8 +10,10 @@ const routes = new Map();
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: (hook, handler) => routes.set(hook, [...(routes.get(hook) ?? []), handler]) }));
 const notices = [];
 const said = [];
+/** ROL-190: what the player answers to the windows after a check: `null`, nothing asked; otherwise (rolls) => rolls, awaited. */
+let afterRoll = null;
 vi.mock("../module/scripts/runtime/shared.mjs", () => ({
-  log: () => {}, loc: k => k, esc: s => s, isExecutor: () => true, rolledAndShown: fn => fn(),
+  log: () => {}, loc: k => k, esc: s => s, isExecutor: () => true, rolledAndShown: async fn => { const rolls = await fn(); return afterRoll ? afterRoll(rolls) : rolls; },
   notice: (token, text, kind, opts) => notices.push({ text, kind, ...opts }),
   say: async (speaker, content, flags, { whisper }={}) => { said.push({ content, whisper }); }
 }));
@@ -33,7 +35,7 @@ const { registerStealthUI } = await import("../module/scripts/ui/stealth.mjs");
 let rules, now, info, keybinding;
 beforeEach(() => {
   rules = "2024"; forgetSettings(); now = 1_000_000; locates = () => true; light = 1;
-  notices.length = 0; said.length = 0; routes.clear(); info = [];
+  afterRoll = null; notices.length = 0; said.length = 0; routes.clear(); info = [];
   vi.spyOn(Date, "now").mockImplementation(() => now);
   globalThis.game = {
     combats: [], users: [{ id: "gm", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }],
@@ -195,6 +197,61 @@ describe("\"bg3\" detection (runtime/vision/stealth.mjs)", () => {
       await enter(scene);
       expect(spotted(sneak, enemy)).toBe(true);
       expect(said.at(-1)).toEqual({ content: "Furtif.ReperePleineLumiere", whisper: ["gm", "p1"] });
+    });
+  });
+
+  describe("ROL-190 — the Stealth check is judged once the windows after it are answered", () => {
+    /** The windows of each check, answered by hand: `answer(i, total)` gives the total that is kept. */
+    const held = () => {
+      const open = [];
+      afterRoll = () => new Promise(resolve => open.push(total => resolve([{ total }])));
+      return { open, answer: (i, total) => open[i](total) };
+    };
+    const settle = () => new Promise(resolve => setTimeout(resolve, 5));
+
+    it("a failed die rerolled into a success: nothing said while the window is open, then unseen", async () => {
+      const { scene, sneak, enemy } = await watched({ roll: 5 });
+      const { open, answer } = held();
+      const done = enter(scene);
+      await settle();
+      expect(open).toHaveLength(1);
+      expect(said).toEqual([]);
+      answer(0, 20);
+      await done;
+      expect(said).toEqual([]);
+      expect(spotted(sneak, enemy)).toBe(false);
+    });
+
+    it("the failed die kept: the doubt comes after the answer", async () => {
+      const { scene } = await watched({ roll: 5 });
+      const { answer } = held();
+      const done = enter(scene);
+      await settle();
+      expect(said).toEqual([]);
+      answer(0, 5);
+      await done;
+      expect(said.at(-1)).toEqual({ content: "Furtif.Doute", whisper: ["gm"] });
+    });
+
+    it("while the window of one is open, another hidden creature is detected; one shown meanwhile is not judged", async () => {
+      const { scene, sneak, enemy } = await watched({ roll: 5 });
+      const other = creature(scene, { roll: 5, owner: "p2" });
+      await attemptHide(other.actor, other);
+      const { open, answer } = held();
+      locates = (o, t) => t === sneak;
+      const first = check(scene);
+      await settle();
+      locates = () => true;
+      light = 2;
+      const second = check(scene);
+      await settle();
+      expect(spotted(other, enemy)).toBe(true);
+      expect(open).toHaveLength(1);
+      said.length = 0;
+      sneak.actor.effects = [];
+      answer(0, 5);
+      await Promise.all([first, second]);
+      expect(said).toEqual([]);
     });
   });
 

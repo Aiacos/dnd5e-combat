@@ -26,3 +26,15 @@ export async function settledTotal(rolls) {
   const total = await held.get(roll);
   return Number.isFinite(total) ? total : roll.total;
 }
+
+/**
+ * For the client that asks another one for a check, called before it asks: `total()` then reads the total on that check's card, null when no
+ * die was rolled. A player who left with a question still open after their die: the die is on the table, it is not rolled again.
+ * @param {Actor} actor
+ * @param {number} target  The check's DC, carried by its roll.
+ */
+export function checkCards(actor, target) {
+  const known = new Set(game.messages.keys());
+  const isIts = m => !known.has(m.id) && (m.speaker?.actor === actor.id) && (m.rolls?.[0]?.options?.target === target);
+  return { total: () => game.messages.contents.findLast(isIts)?.rolls[0].total ?? null };
+}
