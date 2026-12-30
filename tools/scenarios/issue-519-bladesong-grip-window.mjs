@@ -25,7 +25,7 @@ export default {
     const page = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 30000 }))?.result;
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("dataFixes", true);
-    await setting("quickRolls", false);
+    await setting("autoRollAttackNpc", false);
     const foeHp = await ctx.hp(foe);
     await ctx.setHp(foe, 300).catch(() => {});
     ctx.restore(() => ctx.setHp(foe, foeHp).catch(() => {}));

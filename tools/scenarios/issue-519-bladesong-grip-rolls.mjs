@@ -30,7 +30,7 @@ export default {
     const setting = async (key, value) => { const r = await ctx.engine("setting", { key, value }); ctx.restore(() => ctx.engine("setting", { key, value: r.before })); };
     await setting("refusalMode", "strict");
     await setting("dataFixes", true);
-    await setting("quickRolls", true);
+    await setting("autoRollAttackNpc", true);
     const foeHp = await ctx.hp(foe);
     await ctx.setHp(foe, 300).catch(() => {});
     ctx.restore(() => ctx.setHp(foe, foeHp).catch(() => {}));
@@ -89,7 +89,7 @@ export default {
     ctx.expect(asked.song === false, "3. two hands asked for: the song ends");
 
     // 4 and 5. dnd5e's attack window.
-    await setting("quickRolls", false);
+    await setting("autoRollAttackNpc", false);
     const windowRoll = async (label, pick) => {
       const since = Date.now();
       const seen = await page(`const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -131,7 +131,7 @@ export default {
     ctx.expect(picked.mode === "twoHanded", `5. the grip picked in the window is rolled (${picked.mode})`);
     ctx.expect(picked.song === false, "5. two hands picked in the window: the song ends");
     ctx.expect(picked.damage.every(f => f.startsWith("1d8")), `5. damage, when it hits: the two-handed die (${picked.damage.join(", ")})`);
-    await setting("quickRolls", true);
+    await setting("autoRollAttackNpc", true);
 
     // 6. Player side.
     await page(`const a = canvas.tokens.get(args.t).actor; const ids = a.effects.filter(e => e.flags?.["dnd-heroes-faerun"]?.bladesong).map(e => e.id);
@@ -170,26 +170,23 @@ export default {
     ctx.expect(byPlayerTwo.mode === "twoHanded" && byPlayerTwo.song === false, `6. player: two hands ends the song (${byPlayerTwo.mode}, ${byPlayerTwo.song})`);
     // 7. The player's own attack window.
     if ( !(await sing()) ) return;
+    await setting("autoRollAttackPlayers", false);
     const since = Date.now();
     const seen = await ctx.asPlayer(`const pause = ms => new Promise(r => setTimeout(r, ms));
-      const before = game.settings.get("dnd5e-combat", "quickRolls");
-      await game.settings.set("dnd5e-combat", "quickRolls", false);
-      try {
-        const token = canvas.tokens.get(args.t); token.control({ releaseOthers: true });
-        canvas.tokens.get(args.foe).setTarget(true, { releaseOthers: true });
-        const activity = token.actor.items.get(args.w).system.activities.find(a => a.type === "attack");
-        const done = activity.rollAttack({ "dnd5e-combat": { confirmed: true } }, { configure: true });
-        let opened = null;
-        for ( let i = 0; (i < 60) && !opened; i++ ) { await pause(250); opened = [...document.querySelectorAll(".application.roll-configuration")].find(e => e.querySelector('[name="attackMode"]') && !e.querySelector('button[data-action="critical"]')); }
-        if ( !opened ) return { window: false };
-        await pause(500);
-        const select = opened.querySelector('[name="attackMode"]');
-        const preselected = select.value;
-        select.value = "twoHanded"; select.dispatchEvent(new Event("change", { bubbles: true })); await pause(1200);
-        opened.querySelector('button[data-action="normal"]')?.click();
-        await Promise.race([done, pause(10000)]);
-        return { window: true, preselected };
-      } finally { await game.settings.set("dnd5e-combat", "quickRolls", before); }`, { t: lead.id, w: staff, foe: foe.id });
+      const token = canvas.tokens.get(args.t); token.control({ releaseOthers: true });
+      canvas.tokens.get(args.foe).setTarget(true, { releaseOthers: true });
+      const activity = token.actor.items.get(args.w).system.activities.find(a => a.type === "attack");
+      const done = activity.rollAttack({ "dnd5e-combat": { confirmed: true } }, { configure: true });
+      let opened = null;
+      for ( let i = 0; (i < 60) && !opened; i++ ) { await pause(250); opened = [...document.querySelectorAll(".application.roll-configuration")].find(e => e.querySelector('[name="attackMode"]') && !e.querySelector('button[data-action="critical"]')); }
+      if ( !opened ) return { window: false };
+      await pause(500);
+      const select = opened.querySelector('[name="attackMode"]');
+      const preselected = select.value;
+      select.value = "twoHanded"; select.dispatchEvent(new Event("change", { bubbles: true })); await pause(1200);
+      opened.querySelector('button[data-action="normal"]')?.click();
+      await Promise.race([done, pause(10000)]);
+      return { window: true, preselected };`, { t: lead.id, w: staff, foe: foe.id });
     await pause(5000);
     const own2 = { ...seen, ...(await read(since)) };
     ctx.log(`7. player, two hands picked in the window: ${JSON.stringify(own2)}`);

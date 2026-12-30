@@ -406,17 +406,16 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
       // User#updateTokenTargets.
       chosen.forEach((id, i) => canvas.tokens.get(id)?.setTarget(true, { releaseOthers: i === 0 }));
     }
-    // An attack requested without a dialog (quick click, connector) chains its roll without a dialog too:
-    // dnd5e relaunches `rollAttack` with its own (attack.mjs, _triggerSubsequentActions), turn.mjs reads the intent.
+    // dnd5e relaunches `rollAttack` with its own configuration (attack.mjs, _triggerSubsequentActions): turn.mjs reads the intent back.
+    // Its window is up to the automatic roll table alone (#455): a use sent without dnd5e's window says nothing of the roll's.
     if ( activity.type === "attack" ) {
       keepPendingAttack(activity, {
         mode: usageConfig[MODULE_ID]?.attackMode ?? null,
-        fast: dialogConfig?.configure === false,
         confirmed: usageConfig[MODULE_ID]?.confirmed === true   // the range accepted at use holds for the roll
       });
     }
     // `subsequentActions: false` is the setting of a caller that meant to chain the roll itself (connector,
-    // use-activity): the cancellation took control away from it, the relaunch lets dnd5e chain (without a dialog, above).
+    // use-activity): the cancellation took control away from it, the relaunch lets dnd5e chain.
     const { subsequentActions, ...rest } = usageConfig;
     return relaunchUse(activity, { ...rest, [MODULE_ID]: { ...(usageConfig[MODULE_ID] ?? {}), confirmed: true, gated: true } }, dialogConfig, messageConfig);
   })().catch(err => { console.error(`${MODULE_ID} | gate interrupted`, err); return null; })));

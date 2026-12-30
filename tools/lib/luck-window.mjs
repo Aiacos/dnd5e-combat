@@ -113,14 +113,8 @@ export async function luckStage(ctx, sceneName) {
   ctx.restore(() => gm(`await ChatMessage.implementation.deleteDocuments(game.messages.filter(m => args.all.includes(m.speaker?.actor) || (m.speaker?.scene === args.scene)).map(m => m.id)); return true;`));
   await fixSettings([["luckBeforeRoll", true], ["heroicInspiration", "off"], ["refusalMode", "off"], ["groupRollSeconds", 60], ["combatWindowSeconds", 6],
     ["combatWindowUnlimited", false], ["reactionPrompts", "ask"]]);
-  // « Rolls without dialog » and « Mouse attacks skip the dialog », on by default: no window for an attack. Off on both clients.
-  const windows = `const keys = ["quickRolls", "fastAttack"], stored = game.settings.storage.get("client");`;
-  const WINDOWS_ON = `${windows} const before = Object.fromEntries(keys.map(k => [k, stored.getItem("${CORE}." + k)]));
-    for ( const k of keys ) await game.settings.set("${CORE}", k, false); return before;`;
-  const PUT_BACK = `${windows} for ( const k of keys ) { if ( args.before[k] === null ) stored.removeItem("${CORE}." + k); else await game.settings.set("${CORE}", k, JSON.parse(args.before[k])); } return true;`;
-  const gmBefore = await gm(WINDOWS_ON);
-  ctx.restore(() => gm(PUT_BACK, { before: gmBefore }));
-  ctx.restorePlayer(PUT_BACK, { before: await ctx.asPlayer(WINDOWS_ON, {}) });
+  // The automatic roll table's attack row, off for both sides: every attack opens its window.
+  await fixSettings([["autoRollAttackPlayers", false], ["autoRollAttackNpc", false], ["luckyAttackWindow", false]]);
   return {
     s, gm,
     on: value => ctx.engine("setting", { key: "luckBeforeRoll", value }),

@@ -32,7 +32,7 @@ import { setTransferSource, CORE_PORTABLE } from "../runtime/support/settings-tr
 import { exportToFile, importFromText, pickFile } from "./settings-transfer.mjs";
 import { CORE_ADVANCED, CORE_HOUSE_RULES, CORE_GM_ONLY, visibleTo, classOf, shownWith, hiddenChanged, saveSteps } from "../core/support/settings-view.mjs";
 import { isStored, removeStored, onSettingDeleted } from "../adapter/support/settings-store.mjs";
-import { ATTACK_SWITCHES, SAVE_SWITCHES } from "../core/engine/auto-roll.mjs";
+import { TABLE_SETTINGS } from "../core/engine/auto-roll.mjs";
 import { parseQuery, searchScore, rankGroups } from "../core/support/settings-search.mjs";
 import { autoRollState, autoRollTable, autoRollTexts, autoRollEdit, bindAutoRoll, withCustomLevel } from "./settings-autoroll.mjs";
 import { registerViewSettings, readView, setView, viewBar, classTag, hiddenLine, noteSeen, markNoteSeen, viewNote } from "./settings-view.mjs";
@@ -201,7 +201,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       const groups = rankGroups(modules.flatMap(m => this.#tabs(m.id, { all: true }).map(t => ({ m, t, found: t.keys.map(k => find(m, k)).filter(f => f.score) }))));
       content = groups.length
         ? groups.map(g => `<h3 class="das-settings__group"><i class="${g.t.icon}"></i> ${esc(g.m.title)} › ${esc(tr(g.t.label))}</h3>
-            ${g.found.map(f => this.#row(g.m.id, f.key, true) + (f.table ? this.#foundAutoRoll() : "")).join("")}`).join("")
+            ${g.found.map(f => this.#row(g.m.id, f.key, true) + (f.table ? this.#autoRollTable() : "")).join("")}`).join("")
         : `<p class="das-settings__empty">${esc(loc("Reglages.Aucun", { query: this.#query.trim() }))}</p>`;
       if ( !searching ) content = `<p class="das-settings__group-intro">${esc(loc("Reglages.Vue.ListeMasques"))}</p>${content}`;
     }
@@ -301,7 +301,7 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     if ( !rows.length ) return "";
     const valueOf = key => (settingOf(ns, key) ? this.#value(ns, key) : undefined);
     const frames = groupSettings(rows, tab.groups).map(group => {
-      const body = group.keys.map(k => this.#row(ns, k, false, subState(k, group, valueOf)) + this.#autoRoll(ns, k)).join("");
+      const body = group.keys.map(k => this.#row(ns, k, false, subState(k, group, valueOf)) + (this.#hasAutoRoll(ns, k) ? this.#autoRollTable() : "")).join("");
       if ( group.id === null ) return body;
       const tag = group.tag ? `<span class="das-settings__frame-tag">${esc(loc(`Reglages.Etiquette.${group.tag}`))}</span>` : "";
       return `<section class="das-settings__frame"><h4 class="das-settings__frame-head"><i class="${esc(group.icon ?? "fa-solid fa-sliders")}"></i>`
@@ -343,20 +343,14 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
     return (ns === MODULE_ID) && (key === LEVEL_SETTING) && canEditWorld();
   }
 
-  /** #455: the table in its tab: "Advanced" on only. */
-  #autoRoll(ns, key) {
-    if ( !this.#hasAutoRoll(ns, key) || !readView(MODULE_ID).advanced ) return "";
-    return autoRollTable(this.#autoRollState());
-  }
-
-  /** #525: the table among the search's results: "Advanced" off too, then with the tag naming its class (SET-06). */
-  #foundAutoRoll() {
-    return autoRollTable(this.#autoRollState(), readView(MODULE_ID).advanced ? "" : classTag("advanced"));
+  /** #455: the table, in its tab and among the search's results (#525): the same with "Advanced" off. It follows the level shown. */
+  #autoRollTable() {
+    return autoRollTable(this.#autoRollState(), this.#value(MODULE_ID, LEVEL_SETTING));
   }
 
   /** #455: a switch of the table clicked: the matching setting gets its pending value (nothing is written before Save). */
   #editAutoRoll(roll, side, on) {
-    const { key, value } = autoRollEdit(roll, side, on, this.#value(MODULE_ID, "damageFlow"));
+    const { key, value } = autoRollEdit(roll, side, on, key => this.#value(MODULE_ID, key));
     this.#pending.set(`${MODULE_ID}.${key}`, value);
     this.#remove.delete(`${MODULE_ID}.${key}`);
     return this.render();
@@ -520,9 +514,9 @@ const appClass = () => AppClass ??= class DasSettingsApp extends foundry.applica
       this.#remove.add(`${ns}.${key}`);
       this.#keep.delete(`${ns}.${key}`);
     }
-    // #455, #363: the table's attack and saves switches belong to the General tab's "defaults" when the table shows.
-    if ( (ns === MODULE_ID) && tab?.keys.includes(LEVEL_SETTING) && readView(MODULE_ID).advanced ) {
-      for ( const key of [...Object.values(ATTACK_SWITCHES), ...Object.values(SAVE_SWITCHES)] ) { this.#pending.set(`${ns}.${key}`, true); this.#remove.add(`${ns}.${key}`); }
+    // #455: the whole automatic roll table belongs to its tab's "defaults".
+    if ( tab?.keys.some(key => this.#hasAutoRoll(ns, key)) ) {
+      for ( const key of TABLE_SETTINGS ) { this.#pending.set(`${ns}.${key}`, settingOf(ns, key).default); this.#remove.add(`${ns}.${key}`); }
     }
     this.render();
     ui.notifications.info(loc("Reglages.DefautsRemis"));

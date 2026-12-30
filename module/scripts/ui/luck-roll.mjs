@@ -1,6 +1,7 @@
 /**
  * #468: « Advantage (Luck Point) », a fourth button in dnd5e's d20 roll window (attack, saving throw, ability check, skill, tool) for a
- * creature with the Lucky feat and a point left, when the table switched it on (setting `luckBeforeRoll`). It is a submit button like
+ * creature with the Lucky feat and a point left, when the table switched it on (setting `luckBeforeRoll`, or for an
+ * attack the Lucky box of the automatic roll table). It is a submit button like
  * dnd5e's own, with the action of the one it stands for: dnd5e's path is untouched, and the rolls it builds are marked. The point is
  * spent once those rolls leave (runtime/rolls/roll-bonus.mjs).
  */
@@ -10,6 +11,7 @@ import { luckChoice, luckKindOf } from "../core/rolls/luck-before.mjs";
 import { luckBeforeFor, LUCK_SETTING } from "../adapter/rolls/luck-before.mjs";
 import { isHiddenRoll } from "../adapter/rolls/hidden-roll.mjs";
 import { chooseLuck } from "../runtime/rolls/roll-bonus.mjs";
+import { luckyWindow } from "../runtime/engine/auto-roll.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 
@@ -20,10 +22,11 @@ const listened = new WeakSet();
 
 /** What this window can offer now, or null. */
 function offerOf(app) {
-  if ( !game.settings.get(MODULE_ID, LUCK_SETTING) ) return null;
+  const kind = luckKindOf(app.config?.hookNames);
+  // The automatic roll table's Lucky box opens the attack window for this button: it has it there, whatever the setting.
+  if ( !game.settings.get(MODULE_ID, LUCK_SETTING) && !((kind === "attack") && luckyWindow()) ) return null;
   const subject = app.config?.subject;   // the actor of a save or a check, the activity of an attack
   const actor = (subject instanceof Actor) ? subject : subject?.actor;
-  const kind = luckKindOf(app.config?.hookNames);
   const rolls = app.config?.rolls;
   if ( !kind || !actor?.isOwner || !rolls?.length || rolls.some(isHiddenRoll) ) return null;
   const choice = luckChoice(app.config, app.options.defaultButton);

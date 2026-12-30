@@ -4,14 +4,18 @@
  * from the level that judges the rule.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { REACTION_MODES, DAMAGE_MODES, damageSteps } from "../../core/engine/flow.mjs";
+import { REACTION_MODES, damageSteps } from "../../core/engine/flow.mjs";
+import { DAMAGE_KEY } from "../../core/engine/auto-roll.mjs";
 import { registerAutoRoll } from "./auto-roll.mjs";
 
 /** World setting "Reactions": ask everyone, players only, or never. Read by `askReaction` (adapter/engine/reactions.mjs). */
 export const REACTION_SETTING = "reactionPrompts";
 
-/** §419: world setting "Damage" — rolled automatically or on the author's click, applied automatically or validated by the GM. */
-export const DAMAGE_SETTING = "damageFlow";
+/**
+ * §419: world setting "Damage" — rolled automatically or on the author's click, applied automatically or validated by the GM. Hidden:
+ * the automatic roll table shows it as two rows (#455). No list of choices: a mode is made by the table, an unknown one reads as automatic.
+ */
+export const DAMAGE_SETTING = DAMAGE_KEY;
 
 /**
  * §419: what the "Damage" setting asks for (core/engine/flow.mjs, `damageSteps`). §524: `playerAuthor` — the author of the
@@ -25,10 +29,8 @@ export function damageFlow({ playerAuthor=false }={}) {
 }
 
 export function registerFlow() {
-  registerAutoRoll();   // #455: the attack switches of the automatic roll table
-  game.settings.register(MODULE_ID, DAMAGE_SETTING, { scope: "world", config: true, type: String, default: "level",
-    name: `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.Aide`,
-    choices: Object.fromEntries(DAMAGE_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${DAMAGE_SETTING}.${m}`])) });
+  registerAutoRoll();   // #455: the other switches of the automatic roll table
+  game.settings.register(MODULE_ID, DAMAGE_SETTING, { scope: "world", config: false, type: String, default: "level" });
   game.settings.register(MODULE_ID, REACTION_SETTING, { scope: "world", config: true, type: String, default: "level",
     name: `DND5ECOMBAT.Reglage.${REACTION_SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${REACTION_SETTING}.Aide`,
     choices: Object.fromEntries(REACTION_MODES.map(m => [m, `DND5ECOMBAT.Reglage.${REACTION_SETTING}.${m}`])) });

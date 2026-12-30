@@ -1,90 +1,119 @@
 /**
- * #455 step 1: the automatic roll table (core/engine/auto-roll.mjs, spec SETTINGS.md §3).
+ * #455: the automatic roll table (core/engine/auto-roll.mjs, spec SETTINGS.md §3).
  */
 import { describe, it, expect } from "vitest";
-import { damageSwitches, withDamageSwitches, attackDefault, isCustom, builtSides, gmSaveWindow, AUTO_ROLL_ROWS, PRESET_SWITCHES, SAVE_SWITCHES }
-  from "../module/scripts/core/engine/auto-roll.mjs";
+import { damageSwitches, withDamageSwitches, applySwitches, withApplySwitches, attackAlone, isCustom, rowActive, gmSaveWindow, AUTO_ROLL_ROWS,
+  ATTACK_SWITCHES, SAVE_SWITCHES, LUCKY_WINDOW, DAMAGE_KEY, TABLE_SETTINGS } from "../module/scripts/core/engine/auto-roll.mjs";
 import { DAMAGE_MODES } from "../module/scripts/core/engine/flow.mjs";
 import { LEVELS } from "../module/scripts/core/engine/levels.mjs";
+import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
+import { CORE_PORTABLE } from "../module/scripts/runtime/support/settings-transfer.mjs";
 
 const pair = (players, npc) => ({ players, npc });
+const PAIRS = [pair(true, true), pair(false, true), pair(true, false), pair(false, false)];
+const rowOf = id => AUTO_ROLL_ROWS.find(row => row.id === id);
 
 describe("automatic roll table (#455)", () => {
-  it("the table is offered to a GM with Advanced on, five rows, two built", () => {
-    expect(AUTO_ROLL_ROWS.map(r => r.id)).toEqual(["attack", "damage", "saves", "initiative", "engineChecks"]);
-    expect(AUTO_ROLL_ROWS.filter(r => r.built).map(r => r.id)).toEqual(["attack", "damage"]);
+  it("six rows; attack, damage and application have both switches, the saves the GM's, the last two none yet", () => {
+    expect(AUTO_ROLL_ROWS.map(r => [r.id, [...r.sides]])).toEqual([["attack", ["players", "npc"]], ["damage", ["players", "npc"]],
+      ["apply", ["players", "npc"]], ["saves", ["npc"]], ["initiative", []], ["engineChecks", []]]);
+    expect(Object.keys(ATTACK_SWITCHES)).toEqual([...rowOf("attack").sides]);
+    expect(Object.keys(SAVE_SWITCHES)).toEqual([...rowOf("saves").sides]);
   });
 
-  it("the four switch pairs give the four click modes, validation kept", () => {
-    expect(withDamageSwitches("auto", pair(true, true))).toBe("auto");
-    expect(withDamageSwitches("auto", pair(false, false))).toBe("click");
-    expect(withDamageSwitches("auto", pair(false, true))).toBe("clickPlayers");
-    expect(withDamageSwitches("auto", pair(true, false))).toBe("clickNpc");
-    expect(withDamageSwitches("validate", pair(true, true))).toBe("validate");
-    expect(withDamageSwitches("clickValidate", pair(true, true))).toBe("validate");
-    expect(withDamageSwitches("validate", pair(false, false))).toBe("clickValidate");
-    expect(withDamageSwitches("clickPlayersValidate", pair(true, false))).toBe("clickNpcValidate");
-    expect(withDamageSwitches("clickNpc", pair(false, true))).toBe("clickPlayers");
-    expect(withDamageSwitches("level", pair(true, true))).toBe("level");
-    expect(withDamageSwitches("level", pair(false, true))).toBe("clickPlayers");
+  it("the application and the saves have an effect from the Assisted level only", () => {
+    const active = level => AUTO_ROLL_ROWS.filter(r => r.sides.length && rowActive(r, level)).map(r => r.id);
+    expect(active("essentials")).toEqual(["attack", "damage"]);
+    for ( const level of ["assisted", "full", "cinematic"] ) expect(active(level), level).toEqual(["attack", "damage", "apply", "saves"]);
   });
 
-  it("the modes read back to their pair, « follow the level » as automatic", () => {
-    expect(damageSwitches("level")).toEqual(pair(true, true));
-    expect(damageSwitches("auto")).toEqual(pair(true, true));
-    expect(damageSwitches("validate")).toEqual(pair(true, true));
-    expect(damageSwitches("click")).toEqual(pair(false, false));
-    expect(damageSwitches("clickValidate")).toEqual(pair(false, false));
-    expect(damageSwitches("clickPlayers")).toEqual(pair(false, true));
-    expect(damageSwitches("clickPlayersValidate")).toEqual(pair(false, true));
-    expect(damageSwitches("clickNpc")).toEqual(pair(true, false));
-    expect(damageSwitches("clickNpcValidate")).toEqual(pair(true, false));
+  it("each switch pair of the damage roll and of the application gives a mode that reads back to both", () => {
+    const seen = new Set();
+    for ( const roll of PAIRS ) for ( const apply of PAIRS ) {
+      const mode = withApplySwitches(withDamageSwitches("auto", roll), apply);
+      expect(DAMAGE_MODES, mode).toContain(mode);
+      expect(damageSwitches(mode), mode).toEqual(roll);
+      expect(applySwitches(mode), mode).toEqual(apply);
+      seen.add(mode);
+    }
+    expect(seen.size).toBe(16);
+  });
+
+  it("the modes stored before the application row keep their name and their meaning", () => {
+    const old = { level: [pair(true, true), true], auto: [pair(true, true), true], click: [pair(false, false), true], validate: [pair(true, true), false],
+      clickValidate: [pair(false, false), false], clickPlayers: [pair(false, true), true], clickPlayersValidate: [pair(false, true), false],
+      clickNpc: [pair(true, false), true], clickNpcValidate: [pair(true, false), false] };
+    for ( const [mode, [roll, applied]] of Object.entries(old) ) {
+      expect(damageSwitches(mode), mode).toEqual(roll);
+      expect(applySwitches(mode), mode).toEqual(pair(applied, applied));
+      expect(DAMAGE_MODES).toContain(mode);
+    }
     expect(damageSwitches("unknown")).toEqual(pair(true, true));
+    expect(applySwitches("unknown")).toEqual(pair(true, true));
   });
 
-  it("every mode round-trips through its pair with its validation", () => {
-    for ( const mode of DAMAGE_MODES.filter(m => m !== "level") ) {
+  it("changing one row keeps the other", () => {
+    expect(withDamageSwitches("clickValidate", pair(true, true))).toBe("validate");
+    expect(withDamageSwitches("validatePlayers", pair(false, false))).toBe("clickValidatePlayers");
+    expect(withApplySwitches("clickPlayersValidate", pair(true, true))).toBe("clickPlayers");
+    expect(withApplySwitches("clickNpc", pair(true, false))).toBe("clickNpcValidateNpc");
+    expect(withDamageSwitches("level", pair(true, true))).toBe("level");
+    expect(withApplySwitches("level", pair(true, true))).toBe("level");
+    expect(withApplySwitches("level", pair(false, true))).toBe("validatePlayers");
+    for ( const mode of DAMAGE_MODES ) {
       expect(withDamageSwitches(mode, damageSwitches(mode)), mode).toBe(mode);
+      expect(withApplySwitches(mode, applySwitches(mode)), mode).toBe(mode);
     }
   });
 
-  it("the default of a client setting is the switch of the client's side", () => {
-    expect(attackDefault(false, pair(false, true))).toBe(false);
-    expect(attackDefault(true, pair(false, true))).toBe(true);
-    expect(attackDefault(true, pair(true, false))).toBe(false);
-    expect(attackDefault(false, pair(true, false))).toBe(true);
-    expect(attackDefault(false, undefined)).toBe(true);
+  it("the attack goes alone by the switch of the side that rolls", () => {
+    expect(attackAlone({ isGM: false, switches: pair(false, true) })).toBe(false);
+    expect(attackAlone({ isGM: true, switches: pair(false, true) })).toBe(true);
+    expect(attackAlone({ isGM: true, switches: pair(true, false) })).toBe(false);
+    expect(attackAlone({ isGM: false, switches: pair(true, false) })).toBe(true);
+    expect(attackAlone({ isGM: false, switches: undefined })).toBe(true);
   });
 
-  it("every level's preset is every switch on", () => {
-    for ( const level of LEVELS ) expect(PRESET_SWITCHES[level], level).toEqual({ attack: pair(true, true), damage: pair(true, true) });
+  it("the Lucky box opens the window for a character with a point left, from the Full level", () => {
+    const roll = { isGM: false, switches: pair(true, true), level: "full" };
+    expect(attackAlone({ ...roll, luckyBox: true, luckyPoint: true })).toBe(false);
+    expect(attackAlone({ ...roll, luckyBox: true, luckyPoint: true, level: "cinematic" })).toBe(false);
+    expect(attackAlone({ ...roll, luckyBox: true, luckyPoint: false })).toBe(true);
+    expect(attackAlone({ ...roll, luckyBox: false, luckyPoint: true })).toBe(true);
+    for ( const level of ["essentials", "assisted"] ) expect(attackAlone({ ...roll, luckyBox: true, luckyPoint: true, level }), level).toBe(true);
+    expect(attackAlone({ ...roll, switches: pair(false, true), luckyBox: false })).toBe(false);
   });
 
-  it("custom as soon as one switch is off, base the stored level", () => {
-    const on = { attack: pair(true, true), damage: pair(true, true) };
-    for ( const level of LEVELS ) expect(isCustom(level, on), level).toBe(false);
-    expect(isCustom("full", { ...on, attack: pair(true, false) })).toBe(true);
-    expect(isCustom("cinematic", { ...on, damage: pair(false, true) })).toBe(true);
-    expect(isCustom("unknown", on)).toBe(false);
-  });
-});
+  const on = { attack: pair(true, true), lucky: false, damage: pair(true, true), apply: pair(true, true), saves: { npc: true } };
 
-describe("the NPC switch of the saving throws row (#363)", () => {
-  const on = { attack: pair(true, true), damage: pair(true, true), saves: { npc: true } };
-
-  it("the saving throws row has its NPC switch, the Players side and the two rows below are still to come", () => {
-    expect(AUTO_ROLL_ROWS.map(r => [r.id, builtSides(r)])).toEqual([["attack", ["players", "npc"]], ["damage", ["players", "npc"]],
-      ["saves", ["npc"]], ["initiative", []], ["engineChecks", []]]);
-    expect(Object.keys(SAVE_SWITCHES)).toEqual(builtSides(AUTO_ROLL_ROWS.find(r => r.id === "saves")));
-  });
-
-  it("the level reads « Custom » when the switch is off, at every level", () => {
+  it("custom as soon as one switch is off; the Lucky box never counts", () => {
     for ( const level of LEVELS ) {
       expect(isCustom(level, on), level).toBe(false);
+      expect(isCustom(level, { ...on, lucky: true }), level).toBe(false);
+      expect(isCustom(level, { ...on, attack: pair(true, false) }), level).toBe(true);
+      expect(isCustom(level, { ...on, damage: pair(false, true) }), level).toBe(true);
+    }
+    for ( const level of ["assisted", "full", "cinematic"] ) {
+      expect(isCustom(level, { ...on, apply: pair(false, true) }), level).toBe(true);
       expect(isCustom(level, { ...on, saves: { npc: false } }), level).toBe(true);
     }
   });
 
+  it("a switch off on a row with no effect at the level does not make it custom", () => {
+    expect(isCustom("essentials", { ...on, apply: pair(false, false), saves: { npc: false } })).toBe(false);
+  });
+
+  it("the table's settings are nowhere else in the window, and all travel in the settings file", () => {
+    expect([...TABLE_SETTINGS].sort()).toEqual([...Object.values(ATTACK_SWITCHES), ...Object.values(SAVE_SWITCHES), LUCKY_WINDOW, DAMAGE_KEY].sort());
+    const shown = new Set(SETTINGS_TABS.flatMap(t => t.keys ?? []));
+    for ( const key of TABLE_SETTINGS ) {
+      expect(shown.has(key), key).toBe(false);
+      expect(CORE_PORTABLE, key).toContain(key);
+    }
+  });
+});
+
+describe("the GM switch of the saving throws row (#363)", () => {
   it("the GM's roll window opens only when the switch is off", () => {
     expect(gmSaveWindow({ ask: false })).toBe(false);
     expect(gmSaveWindow({ ask: true })).toBe(true);
@@ -95,15 +124,5 @@ describe("the NPC switch of the saving throws row (#363)", () => {
     expect(gmSaveWindow({ ask: true, scripted: true })).toBe(false);
     expect(gmSaveWindow({ ask: true, foretold: 3 })).toBe(false);
     expect(gmSaveWindow({ ask: false, scripted: true, foretold: 3 })).toBe(false);
-  });
-});
-
-describe("the damage dialog and the attack switches (#455)", async () => {
-  const { damageDialogSkipped } = await import("../module/scripts/core/engine/auto-roll.mjs");
-  it("the damage dialog follows the setting's own choice, never the table's default", () => {
-    expect(damageDialogSkipped({ quickRolls: true, stored: false })).toBe(true);
-    expect(damageDialogSkipped({ quickRolls: true, stored: true })).toBe(true);
-    expect(damageDialogSkipped({ quickRolls: false, stored: false })).toBe(true);   // off by the table's default: no damage dialog
-    expect(damageDialogSkipped({ quickRolls: false, stored: true })).toBe(false);   // the person's own « off »: both dialogs, as before
   });
 });

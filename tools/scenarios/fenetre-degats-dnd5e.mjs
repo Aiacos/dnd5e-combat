@@ -5,9 +5,8 @@
  *     A situational bonus of +7 typed in, "Critical Hit" pressed on a hit that is not a natural 20: the card holds the +7,
  *     the roll is critical, the Zombie loses the card's total.
  *  2. `click`, the dialog closed without a button (header X / Escape / delay): the roll still goes, the damage is applied.
- *  3. `auto` with this client's "Rolls without dialog" unchecked: the dialog is offered; "Normal" pressed, damage applied.
- *  4. `auto` with "Rolls without dialog" checked (the default): no dialog, the roll is chained as always.
- * Restored: `damageFlow`, `quickRolls`, the Zombie's HP, any dialog left open.
+ *  3. `auto`: no dialog, the roll is chained (nobody has a choice of their own beside the automatic roll table, #455).
+ * Restored: `damageFlow`, the Zombie's HP, any dialog left open.
  */
 const MODULE_ID = "dnd5e-combat";
 const TERMINAL = new Set(["done", "missed", "undone"]);
@@ -42,14 +41,8 @@ export default {
     const before = (await ctx.engine("setting", { key: "damageFlow" }))?.now ?? "level";
     const mode = value => ctx.engine("setting", { key: "damageFlow", value });
     ctx.restore(() => mode(before));
-    const quick = value => ctx.call("run-script", { code: value === undefined
-      ? `return game.settings.get("${MODULE_ID}", "quickRolls");`
-      : `await game.settings.set("${MODULE_ID}", "quickRolls", ${JSON.stringify(value)}); return game.settings.get("${MODULE_ID}", "quickRolls");` });
-    const quick0 = (await quick())?.result !== false;
-    ctx.restore(() => quick(quick0).catch(() => {}));
     const dialog = (args={}) => ctx.call("run-script", { code: `const opts = ${JSON.stringify(args)};\n${DIALOG}` }).then(r => r?.result ?? { open: false });
     ctx.restore(async () => { for ( let i = 0; (i < 4) && (await dialog()).open; i++ ) await dialog({ press: "normal" }).catch(() => {}); });
-    await quick(true);
 
     /**
      * Casts until it hits (eight tries). `act(win)` answers the dialog when it opens. Returns the dialog seen (or null), the number of
@@ -109,22 +102,12 @@ export default {
       ctx.expect(critical(shot.cards[0]) === shot.natural20, `click, closed: critical only on a natural 20 (${critical(shot.cards[0])} / ${shot.natural20})`);
     }
 
-    // 3. Automatic, this client asks for the dialog.
+    // 3. Automatic: no dialog.
     await mode("auto");
-    await quick(false);
-    shot = await shoot(() => dialog({ press: "normal" }));
-    if ( ctx.expect(!!shot, "auto, dialog wanted: Fire Bolt hits") ) {
-      ctx.expect(shot.seen?.open && (shot.seen.mode === "offered"), `auto, "Rolls without dialog" off: the dialog is offered (${JSON.stringify(shot.seen)})`);
-      ctx.expect((shot.cards.length === 1) && !critical(shot.cards[0]) && applied(shot.cards[0], shot.hpAfter),
-        `auto, dialog wanted: Normal pressed, one normal roll applied (${formulas(shot.cards[0])}, ${hp0} → ${shot.hpAfter})`);
-    }
-
-    // 4. Automatic, the default: no dialog.
-    await quick(true);
     shot = await shoot(() => dialog({ press: "normal" }));
     if ( ctx.expect(!!shot, "auto: Fire Bolt hits") ) {
       ctx.expect(!shot.seen && (shot.cards.length === 1) && (shot.hpAfter < hp0 || total(shot.cards[0]) === 0),
-        `auto, "Rolls without dialog" on: no dialog, the roll is chained and applied (${JSON.stringify(shot.seen)}, ${hp0} → ${shot.hpAfter})`);
+        `auto: no dialog, the roll is chained and applied (${JSON.stringify(shot.seen)}, ${hp0} → ${shot.hpAfter})`);
     }
   }
 };
