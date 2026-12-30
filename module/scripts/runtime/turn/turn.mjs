@@ -47,6 +47,7 @@ import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWea
 import { otherHandBusy as handsOtherBusy } from "../../core/spells/hands.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
+import { endingEffects } from "../effects/endings.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
 import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { followsCast } from "../../core/spells/once-per-cast.mjs";
@@ -669,7 +670,13 @@ function gripFacts(item, { mode, explicit }) {
   const auto = levelAtLeast("full");
   return { mode, modes: (item.system.attackModes ?? []).map(m => m.value), explicit, twoHandedDamage, auto,
     otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id),
-    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") };   // §295: Dueling style
+    // §295: Dueling style. #519: a running effect that a two-handed attack would end (Bladesong) — the engine does not pick that grip.
+    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") || endsOnTwoHands(item.actor) };
+}
+
+/** #519: the creature bears a running effect whose `endsWhen.twoHanded` a two-handed attack would end (Bladesong). */
+function endsOnTwoHands(actor) {
+  return !!actor && endingEffects([actor]).some(e => (e.rule.twoHanded === true) && !e.effect.disabled && !e.effect.isSuppressed);
 }
 
 /**
