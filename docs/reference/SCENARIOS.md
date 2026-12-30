@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1043 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1044 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -670,6 +670,7 @@ la sélection sans rien jouer.
 | `partage-case` |  | §105 | Forme d'air, Nuée |
 | `passifs-releve-2` |  | §236 | aptitudes passives du relevé des trous, niveaux 9 à 20 (Arène des sorts) |
 | `passifs-releve` |  | §235 | aptitudes passives du relevé des trous (Arène des sorts) |
+| `pastille-curseur` |  | §878 | the badge at the pointer never lies under the cursor image |
 | `perf-deplacement` |  |  | a walking token: requests to the server and engine hook time, step by step (baileywiki's report) |
 | `perf-planpath-murs` | keep |  | walls and doors: the core is only skipped where it would find nothing (issue #92) |
 | `perf-planpath` |  |  | what planPath costs on open ground, same answers without asking dnd5e or the core (issue #92) |
