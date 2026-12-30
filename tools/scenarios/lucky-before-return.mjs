@@ -12,6 +12,9 @@
  */
 import { CORE, PAGE, luckStage, noErrors, pause, show } from "../lib/luck-window.mjs";
 
+/** The lines that say a point came back (the payment that is settled carries the same mark). */
+const RETURNED = `game.messages.contents.filter(m => m.getFlag("${CORE}", "luckReturned") && !m.getFlag("${CORE}", "luckSpent")).map(m => m.id)`;
+
 const KEY = `const key = "darsh-dnd-ui.rollWindow"; if ( !game.settings.settings.has(key) ) return null;`;
 
 /** Player: waits for the requested window, clicks the Luck Point; the dice leave when `window.__dasLuck.go` is set (20 s at most). */
@@ -64,12 +67,12 @@ export default {
         r = await gm(`const card = game.messages.get(args.id);
           return { rolls: game.messages.contents.filter(m => m.getFlag("${CORE}", "groupRollResult") === args.id).map(m => ({ id: m.id, player: m.author.id === args.player, formula: m.rolls[0]?.formula })),
             held: card?.system.toObject().targets?.[0]?.result ?? null,
-            returned: game.messages.contents.filter(m => m.getFlag("${CORE}", "luckReturned")).map(m => m.id) };`, { id });
+            returned: ${RETURNED} };`, { id });
         if ( r.rolls.length >= rolls ) break;
         await pause(700);
       }
       await pause(2500);   // the point comes back in the queue of the cards, after the roll is linked
-      const last = await gm(`return game.messages.contents.filter(m => m.getFlag("${CORE}", "luckReturned")).map(m => m.id);`);
+      const last = await gm(`return ${RETURNED};`);
       return { ...r, returned: last, spent: await points("pc") };
     };
 
@@ -110,6 +113,8 @@ export default {
     request = await ask("Lucky, lines deleted");
     await ctx.engine("groupRollForce", { id: request.id, tokenId: s.pc.token });
     r = await state(request.id, 1);
+    const payments = await gm(`return game.messages.contents.filter(m => m.getFlag("${CORE}", "luckSpent")).length;`);
+    ctx.expect(payments === 3, `4. the three payments are still in the chat (${payments})`);
     ctx.expect((r.spent === 3) && !r.returned.length, `4. the lines deleted, then another requested roll: nothing comes back a second time (3 → ${r.spent}, ${r.returned.length} line(s))`);
 
     // 5. Forged by the player's client.

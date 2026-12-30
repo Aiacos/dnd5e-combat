@@ -82,10 +82,13 @@ export default {
       await without("death save", { kind: "death" });
       await stage.gm(`await game.actors.get(args.id).update({ "system.attributes.hp.value": 200 }); return true;`, { id: stage.s[who].actor });
 
+      // Fallen at 0 hit points: Prone would give the attack below Disadvantage.
+      for ( const condition of ["unconscious", "prone"] ) await status(who, condition, false);
+
       // 5. The other ways out of the window.
       for ( const kind of ["skill", "attack"] ) {
         r = await play(`5. ${kind}, Normal`, { kind, act: "normal" });
-        ctx.expect(!!r.button && /^1d20/.test(r.formula ?? "") && (r.spent === 0) && (r.lines?.length === 0) && (r.questions?.length === 1),
+        ctx.expect((r.button?.action === "advantage") && /^1d20/.test(r.formula ?? "") && (r.spent === 0) && (r.lines?.length === 0) && (r.questions?.length === 1),
           `${side}, 5. ${kind}, Normal: a plain roll, nothing spent, Lucky after the roll as before (${show([r.formula, r.spent, r.questions])})`);
       }
       r = await play("5. closed", { kind: "skill", act: "read" });
