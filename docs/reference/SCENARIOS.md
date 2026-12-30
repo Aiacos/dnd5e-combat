@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1030 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1033 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -563,6 +563,9 @@ la sélection sans rien jouer.
 | `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lanceur-parti-enchantement` |  |  | an unlinked caster gone to another scene: the enchantment on its weapon, its effects on an unlinked creature |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
+| `legendary-ask-changes` |  |  | legendary actions asked after each turn: the fight changes meanwhile |
+| `legendary-ask-gm` |  |  | legendary actions asked after each turn: the GM's side |
+| `legendary-ask-player` | Arène des refus |  | legendary actions asked after each turn: a player ends their turn |
 | `legendary-incapacitated` |  | §821 | an Incapacitated creature can't take a legendary action (§821) |
 | `legendary-rays-cost` |  |  | a legendary action costs its shown amount once, however many rays it makes |
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
