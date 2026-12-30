@@ -75,6 +75,7 @@
   "DND5ECOMBAT.Opposition.Perdu": "Failure.",
   "DND5ECOMBAT.Opposition.Egalite": "Tie: nothing changes.",
   "DND5ECOMBAT.Opposition.SansCible": "{item}: pick a target first.",
+  "DND5ECOMBAT.Opposition.SansMJ": "No GM connected: the effect can't be applied to this creature.",
   "DND5ECOMBAT.Orage.Question": "Are you outdoors in stormy conditions?",
   "DND5ECOMBAT.Orage.Aide": "The spell then takes control of the existing storm instead of creating a new one: damage +{bonus}.",
   "DND5ECOMBAT.Orage.Oui": "Yes, under the storm (+{bonus})",
