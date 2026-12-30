@@ -128,6 +128,9 @@ describe("luckDue (#468)", () => {
     expect(luckDue([paid, { luckReturned: "a" }], () => true)).toEqual([]);
     expect(luckDue([paid, other, { luckReturned: "a" }], () => true)).toEqual([other.luckSpent]);
   });
+  it("not twice either once that line is deleted: the payment carries the mark", () => {
+    expect(luckDue([{ ...paid, luckReturned: "a" }], () => true)).toEqual([]);
+  });
   it("two characters on one request: only the one whose roll does not count", () => {
     const other = { luckSpent: { roll: "b", activity: "Actor.w.Item.y.Activity.z" } };
     expect(luckDue([paid, other], roll => roll === "b")).toEqual([other.luckSpent]);

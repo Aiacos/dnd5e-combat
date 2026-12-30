@@ -1729,7 +1729,7 @@
   "DND5ECOMBAT.Troc.Fait": "Trickster's Transposition",
   "DND5ECOMBAT.Troc.Impossible": "Trickster's Transposition: the illusion must have been created or moved with your Bonus Action this turn (once per turn).",
   "DND5ECOMBAT.Reglage.luckBeforeRoll.Nom": "Lucky: Luck Point before the roll",
-  "DND5ECOMBAT.Reglage.luckBeforeRoll.Aide": "A character with the Lucky feat and a Luck Point left gets a fourth button, “Advantage (Luck Point)”, in the d20 roll window of an attack roll, a saving throw or an ability check. Off: Lucky is offered after the roll only.",
+  "DND5ECOMBAT.Reglage.luckBeforeRoll.Aide": "A character with the Lucky feat and a Luck Point left gets a fourth button, “Advantage (Luck Point)”, in the d20 roll window of an attack roll, a saving throw or an ability check. Only when the system’s own roll window opens: a roll that leaves by itself (attacks do by default, see “Automatic roll”) or that another window handles has no button. Off: Lucky is offered after the roll only.",
   "DND5ECOMBAT.Reglage.portent.Nom": "Diviner's Portent",
   "DND5ECOMBAT.Reglage.portent.Aide": "The engine offers the Diviner the option to replace the d20 of an attack roll or saving throw they can see with a foretelling roll (once per turn). Off: no more prompts; the d20s are still rolled and recorded on a Long Rest, so Portent can be played by hand.",
   "DND5ECOMBAT.Menu.Monter": "Go up: {level}",

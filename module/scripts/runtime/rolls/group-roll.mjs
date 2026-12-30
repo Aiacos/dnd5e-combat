@@ -24,7 +24,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { fromTrusted } from "../../core/engine/requests.mjs";
+import { actsFor, fromTrusted } from "../../core/engine/requests.mjs";
 import { normalizeRequest, visibleTo } from "../../core/rolls/group-roll.mjs";
 import { luckDue, rollLost } from "../../core/rolls/luck-before.mjs";
 import {
@@ -478,16 +478,24 @@ function luckLost(id) {
 /**
  * #468: active GM — a Luck Point paid in the window of a requested roll that is not the one that counts (the GM rolled for the character,
  * or closed the request, at the same moment) comes back, and a line says so. The roll and its payment are two writes of the player's page,
- * in no fixed order: both must be in the chat, so this is read again at each of them. In the queue of `link`, after its decision; the
- * line that says the point came back keeps it from coming back twice.
+ * in no fixed order: both must be in the chat, so this is read again at each of them. In the queue of `link`, after its decision. The
+ * payment itself is marked, so that the point does not come back twice when the line that says so is deleted. A player's page writes
+ * the payment: it counts only for a character that player owns.
  */
 function returnLuck() {
   linking = linking.then(async () => {
-    for ( const { roll, activity: uuid } of luckDue(game.messages.contents.slice(-LUCK_LINES).map(m => m.flags?.[MODULE_ID]), luckLost) ) {
+    const recent = game.messages.contents.slice(-LUCK_LINES);
+    for ( const { roll, activity: uuid } of luckDue(recent.map(m => m.flags?.[MODULE_ID]), luckLost) ) {
+      const paid = recent.find(m => m.getFlag(MODULE_ID, "luckSpent")?.roll === roll);
       const activity = await fromUuid(uuid);
       if ( !activity?.actor ) { log("Luck Point not given back: the feat is no longer on the sheet"); continue; }
       const { actor, item } = activity;
+      if ( !actsFor(paid.author, actor) ) {
+        console.warn(`${MODULE_ID} | Luck Point of ${paid.author.name} not given back: ${actor.name} is not theirs`);
+        continue;
+      }
       const given = await giveLuckBack(activity);
+      await paid.setFlag(MODULE_ID, "luckReturned", roll);
       await say({ actor }, locEsc(given ? "Chance.CarteRendu" : "Chance.CarteRienARendre", { item: item.name, name: actor.name }),
         { luckReturned: roll });
       log(`${actor.name}: ${given ? "Luck Point given back" : "no Luck Point to give back"}, the roll made with it does not count`);
