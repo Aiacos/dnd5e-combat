@@ -28,6 +28,11 @@ describe("chat log pinned to its bottom (Core#524)", () => {
     expect(afterScroll(atBottom, event(1350, 2040)).pinned).toBe(true);
   });
 
+  it("is not released by the browser pulling up the log while a card is re-drawn (height unknown then)", () => {
+    const redrawn = { ...atBottom, height: -1 };
+    expect(afterScroll(redrawn, event(1401, 1901)).pinned).toBe(true);
+  });
+
   it("stays released while the reader reads further up, whatever grows", () => {
     const up = afterScroll(atBottom, event(900));
     expect(afterScroll(up, event(900, 2200)).pinned).toBe(false);

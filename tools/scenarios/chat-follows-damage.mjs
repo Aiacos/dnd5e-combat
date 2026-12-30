@@ -16,7 +16,7 @@ export default {
   name: "Core#524: the chat log follows when a posted card grows, and stays put when scrolled up",
 
   async run(ctx) {
-    const k = await setUp(ctx, ["Bandit", "Zombi"], { settings: { chatCompact: true } });
+    const k = await setUp(ctx, ["Bandit", "Zombi"], { settings: { chatCompact: true, chatLight: true } });
     if ( !k ) return;
     const [bandit, zombie] = k.tokens;
     const sword = await ctx.itemId(bandit.id, "scimitar");

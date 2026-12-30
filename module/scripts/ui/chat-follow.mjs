@@ -39,14 +39,16 @@ function listen(scroll, state) {
 }
 
 /** Watches one chat log; again if it moved to another browser window (V14 "Detach"), whose observer it then needs. */
-function watch(scroll) {
+export function watch(scroll) {
   const view = scroll?.ownerDocument.defaultView;
   const content = scroll?.querySelector(".chat-log");
   if ( !view || !content ) return;
   let state = watched.get(scroll);
   if ( state?.view === view ) return;
-  if ( state ) state.observer.disconnect();
-  else {
+  if ( state ) {
+    state.observer.disconnect();
+    state.redraws.disconnect();
+  } else {
     const away = scroll.clientHeight && ((scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop) >= BOTTOM_SLACK);
     state = { pinned: !away, top: scroll.scrollTop, height: scroll.scrollHeight, heldUntil: 0 };
     watched.set(scroll, state);
@@ -56,6 +58,15 @@ function watch(scroll) {
   state.observer = new view.ResizeObserver(() => follow(scroll, state));
   state.observer.observe(scroll);
   state.observer.observe(content);
+  // A card drawn again can be shorter for an instant and grow back within the same frame: the browser pulls the scroll up with it, and the
+  // size observer, which compares one frame with the next, sees nothing. So after each card drawn, it is observed anew (it then reports after
+  // the next layout, whatever the size), and the scroll event of that move is not taken for the reader's.
+  state.redraws = new view.MutationObserver(() => {
+    state.height = -1;
+    state.observer.unobserve(content);
+    state.observer.observe(content);
+  });
+  state.redraws.observe(content, { childList: true });
 }
 
 /** The sidebar's log and its popped-out copy. */

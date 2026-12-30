@@ -8,6 +8,7 @@ export const BOTTOM_SLACK = 20;
 /**
  * The state after a scroll event. A card that grows under a pinned view leaves it far from the bottom without the reader having moved,
  * and the scroll event of the previous move may only arrive after that growth: only a move upwards over unchanged content releases the log.
+ * A `height` of -1 in `last` says the content was just re-drawn: whatever the move, it cannot be told apart from the browser's own.
  * @param {{pinned: boolean, top: number, height: number}} last   As left by the previous scroll event or resize.
  * @param {{top: number, height: number, view: number}} now       scrollTop, scrollHeight and clientHeight.
  * @returns {{pinned: boolean, top: number, height: number}}
