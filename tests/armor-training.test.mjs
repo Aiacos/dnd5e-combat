@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { attackModifiers } from "../module/scripts/core/effects/conditions.mjs";
 
-describe("§214 formation au port d'armure", () => {
+describe("§214 armor training", () => {
   const base = { attacker: [], target: [], adjacent: true, ranged: false };
   it("armor without training: Disadvantage on the attack", () => {
     expect(attackModifiers({ ...base, untrainedArmor: true }).disadvantage).toContainEqual({ who: "situation", key: "untrainedArmor" });

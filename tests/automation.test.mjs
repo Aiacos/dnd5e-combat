@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { automationOf, reportsByActor, reportsText } from "../module/scripts/core/content/automation.mjs";
 
-describe("pastille d'automatisation (§9.2)", () => {
+describe("automation badge (§9.2)", () => {
   it("an engine rule takes precedence over everything", () => {
     expect(automationOf({ rules: ["triggers"], activities: [{ type: "attack" }] })).toEqual({ level: "rule", rules: ["triggers"] });
   });
@@ -26,7 +26,7 @@ describe("pastille d'automatisation (§9.2)", () => {
   });
 });
 
-describe("bilan des signalements", () => {
+describe("summary of the reports", () => {
   const entries = {
     "Actor.b.Item.1": { actor: "Druidesse", item: "Rayon de lune", note: "zone pas retirée", at: 2 },
     "Actor.a.Item.2": { actor: "Abjurateur", item: "Égide arcanique", at: 1 },
@@ -41,7 +41,7 @@ describe("bilan des signalements", () => {
   it("renders text to paste", () => {
     expect(reportsText(entries)).toBe("Abjurateur\n  - Égide arcanique\nDruidesse\n  - Forme sauvage\n  - Rayon de lune : zone pas retirée");
   });
-  it("un bilan vide est vide", () => {
+  it("an empty report is empty", () => {
     expect(reportsByActor({})).toEqual([]);
     expect(reportsText()).toBe("");
   });

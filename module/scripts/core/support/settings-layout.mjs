@@ -68,7 +68,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("height", "fa-solid fa-arrows-up-down", ["altitude", "volumes"]),
       g("mouseMove", "fa-solid fa-route", ["clickToMove", "pathPreview", "teleportPlanning", "allySpaceOutOfCombat", "sharedSpaceProne"]),
       g("fire", "fa-solid fa-fire", ["fireSpread"], { tag: "house" }),
-      g("doors", "fa-solid fa-door-closed", ["doorReach", "lockFailure", "grateWalls"])   // §476 : murs grilles
+      g("doors", "fa-solid fa-door-closed", ["doorReach", "lockFailure", "grateWalls"])   // §476: grate walls
     ] },
   { id: "vision", icon: "fa-solid fa-eye",
     keys: ["vision", "passivePerception", "twilightDarkness", "unconsciousSenses", "hearingRange", "anonymousLocated", "visionCones", "coneAngles", "stealthRules", "surpriseFromStealth", "factionRules", "factionIcons",
@@ -231,13 +231,6 @@ export function validateWindow(def) {
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");
   return problems;
-}
-
-/** Does a setting match the search? Name and help, ignoring case and accents. */
-export function matchesQuery(query, ...texts) {
-  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const q = fold(query).trim();
-  return !q || fold(texts.join(" ")).includes(q);
 }
 
 /**

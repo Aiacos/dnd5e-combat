@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { fieldOfView, FIELD_MODES } from "../module/scripts/core/vision/light.mjs";
 
-describe("fieldOfView — quel sens fait le champ de vue", () => {
+describe("fieldOfView — which sense makes the field of view", () => {
   it("none of these senses: nothing to change", () => {
     expect(fieldOfView({})).toBe(null);
     expect(fieldOfView({ darkvision: 60 })).toBe(null);

@@ -18,9 +18,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Clerc or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -62,7 +62,7 @@ export default {
       for ( const s of ["unconscious", "prone"] ) await ctx.removeStatusEffects(fighter, s).catch(() => {});
     };
 
-    // 1. CA contre le carreau.
+    // 1. AC against the bolt.
     await set(catcher, { system: { equipped: true, attuned: false } });
     await pause(400);
     const plain = (await shoot(fighter, "none")).t?.ac;
@@ -70,20 +70,20 @@ export default {
     await set(catcher, { system: { equipped: true, attuned: true } });
     await pause(400);
     const shielded = (await shoot(fighter, "none")).t?.ac;
-    ctx.expect(Number.isFinite(plain) && (shielded === plain + 2), `Bouclier antiprojectiles : CA ${plain} → ${shielded} contre le carreau`);
+    ctx.expect(Number.isFinite(plain) && (shielded === plain + 2), `Bouclier antiprojectiles: AC ${plain} → ${shielded} against the bolt`);
 
     // 2. Interception.
     await standUp();
     const caught = await shoot(cleric);
-    ctx.expect(caught.t?.name === "Guerrier", `Le Guerrier intercepte le carreau tiré sur le Clerc (cible : ${caught.t?.name ?? "?"})`);
+    ctx.expect(caught.t?.name === "Guerrier", `The Guerrier intercepts the bolt shot at the Clerc (target: ${caught.t?.name ?? "?"})`);
     await set(catcher, { system: { equipped: false, attuned: false } });
     await standUp();
 
-    // 3. Bouclier d'attraction.
+    // 3. Shield of Missile Attraction.
     await set(attractor, { system: { equipped: true, attuned: false } });
     await pause(400);
     const free = await shoot(cleric, "none");
-    ctx.expect(free.t?.name === "Clerc", `Bouclier d'attraction non harmonisé : le carreau reste sur le Clerc (${free.t?.name ?? "?"})`);
+    ctx.expect(free.t?.name === "Clerc", `Bouclier d'attraction not attuned: the bolt stays on the Clerc (${free.t?.name ?? "?"})`);
     await ctx.setHp(cleric, hpC);
     await set(attractor, { system: { equipped: true, attuned: true } });
     await pause(400);
@@ -92,7 +92,7 @@ export default {
       await standUp();
       await ctx.engine("rigD20", { face: 20, count: 2 });   // the attack, then the first damage die (its highest face)
       const { t, used } = await shoot(cleric, "none");
-      if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction : le carreau tiré sur le Clerc vise le Guerrier (${t?.name ?? "?"})`);
+      if ( i === 0 ) ctx.expect(t?.name === "Guerrier", `Bouclier d'attraction: the bolt shot at the Clerc targets the Guerrier (${t?.name ?? "?"})`);
       if ( !t?.hit ) continue;
       // The damage card follows the roll and its animations: at the end of a long pass, it may be several seconds late.
       let damage = null;
@@ -106,7 +106,7 @@ export default {
       if ( total > 0 ) halved = { total, lost };
     }
     ctx.expect(!!halved && (halved.lost === Math.floor(halved.total / 2)),
-      `Résistance : ${halved?.total ?? "?"} dégâts de carreau, ${halved?.lost ?? "?"} PV perdus`);
+      `Resistance: ${halved?.total ?? "?"} bolt damage, ${halved?.lost ?? "?"} HP lost`);
     await set(attractor, { system: { equipped: false, attuned: false } });
   }
 };

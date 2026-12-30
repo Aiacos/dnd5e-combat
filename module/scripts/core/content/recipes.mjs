@@ -20,19 +20,19 @@
 /** Catalog version: goes up when a recipe changes fields or meaning (a saved creation carries it). */
 export const RECIPES_VERSION = 1;
 
-/** Les genres de champ. */
+/** The field kinds. */
 export const FIELD_KINDS = Object.freeze([
   "formula",      // dnd5e dice string ("1d6", "@prof")
-  "number",       // nombre positif
+  "number",       // positive number
   "boolean",
-  "choice",       // une valeur parmi `options`
+  "choice",       // one value among `options`
   "multi",        // one or more values among `options`
   "damageType",   // key of CONFIG.DND5E.damageTypes
   "status",       // id of a condition (CONFIG.statusEffects)
   "units",        // distance unit (ft, m)
   "activity",     // id of an item activity (`activityTypes`: optional filter)
-  "effect",       // id d'un effet de l'item
-  "condition",    // liste de clauses de faits, voir FACTS
+  "effect",       // id of an effect of the item
+  "condition",    // list of clauses of facts, see FACTS
   // Lot 6 (2026-11-30): lists drawn from CONFIG by the tool that shows them, and free text.
   "statuses",     // one or more condition ids
   "damageTypes",  // one or more damage types
@@ -329,7 +329,7 @@ export const RECIPES = Object.freeze({
     example: {}
   },
 
-  // B1 — Rayon de lune, Esprits gardiens, Nuage de dagues.
+  // B1 — Moonbeam, Spirit Guardians, Cloud of Daggers.
   lastingZone: {
     category: "zone",
     keys: ["triggers"],
@@ -384,7 +384,7 @@ export const RECIPES = Object.freeze({
     example: { formula: "1d8", damageType: "acid", meleeOnly: true }
   },
 
-  // B13 — Aura de protection, Passage sans trace.
+  // B13 — Aura of Protection, Pass without Trace.
   aura: {
     category: "zone",
     keys: ["aura"],

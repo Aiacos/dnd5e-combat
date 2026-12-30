@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -62,10 +62,10 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.hit !== true ) continue;
       await pause(2500);
       const n = await cells(t0);
-      ctx.expect(n === 3, `Lancer de marteau, touché : la Cible recule de ${n} case(s) (3 attendues)`);
+      ctx.expect(n === 3, `Lancer de marteau, hit: the Cible is pushed back ${n} square(s) (3 expected)`);
       checked = true;
     }
-    ctx.expect(checked, "le Lancer de marteau touche (20 essais au plus)");
+    ctx.expect(checked, "the Lancer de marteau hits (20 tries at most)");
 
     const whirl = await lend(`${MM}.mmAirElemental00.Item.mmWhirlwind00000`);
     checked = false;
@@ -76,9 +76,9 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== false ) continue;
       await pause(2500);
       const n = await cells(t0);
-      ctx.expect(n === 4, `Tourbillon, échec : la Cible recule de ${n} case(s) (4 attendues)`);
+      ctx.expect(n === 4, `Tourbillon, failure: the Cible is pushed back ${n} square(s) (4 expected)`);
       checked = true;
     }
-    ctx.expect(checked, "la Cible rate la sauvegarde du Tourbillon (20 essais au plus)");
+    ctx.expect(checked, "the Cible fails the Tourbillon save (20 tries at most)");
   }
 };

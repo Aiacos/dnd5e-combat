@@ -12,6 +12,12 @@ describe("generic endings — decisions", () => {
     expect(armorEnds("any", "shield")).toBe(false);
     expect(armorEnds("heavy", "medium")).toBe(false);
     expect(armorEnds("heavy", "heavy")).toBe(true);
+    // A list of weights (the 2014 Bladesong, issue #472): light armor does not end it.
+    expect(armorEnds(["medium", "heavy"], "light")).toBe(false);
+    expect(armorEnds(["medium", "heavy"], "medium")).toBe(true);
+    expect(armorEnds(["medium", "heavy"], "heavy")).toBe(true);
+    expect(armorEnds(["medium", "heavy"], "shield")).toBe(false);
+    expect(armorEnds([], "heavy")).toBe(false);
   });
 
   it("distance: strictly beyond the limit", () => {
@@ -42,7 +48,7 @@ describe("generic endings — decisions", () => {
     expect(nobodyAffected({ targets: [target({ unaffected: { reason: "immune" } })] }, "noTargets")).toBe(true);
   });
 
-  it("aucun coup au but", () => {
+  it("no hit", () => {
     expect(nobodyAffected({ targets: [target({ hit: false }), target({ hit: false })] }, "noHits")).toBe(true);
     expect(nobodyAffected({ targets: [target({ hit: false }), target({ hit: true })] }, "noHits")).toBe(false);
   });
@@ -71,13 +77,13 @@ describe("zeroHp — who drops to 0 HP (issue #150)", () => {
 });
 
 describe("generic endings — schema", () => {
-  it("accepte les quatre fins et `spell`", () => {
+  it("accepts the four endings and `spell`", () => {
     expect(validateEntry({ endsWhen: { armor: "any" } })).toEqual([]);
     expect(validateEntry({ endsWhen: { apart: { distance: 30, units: "ft", at: "casterTurnEnd" }, zeroHp: true, spell: true } })).toEqual([]);
     expect(validateEntry({ endsWhen: { unaffected: "noHits" } })).toEqual([]);
     for ( const who of ["bearer", "caster", "either"] ) expect(validateEntry({ endsWhen: { zeroHp: who } })).toEqual([]);
   });
-  it("refuse le reste", () => {
+  it("refuses the rest", () => {
     expect(validateEntry({ endsWhen: {} })).toHaveLength(1);
     expect(validateEntry({ endsWhen: { armor: "shield" } })).toHaveLength(1);
     expect(validateEntry({ endsWhen: { apart: { distance: 0, units: "ft" } } })).toHaveLength(1);
@@ -178,8 +184,8 @@ describe("§266: Fire Shield sheds light", () => {
   });
 });
 
-describe("§267 : Lenteur, une seule attaque", () => {
-  it("contenu", () => {
+describe("§267: Slow, a single attack", () => {
+  it("content", () => {
     expect(CONTENT["slow"].singleAttack).toBe(true);
     expect(CONTENT["slow"].actionOrBonus).toBe(true);
     expect(validateEntry({ singleAttack: "oui" })).toHaveLength(1);
@@ -195,8 +201,8 @@ describe("§268: Protection from Evil and Good wards off Charmed and Frightened"
   });
 });
 
-describe("§269 : Forme gazeuse, ni attaque ni sort", () => {
-  it("contenu", () => {
+describe("§269: Gaseous Form, neither attack nor spell", () => {
+  it("content", () => {
     expect(CONTENT["gaseous-form"].noAttacksOrSpells).toBe(true);
     expect(CONTENT["gaseous-form"].actionEnds).toBeTruthy();
   });

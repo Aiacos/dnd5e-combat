@@ -36,7 +36,7 @@ export const DiagnosticApp = () => DiagnosticClass ??= class DiagnosticApp exten
   #tab = "scan";
   #scan = null;          // { [checkId]: tasks }
   #checked = new Set();  // ids of the checked tasks
-  #options = {};         // { [checkId]: { [optionId]: valeur } } choisies par le MJ
+  #options = {};         // { [checkId]: { [optionId]: value } } chosen by the GM
   #result = null;        // { backup, results }
   #backups = null;
   #working = false;

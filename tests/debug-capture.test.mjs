@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("capture (§380)", () => {
-  it("garde les erreurs de la suite, appelle toujours la console d'origine", () => {
+  it("keeps the suite's errors, always calls the original console", () => {
     target.console.error("dnd5e-combat |", errorFrom("darsh-loot"));
     target.console.error(errorFrom("other-mod"));
     target.console.warn("darsh-loot | no pile here");
@@ -136,7 +136,7 @@ describe("capture (§380)", () => {
   });
 });
 
-describe("voisins (§380)", () => {
+describe("neighbours (§380)", () => {
   it("sections and repositories", () => {
     debugApi.register({ module: "darsh-dnd-ui", collect: () => ({ theme: "bg3" }) });
     debugApi.register({ module: "broken", collect: () => { throw new Error("nope"); } });
@@ -167,7 +167,7 @@ describe("escalation to the active GM (§380)", () => {
     expect(payload.userId).toBe("u-p1");
     expect(payload.items).toHaveLength(1);
     expect(payload.items[0].added).toBe(1);
-    expect(await flush()).toBe(false);                       // rien de nouveau
+    expect(await flush()).toBe(false);                       // nothing new
   });
 
   it("the GM merges with the originating client", () => {
@@ -190,7 +190,7 @@ describe("escalation to the active GM (§380)", () => {
 });
 
 
-describe("rapport du runtime (§380)", () => {
+describe("report of the runtime (§380)", () => {
   function table() {
     const users = [{ id: "u-gm", name: "Raphaël", isGM: true, active: true, isSelf: true }, { id: "u-p1", name: "Zoé", isGM: false, active: true }];
     Object.assign(users, { activeGM: users[0] });
@@ -262,7 +262,7 @@ describe("context-menu entry (§380)", () => {
     expect(debugMenuEntry(theirs)).toBeNull();
     game.user = { isGM: true };
     expect(debugMenuEntry(theirs)).not.toBeNull();
-    expect(debugMenuEntry({ isOwner: true })).toBeNull();      // pas d'acteur
+    expect(debugMenuEntry({ isOwner: true })).toBeNull();      // no actor
     shown = false;
     expect(debugMenuEntry(theirs)).toBeNull();
     expect(debugMenuEntry(mine)).toBeNull();
@@ -363,7 +363,7 @@ describe("modules outside the suite and deprecations", () => {
 describe("badge: DAS and non-DAS errors counted separately, browser noise discarded", () => {
   afterEach(() => debug.setCaptureAll(false));
 
-  it("total(\"suite\") ne compte que les erreurs DAS, total(\"others\") les autres", () => {
+  it("total(\"suite\") counts only the DAS errors, total(\"others\") the others", () => {
     debug.setCaptureAll(true);
     target.console.error(errorFrom("foreign-mod"));
     target.console.error(errorFrom("foreign-mod"));

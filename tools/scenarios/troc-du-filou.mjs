@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Zombi absent: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const duplicityId = await ctx.ensureItem(cleric, CLASSES + "phbclcInvokeDupl");
@@ -48,18 +48,18 @@ export default {
     };
     const posOf = async id => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: id }); return { x: data.x, y: data.y }; };
 
-    // 1. Hors combat.
+    // 1. Out of combat.
     await put();
     const illusion = await summon();
-    if ( !ctx.expect(!!illusion, `l'illusion est invoquée (${illusion?.name ?? "rien"})`) ) return;
+    if ( !ctx.expect(!!illusion, `the illusion is summoned (${illusion?.name ?? "nothing"})`) ) return;
     const first = await ctx.engine("transpose", { tokenId: illusion.id });
     await pause(1500);
     let c = await posOf(cleric.id), i = await posOf(illusion.id);
-    ctx.expect(first.done && (c.y === 5180) && (i.y === 4900), `hors combat : échange fait (Clerc en ${c.x} × ${c.y}, illusion en ${i.x} × ${i.y})`);
+    ctx.expect(first.done && (c.y === 5180) && (i.y === 4900), `out of combat: swap done (Clerc at ${c.x} × ${c.y}, illusion at ${i.x} × ${i.y})`);
     const again = await ctx.engine("transpose", { tokenId: cleric.id });
     await pause(1500);
     c = await posOf(cleric.id); i = await posOf(illusion.id);
-    ctx.expect(again.done && (c.y === 4900) && (i.y === 5180), `hors combat, depuis le Clerc : de nouveau (Clerc en ${c.y}, illusion en ${i.y})`);
+    ctx.expect(again.done && (c.y === 4900) && (i.y === 5180), `out of combat, from the Clerc: again (Clerc at ${c.y}, illusion at ${i.y})`);
     await ctx.call("delete-scene-object", { type: "Token", objectId: illusion.id }).catch(() => {});
     await pause(800);
 
@@ -71,28 +71,28 @@ export default {
       if ( cb ) await ctx.call("set-initiative", { combatId: ctx.ownCombat, combatantId: cb.id, value });
     }
     const current = (await ctx.combat()).combatant ?? null;
-    ctx.log(`combat : au tour de ${current?.name ?? "?"}`);
+    ctx.log(`combat: on ${current?.name ?? "?"}'s turn`);
     const fresh = await summon();
-    if ( !ctx.expect(!!fresh, "l'illusion est invoquée au combat") ) return;
+    if ( !ctx.expect(!!fresh, "the illusion is summoned in combat") ) return;
     const ok = await ctx.engine("transpose", { tokenId: fresh.id });
     await pause(1500);
-    ctx.expect(ok.done, `créée ce tour-ci : échange permis (${JSON.stringify(ok.after)})`);
+    ctx.expect(ok.done, `created this turn: swap allowed (${JSON.stringify(ok.after)})`);
     const twice = await ctx.engine("transpose", { tokenId: fresh.id });
-    ctx.expect(!twice.done, "un second échange au même tour : refusé");
+    ctx.expect(!twice.done, "a second swap in the same turn: refused");
 
     // 3. The Cleric's next turn: neither created nor moved.
     await ctx.nextTurn(); await pause(1500);
     await ctx.nextTurn(); await pause(1500);
     const later = await ctx.engine("transpose", { tokenId: fresh.id });
-    ctx.expect(!later.done, "au tour suivant, sans créer ni déplacer l'illusion : refusé");
+    ctx.expect(!later.done, "on the next turn, without creating or moving the illusion: refused");
     const where = await posOf(fresh.id);
     await ctx.engine("move", { tokenId: fresh.id, point: { x: where.x + 140 + 70, y: where.y + 70 } });
     await pause(1500);
     const budget = await ctx.engine("budget", { tokenId: cleric.id });
     const moved = await ctx.engine("transpose", { tokenId: fresh.id });
-    ctx.expect(moved.done, `l'illusion déplacée par une commande (action Bonus du Clerc : ${budget?.bonus}) : échange permis`);
+    ctx.expect(moved.done, `the illusion moved by a command (the Clerc's Bonus action: ${budget?.bonus}): swap allowed`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

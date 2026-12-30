@@ -19,7 +19,7 @@ export default {
   async run(ctx) {
     // darsh-loot active: its setting can be read (an inactive module registers none).
     const lootActive = await ctx.call("get-setting", { namespace: "darsh-loot", key: "dropMode" }).then(() => true, () => false);
-    if ( !lootActive ) { ctx.log("darsh-loot inactif : non applicable"); return; }
+    if ( !lootActive ) { ctx.log("darsh-loot inactive: not applicable"); return; }
 
     const caster = await ctx.token("Lanceur");
     const at = await ctx.position(caster);
@@ -31,7 +31,7 @@ export default {
     const before = { tokens: await listTokens(), regions: new Set((await listRegions()).map(r => r.id)),
       tiles: new Set((await listTiles()).map(t => t.id)), actors: new Set((await ctx.call("list-actors", {})).map(a => a.id)) };
     const corpse0 = before.tokens.find(t => t.name === "Cadavre");
-    if ( !ctx.expect(!!corpse0, "le Cadavre est sur la scène (sinon : node tools/arene-invocations.mjs)") ) return;
+    if ( !ctx.expect(!!corpse0, "the Cadavre is on the scene (otherwise: node tools/arene-invocations.mjs)") ) return;
     const corpseActorId = corpse0.actorId;
     // The tokens already there before each case (the restoration relies on `before`): a zombie from the previous case
     // is not a new one.
@@ -74,10 +74,10 @@ export default {
       return raised;
     };
 
-    // 1. Doigt de mort sur le Cadavre.
+    // 1. Finger of Death on the Cadavre.
     const finger = await cast("phbsplFingerofDe", "Cadavre", "spell7");
-    ctx.expect(finger?.from === "Cadavre", `Doigt de mort : darsh-loot relève le Cadavre (${finger ? `${finger.token.name}` : "rien de relevé"})`);
-    ctx.expect(!(await listTokens()).some(t => t.name === "Cadavre"), "Doigt de mort : le token du Cadavre a laissé place au zombi");
+    ctx.expect(finger?.from === "Cadavre", `Doigt de mort: darsh-loot raises the Cadavre (${finger ? `${finger.token.name}` : "nothing raised"})`);
+    ctx.expect(!(await listTokens()).some(t => t.name === "Cadavre"), "Doigt de mort: the Cadavre's token has given way to the zombie");
 
     // Put back in place for the next case: the scenario's restoration does the same job.
     for ( const t of await listTokens() ) if ( !before.tokens.some(b => b.id === t.id) ) await ctx.call("delete-scene-object", { sceneId, type: "Token", objectId: t.id }).catch(() => {});
@@ -89,12 +89,12 @@ export default {
 
     // 2. Animate Dead on the Cadavre targeted in advance.
     const animate = await cast("phbsplAnimateDea", "Cadavre", "spell3");
-    ctx.expect(animate?.from === "Cadavre", `Animation des morts : la cible désignée d'avance est relevée (${animate ? animate.token.name : "rien de relevé"})`);
+    ctx.expect(animate?.from === "Cadavre", `Animation des morts: the target designated in advance is raised (${animate ? animate.token.name : "nothing raised"})`);
 
     seen = new Set((await listTokens()).map(t => t.id));
     // 3. Finger of Death on the dead Beast: refused.
     const beast = await cast("phbsplFingerofDe", "Bête morte", "spell7");
-    ctx.expect(!beast, `Doigt de mort sur un loup mort : rien n'est relevé par darsh-loot (${beast ? beast.token.name : "rien"})`);
-    ctx.expect((await listTokens()).some(t => t.name === "Bête morte"), "la Bête morte reste sur la scène");
+    ctx.expect(!beast, `Doigt de mort on a dead wolf: nothing is raised by darsh-loot (${beast ? beast.token.name : "nothing"})`);
+    ctx.expect((await listTokens()).some(t => t.name === "Bête morte"), "the dead Bête stays on the scene");
   }
 };

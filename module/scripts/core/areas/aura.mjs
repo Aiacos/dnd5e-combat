@@ -55,7 +55,7 @@ export function auraRecipients(source, candidates) {
     if ( source.types?.length && !source.types.includes(c.type) ) return false;
     if ( source.pair && c.inactive ) return false;
     if ( source.affects === "summoner" ) return (source.summoners ?? []).includes(c.token);
-    if ( source.affects === "ally" ) return alliedSides(c, source.side ?? source);     // §181 : factions, sinon dispositions
+    if ( source.affects === "ally" ) return alliedSides(c, source.side ?? source);     // §181: factions, otherwise dispositions
     if ( source.affects === "enemy" ) return !alliedSides(c, source.side ?? source);
     return true;
   });
@@ -93,7 +93,7 @@ export function planAuraChanges(existing, wanted) {
   const remove = [];
   for ( const e of existing ) {
     const w = wantedBySlot.get(slot(e));
-    if ( !w || seen.has(slot(e)) ) { remove.push(e); continue; }   // plus voulue, ou doublon
+    if ( !w || seen.has(slot(e)) ) { remove.push(e); continue; }   // no longer wanted, or a duplicate
     seen.add(slot(e));
     if ( (w.source !== e.source) || (w.value !== e.value) ) update.push({ ...w, id: e.id });
   }

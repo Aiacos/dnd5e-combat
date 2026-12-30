@@ -22,9 +22,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -50,7 +50,7 @@ export default {
       await pause(1500);
       const at = await ctx.position(caster);
       const arrived = (at.x === to.x) && (at.y === to.y);
-      if ( r?.error ) ctx.log(`${label} : ${r.error}`);
+      if ( r?.error ) ctx.log(`${label}: ${r.error}`);
       return { accepted: !!r?.accepted, arrived, still: (at.x === from.x) && (at.y === from.y), error: r?.error ?? null };
     };
 
@@ -58,26 +58,26 @@ export default {
     const dog = await lend(BLINK_DOG);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
-    const near = await jump(dog, 7, "7 cases");
-    ctx.expect(!near.error, "la Téléportation du Chien clignotant est reconnue comme téléportation de soi (portée de l'activité)");
-    ctx.expect(near.accepted && near.arrived, "7 cases (35 ft, portée 40 ft) : téléporté");
-    const far = await jump(dog, 10, "10 cases");
-    ctx.expect(!far.accepted && far.still, "10 cases (50 ft, portée 40 ft) : refusé, reste sur place");
+    const near = await jump(dog, 7, "7 squares");
+    ctx.expect(!near.error, "the Téléportation of the Chien clignotant is recognised as self teleport (range of the activity)");
+    ctx.expect(near.accepted && near.arrived, "7 squares (35 ft, range 40 ft): teleported");
+    const far = await jump(dog, 10, "10 squares");
+    ctx.expect(!far.accepted && far.still, "10 squares (50 ft, range 40 ft): refused, stays in place");
     const t = await ctx.position(target);
     const busy = await ctx.engine("teleport", { tokenId: caster.id, itemId: dog, x: t.x, y: t.y }).catch(err => ({ error: err.message }));
     await pause(1000);
     const after = await ctx.position(caster);
-    ctx.expect(!busy?.accepted && !((after.x === t.x) && (after.y === t.y)), "la case de la Cible : refusée (occupée)");
+    ctx.expect(!busy?.accepted && !((after.x === t.x) && (after.y === t.y)), "the Cible's square: refused (occupied)");
 
     // Lesser Star Spawn Emissary: range "self", 30 ft in the text.
-    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft absent : Fouet téléporteur non joué"); return; }
+    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft missing: Fouet téléporteur not played"); return; }
     const lash = await lend(LASH);
     await ctx.call("move-token", { tokenId: caster.id, x: start.x, y: start.y, elevation: 0 });
     await pause(800);
-    const ok = await jump(lash, 6, "6 cases");
-    ctx.expect(!ok.error, "le Fouet téléporteur est reconnu (distance lue dans le texte)");
-    ctx.expect(ok.accepted && ok.arrived, "6 cases (30 ft) : téléporté");
-    const tooFar = await jump(lash, 8, "8 cases");
-    ctx.expect(!tooFar.accepted && tooFar.still, "8 cases (40 ft, limite 30 ft) : refusé, reste sur place");
+    const ok = await jump(lash, 6, "6 squares");
+    ctx.expect(!ok.error, "the Fouet téléporteur is recognised (distance read from the text)");
+    ctx.expect(ok.accepted && ok.arrived, "6 squares (30 ft): teleported");
+    const tooFar = await jump(lash, 8, "8 squares");
+    ctx.expect(!tooFar.accepted && tooFar.still, "8 squares (40 ft, limit 30 ft): refused, stays in place");
   }
 };

@@ -101,7 +101,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   const pilot = pilotOf(token);
   entries.push(...commandEntries(token, target, pilot, { aggressive }));
   tagEntries(entries, MENU_GROUPS.ATTACK);
-  if ( pilot ) {   // ni arme, ni mains nues, ni Lutte : un objet n'a que ses commandes
+  if ( pilot ) {   // neither weapon, nor bare hands, nor Grapple: an object only has its commands
     entries.push({ icon: "fa-solid fa-eye", label: loc("Menu.Observer"), run: () => observe(target), group: MENU_GROUPS.VIEW });
     return entries;
   }
@@ -109,7 +109,7 @@ export function tokenEntries(token, target, { aggressive=true }={}) {
   if ( isKnockedOut(target.actor) && areAdjacent(token, target, readUnitFactors()) ) {
     entries.push({ icon: "fa-solid fa-kit-medical", label: loc("Menu.PremiersSoins", { name: shownName(target) }), run: () => firstAid(token, target) });
   }
-  entries.push(...potionEntries(token, target));   // issue #31 : faire boire une potion de soins
+  entries.push(...potionEntries(token, target));   // issue #31: giving a healing potion to drink
   tagEntries(entries, MENU_GROUPS.AID);
   // §16.44: on a neutral or friendly creature, nothing offensive (Shift, menu open, to show it).
   if ( !aggressive ) {

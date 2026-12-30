@@ -17,7 +17,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const caster = tokens.find(t => t.name === "Alara") ?? tokens.find(t => t.name === "Magicien");
-    if ( !caster || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Alara ou Magicien, et Zombi, absents : non applicable"); return; }
+    if ( !caster || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Alara or Magicien, and Zombi, absent: not applicable"); return; }
     const zombi = await ctx.token("Zombi");
     const hp0 = await ctx.hp(zombi);
     const home = await ctx.position(zombi);
@@ -30,7 +30,7 @@ export default {
     await ctx.setHp(zombi, 100);
 
     const v3 = !!((await ctx.call("get-actor", { actorId: caster.actorId })).items ?? []).find(i => i._id === itemId)?.system?.activities?.tevaatMC9LZxVPLS;
-    if ( v3 ) ctx.log("forme 3.0.0 : zone posée par « Cast Spell »");
+    if ( v3 ) ctx.log("form 3.0.0: area placed by « Cast Spell »");
     const since = await ctx.lastMessageId();
     const used = await ctx.engine("use", { tokenId: caster.id, itemId, ...(v3 ? { activityId: "tevaatMC9LZxVPLS" } : { activityType: "save" }) });
     for ( const r of used.regions ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
@@ -41,14 +41,14 @@ export default {
       }
     });
 
-    ctx.expect(!used.dialog?.templateBox, used.dialog ? "fenêtre du niveau de sort, sans case « Placer le gabarit »" : "aucune fenêtre de dnd5e");
+    ctx.expect(!used.dialog?.templateBox, used.dialog ? "spell level window, without the « Placer le gabarit » checkbox" : "no dnd5e window");
     const [region] = used.regions;
-    ctx.expect(used.regions.length === 1, `une zone posée sans clic (${used.regions.length})`);
+    ctx.expect(used.regions.length === 1, `an area placed without a click (${used.regions.length})`);
     if ( !region ) return;
-    ctx.expect(region.shapes.join() === "emanation", `forme : émanation (${region.shapes.join()})`);
-    ctx.expect(region.attachedTo === caster.id, `rattachée à ${caster.name}`);
+    ctx.expect(region.shapes.join() === "emanation", `shape: emanation (${region.shapes.join()})`);
+    ctx.expect(region.attachedTo === caster.id, `attached to ${caster.name}`);
     ctx.expect(Number.isFinite(region.elevation.bottom) && Number.isFinite(region.elevation.top),
-      `tranche d'élévation posée (${region.elevation.bottom} → ${region.elevation.top})`);
+      `elevation range set (${region.elevation.bottom} → ${region.elevation.top})`);
 
     // §531 (issue #142): SRD 5.2 — no save when the Emanation appears (only on entering it, its entering a space, or a turn end).
     await new Promise(r => setTimeout(r, 3000));

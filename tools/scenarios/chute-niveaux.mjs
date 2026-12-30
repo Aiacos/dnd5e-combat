@@ -51,8 +51,8 @@ export default {
       // of the next step (seen on 2026-10-28: 13 → 13, then 13 → 0).
       let hp = await ctx.hp(hero);
       for ( let i = 0; (i < 24) && (hp >= hp0); i++ ) { await pause(500); hp = await ctx.hp(hero); }
-      ctx.expect((pos.elevation ?? 0) === 0 && (pos.level === FIRST), `${label} : au sol de la cour (${pos.elevation} ft, niveau ${pos.level})`);
-      ctx.expect((hp0 - hp >= 2) && (hp0 - hp <= 12), `${label} : 2d6 de chute appliqués (${hp0} → ${hp})`);
+      ctx.expect((pos.elevation ?? 0) === 0 && (pos.level === FIRST), `${label}: on the courtyard ground (${pos.elevation} ft, level ${pos.level})`);
+      ctx.expect((hp0 - hp >= 2) && (hp0 - hp <= 12), `${label}: 2d6 falling damage applied (${hp0} → ${hp})`);
     };
 
     // 1. The jump from the roof to the yard.
@@ -60,8 +60,8 @@ export default {
     await pause(1500);
     let since = await ctx.lastMessageId();
     const j = await ctx.engine("jump", { tokenId: hero.id, cell: YARD });
-    ctx.expect(j.result?.done === true, `saut vers la cour (${JSON.stringify(j.result)}${j.warnings?.length ? ` — ${j.warnings.join(" ; ")}` : ""})`);
-    await fell("après le saut", since);
+    ctx.expect(j.result?.done === true, `jump to the courtyard (${JSON.stringify(j.result)}${j.warnings?.length ? ` — ${j.warnings.join(" ; ")}` : ""})`);
+    await fell("after the jump", since);
 
     // 2. Moving a "Falling" token above the yard.
     await reset();
@@ -71,7 +71,7 @@ export default {
     await pause(800);
     since = await ctx.lastMessageId();
     await ctx.engine("move", { tokenId: hero.id, cell: { i: 34, j: 35 } }).catch(() => null);
-    await fell("en bougeant un token en chute", since);
+    await fell("moving a falling token", since);
 
     // 3. §219: in combat, no run-up, Strength 8 (a 4 ft long jump) — the neighboring cell is lower: a step into the
     //    void, with no jump limit, one cell of movement, then the fall (the user's Warlock case, refused: "4 ft at most").
@@ -85,9 +85,9 @@ export default {
     await pause(1500);
     since = await ctx.lastMessageId();
     const step = await ctx.engine("jump", { tokenId: hero.id, cell: YARD });
-    ctx.expect(step.result?.done === true, `en combat, Force 8, sans élan : le saut vers la case plus basse passe (${JSON.stringify(step.result)}${step.warnings?.length ? ` — ${step.warnings.join(" ; ")}` : ""})`);
-    await fell("pas dans le vide en combat", since);
+    ctx.expect(step.result?.done === true, `in combat, Strength 8, with no run-up: the jump to the lower square goes through (${JSON.stringify(step.result)}${step.warnings?.length ? ` — ${step.warnings.join(" ; ")}` : ""})`);
+    await fell("step into the void in combat", since);
     const spent = (await ctx.engine("movement", { tokenId: hero.id })).combat?.spent;
-    ctx.expect(spent === 5, `une case de déplacement dépensée (${spent})`);
+    ctx.expect(spent === 5, `one square of movement spent (${spent})`);
   }
 };

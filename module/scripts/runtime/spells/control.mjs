@@ -115,7 +115,7 @@ async function panic(combatant, token, { effect, item, rule }) {
   await say({ token }, lines, { control: { kind: "panic", item: item.name, token: token.uuid, from: fled.from, to: fled.to, ended } });
 }
 
-/** Confusion : le d10, puis ce qu'il impose. */
+/** Confusion: the d10, then what it imposes. */
 async function confused(combatant, token, { item }) {
   if ( !canAct(token.actor) ) return;
   const roll = await new Roll("1d10").evaluate();
@@ -182,7 +182,7 @@ async function onTurnStart(combatant) {
 }
 
 /* -------------------------------------------- */
-/*  Entretien par l'action Magie (Couronne)     */
+/*  Sustaining by the Magic action (Crown)      */
 /* -------------------------------------------- */
 
 /** The caster's spells to maintain: its concentration effects whose item declares `upkeep`. */

@@ -44,37 +44,37 @@ export default {
       flags: { [MODULE_ID]: { scenario: "diagnostic-doublons-sorts" } }, items } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur créé avec ses six sorts") ) return;
+    if ( !ctx.expect(!!actorId, "actor created with its six spells") ) return;
     const spells = async () => ((await ctx.call("get-actor", { actorId })).items ?? []).filter(i => i.type === "spell");
     const describe = s => `${s.system.identifier}:${s.system.method}/${s.system.prepared}:${s.system.sourceItem}:${(s._stats?.compendiumSource ?? "").split(".")[1]}`;
     const before = await spells();
-    ctx.log(`avant : ${before.map(describe).join(" | ")}`);
-    ctx.expect(before.length === 6, `six sorts sur la fiche (${before.length})`);
+    ctx.log(`before: ${before.map(describe).join(" | ")}`);
+    ctx.expect(before.length === 6, `six spells on the sheet (${before.length})`);
     ctx.expect(before.some(s => (s.system.identifier === "guiding-bolt") && (s._stats?.compendiumSource ?? "").startsWith(SRD)),
-      "la copie du SRD garde son origine");
+      "the SRD copy keeps its origin");
 
     const root = `Actor.${actorId}`;
     const scan = await api("diagnosticScan", { checks: [CHECK] });
     const mine = (scan[CHECK] ?? []).filter(t => t.root?.uuid === root);
-    ctx.log(`analyse : ${mine.map(t => t.text).join(" | ") || "rien"}`);
-    ctx.expect((mine.length === 1) && mine[0].fixable, "analyse : une tâche pour la fiche, réparable");
-    ctx.expect(mine.length === 1 && (mine[0].text.match(/♊/g) ?? []).length === 1, "un seul groupe : Guiding Bolt (ni le rituel, ni Bless de sous-classe, ni Bane)");
+    ctx.log(`analysis: ${mine.map(t => t.text).join(" | ") || "nothing"}`);
+    ctx.expect((mine.length === 1) && mine[0].fixable, "analysis: one task for the sheet, repairable");
+    ctx.expect(mine.length === 1 && (mine[0].text.match(/♊/g) ?? []).length === 1, "a single group: Guiding Bolt (neither the ritual, nor the subclass Bless, nor Bane)");
 
     const repaired = await api("diagnosticRepair", { checks: [CHECK], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, "une sauvegarde est faite avant la réparation");
-    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "aucune"}`);
+    ctx.expect(!!repaired.backup?.uuid, "a backup is made before the repair");
+    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "none"}`);
 
     const after = await spells();
-    ctx.log(`après : ${after.map(describe).join(" | ")}`);
+    ctx.log(`after: ${after.map(describe).join(" | ")}`);
     const bolts = after.filter(s => (s.system.identifier === "guiding-bolt") && (s.system.method === "spell"));
-    ctx.expect(bolts.length === 1, `une seule copie de classe de Guiding Bolt (${bolts.length})`);
+    ctx.expect(bolts.length === 1, `a single class copy of Guiding Bolt (${bolts.length})`);
     const kept = bolts[0];
-    ctx.expect((kept?._stats?.compendiumSource ?? "").startsWith(PHB), "la copie gardée est celle du Manuel des joueurs");
-    ctx.expect(kept?.system?.prepared === 1, `elle est préparée, comme l'était la copie retirée (${kept?.system?.prepared})`);
-    ctx.expect(kept?.flags?.[MODULE_ID]?.scenario === "diagnostic-doublons-sorts", "elle a repris le réglage de module de la copie retirée");
-    ctx.expect(after.length === 5, `le reste ne bouge pas : rituel, deux Bless, Bane (${after.length} sorts)`);
+    ctx.expect((kept?._stats?.compendiumSource ?? "").startsWith(PHB), "the copy kept is the Player's Handbook one");
+    ctx.expect(kept?.system?.prepared === 1, `it is prepared, as the removed copy was (${kept?.system?.prepared})`);
+    ctx.expect(kept?.flags?.[MODULE_ID]?.scenario === "diagnostic-doublons-sorts", "it took over the module setting of the removed copy");
+    ctx.expect(after.length === 5, `the rest does not move: ritual, two Bless, Bane (${after.length} spells)`);
     const again = await api("diagnosticScan", { checks: [CHECK] });
-    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien");
+    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing any more");
   }
 };

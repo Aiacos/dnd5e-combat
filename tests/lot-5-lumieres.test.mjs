@@ -14,9 +14,9 @@ describe("§287: spell lights", () => {
   it("Darkness: dispels spell lights of level 2 or lower", () => {
     expect(CONTENT.darkness.light).toMatchObject({ on: "area", darkness: true, dispels: 2 });
     const sources = [
-      { id: "lame", x: 100, y: 0, radius: 50, level: 2 },      // recouverte, niveau 2
-      { id: "jour", x: 100, y: 0, radius: 50, level: 3 },      // niveau 3 : reste
-      { id: "loin", x: 1000, y: 0, radius: 50, level: 0 },     // trop loin
+      { id: "lame", x: 100, y: 0, radius: 50, level: 2 },      // overlapped, level 2
+      { id: "jour", x: 100, y: 0, radius: 50, level: 3 },      // level 3: stays
+      { id: "loin", x: 1000, y: 0, radius: 50, level: 0 },     // too far
       { id: "bord", x: 140, y: 0, radius: 50, level: 1 }       // circles that barely touch (140 < 100 + 50)
     ];
     expect(dispelledBy({ x: 0, y: 0, radius: 100 }, 2, sources)).toEqual(["lame", "bord"]);

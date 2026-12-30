@@ -22,13 +22,13 @@ import { lengthIn } from "../movement/units.mjs";
 
 const POCKET = "pocket";
 
-/** Cet item invoque-t-il un familier (`summon.familiar`) ? */
+/** Does this item summon a familiar (`summon.familiar`)? */
 export const isFamiliarItem = item => !!item && (summonRuleOf(item)?.familiar === true);
 
 /** Is this actor (a token's, synthetic or not) a familiar? */
 export const isFamiliarActor = actor => isFamiliarItem(summonItemOfActor(actor));
 
-/** Ce token est-il un familier ? */
+/** Is this token a familiar? */
 export const isFamiliarToken = tokenDoc => isFamiliarItem(summonItemOf(tokenDoc));
 
 /** A familiar's master (the summoning item's actor), or null. */
@@ -85,7 +85,7 @@ export function recallSpot(masterToken, point) {
   let limit = lengthIn(RECALL_RANGE.value, RECALL_RANGE.units, scene.grid.units);
   const distance = distanceBetween(masterToken, probe).value;
   const mine = footprintOf(probe);
-  const slice = positionOf(probe._source);   // §192 : occupation en trois dimensions
+  const slice = positionOf(probe._source);   // §192: occupancy in three dimensions
   const defeated = CONFIG.specialStatusEffects.DEFEATED;
   const occupied = scene.tokens.some(other => !other.hidden && !other.actor?.statuses?.has(defeated)
     && !isIntangible(other) && !sharesSpaceWith(probe, other) && (footprintGap(mine, footprintOf(other)) === 0)

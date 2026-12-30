@@ -20,7 +20,7 @@ describe("Worn form lock (B09)", () => {
 
   it("refuses a badly written form", () => {
     expect(validateFormLock(false).length).toBe(1);
-    expect(validateFormLock({ onAttempt: [] }).length).toBeGreaterThan(0);   // worn manquant, liste vide
+    expect(validateFormLock({ onAttempt: [] }).length).toBeGreaterThan(0);   // worn missing, empty list
     expect(validateFormLock({ worn: true, forms: [] })).toEqual(["formLock.forms: non-empty list of item identifiers"]);
     expect(validateFormLock({ worn: true, onAttempt: [{ type: "status", status: "prone" }] }).some(e => e.includes(".type"))).toBe(true);
     expect(validateFormLock({ worn: true, onAttempt: [{ type: "damage", to: "source", formula: "1", damageType: "piercing" }] }).some(e => e.includes(".to"))).toBe(true);
@@ -59,7 +59,7 @@ describe("Worn form lock (B09)", () => {
     expect(isFormAttempt({ type: "attack", identifier: "bite" }, ["shape-shift"])).toBe(false);
   });
 
-  it("la table entend le collier se serrer", () => {
+  it("the table hears the collar tighten", () => {
     expect(actionSound("formLock", "failure")).toBe(CORE_SOUNDS.rattle);
   });
 });

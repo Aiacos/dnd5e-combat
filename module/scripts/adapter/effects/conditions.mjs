@@ -110,7 +110,7 @@ export function hostileToCharmer(activity) {
   return forbiddenAgainstCharmer({
     attack: activity?.type === "attack",
     damage: (activity?.damage?.parts?.length ?? 0) > 0,
-    magical: isSpellCast(activity?.item)   // §48 : un parchemin lance le sort
+    magical: isSpellCast(activity?.item)   // §48: a scroll casts the spell
   });
 }
 
@@ -375,7 +375,7 @@ export function attackContext(origin, target, activity, attackMode, factors, { p
     flankingMode: flankMode,
     // What the content declares (§16, B6): Faerie Fire, Pack Tactics, Protection from Evil and Good.
     declared: declaredAttackModifiers(origin, target, activity, attackMode),
-    // §20 : Insaisissable — aucun Avantage contre la cible.
+    // §20: Elusive — no Advantage against the target.
     elusive: isElusive(target),
     // §214: armor without training, Strength or Dexterity attack.
     untrainedArmor: !!armorHampers(origin?.actor, activity?.ability),

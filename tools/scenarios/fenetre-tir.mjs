@@ -51,11 +51,11 @@ export default {
     const created = await ctx.call("create-walls", { walls: [{ c: [x, home.y - (3 * g), x, home.y + (4 * g)].map(Math.round),
       move: 20, sound: 20, sight: 30, light: 30, threshold: { sight: 2 * distance, light: 2 * distance, attenuation: true } }] });
     const wallId = (created?.walls ?? []).map(w => w.id ?? w._id).find(Boolean);
-    if ( !wallId ) throw new Error(`mur non créé (${JSON.stringify(created).slice(0, 200)})`);
+    if ( !wallId ) throw new Error(`wall not created (${JSON.stringify(created).slice(0, 200)})`);
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Wall", objectId: wallId }).catch(() => {}));
     await pause(800);
     const wall = await script(`const w = canvas.scene.walls.get("${wallId}"); return { sight: w.sight, move: w.move, threshold: w.threshold?.sight };`);
-    if ( !ctx.expect(wall?.sight === 30 && wall?.move === 20 && wall?.threshold > 0, `mur fenêtre posé (${JSON.stringify(wall)})`) ) return;
+    if ( !ctx.expect(wall?.sight === 30 && wall?.move === 20 && wall?.threshold > 0, `window wall placed (${JSON.stringify(wall)})`) ) return;
 
     const cover = () => ctx.engine("cover", { attackerId: mage.id, targetId: dummy.id });
     const blind = () => script(`const { rangeStatus } = await import("/modules/${MODULE_ID}/scripts/runtime/engine/actions.mjs");
@@ -64,23 +64,23 @@ export default {
       return rangeStatus(token, target, activity)?.blind ?? null;`);
 
     // 1. Near the window.
-    ctx.expect((await blind()) === false, "près de la fenêtre : le Mannequin est en vue (pas de refus « hors de vue »)");
+    ctx.expect((await blind()) === false, "near the window: the Mannequin is in view (no « hors de vue » refusal)");
     const near = await cover();
-    ctx.expect(!near || near.degree === "none", `près de la fenêtre : aucun abri dû à la fenêtre (${near?.degree ?? "aucun"})`);
+    ctx.expect(!near || near.degree === "none", `near the window: no cover due to the window (${near?.degree ?? "none"})`);
 
     // 2. The same wall set to "solid wall" (a closed pane).
     const mode = value => ctx.call("update-scene-object", { type: "Wall", objectId: wallId, data: { "flags.dnd5e-combat.grateMode": value } }).then(() => pause(600));
     await mode("solid");
     const glass = await cover();
-    ctx.expect(glass?.degree === "total", `mur choisi « mur plein » : abri total (${glass?.degree ?? "aucun"})`);
+    ctx.expect(glass?.degree === "total", `wall set to « mur plein »: total cover (${glass?.degree ?? "none"})`);
     await mode("auto");
 
     // 3. Three cells back: the window is 4.5 cells from the Mage's center, beyond the threshold.
     await blink(mage, home.x - (3 * g), home.y);
     await pause(1000);
-    ctx.expect((await blind()) === true, "loin de la fenêtre : hors de vue (comme la vision de Foundry)");
+    ctx.expect((await blind()) === true, "far from the window: out of view (like Foundry's vision)");
     const far = await cover();
-    ctx.expect(far?.degree === "total", `loin de la fenêtre : abri total (${far?.degree ?? "aucun"})`);
+    ctx.expect(far?.degree === "total", `far from the window: total cover (${far?.degree ?? "none"})`);
 
     // 4. The forced attack: "Use anyway" in the legality window, then the verdict.
     const legality = async (ms=8000) => {
@@ -99,7 +99,7 @@ export default {
       engage(token, target, activity, { fast: true }); return true;`);
     const d = await legality();
     const text = [d?.title, d?.content, d?.text].filter(Boolean).join(" ");
-    ctx.expect(!!d && /sight|vue/i.test(text), `attaque hors de vue : la fenêtre de légalité le dit (${text.slice(0, 160)})`);
+    ctx.expect(!!d && /sight|vue/i.test(text), `attack out of view: the legality window says so (${text.slice(0, 160)})`);
     if ( !d ) return;
     await ctx.call("answer-dialog", { id: d.id, button: "go" });
     let usage = null;
@@ -107,21 +107,21 @@ export default {
       await pause(500);
       usage = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.forcedThrough);
     }
-    if ( !ctx.expect(!!usage, "forcée : la carte d'utilisation part, marquée « passée outre »") ) return;
+    if ( !ctx.expect(!!usage, "forced: the usage card goes out, marked « passée outre »") ) return;
     const r = await ctx.settle(usage.id);
     const t = r.targets?.[0];
     const attack = (await ctx.messagesSince(usage.id)).find(m => m.type === "attack");
     const rolledAc = attack?.targets?.[0]?.ac ?? null;
-    ctx.log(`forcée : CA du jet ${rolledAc}, CA du verdict ${t?.ac}, abri ${t?.cover?.degree ?? "aucun"}, ${t?.reason}, jet ${r.attack?.roll?.total}`);
-    ctx.expect(t?.cover?.degree === "threeQuarters", `forcée : l'abri total vaut trois quarts (${t?.cover?.degree ?? "aucun"})`);
-    ctx.expect((t?.ac !== null) && (t?.reason !== "cover"), `forcée : pas d'échec d'office (${t?.reason}, CA ${t?.ac})`);
-    if ( Number.isFinite(rolledAc) ) ctx.expect(t.ac === rolledAc + 5, `forcée : CA corrigée +5 (${rolledAc} → ${t.ac})`);
+    ctx.log(`forced: roll AC ${rolledAc}, verdict AC ${t?.ac}, cover ${t?.cover?.degree ?? "none"}, ${t?.reason}, roll ${r.attack?.roll?.total}`);
+    ctx.expect(t?.cover?.degree === "threeQuarters", `forced: total cover counts as three-quarters (${t?.cover?.degree ?? "none"})`);
+    ctx.expect((t?.ac !== null) && (t?.reason !== "cover"), `forced: no automatic miss (${t?.reason}, AC ${t?.ac})`);
+    if ( Number.isFinite(rolledAc) ) ctx.expect(t.ac === rolledAc + 5, `forced: AC corrected +5 (${rolledAc} → ${t.ac})`);
     if ( t?.hit ) {
       const damage = (await ctx.messagesSince(usage.id)).find(m => m.type === "damage");
-      ctx.expect(!!damage, "forcée et touchée : les dégâts sont lancés");
-    } else ctx.log(`forcée, ratée au dé (${r.attack?.roll?.total} contre ${t?.ac}) : les dégâts ne se vérifient pas cette fois`);
+      ctx.expect(!!damage, "forced and hit: the damage is rolled");
+    } else ctx.log(`forced, missed on the die (${r.attack?.roll?.total} against ${t?.ac}): the damage is not checked this time`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

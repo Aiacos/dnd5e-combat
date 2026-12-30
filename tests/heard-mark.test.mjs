@@ -78,8 +78,8 @@ describe("issue #42: the ear of heard creatures", () => {
     // The core asks the hearing mode for its filter for the first heard token.
     expect(CONFIG.Canvas.detectionModes.dasHearing.constructor.getDetectionFilter()).toBe(hearing);
     const heard = tokenOf("heard", { detectionFilter: hearing });
-    const seen = tokenOf("seen");                                           // vu normalement : aucun filtre
-    const other = tokenOf("other", { detectionFilter: { name: "un autre contour" } });   // perception des vibrations…
+    const seen = tokenOf("seen");                                           // seen normally: no filter
+    const other = tokenOf("other", { detectionFilter: { name: "un autre contour" } });   // Tremorsense…
     const gone = tokenOf("gone", { visible: false, detectionFilter: hearing });          // no longer displayed
     for ( const token of [heard, seen, other, gone] ) fire("refreshToken", token, {});
     const marks = layer.children[0].children;
@@ -87,7 +87,7 @@ describe("issue #42: the ear of heard creatures", () => {
     expect(marks[0].position.x).toBeCloseTo(heard.x + (13 * 0.6));   // top-left corner, radius of 13 px for a 100 cell
     expect(marks[0].position.y).toBeCloseTo(heard.y + (13 * 0.6));
     expect(heard.tests).toBe(1);
-    // Il n'est plus entendu : l'oreille part.
+    // It is no longer heard: the ear goes.
     heard.detectionFilter = null;
     fire("refreshToken", heard, {});
     expect(marks[0].destroyed).toBe(true);

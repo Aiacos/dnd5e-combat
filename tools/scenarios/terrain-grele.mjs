@@ -34,22 +34,22 @@ export default {
     for ( const [t, v] of [[mage, 20], [zombi, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 3) && ((await current()) !== mage.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    ctx.expect((await current()) === mage.id, "tour du Magicien");
+    ctx.expect((await current()) === mage.id, "Magicien's turn");
 
     const b = await ctx.box(zombi);
     const used = await ctx.use({ tokenId: mage.id, itemId: storm, activityType: "save", area: { shape: "circle", x: b.x + b.width / 2, y: b.y + b.height / 2, radius: 2 * grid } });
-    ctx.expect(used.used, "Tempête de grêle lancée");
+    ctx.expect(used.used, "Tempête de grêle cast");
     await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(6000);   // the instant area leaves after the resolution (and the animation delay)
     let left = await lingering();
-    ctx.expect(left.length === 1, `une région de terrain difficile reste (${left.length})`);
-    ctx.expect(JSON.stringify(left[0] ?? {}).includes("dnd5e.difficultTerrain"), "avec le comportement « terrain difficile » de dnd5e");
+    ctx.expect(left.length === 1, `a difficult terrain region remains (${left.length})`);
+    ctx.expect(JSON.stringify(left[0] ?? {}).includes("dnd5e.difficultTerrain"), "with dnd5e's « terrain difficile » behavior");
 
     await ctx.nextTurn(); await pause(2500);   // end of the Wizard's turn (round of placement) → the Zombie's turn
-    ctx.expect((await lingering()).length === 1, "au tour du Zombi, le terrain est toujours là");
-    await ctx.nextTurn(); await pause(2500);   // tour suivant du Magicien
-    ctx.expect((await lingering()).length === 1, "au prochain tour du Magicien, toujours là");
-    await ctx.nextTurn(); await pause(2500);   // fin du prochain tour du Magicien
-    ctx.expect((await lingering()).length === 0, "à la fin de ce tour, le terrain part");
+    ctx.expect((await lingering()).length === 1, "on the Zombi's turn, the terrain is still there");
+    await ctx.nextTurn(); await pause(2500);   // the Magicien's next turn
+    ctx.expect((await lingering()).length === 1, "on the Magicien's next turn, still there");
+    await ctx.nextTurn(); await pause(2500);   // end of the Magicien's next turn
+    ctx.expect((await lingering()).length === 0, "at the end of that turn, the terrain goes");
   }
 };

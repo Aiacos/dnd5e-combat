@@ -48,7 +48,7 @@ async function stopRage(actor, why) {
 }
 
 /* -------------------------------------------- */
-/*  Rage entretenue                             */
+/*  Rage maintained                             */
 /* -------------------------------------------- */
 
 async function onMessage(message) {
@@ -92,7 +92,7 @@ function onEffectCreated(effect) {
 }
 
 /* -------------------------------------------- */
-/*  Rage implacable                             */
+/*  Relentless Rage                             */
 /* -------------------------------------------- */
 
 function onZero(actor) {
@@ -167,7 +167,7 @@ function onPreUseActivity(activity, usageConfig, dialogConfig, messageConfig) {
 }
 
 /* -------------------------------------------- */
-/*  Coup brutal (C12-e)                          */
+/*  Brutal Strike (C12-e)                        */
 /* -------------------------------------------- */
 
 /**

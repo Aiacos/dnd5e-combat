@@ -9,7 +9,7 @@ const options = ({ nonLethal=true, type="attack", range="melee", mode="" }={}) =
 };
 const target = hp => ({ system: { attributes: { hp: { value: hp, max: 20 } } } });
 
-describe("assommer (§210)", () => {
+describe("knocking out (§210)", () => {
   it("a melee attack by an actor with non-lethal blows", () => {
     expect(nonLethalAttackerOf(options())?.name).toBe("Guerrier");
     expect(nonLethalAttackerOf(options({ nonLethal: false }))).toBeNull();

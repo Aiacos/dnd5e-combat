@@ -52,40 +52,40 @@ export default {
 
     // 1. Out of range, given up.
     let after = await attempt(far, "cancel");
-    if ( !ctx.expect(!!after, "hors de portée : la fenêtre de légalité s'ouvre") ) return;
-    ctx.expect(!alerts(after).length && !usages(after).length, `renoncé : ni alerte, ni carte (${after.length} message(s))`);
+    if ( !ctx.expect(!!after, "out of range: the legality window opens") ) return;
+    ctx.expect(!alerts(after).length && !usages(after).length, `given up: neither alert nor card (${after.length} message(s))`);
 
     // 2. Forced.
     after = await attempt(far, "go");
-    if ( !ctx.expect(!!after, "la fenêtre se rouvre") ) return;
+    if ( !ctx.expect(!!after, "the window opens again") ) return;
     let card = usages(after)[0];
-    ctx.expect(!!card, `forcé : la carte d'utilisation est marquée (${after.map(m => m.type).join(", ")})`);
+    ctx.expect(!!card, `forced: the use card is marked (${after.map(m => m.type).join(", ")})`);
     let reasons = card?.flags?.[MODULE_ID]?.overridden ?? [];
-    ctx.expect((reasons.length === 1) && reasons[0].includes(far.name), `une raison, la portée de la Cible lointaine (${reasons.join(" | ")})`);
+    ctx.expect((reasons.length === 1) && reasons[0].includes(far.name), `one reason, the range to the Cible lointaine (${reasons.join(" | ")})`);
     let text = alerts(after)[0]?.flags?.[MODULE_ID]?.gmAlert?.text ?? "";
-    ctx.expect(!!text && text.includes(reasons[0] ?? "§") && text.includes("Mage des refus"), `une alerte MJ, avec la raison et qui agit (${text})`);
+    ctx.expect(!!text && text.includes(reasons[0] ?? "§") && text.includes("Mage des refus"), `a GM alert, with the reason and who acts (${text})`);
 
     // 3. Incapacitated, in melee.
     await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: true });
     ctx.restore(() => ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false }).catch(() => {}));
     after = await attempt(dummy, "go");
-    if ( ctx.expect(!!after, "Neutralisé : la fenêtre s'ouvre") ) {
+    if ( ctx.expect(!!after, "Neutralisé: the window opens") ) {
       reasons = usages(after)[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-      ctx.expect((reasons.length === 1) && !reasons[0].includes(dummy.name), `une raison, l'état (${reasons.join(" | ")})`);
-      ctx.expect(alerts(after).length === 1, `une alerte MJ (${alerts(after).length})`);
+      ctx.expect((reasons.length === 1) && !reasons[0].includes(dummy.name), `one reason, the state (${reasons.join(" | ")})`);
+      ctx.expect(alerts(after).length === 1, `a GM alert (${alerts(after).length})`);
     }
 
     // 4. GM alerts off: the card stays marked.
     await ctx.call("set-setting", { namespace: MODULE_ID, key: "forcedAlerts", value: false });
     ctx.restore(() => ctx.call("set-setting", { namespace: MODULE_ID, key: "forcedAlerts", value: true }).catch(() => {}));
     after = await attempt(dummy, "go");
-    if ( ctx.expect(!!after, "réglage éteint : la fenêtre s'ouvre toujours") ) {
-      ctx.expect(usages(after).length === 1 && !alerts(after).length, `carte marquée, aucune alerte (${usages(after).length}, ${alerts(after).length})`);
+    if ( ctx.expect(!!after, "setting off: the window still opens") ) {
+      ctx.expect(usages(after).length === 1 && !alerts(after).length, `card marked, no alert (${usages(after).length}, ${alerts(after).length})`);
     }
     await ctx.call("set-setting", { namespace: MODULE_ID, key: "forcedAlerts", value: true });
     await ctx.call("set-status", { tokenId: mage.id, statusId: "incapacitated", active: false });
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

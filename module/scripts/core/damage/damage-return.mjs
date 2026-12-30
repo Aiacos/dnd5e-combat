@@ -8,7 +8,7 @@
  * amount"). `damageType`: an imposed type (otherwise the received type).
  */
 
-/** Les valeurs de `same`. */
+/** The values of `same`. */
 export const SAME_DAMAGE = Object.freeze([true, "resisted"]);
 
 /** The types that heal: never returned. */

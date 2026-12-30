@@ -5,7 +5,7 @@ import { normalizeRequest } from "../module/scripts/core/rolls/group-roll.mjs";
 const base = { creature: true, alive: true, sameLevel: true, notCombatant: false, summon: null, seen: false, player: false, online: false };
 const e = (id, extra={}) => ({ ...base, id, actorKey: id, ...extra });
 
-describe("§397 : lancer un combat", () => {
+describe("§397: starting a combat", () => {
   it("sorts the tokens: connected players, seen by players, rest of the map", () => {
     const { players, seen, rest } = classify([
       e("pj", { player: true, online: true }),
@@ -35,7 +35,7 @@ describe("§397 : lancer un combat", () => {
     expect(initiativeGroups(npcs, true)).toEqual([{ roll: "g1", copies: ["g2"] }, { roll: "o", copies: [] }]);
   });
 
-  it("le premier round attend toutes les initiatives", () => {
+  it("the first round waits for all the initiatives", () => {
     expect(allRolled([12, 8.5])).toBe(true);
     expect(allRolled([12, null])).toBe(false);
     expect(allRolled([])).toBe(false);

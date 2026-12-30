@@ -20,7 +20,7 @@ export default {
 
   async run(ctx) {
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module absent: not applicable"); return; }
     const tokens = {};
     for ( const name of [...OBSERVERS, ...TARGETS, "Occultiste du diable"] ) tokens[name] = await ctx.token(name);
     const human = tokens["Humain"];
@@ -46,32 +46,32 @@ export default {
 
     // 1. The Human's Darkness.
     const dark = await ctx.use({ tokenId: human.id, identifier: "darkness", area: { shape: "circle", ...centre, radius: 3 * grid } });
-    if ( !ctx.expect(dark.used && !!dark.regionId, "Ténèbres de l'Humain posées") ) return;
+    if ( !ctx.expect(dark.used && !!dark.regionId, "the Humain's Ténèbres placed") ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: dark.regionId }).catch(() => {}));
     await pause(2000);
     const own = await matrix();
-    for ( const r of own ) ctx.log(`  ${r.observer} → ${r.target} : règles ${r.rules.sees ? "voit" : "ne voit pas"} (zone ${r.rules.blocked.join("+") || "aucune"}) ; écran ${r.screen}`);
+    for ( const r of own ) ctx.log(`  ${r.observer} → ${r.target}: rules ${r.rules.sees ? "sees" : "does not see"} (area ${r.rules.blocked.join("+") || "none"}); screen ${r.screen}`);
     for ( const t of ["Cible dans les ténèbres", "Cible derrière les ténèbres"] ) {
       const c = cell(own, "Humain", t);
-      ctx.expect(c?.rules.sees === true, `l'Humain voit ${t} à travers SES Ténèbres (règles)`);
-      ctx.expect(["seen", "outline"].includes(c?.screen), `l'Humain : ${t} affichée (écran : ${c?.screen})`);
-      ctx.expect(cell(own, "Rôdeur elfe", t)?.rules.sees === false, `le Rôdeur elfe ne voit pas ${t} (ces Ténèbres ne sont pas les siennes)`);
+      ctx.expect(c?.rules.sees === true, `the Humain sees ${t} through its OWN Ténèbres (rules)`);
+      ctx.expect(["seen", "outline"].includes(c?.screen), `the Humain: ${t} displayed (screen: ${c?.screen})`);
+      ctx.expect(cell(own, "Rôdeur elfe", t)?.rules.sees === false, `the Rôdeur elfe does not see ${t} (these Ténèbres are not its own)`);
     }
     // The aiming: the Human's Darkness, a target inside — the engine does not refuse it as "not in sight".
     const HEX = PHB + "phbsplHex0000000";
     await ctx.ensureItem(human, HEX, { system: { method: "atwill" } });
     const aim = await ctx.engine("sightIssues", { tokenId: human.id, identifier: "hex", targetIds: [tokens["Cible dans les ténèbres"].id] });
-    ctx.expect(!aim.unseen.length, `l'Humain peut viser dans ses Ténèbres (refusées : ${aim.unseen.join(", ") || "aucune"})`);
+    ctx.expect(!aim.unseen.length, `the Humain can target in its Ténèbres (refused: ${aim.unseen.join(", ") || "none"})`);
 
     // 2. Someone else's Darkness: no more free pass.
     await ctx.call("delete-scene-object", { type: "Region", objectId: dark.regionId }).catch(() => {});
     await ctx.removeEffectsNamed(human, /concentr/i);
     const other = await ctx.use({ tokenId: warlock.id, identifier: "darkness", area: { shape: "circle", ...centre, radius: 3 * grid } });
-    if ( !ctx.expect(other.used && !!other.regionId, "Ténèbres de l'Occultiste du diable posées") ) return;
+    if ( !ctx.expect(other.used && !!other.regionId, "the Ténèbres of the Occultiste du diable placed") ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: other.regionId }).catch(() => {}));
     await pause(2000);
     const foreign = await matrix();
-    ctx.expect(cell(foreign, "Humain", "Cible dans les ténèbres")?.rules.sees === false, "l'Humain ne voit pas dans les Ténèbres d'un autre (règles)");
-    ctx.expect(cell(foreign, "Humain", "Cible au loin")?.rules.sees === true, "témoin : l'Humain voit toujours la Cible au loin");
+    ctx.expect(cell(foreign, "Humain", "Cible dans les ténèbres")?.rules.sees === false, "the Humain does not see in another's Ténèbres (rules)");
+    ctx.expect(cell(foreign, "Humain", "Cible au loin")?.rules.sees === true, "witness: the Humain still sees the Cible au loin");
   }
 };

@@ -35,10 +35,10 @@ describe("schema", () => {
   });
 });
 
-describe("attaque", () => {
+describe("attack", () => {
   const plan = { attack: true, damage: "author" };
 
-  it("attend le jet d'attaque, sans rien demander", () => {
+  it("waits for the attack roll, asking for nothing", () => {
     const { resolution, commands } = open({ ...base, plan, targets: [T(1)] });
     expect(resolution.step).toBe(STEPS.AWAITING_ATTACK);
     expect(commands).toEqual([]);
@@ -223,7 +223,7 @@ describe("distributed projectiles (Magic Missile, §16.27)", () => {
   });
 });
 
-describe("sauvegarde", () => {
+describe("saving throw", () => {
   const save = { ability: "dex", dc: 15, onSave: "half", activity: "Act", chained: false };
   const effects = [{ id: "E1", activity: "Act", when: "failedSave" }, { id: "E2", activity: "Act", when: "always" }];
   const plan = { save, damage: "author", effects };
@@ -305,7 +305,7 @@ describe("sauvegarde", () => {
     ]);
   });
 
-  it("onSave none et full", () => {
+  it("onSave none and full", () => {
     for ( const [onSave, expected] of [["none", 0], ["full", 1]] ) {
       const { resolution } = play(open({ ...base, plan: { save: { ...save, onSave }, damage: "author" }, targets: [T(1)] }),
         { type: "saveRolled", actor: "A1", total: 20, messageId: "s" });
@@ -448,7 +448,7 @@ describe("damage, healing and utilities with no attack roll", () => {
   });
 });
 
-describe("journal et annulation", () => {
+describe("log and undo", () => {
   const save = { ability: "dex", dc: 15, onSave: "half", activity: "Act", chained: false };
   const done = () => play(open({ ...base, plan: { save, damage: "author", effects: [{ id: "E", activity: "Act", when: "failedSave" }] }, targets: [T(1), T(2)] }),
     { type: "damageRolled", messageId: "D", damages: FIRE },
@@ -515,7 +515,7 @@ describe("effect choice (exclusive effects, Hex)", () => {
   const options = [{ id: "Str", label: "Force" }, { id: "Dex", label: "Dextérité" }, { id: "Con", label: "Constitution" }];
   const effects = [
     { id: "Str", activity: "Act", when: "always" }, { id: "Dex", activity: "Act", when: "always" },
-    { id: "Con", activity: "Act", when: "always" }, { id: "Aut", activity: "Act", when: "always" }   // Aut : hors du choix
+    { id: "Con", activity: "Act", when: "always" }, { id: "Aut", activity: "Act", when: "always" }   // Aut: outside the choice
   ];
   const plan = { effects, choice: { prompt: null, options } };
   const cast = () => open({ ...base, plan, targets: [T(1)] });

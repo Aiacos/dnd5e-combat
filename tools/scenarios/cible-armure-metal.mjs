@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Bandit missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const items = async actorId => (await ctx.call("get-actor", { actorId })).items ?? [];
@@ -33,7 +33,7 @@ export default {
     ctx.restore(() => ctx.engine("overrideContent", { identifier: shock.system.identifier, entry: before }).catch(() => {}));
     const weapon = (await items(fighter.actorId)).find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack")
       && !i.flags?.[MODULE_ID]?.basicAction);
-    if ( !ctx.expect(!!weapon, "le Guerrier a une arme d'attaque") ) return;
+    if ( !ctx.expect(!!weapon, "the Guerrier has an attack weapon") ) return;
 
     // The Bandit's armors removed (put back at the end).
     const worn = (await items(bandit.actorId)).filter(i => (i.type === "equipment") && i.system?.equipped && BODY.includes(i.system?.type?.value));
@@ -60,22 +60,22 @@ export default {
     };
 
     let a = await advantaged();
-    ctx.expect(!a.yes, `Bandit sans armure : pas d'Avantage déclaré (${a.list})`);
+    ctx.expect(!a.yes, `Bandit without armor: no declared Advantage (${a.list})`);
 
     const mail = await wear("phbarmChainMail0", "mail");
     a = await advantaged();
-    ctx.expect(a.yes, `Bandit en cotte de mailles : Avantage déclaré (${a.list})`);
+    ctx.expect(a.yes, `Bandit in chain mail: Advantage declared (${a.list})`);
     await setMetal(mail, false);
     a = await advantaged();
-    ctx.expect(!a.yes, `cotte de mailles marquée « pas en métal » : plus d'Avantage (${a.list})`);
+    ctx.expect(!a.yes, `chain mail marked « pas en métal »: no more Advantage (${a.list})`);
     await equip(mail, false);
 
     const leather = await wear("phbarmLeatherArm", "leather");
     a = await advantaged();
-    ctx.expect(!a.yes, `Bandit en armure de cuir : pas d'Avantage (${a.list})`);
+    ctx.expect(!a.yes, `Bandit in leather armor: no Advantage (${a.list})`);
     await setMetal(leather, true);
     a = await advantaged();
-    ctx.expect(a.yes, `armure de cuir marquée « en métal » (armure de campagne) : Avantage (${a.list})`);
+    ctx.expect(a.yes, `leather armor marked « en métal » (country armor): Advantage (${a.list})`);
   }
 };
 

@@ -9,7 +9,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Zombi", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi ou Guerrier absent : non applicable"); return; }
+    if ( !["Zombi", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi or Guerrier missing: not applicable"); return; }
     const zombi = await ctx.token("Zombi");
     const guerrier = await ctx.token("Guerrier");
     // The NPC AI, if present, would turn the Zombie toward what it sees: we turn it off for the duration of the scenario.
@@ -27,26 +27,26 @@ export default {
     await ctx.stage({ tokens: { Guerrier: [z.x, z.y + (grid * 3)] } });
     await pause(400);
     const front = await sees();
-    ctx.expect(front.cone?.angle > 0 && front.cone.angle < 360, `cône du Zombi : ${JSON.stringify(front.cone)}`);
-    ctx.expect(front.sees === true, `devant : vu (${front.sees})`);
+    ctx.expect(front.cone?.angle > 0 && front.cone.angle < 360, `the Zombi's cone: ${JSON.stringify(front.cone)}`);
+    ctx.expect(front.sees === true, `in front: seen (${front.sees})`);
 
     // Behind its back (above), three cells away.
     await ctx.call("move-token", { tokenId: guerrier.id, x: z.x, y: z.y - (grid * 3), elevation: 0 });
     await pause(500);
     const back = await sees();
-    ctx.expect(back.sees === false, `dans son dos : pas vu (${back.sees})`);
-    ctx.expect(back.sighting?.seeable === false, "dans son dos : la Perception passive ne le voit pas non plus");
+    ctx.expect(back.sees === false, `behind its back: not seen (${back.sees})`);
+    ctx.expect(back.sighting?.seeable === false, "behind its back: passive Perception does not see it either");
 
     // Setting turned off: 360°.
     await ctx.engine("setting", { key: "visionCones", value: false });
     const off = await sees();
-    ctx.expect(off.cone === null && off.sees === true, `réglage coupé : vu (${off.sees})`);
+    ctx.expect(off.cone === null && off.sees === true, `setting off: seen (${off.sees})`);
     await ctx.engine("setting", { key: "visionCones", value: true });
 
     // Combat started: 360°.
     await ctx.startCombat([zombi, guerrier]);
     await pause(500);
     const fight = await sees();
-    ctx.expect(fight.cone === null && fight.sees === true, `en combat : vu dans son dos (${fight.sees})`);
+    ctx.expect(fight.cone === null && fight.sees === true, `in combat: seen behind its back (${fight.sees})`);
   }
 };

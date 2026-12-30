@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: non applicable"); return; }
+    if ( ["Paladin", "Bandit"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Paladin, Bandit required: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();

@@ -47,7 +47,7 @@ export function engineHandledOf(item, identifier=undefined) {
 /** Gear item types: with no activity or effect, they have nothing to play (not "manual"). */
 const GEAR = new Set(["equipment", "loot", "container", "consumable", "tool", "weapon"]);
 
-/** Ce que le moteur fait de cet item. */
+/** What the engine does with this item. */
 export function automationOfItem(item) {
   const { identifier, entry, layers, withoutDas=false } = contentOf(item);
   const rules = entry ? Object.keys(entry) : [];

@@ -28,13 +28,13 @@ beforeAll(async () => {
   once.init.forEach(fn => fn());
 }, LOAD_TIMEOUT);
 
-describe("chargement du module", () => {
-  it("se charge et s'active sans Midi-QOL", () => {
+describe("loading of the module", () => {
+  it("loads and activates without Midi-QOL", () => {
     expect(api.api.active).toBe(true);
     expect(api.api.reason).toBe(null);
   });
 
-  it("expose ses fonctions de test au connecteur sous api.mcp (call-module-api), et elles seules", () => {
+  it("exposes its test functions to the connector under api.mcp (call-module-api), and only them", () => {
     expect(Object.keys(api.api.mcp).sort()).toEqual(["actionEnd", "advanceTime", "aimCone", "animations", "atCost", "attackReasons", "attacksThisTurn", "awaiting", "barrier", "budget", "burning", "castFromBar", "castPicked", "catalyst",
       "chainCheck", "chatCards", "clickCard", "climb", "climbCeiling", "climbDown", "climbHolds", "climbState", "climbToward", "clock", "closeWindow", "combatOutcome", "concentrate", "connectionTest", "contentTable", "controlToken", "controls",
       "cover", "coverPreview", "damageTypes", "dash", "debugClear", "debugReport", "debugThrow", "debugVerbose", "diagnosticBackups", "diagnosticForget", "diagnosticGuardTrial", "diagnosticRepair", "diagnosticRestore", "diagnosticScan",
@@ -112,8 +112,9 @@ describe("chargement du module", () => {
 
   it("declares the system's and core's `pre…` hooks cancelable, `dnd5e.teleport`, `dnd5e.createMeasuredTemplate` (§190) and `dropCanvasData` (called by Hooks.call, board.mjs:2490), and only those", () => {
     // #363: `dnd5e.rollDeathSaveV2` is called with Hooks.call too (documents/actor/actor.mjs, `rollDeathSave`): a result made void by a healing.
+    // `dnd5e.postDeathSaveRollConfiguration` too (dice/basic-roll.mjs, `buildConfigure`): a roll window answered once the save was made.
     const cancellable = Object.entries(api.api.routes()).filter(([, rs]) => rs.some(r => r.cancellable)).map(([h]) => h).sort();
-    expect(cancellable).toEqual(["dnd5e.createMeasuredTemplate", "dnd5e.postAttackRollConfiguration", "dnd5e.postDamageRollConfiguration", "dnd5e.preActivityConsumption", "dnd5e.preApplyEnchantment", "dnd5e.preCalculateDamage", "dnd5e.preCombatRecovery", "dnd5e.preCreateMeasuredTemplate", "dnd5e.preDisplayCardV2", "dnd5e.preRollAbilityCheckV2", "dnd5e.preRollAttackV2", "dnd5e.preRollConcentrationV2", "dnd5e.preRollDamageV2", "dnd5e.preRollDeathSaveV2", "dnd5e.preRollHitDieV2", "dnd5e.preRollSavingThrowV2", "dnd5e.preRollSkillV2", "dnd5e.preRollToolCheckV2", "dnd5e.preSummon", "dnd5e.preUseActivity", "dnd5e.rollDeathSaveV2", "dnd5e.teleport", "dropCanvasData", "preCreateActiveEffect", "preCreateCombatant", "preCreateItem", "preMoveToken", "preUpdateActiveEffect", "preUpdateActor", "preUpdateCombat", "preUpdateItem", "preUpdateToken", "preUpdateWall"]);
+    expect(cancellable).toEqual(["dnd5e.createMeasuredTemplate", "dnd5e.postAttackRollConfiguration", "dnd5e.postDamageRollConfiguration", "dnd5e.postDeathSaveRollConfiguration", "dnd5e.preActivityConsumption", "dnd5e.preApplyEnchantment", "dnd5e.preCalculateDamage", "dnd5e.preCombatRecovery", "dnd5e.preCreateMeasuredTemplate", "dnd5e.preDisplayCardV2", "dnd5e.preRollAbilityCheckV2", "dnd5e.preRollAttackV2", "dnd5e.preRollConcentrationV2", "dnd5e.preRollDamageV2", "dnd5e.preRollDeathSaveV2", "dnd5e.preRollHitDieV2", "dnd5e.preRollSavingThrowV2", "dnd5e.preRollSkillV2", "dnd5e.preRollToolCheckV2", "dnd5e.preSummon", "dnd5e.preUseActivity", "dnd5e.rollDeathSaveV2", "dnd5e.teleport", "dropCanvasData", "preCreateActiveEffect", "preCreateCombatant", "preCreateItem", "preMoveToken", "preUpdateActiveEffect", "preUpdateActor", "preUpdateCombat", "preUpdateItem", "preUpdateToken", "preUpdateWall"]);
   });
 
   it("registers cross-client requests", () => {

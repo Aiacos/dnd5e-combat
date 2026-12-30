@@ -46,7 +46,7 @@ export function crossesOpposite(p, q, box) {
   };
   const x0 = box.x, x1 = box.x + box.w, y0 = box.y, y1 = box.y + box.h;
   if ( !clip(-dx, p.x - x0) || !clip(dx, x1 - p.x) || !clip(-dy, p.y - y0) || !clip(dy, y1 - p.y) ) return false;
-  if ( (t1 - t0) < EPS ) return false;   // ne fait qu'effleurer un coin
+  if ( (t1 - t0) < EPS ) return false;   // only grazes a corner
   const sides = t => {
     const x = p.x + (t * dx), y = p.y + (t * dy);
     return { L: Math.abs(x - x0) < EPS, R: Math.abs(x - x1) < EPS, T: Math.abs(y - y0) < EPS, B: Math.abs(y - y1) < EPS };

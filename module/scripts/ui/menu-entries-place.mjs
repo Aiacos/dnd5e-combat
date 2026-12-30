@@ -82,7 +82,7 @@ const highJumpOffered = () => { try { return game.settings.get(MODULE_ID, HIGH_J
  * Like `tokenMenu`, the hook may fire several times for one right click: a listener only adds entries.
  */
 function neighbourGroundEntries(token, point) {
-  // §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
+  // §243: `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`.
   // Placed before the engine's entries; a listener only pushes (the hook fires several times per right-click).
   return neighbourEntries("groundMenu", { token, point });
 }

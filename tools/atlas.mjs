@@ -237,7 +237,7 @@ for ( const line of log.split("\n") ) {
   }
 }
 
-/* ---- lecture des modules ---- */
+/* ---- reading the modules ---- */
 const CONDITIONS = { Blinded: "blinded", Charmed: "charmed", Deafened: "deafened", Frightened: "frightened", Grappled: "grappled",
   Incapacitated: "incapacitated", Invisible: "invisible", Paralyzed: "paralyzed", Petrified: "petrified", Poisoned: "poisoned",
   Prone: "prone", Restrained: "restrained", Stunned: "stunned", Unconscious: "unconscious", Exhaustion: "exhaustion" };
@@ -306,7 +306,7 @@ for ( const mod of MODULES ) {
 }
 rmSync(tmp, { recursive: true, force: true });
 
-/* ---- une ligne ---- */
+/* ---- one row ---- */
 function dice(p) {
   if ( !p ) return "";
   if ( p.custom?.enabled ) return p.custom.formula || "∅";
@@ -385,7 +385,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   const effectIds = new Set(effects.map(e => e._id));
   const first = acts[0] ?? {};
 
-  // Valeurs.
+  // Values.
   const attacks = acts.filter(a => a.type === "attack").map(a => {
     const t = a.attack?.type ?? {};
     const bonus = a.attack?.bonus ? ` +${a.attack.bonus}` : "";
@@ -495,7 +495,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   // An early end already counted under a specific type is not counted twice.
   const endList = ends.filter(e => (e.id !== "early") || !ends.some(o => ["damage", "acts", "distance"].includes(o.id)));
 
-  // Statuts par champ.
+  // Statuses per field.
   const das = cat => engine.some(k => CAT_OF.get(k) === cat);
   const S = {};
   const field = (key, sys, man, isBad=false) => { S[key] = isBad ? "bad" : das(key) ? "das" : sys ? "sys" : man ? "man" : ""; };
@@ -528,7 +528,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
   // A "man" field that the engine covers with a general rule (triggers, choice) remains to be checked: the survey settles it.
   const values = Object.values(S);
 
-  // Statut global.
+  // Overall status.
   const rd = (tab === "sorts") ? reading.get(ident)
     : (tab === "dons") ? (featReading.get(fold(frEntry?.name)) ?? featReading.get(fold(item.name)) ?? null) : null;
   const rdKey = rd ? (rd.g ?? READING_TO[rd.status.replace(/\s*\(.*$/, "")] ?? null) : null;
@@ -587,7 +587,7 @@ function reviewFields(v) {
     rpt: JSON.stringify((v.termes ?? []).filter(t => t.impact).map(t => [t.t, t.ok, t.moteur])) };
 }
 
-/* ---- historique (empreintes et statuts seulement) ---- */
+/* ---- history (fingerprints and statuses only) ---- */
 const histPath = "prive/atlas/historique.json";
 mkdirSync("prive/atlas", { recursive: true });
 const hist = existsSync(histPath) ? JSON.parse(readFileSync(histPath, "utf8")) : { runs: [], items: {} };
@@ -609,7 +609,7 @@ for ( const r of rows ) {
 }
 writeFileSync(histPath, JSON.stringify(hist));
 
-/* ---- sorties ---- */
+/* ---- outputs ---- */
 const TABS = ["sorts", "dons", "aptitudes", "objets", "creatures"];
 const summary = [];
 for ( const tab of TABS ) {

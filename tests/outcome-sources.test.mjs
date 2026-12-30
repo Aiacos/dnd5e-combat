@@ -80,7 +80,7 @@ describe("sources of outcome steps, each once (§445)", () => {
     expect(names(outcomeSourcesOf(weapon))).toEqual(["arme", "enchanteur"]);
   });
 
-  it("un item sans lanceur ni enchantement : lui seul ; rien : rien", () => {
+  it("an item with neither caster nor enchantment: itself only; nothing: nothing", () => {
     const actor = actorWith();
     const plain = actor.add(itemOf(actor, "plainAAAAAAAAAAA".slice(0, 16), "simple"));
     expect(names(outcomeSourcesOf(plain))).toEqual(["simple"]);

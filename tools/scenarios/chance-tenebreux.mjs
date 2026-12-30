@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Occultiste"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc ou Occultiste absent : non applicable"); return; }
+    if ( !["Clerc", "Occultiste"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc or Occultiste missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const warlock = await ctx.token("Occultiste");
     const luckId = await ctx.ensureItem(warlock, "Compendium.dnd-players-handbook.classes.Item.phbwlkDarkOnesOw");
@@ -49,7 +49,7 @@ export default {
         dialog = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 5000 })).windows.find(w => /1d10/.test(w.text ?? "")) ?? null;
       }
       if ( !dialog ) { await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null); continue; }
-      ctx.expect(/Garder|Keep/i.test(dialog.buttons?.[0]?.label ?? ""), `la question vient sur la sauvegarde ratée ; première option : « ${dialog.buttons?.[0]?.label} »`);
+      ctx.expect(/Garder|Keep/i.test(dialog.buttons?.[0]?.label ?? ""), `the question comes on the failed save; first option: « ${dialog.buttons?.[0]?.label} »`);
       const add = dialog.buttons.find(b => /Ajouter|Add/i.test(b.label ?? ""));
       await ctx.call("answer-dialog", { id: dialog.id, button: add?.action ?? "pick1" });
       const r = await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
@@ -60,13 +60,13 @@ export default {
       const added = msgs.find(m => m.flags?.[MODULE_ID]?.rollBonus)?.flags?.[MODULE_ID]?.rollBonus?.added ?? null;
       const t = r?.targets?.find(x => /Occultiste/.test(x.name ?? ""));
       const dc = r?.plan?.save?.dc;
-      ctx.expect(Number.isFinite(added) && (t?.save?.total === raw + added), `total ${t?.save?.total} = jet ${raw} + d10 ${added}`);
-      ctx.expect(t?.save?.success === (t?.save?.total >= dc), `verdict cohérent : ${t?.save?.total} contre DD ${dc} → ${t?.save?.success ? "réussie" : "ratée"}`);
-      ctx.expect((await spentOf()) === spent0 + 1, `une utilisation dépensée (${spent0} → ${await spentOf()})`);
+      ctx.expect(Number.isFinite(added) && (t?.save?.total === raw + added), `total ${t?.save?.total} = roll ${raw} + d10 ${added}`);
+      ctx.expect(t?.save?.success === (t?.save?.total >= dc), `consistent verdict: ${t?.save?.total} against DC ${dc} → ${t?.save?.success ? "succeeded" : "failed"}`);
+      ctx.expect((await spentOf()) === spent0 + 1, `one use spent (${spent0} → ${await spentOf()})`);
       done = true;
     }
-    ctx.expect(done, "une sauvegarde ratée de l'Occultiste vue (15 essais au plus)");
+    ctx.expect(done, "one failed save by the Occultiste seen (15 tries at most)");
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

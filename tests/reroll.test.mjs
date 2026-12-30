@@ -27,7 +27,7 @@ describe("the schema and the content", () => {
     const unpaid = { rollBonus: { on: ["save"], reroll: { bonus: "1", during: "rage", advantage: true } } };
     expect(validateEntry(unpaid).length).toBeGreaterThan(0);
   });
-  it("Contre-charme relance avec l'Avantage", () => {
+  it("Countercharm rerolls with Advantage", () => {
     expect(CONTENT.countercharm.rollBonus.reroll).toEqual({ advantage: true });
   });
   it("the question of the paid reroll does not mention Rage, and says Advantage", () => {

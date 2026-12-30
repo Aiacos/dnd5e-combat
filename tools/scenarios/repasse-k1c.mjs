@@ -24,9 +24,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -66,7 +66,7 @@ export default {
     const bite = await lend(`${MM}.mmHomunculus0000.Item.mmBite0000000000`);
     const ids = await ctx.engine("identify", { tokenId: caster.id });
     const found = ids.find(r => r.id === bite) ?? ids.find(r => /bite|morsure/i.test(r.item ?? ""));
-    ctx.expect(found?.identifier === "mm-homunculus-bite", `Morsure de l'Homoncule : identifiant ${found?.identifier ?? "?"} (mm-homunculus-bite attendu)`);
+    ctx.expect(found?.identifier === "mm-homunculus-bite", `Homunculus Bite: identifier ${found?.identifier ?? "?"} (mm-homunculus-bite expected)`);
 
     const consume = await lend(`${MM}.mmWillowisp00000.Item.YPy3wAfsPZ7cNJoJ`);
     let touched = false;
@@ -77,7 +77,7 @@ export default {
       await pause(1200);
       if ( r?.targets?.find(x => x.name === "Cible")?.save || (await stats()).statuses?.includes("dead") ) touched = true;
     }
-    ctx.expect(!touched, "Absorption de vie : une Cible debout n'est ni sauvegardée ni tuée (4 essais)");
+    ctx.expect(!touched, "Absorption de vie: a standing Cible is neither made to save nor killed (4 tries)");
     await clear();
 
     if ( packs.includes("dnd-ravenloft-horrors-within.actors") ) {
@@ -94,10 +94,10 @@ export default {
         await pause(1500);
         const after = await stats();
         ctx.expect(!after.statuses?.includes("stunned") && (after.exhaustion === before.exhaustion),
-          `Brochette psychique, échec sans Charmé : ni Étourdi ni Épuisement (${after.statuses?.join(", ") || "aucun état"}, Épuisement ${after.exhaustion})`);
+          `Brochette psychique, failure without Charmé: neither Étourdi nor Exhaustion (${after.statuses?.join(", ") || "no status"}, Exhaustion ${after.exhaustion})`);
         checked = true;
       }
-      ctx.expect(checked, "la Cible rate la sauvegarde de la Brochette psychique (20 essais au plus)");
+      ctx.expect(checked, "the Cible fails the Brochette psychique save (20 tries at most)");
     }
   }
 };

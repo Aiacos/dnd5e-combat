@@ -3,7 +3,7 @@ import { d20Law, bonusLaw, hitChance, asPercent, hitChanceShows, HIT_CHANCE_LEVE
 
 const sum = law => law.reduce((a, b) => a + b, 0);
 
-describe("loi du d20", () => {
+describe("law of the d20", () => {
   it("each mode sums to 1", () => {
     for ( const mode of [1, 0, -1] ) expect(sum(d20Law(mode))).toBeCloseTo(1, 12);
   });
@@ -15,8 +15,8 @@ describe("loi du d20", () => {
   });
 });
 
-describe("loi du bonus", () => {
-  it("bonus fixe seul", () => expect(Array.from(bonusLaw(5))).toEqual([[5, 1]]));
+describe("law of the bonus", () => {
+  it("fixed bonus alone", () => expect(Array.from(bonusLaw(5))).toEqual([[5, 1]]));
   it("+1d4: four equiprobable values", () => {
     const law = bonusLaw(5, [{ number: 1, faces: 4 }]);
     expect(Array.from(law.keys()).sort()).toEqual([6, 7, 8, 9]);
@@ -29,11 +29,11 @@ describe("loi du bonus", () => {
   });
 });
 
-describe("chance de toucher", () => {
+describe("chance to hit", () => {
   it("normal roll: +5 against AC 15 → 11 to 20, 55 %", () => {
     expect(hitChance({ ac: 15, bonus: 5 }).hit).toBeCloseTo(0.55, 12);
   });
-  it("le 1 naturel rate toujours, le 20 touche toujours", () => {
+  it("the natural 1 always misses, the 20 always hits", () => {
     expect(hitChance({ ac: 2, bonus: 10 }).hit).toBeCloseTo(0.95, 12);
     expect(hitChance({ ac: 40, bonus: 0 }).hit).toBeCloseTo(0.05, 12);
     expect(hitChance({ ac: 40, bonus: 0 }).critical).toBeCloseTo(0.05, 12);
@@ -44,13 +44,13 @@ describe("chance de toucher", () => {
     expect(hitChance({ ac: 15, bonus: 5, mode: -1 }).hit).toBeCloseTo(p * p, 12);
   });
   it("lowered Critical Hit threshold (Champion, 19): the 19 does not hit automatically, it is a Critical Hit if it hits", () => {
-    // CA hors d'atteinte : seul le 20 naturel touche.
+    // AC out of reach: only the natural 20 hits.
     const far = hitChance({ ac: 40, bonus: 0, critical: 19 });
     expect(far.hit).toBeCloseTo(0.05, 12);
     expect(far.critical).toBeCloseTo(0.05, 12);
     // +5 against AC 25: the 19 gives 24, a miss; only the 20 hits.
     expect(hitChance({ ac: 25, bonus: 5, critical: 19 })).toEqual({ hit: 0.05, critical: 0.05 });
-    // +5 contre CA 15 : touche sur 10 et plus (55 %), critique sur 19 et 20 (10 %).
+    // +5 against AC 15: hits on 10 and up (55 %), critical on 19 and 20 (10 %).
     const near = hitChance({ ac: 15, bonus: 5, critical: 19 });
     expect(near.hit).toBeCloseTo(0.55, 12);
     expect(near.critical).toBeCloseTo(0.10, 12);
@@ -58,7 +58,7 @@ describe("chance de toucher", () => {
   it("Bless: +5 +1d4 against AC 15 → 55 % + 2.5 × 5 %", () => {
     expect(hitChance({ ac: 15, bonus: 5, dice: [{ number: 1, faces: 4 }] }).hit).toBeCloseTo(0.675, 12);
   });
-  it("abri total : intouchable", () => {
+  it("Total Cover: untouchable", () => {
     expect(hitChance({ ac: null, bonus: 20 })).toEqual({ hit: 0, critical: 0 });
   });
   it("automatic Critical Hit: everything that hits is a Critical Hit", () => {
@@ -67,7 +67,7 @@ describe("chance de toucher", () => {
   });
 });
 
-describe("affichage", () => {
+describe("display", () => {
   it("never 0 nor 100 as long as it is not certain", () => {
     expect(asPercent(0.004)).toBe(1);
     expect(asPercent(0.999)).toBe(99);
@@ -79,7 +79,7 @@ describe("affichage", () => {
 import { saveFailChance } from "../module/scripts/core/attack/hitchance.mjs";
 
 describe("save failure chance (§15.3)", () => {
-  it("d20 + bonus < DD, sans 1 ni 20 automatiques", () => {
+  it("d20 + bonus < DC, with no automatic 1 or 20", () => {
     expect(saveFailChance({ dc: 13, bonus: 2 })).toBeCloseTo(0.5, 10);      // fails on 1 to 10
     expect(saveFailChance({ dc: 25, bonus: 2 })).toBe(1);                   // even a 20 is not enough
     expect(saveFailChance({ dc: 2, bonus: 5 })).toBe(0);                    // even a 1 succeeds

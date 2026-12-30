@@ -27,7 +27,7 @@ export async function forceWait(id) {
   return forcePlayerWait(id);
 }
 
-/** Les attentes d'un personnage (menu de son token). */
+/** The waits of a character (menu of its token). */
 export const waitsOf = actor => (actor ? playerWaits().filter(w => w.actor === actor.uuid) : []);
 
 export function registerPlayerWaits() {

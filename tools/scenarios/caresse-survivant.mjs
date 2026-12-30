@@ -22,7 +22,7 @@ export default {
       const t = await ctx.token(name);
       if ( await ctx.itemId(t.id, "vampiric-touch").catch(() => null) ) { alara = t; break; }
     }
-    if ( !alara || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Alara (avec Caresse du vampire) ou le Zombi absent : non applicable"); return; }
+    if ( !alara || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Alara (with Caresse du vampire) or the Zombi missing: not applicable"); return; }
     const zombi = await ctx.token("Zombi");
     const hpAlara = await ctx.hp(alara);
     const hpZombi = await ctx.hp(zombi);
@@ -33,7 +33,7 @@ export default {
     });
     const slots = async () => (await ctx.call("get-actor", { actorId: alara.actorId })).system?.spells?.spell3?.value ?? null;
 
-    // 1. Caresse du vampire.
+    // 1. Vampiric Touch.
     const grid = await ctx.gridSize();
     const at = await ctx.position(alara);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y });
@@ -46,18 +46,18 @@ export default {
       if ( (await ctx.hp(zombi)) < 8 ) await ctx.setHp(zombi, hpZombi);
       const before = await ctx.hp(alara);
       const used = await ctx.use({ tokenId: alara.id, identifier: "vampiric-touch", targetTokenIds: [zombi.id] });
-      ctx.expect(used.used, `Caresse du vampire lancée (${n})`);
+      ctx.expect(used.used, `Caresse du vampire cast (${n})`);
       if ( !used.used ) break;
       const r = await ctx.settle(used.usageMessageId);
       await pause(1500);
       const t = r.targets?.[0];
       const now = await ctx.hp(alara);
-      if ( !t?.hit ) { ctx.expect(now === before, `attaque ${n} ratée : PV d'Alara inchangés (${now})`); continue; }
+      if ( !t?.hit ) { ctx.expect(now === before, `attack ${n} missed: Alara's HP unchanged (${now})`); continue; }
       hits++;
       const dealt = Number(t.damage?.applied ?? NaN);
-      ctx.expect(now - before === Math.floor(dealt / 2), `attaque ${n} touchée, ${dealt} dégâts nécrotiques : Alara +${now - before} (moitié)`);
+      ctx.expect(now - before === Math.floor(dealt / 2), `attack ${n} hit, ${dealt} necrotic damage: Alara +${now - before} (half)`);
     }
-    ctx.expect(hits > 0, "au moins une Caresse a touché");
+    ctx.expect(hits > 0, "at least one Caresse hit");
 
     // The recast, Concentration ongoing: a new card, noted as a recast, with no slot spent (consumption requested).
     // At least a level 3 slot, so that a spending shows (the safety net restores those of the sheet).
@@ -70,8 +70,8 @@ export default {
       await pause(500);
       recast = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.recast) ?? null;
     }
-    ctx.expect(!again.used && !!recast, "relancée tant que la concentration tient : carte de relance");
-    ctx.expect((await slots()) === slotsBefore, `relance sans emplacement (niveau 3 : ${slotsBefore} → ${await slots()})`);
+    ctx.expect(!again.used && !!recast, "cast again while concentration holds: recast card");
+    ctx.expect((await slots()) === slotsBefore, `recast without a slot (level 3: ${slotsBefore} → ${await slots()})`);
     await ctx.removeEffectsNamed(alara, /concentr/i);
 
     // 2. Hypervigilance.
@@ -87,7 +87,7 @@ export default {
       await ctx.call("roll-initiative", { combatId: ctx.ownCombat, combatantIds: [cid] });
       const d = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: before, waitMs: 3000 }).catch(() => null))?.windows?.[0] ?? null;
       const init0 = (await ctx.combat()).combatants?.find(c => c.id === cid)?.initiative;
-      if ( !d ) { ctx.log(`initiative ${n} : ${init0}, pas de question (d20 au-dessus de 9)`); continue; }
+      if ( !d ) { ctx.log(`initiative ${n}: ${init0}, no question (d20 above 9)`); continue; }
       const choose = kept ? /Relancer|Reroll/i : /Garder|Keep/i;
       const b = (d.buttons ?? []).find(x => choose.test(x.label ?? ""));
       await ctx.call("answer-dialog", { id: d.id, button: b?.action ?? b?.label });
@@ -97,14 +97,14 @@ export default {
       const init = (await ctx.combat()).combatants?.find(c => c.id === cid)?.initiative;
       if ( !kept ) {
         kept++;
-        ctx.expect(!reroll && (init === init0), `initiative ${n} : question posée, « Garder » → pas de relance (${init})`);
+        ctx.expect(!reroll && (init === init0), `initiative ${n}: question asked, « Garder » → no reroll (${init})`);
         continue;
       }
       rerolled++;
       const r = reroll?.flags?.[MODULE_ID]?.rerollInitiative;
-      ctx.expect(!!r && (r.old <= 9), `initiative ${n} : « Relancer » → d20 ${r?.old} relancé → ${r?.new}`);
-      ctx.expect(!!r && (Math.round(init - init0) === r.new - r.old), `initiative ${n} : ${init0} → ${init}`);
+      ctx.expect(!!r && (r.old <= 9), `initiative ${n}: « Relancer » → d20 ${r?.old} rerolled → ${r?.new}`);
+      ctx.expect(!!r && (Math.round(init - init0) === r.new - r.old), `initiative ${n}: ${init0} → ${init}`);
     }
-    ctx.expect(kept && rerolled, "les deux réponses vues (garder, relancer)");
+    ctx.expect(kept && rerolled, "both answers seen (keep, reroll)");
   }
 };

@@ -82,7 +82,7 @@ export function rollerFor(actor) {
 }
 
 /**
- * @param {ChatMessage} message  Message de type "prompt".
+ * @param {ChatMessage} message  Message of type "prompt".
  * @returns {{kind: "roll"|"end", actor: Actor, dc?: number, ability?: string}|null}
  */
 export function readConcentrationPrompt(message) {

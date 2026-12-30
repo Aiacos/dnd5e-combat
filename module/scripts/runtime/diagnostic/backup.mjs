@@ -17,7 +17,7 @@ import { log, loc } from "../shared.mjs";
 export const PACK_NAME = "das-backups";
 export const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
 
-/** Le compendium des sauvegardes, s'il existe. */
+/** The compendium of the backups, if it exists. */
 export const backupPack = () => game.packs.get(`world.${PACK_NAME}`) ?? null;
 
 /** The backups compendium, created as needed (GM). */

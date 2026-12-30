@@ -60,7 +60,6 @@
       "AOE-31": { "kind": "partial", "reason": "a closed window is not played" },
       "AOE-33": { "kind": "partial", "reason": "giving up reopens dnd5e's placement, which needs a real mouse" },
       "AOE-52": { "kind": "partial", "reason": "to be rewritten by the volumes study (issue #380)" },
-      "AOE-70": { "kind": "partial", "reason": "the player side is checked by hand only" },
       "AOE-101": { "kind": "partial", "reason": "the snapping to the grid and the red colour need a real mouse, not played" },
       "AOE-169": { "kind": "partial", "reason": "holding and releasing a real key is checked by hand only" },
       "AOE-170": { "kind": "partial", "reason": "nothing drawn while the key is up: read in the code and checked by hand only" },

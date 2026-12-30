@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(PHB) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -93,12 +93,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -126,83 +126,83 @@ export default {
     };
     const until = async (fn, tries=20) => { for ( let i = 0; i < tries; i++ ) { const a = await fn(); if ( a.hit ) return a; } return null; };
 
-    await part("Rage et Bond instinctif", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+    await part("Rage and Bond instinctif", async () => {
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       const before = await budget();
       await enrage();
-      ctx.expect(await raging(), "l'effet de Rage est actif");
+      ctx.expect(await raging(), "the Rage effect is active");
       const b = await budget();
       ctx.expect(b?.bonus === 0 && (b?.bonusMove ?? 0) > 0 && b?.disengaged !== true,
-        `action Bonus ${b?.bonus}, +${b?.bonusMove} de déplacement, désengagé ${b?.disengaged} (plafond ${before?.cap} → ${b?.cap})`);
+        `Bonus Action ${b?.bonus}, +${b?.bonusMove} movement, disengaged ${b?.disengaged} (cap ${before?.cap} → ${b?.cap})`);
     });
 
-    await part("Rage entretenue ou non", async () => {
+    await part("Rage kept up or not", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       await enrage();
       await nextHeroTurn();
       await attack(hero, sword, bandit, { reckless: false });
       await nextHeroTurn();
-      ctx.expect(await raging(), "entretenue par une attaque : toujours en Rage à son tour suivant");
+      ctx.expect(await raging(), "kept up by an attack: still in Rage on its next turn");
       await nextHeroTurn();   // this turn, nothing: it drops at the end of the previous one
-      ctx.expect(!(await raging()), "un tour sans rien : la Rage a pris fin");
+      ctx.expect(!(await raging()), "a turn with nothing: the Rage has ended");
     });
 
     await part("Neutralisé", async () => {
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       await enrage();
       await ctx.call("set-status", { tokenId: hero.id, statusId: "stunned", active: true });
       await pause(2500);
-      ctx.expect(!(await raging()), "Étourdi : la Rage prend fin");
+      ctx.expect(!(await raging()), "Étourdi: the Rage ends");
     });
 
     await part("Témérité", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       const known = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: hero.id, itemId: sword, activityType: "attack", targetTokenIds: [bandit.id] });
       const d = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known, waitMs: 6000 }).catch(() => null))?.windows?.find(w => /Témérité|Reckless/i.test(w.title ?? ""));
-      if ( !ctx.expect(!!d, "première attaque de Force : la question de Témérité s'ouvre") ) return;
+      if ( !ctx.expect(!!d, "first Strength attack: the Témérité question opens") ) return;
       await ctx.call("answer-dialog", { id: d.id, button: "yes" });
       // The suspended use is relaunched with the answer (the attack roll is chained by dnd5e in play; the connector
       // cuts that chaining).
       let relaunched = null;
       for ( const stop = Date.now() + 15000; !relaunched && (Date.now() < stop); await pause(500) ) relaunched = (await ctx.messagesSince(since)).find(m => m.type === "usage");
-      ctx.expect(!!relaunched && (relaunched.targets ?? []).some(t => t.name === "Bandit"), "l'utilisation est relancée, le Bandit toujours visé");
+      ctx.expect(!!relaunched && (relaunched.targets ?? []).some(t => t.name === "Bandit"), "the use is run again, the Bandit still targeted");
       await pause(3000);
       const marked = (await ctx.effects(hero)).some(e => e.flags?.[MODULE_ID]?.mastery?.kind === "reckless");
-      ctx.expect(marked, "le héros porte la Témérité");
+      ctx.expect(marked, "the hero carries the Témérité");
       const known2 = (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
       const second = await attack(hero, sword, bandit);
       const again = (await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known2, waitMs: 1500 }).catch(() => null))?.windows?.length ?? 0;
-      ctx.expect(!again && (second.mode === 1), `seconde attaque : pas de question, Avantage (mode ${second.mode})`);
+      ctx.expect(!again && (second.mode === 1), `second attack: no question, Advantage (mode ${second.mode})`);
       const back = await attack(bandit, await ctx.itemId(bandit.id, "scimitar"), hero);
-      ctx.expect(back.mode === 1, `le Bandit attaque le héros avec l'Avantage (mode ${back.mode})`);
+      ctx.expect(back.mode === 1, `the Bandit attacks the hero with Advantage (mode ${back.mode})`);
     });
 
     await lend("phbbrbFrenzy0000");
     await part("Frénésie", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       await enrage();
       const first = await until(() => attack(hero, sword, bandit, { reckless: true }));
-      if ( !ctx.expect(!!first, "premier coup (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!first, "first hit (20 tries at most)") ) return;
       // 3d6 more, doubled on a Critical Hit.
-      ctx.expect(/\|(3|6)d6$/.test(first.damage.replace(/[()\s]/g, "")), `Frénésie : 3d6 de plus « ${first.damage} »`);
+      ctx.expect(/\|(3|6)d6$/.test(first.damage.replace(/[()\s]/g, "")), `Frénésie: 3d6 more « ${first.damage} »`);
       const second = await until(() => attack(hero, sword, bandit));
-      ctx.expect(!!second && !second.damage.includes("|"), `second coup du tour : rien de plus « ${second?.damage} »`);
+      ctx.expect(!!second && !second.damage.includes("|"), `second hit of the turn: nothing more « ${second?.damage} »`);
     });
 
     await lend("phbbrbDivineFury");
     await part("Fureur divine", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du héros") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the hero's turn") ) return;
       await enrage();
       const hit = await until(() => attack(hero, sword, bandit, { reckless: false }));
-      if ( !ctx.expect(!!hit, "coup (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!hit, "hit (20 tries at most)") ) return;
       // 1d6, doubled (2d6) on a Critical Hit.
-      ctx.expect(/[12]d6\+5|[12]d6\+floor/.test(hit.damage.replace(/\s/g, "")), `Fureur divine : 1d6 + 5 « ${hit.damage} »`);
+      ctx.expect(/[12]d6\+5|[12]d6\+floor/.test(hit.damage.replace(/\s/g, "")), `Fureur divine: 1d6 + 5 « ${hit.damage} »`);
     });
 
     await part("Rage implacable", async () => {
@@ -217,16 +217,16 @@ export default {
         for ( const stop = Date.now() + 15000; !save && (Date.now() < stop); await pause(500) ) {
           save = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.relentless);
         }
-        if ( !ctx.expect(!!save, "à 0 PV en Rage : la sauvegarde de Constitution est lancée") ) return;
+        if ( !ctx.expect(!!save, "at 0 HP in Rage: the Constitution save is rolled") ) return;
         await pause(2500);
         const dc = save.flags[MODULE_ID].relentless.dc;
         const total = save.rolls?.[0]?.total;
         const hp = await ctx.hp(hero);
-        ctx.expect((total >= dc) === (hp === 22), `sauvegarde ${total} contre DD ${dc} : ${hp} PV`);
+        ctx.expect((total >= dc) === (hp === 22), `save ${total} against DC ${dc}: ${hp} HP`);
         seen = total >= dc;
         await remettre();
       }
-      ctx.expect(seen, "une réussite vue : le héros reste debout");
+      ctx.expect(seen, "one success seen: the hero stays standing");
     });
   }
 };

@@ -204,7 +204,7 @@ export async function askHitReactions(resolution, tokens, drained, { auto=null, 
       ac: await currentAc(tokenUuid, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0), critical: target?.critical === true, auto: auto === "first" }) : 0;
     if ( inspired ) { answer = { name: game.i18n.localize("DND5ECOMBAT.Inspiration.Nom"), penalty: inspired }; log(`${target?.name}: Combat Inspiration, +${inspired} AC`); }
     // §33: Cutting Words — the die subtracted from the roll is worth as much AC for this re-judging.
-    const ac = await currentAc(tokenUuid, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0) + (Number(answer?.penalty) || 0);   // l'abri du verdict reste acquis
+    const ac = await currentAc(tokenUuid, { sheet: target?.cover?.manual === true }) + (coverAcBonus(target?.cover) ?? 0) + (Number(answer?.penalty) || 0);   // the cover of the verdict stays acquired
     if ( answer?.penalty ) log(`${target?.name}: ${answer.name}, -${answer.penalty} to the attack roll`);
     // §19.6: Parry — +5 to AC against ONE attack only: the AC re-read, the item's effects drop (`forOneAttack`).
     if ( answer?.used ) await dropOneAttackEffects(actor, answer.used);
@@ -636,7 +636,7 @@ async function dropOneAttackEffects(actor, activityUuid) {
  * waiting, like "hurt": the Reaction targets the attacker and follows its own course.
  */
 /* -------------------------------------------- */
-/*  §34 : avant le jet d'attaque                */
+/*  §34: before the attack roll                 */
 /* -------------------------------------------- */
 
 /**
@@ -722,8 +722,8 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
       mods.names.push(answer.name);
       continue;
     }
-    // Arcana bench C3: the attacker's own reaction (Trip) is resolved before the roll — its mark is read by the hit window.
-    if ( ownReactionSettlesFirst({ own: token === origin, message: answer.message }) ) await settledResolution(answer.message, { timeout: 10000 });
+    // Arcana bench C3: the attacker's own reaction (Trip) is resolved before the roll (the hit window reads its mark). Core#515: if it opens one.
+    if ( ownReactionSettlesFirst({ own: token === origin, message: answer.message }) ) await settledResolution(answer.message, { timeout: 10000, onlyIfOpened: true });
     if ( answer.disadvantage ) mods.disadvantage = true;
     if ( answer.grantsAdvantage ) mods.advantage = true;
     mods.penalty += Number(answer.penalty) || 0;

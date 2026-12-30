@@ -349,7 +349,7 @@ export async function lock({ tokenId, wallId, method="pick", total=null }) {
 /*  §177: diagnostic, for scenarios                */
 
 /* -------------------------------------------- */
-/*  Escalade (§192)                             */
+/*  Climbing (§192)                             */
 /* -------------------------------------------- */
 
 /** The state of a climber (or a candidate): walls touched, mode, status, what it can climb, world rules; §192 batch 2: the ceiling. */
@@ -371,7 +371,7 @@ export function climbState({ tokenId }) {
     fallReason: climbFallReasonFor(token) ?? null, movementAction: token.movementAction ?? null, statuses: Array.from(token.actor?.statuses ?? []),
     acrobatic: token.getFlag(MODULE_ID, "climb")?.acrobatic === true,
     grants: speedGrantEffects(token.actor).map(e => ({ id: e.id, name: e.name, changes: (e.system?.changes ?? e.changes ?? []).map(c => ({ key: c.key, value: c.value })) })),
-    // §196 : ce que publie `api.climb.state`.
+    // §196: what `api.climb.state` publishes.
     api: climbStateOf(token) };
 }
 

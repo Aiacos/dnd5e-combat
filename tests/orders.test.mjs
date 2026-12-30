@@ -24,7 +24,7 @@ describe("imposed order (§16.59)", () => {
     // Two cells wide by one high, at (row 5, column 5): occupies columns 5 and 6.
     const wide = { i: 5, j: 5, w: 2, h: 1 };
     expect(footprintDistance({ i: 5, j: 7, w: 1, h: 1 }, wide)).toBe(0);    // just to the right
-    expect(footprintDistance({ i: 5, j: 6, w: 1, h: 1 }, wide)).toBe(-1);   // sous sa seconde colonne
+    expect(footprintDistance({ i: 5, j: 6, w: 1, h: 1 }, wide)).toBe(-1);   // under its second column
     expect(footprintDistance({ i: 7, j: 5, w: 1, h: 1 }, wide)).toBe(1);    // two rows down: one cell of gap
     expect(footprintDistance(wide, { i: 5, j: 7, w: 1, h: 1 })).toBe(0);    // symmetric
     const around = cellsAtGap(wide, { w: 1, h: 1 }, 0, { i0: 0, j0: 0, i1: 20, j1: 20 });

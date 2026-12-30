@@ -40,7 +40,7 @@ export const CLIMB_FLAG = "climb";
 /** The vertical mirror placed on the ceiling (`flags.dnd5e-combat.ceilingFlip`: `{ scaleY }`, the original scale). */
 export const FLIP_FLAG = "ceilingFlip";
 
-/** §192 lot 2 : le token marche-t-il au plafond (en escalade, drapeau `climb.ceiling`) ? */
+/** §192 batch 2: is the token walking on the ceiling (climbing, flag `climb.ceiling`)? */
 export const isOnCeiling = token => isClimbing(token) && (token.getFlag?.(MODULE_ID, CLIMB_FLAG)?.ceiling === true);
 
 /** The identifier of the spell that placed this wall, or null (an ordinary wall). */
@@ -109,7 +109,7 @@ export function aboveGround(token) {
 }
 
 /* -------------------------------------------- */
-/*  Plafonds (lot 2)                            */
+/*  Ceilings (batch 2)                          */
 /* -------------------------------------------- */
 
 /**
@@ -165,7 +165,7 @@ export function hangsAt(token, pos=committedPosition(token)) {
 }
 
 /* -------------------------------------------- */
-/*  Contenu (lot 3, §195)                       */
+/*  Content (batch 3, §195)                     */
 /* -------------------------------------------- */
 
 /** Is a region's area slippery (its item declares `slippery`: Grease, pool of Oil)? */
@@ -194,7 +194,7 @@ export function inSlipperyZone(token, pos=committedPosition(token)) {
 /** Can the creature walk on the ceiling where this token stands (the Slippers do not hold on a slippery surface)? */
 export const canWalkCeilingsAt = (token, pos=committedPosition(token)) => canWalkCeilings(token?.actor, { slippery: inSlipperyZone(token, pos) });
 
-/** L'item de Mouvement acrobatique de l'acteur (contenu `climbsOnTurn`), ou null. */
+/** The actor's Acrobatic Movement item (content `climbsOnTurn`), or null. */
 export function acrobaticItemOf(actor) {
   return (actor?.items ?? []).find(i => contentOf(i).entry?.climbsOnTurn === true) ?? null;
 }
@@ -213,7 +213,7 @@ export function acrobaticFor(token) {
 }
 
 /* -------------------------------------------- */
-/*  Se hisser (§209)                             */
+/*  Hoisting oneself up (§209)                   */
 /* -------------------------------------------- */
 
 /**

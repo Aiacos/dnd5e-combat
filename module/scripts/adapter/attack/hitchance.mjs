@@ -73,7 +73,7 @@ function rollChoices(activity, attackMode=null) {
   const last = item.getFlag?.("dnd5e", `last.${activity.id}`) ?? {};
   const modes = item.system.attackModes ?? [];
   const mode = attackMode ?? (modes.find(m => m.value === last.attackMode) ? last.attackMode : modes[0]?.value);
-  const ammunition = ammoState(item, activity)?.current;   // §274 : celle que le jet tirera
+  const ammunition = ammoState(item, activity)?.current;   // §274: the one the roll will fire
   return { attackMode: mode ?? null, ability: poleStrikeAttackOf(activity)?.ability ?? offeredAbilityOf(activity, last.ability), ammunition: ammunition || undefined };
 }
 

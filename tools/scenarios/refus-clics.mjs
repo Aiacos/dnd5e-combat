@@ -60,11 +60,11 @@ export default {
     let since = await ctx.lastMessageId();
     await engage();
     let d = await legality(mage.name);
-    ctx.expect(!!d && /range|portée/i.test(textOf(d)), `clic d'attaque hors de portée : la fenêtre le dit (${textOf(d).slice(0, 160)})`);
+    ctx.expect(!!d && /range|portée/i.test(textOf(d)), `attack click out of range: the window says so (${textOf(d).slice(0, 160)})`);
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "cancel" });
     await pause(1500);
     let after = await ctx.messagesSince(since);
-    ctx.expect(!after.length, `renoncé : rien (${after.length} message(s))`);
+    ctx.expect(!after.length, `given up: nothing (${after.length} message(s))`);
 
     since = await ctx.lastMessageId();
     await engage();
@@ -72,10 +72,10 @@ export default {
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "go" });
     await pause(3500);
     after = await ctx.messagesSince(since);
-    ctx.expect(marked(after).some(m => m.type === "usage"), `forcé : la carte part, marquée (${after.map(m => m.type).join(", ")})`);
-    ctx.expect(alerts(after).length === 1, `forcé : une alerte MJ (${alerts(after).length})`);
+    ctx.expect(marked(after).some(m => m.type === "usage"), `forced: the card goes, marked (${after.map(m => m.type).join(", ")})`);
+    ctx.expect(alerts(after).length === 1, `forced: a GM alert (${alerts(after).length})`);
     const moved = await where(mage);
-    ctx.expect((moved.x === home.x) && (moved.y === home.y), `forcé : le Mage attaque d'où il est (${moved.x},${moved.y})`);
+    ctx.expect((moved.x === home.x) && (moved.y === home.y), `forced: the Mage attacks from where it is (${moved.x},${moved.y})`);
 
     // 2. Context menu: the refused attack stays, greyed out, with its reason. The Fighter's javelin, equipped for the duration of
     //    the test (its throw, at 120 ft at most, is not judged by looking for a path).
@@ -87,7 +87,7 @@ export default {
     const menu = await ctx.engine("menu", { tokenId: fighter.id, targetId: far.id });
     const refused = Object.entries(menu?.refused ?? {});
     ctx.expect(refused.some(([label, why]) => /javelin|javeline/i.test(label) && /range|portée/i.test(why)),
-      `menu : la javeline lancée sur la Cible lointaine est grisée (${JSON.stringify(menu?.refused ?? {}).slice(0, 200)})`);
+      `menu: the javelin thrown at the Cible lointaine is greyed out (${JSON.stringify(menu?.refused ?? {}).slice(0, 200)})`);
 
     // 3. Fireball placed on the Distant Target (155 ft, range 150 ft) — dnd5e's placement goes through
     // `dnd5e.createMeasuredTemplate`.
@@ -106,15 +106,15 @@ export default {
     });
     since = await ctx.lastMessageId();
     const allowed = await place();
-    ctx.expect(allowed === false, `zone hors de portée : la création est d'abord retenue (${allowed})`);
+    ctx.expect(allowed === false, `area out of range: the creation is first held back (${allowed})`);
     d = await legality(mage.name);
-    ctx.expect(!!d && /range|portée/i.test(textOf(d)), `zone hors de portée : la fenêtre le dit (${textOf(d).slice(0, 160)})`);
+    ctx.expect(!!d && /range|portée/i.test(textOf(d)), `area out of range: the window says so (${textOf(d).slice(0, 160)})`);
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "go" });
     await pause(2500);
     const created = await zones();
-    ctx.expect(created?.length === 1, `forcée : la zone est créée, marquée (${created?.length})`);
+    ctx.expect(created?.length === 1, `forced: the area is created, marked (${created?.length})`);
     after = await ctx.messagesSince(since);
-    ctx.expect(alerts(after).length === 1, `forcée : une alerte MJ (${alerts(after).length})`);
+    ctx.expect(alerts(after).length === 1, `forced: a GM alert (${alerts(after).length})`);
     // A placement reopened by "Give up" waits for the mouse: it is not tried here (the gesture opens dnd5e's placement).
 
     // 4. Misty Step toward an occupied cell (the Dummy's).
@@ -128,15 +128,15 @@ export default {
     await pause(1500);
     await ctx.engine("teleportPick", { x: spot.x + 70, y: spot.y + 70 });
     d = await legality(mage.name);
-    ctx.expect(!!d && /unoccupied|inoccupé/i.test(textOf(d)), `téléportation sur une case prise : la fenêtre le dit (${textOf(d).slice(0, 160)})`);
+    ctx.expect(!!d && /unoccupied|inoccupé/i.test(textOf(d)), `teleport onto a taken square: the window says so (${textOf(d).slice(0, 160)})`);
     if ( d ) await ctx.call("answer-dialog", { id: d.id, button: "go" });
     await pause(2500);
     const landed = await where(mage);
-    ctx.expect((landed.x === spot.x) && (landed.y === spot.y), `forcée : le Mage y est téléporté (${landed.x},${landed.y} / ${spot.x},${spot.y})`);
+    ctx.expect((landed.x === spot.x) && (landed.y === spot.y), `forced: the Mage is teleported there (${landed.x},${landed.y} / ${spot.x},${spot.y})`);
     after = await ctx.messagesSince(since);
-    ctx.expect(alerts(after).length === 1, `forcée : une alerte MJ (${alerts(after).length})`);
+    ctx.expect(alerts(after).length === 1, `forced: a GM alert (${alerts(after).length})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

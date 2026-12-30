@@ -5,7 +5,7 @@ describe("line of sight: segments", () => {
   it("clear: a single green segment", () => {
     expect(attackLineSegments({ degree: "none" })).toEqual([{ from: 0, to: 1, kind: "clear" }]);
   });
-  it("cible non vue : bleu", () => {
+  it("target not seen: blue", () => {
     expect(attackLineSegments({ degree: "none", unseen: true })).toEqual([{ from: 0, to: 1, kind: "unseen" }]);
   });
   it("half Cover: green then orange at the obstacle", () => {
@@ -23,15 +23,15 @@ describe("line of sight: segments", () => {
     expect(attackLineSegments({ degree: "half", obstacleAt: 0.2, rangeEnd: 0.6, unseen: true })).toEqual([
       { from: 0, to: 0.2, kind: "unseen" }, { from: 0.2, to: 0.6, kind: "cover" }, { from: 0.6, to: 1, kind: "blocked" }]);
   });
-  it("inatteignable : tout rouge", () => {
+  it("out of reach: all red", () => {
     expect(attackLineSegments({ degree: "none", unreachable: true })).toEqual([{ from: 0, to: 1, kind: "blocked" }]);
   });
 });
 
 describe("entering a rectangle", () => {
   const r = { x: 100, y: 0, width: 100, height: 100 };
-  it("traverse", () => expect(segmentEntry({ x: 0, y: 50 }, { x: 400, y: 50 }, r)).toBeCloseTo(0.25));
-  it("manque", () => expect(segmentEntry({ x: 0, y: 150 }, { x: 400, y: 150 }, r)).toBeNull());
+  it("crosses", () => expect(segmentEntry({ x: 0, y: 50 }, { x: 400, y: 50 }, r)).toBeCloseTo(0.25));
+  it("misses", () => expect(segmentEntry({ x: 0, y: 150 }, { x: 400, y: 150 }, r)).toBeNull());
 });
 
 import { lineSagitta, linePoint, linePieces, pulseAlpha } from "../module/scripts/core/attack/attack-line.mjs";

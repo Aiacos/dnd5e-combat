@@ -20,7 +20,7 @@ export default {
     const players = await ctx.call("list-players", {});
     const player = players.find(p => p.active && (p.role < 4) && tokens.some(t => (t.actorId === p.characterId) && (t.name !== "Clerc")));
     if ( !player || !tokens.some(t => t.name === "Clerc") ) {
-      ctx.log("un joueur connecté dont le personnage est sur la scène, et le Clerc, requis : non applicable");
+      ctx.log("a connected player whose character is on the scene, and the Clerc, required: not applicable");
       return;
     }
     const target = tokens.find(t => t.actorId === player.characterId);
@@ -39,23 +39,23 @@ export default {
     for ( const stop = Date.now() + 15000; !wait && (Date.now() < stop); await pause(500) ) {
       wait = (await ctx.engine("waits", {})).waits.find(w => w.actor?.endsWith(target.actorId));
     }
-    ctx.expect(!!wait, `l'attente de ${player.name} est notée (${JSON.stringify(wait ?? null)})`);
+    ctx.expect(!!wait, `${player.name}'s wait is recorded (${JSON.stringify(wait ?? null)})`);
     if ( !wait ) return;
-    ctx.expect((wait.userName === player.name) && !!wait.label, `qui et quoi : ${wait.userName}, « ${wait.label} »`);
+    ctx.expect((wait.userName === player.name) && !!wait.label, `who and what: ${wait.userName}, « ${wait.label} »`);
 
     await pause((DELAY + 2) * 1000);
     const later = await ctx.engine("waits", {});
-    ctx.expect(later.waits.some(w => w.id === wait.id), `au-delà du délai (${DELAY} s), la question attend toujours`);
-    ctx.expect(later.window, "la fenêtre de suivi s'est ouverte chez le MJ");
+    ctx.expect(later.waits.some(w => w.id === wait.id), `past the delay (${DELAY} s), the question is still waiting`);
+    ctx.expect(later.window, "the follow-up window opened at the GM");
     if ( process.env.HOLD ) await pause(Number(process.env.HOLD));
 
     const { forced } = await ctx.engine("forcePlayerWait", { id: wait.id });
-    ctx.expect(forced, "« Forcer » accepté");
+    ctx.expect(forced, "« Forcer » accepted");
     let rolled = null;
     for ( const stop = Date.now() + 15000; !rolled && (Date.now() < stop); await pause(700) ) {
       rolled = (await ctx.messagesSince(since)).find(m => (m.actorId === target.actorId) && (m.type === "save"));
     }
-    ctx.expect(!!rolled, `le jet de ${target.name} part sans dialogue (« ${(rolled?.flavor ?? "").slice(0, 60)} »)`);
+    ctx.expect(!!rolled, `${target.name}'s roll goes out without a dialog (« ${(rolled?.flavor ?? "").slice(0, 60)} »)`);
     await pause(1500);
     const after = await ctx.engine("waits", {});
     ctx.expect(!after.waits.some(w => w.id === wait.id), "l'attente a disparu");
@@ -76,18 +76,18 @@ export default {
       return null;
     };
     const save = await next([wait.id]);
-    ctx.expect(!!save, "deuxième sauvegarde attendue");
+    ctx.expect(!!save, "second save expected");
     if ( !save ) return;
     await ctx.engine("forcePlayerWait", { id: save.id });
     const heroic = await next([wait.id, save.id]);
-    ctx.expect(!!heroic, `puis la question de l'Inspiration héroïque attend (« ${heroic?.label ?? ""} »)`);
+    ctx.expect(!!heroic, `then the Inspiration héroïque question waits (« ${heroic?.label ?? ""} »)`);
     if ( !heroic ) return;
     await pause((DELAY + 2) * 1000);
-    ctx.expect((await ctx.engine("waits", {})).waits.some(w => w.id === heroic.id), "elle attend toujours au-delà du délai");
+    ctx.expect((await ctx.engine("waits", {})).waits.some(w => w.id === heroic.id), "it is still waiting past the delay");
     if ( process.env.HOLD ) await pause(Number(process.env.HOLD));
     await ctx.engine("forcePlayerWait", { id: heroic.id });
     await pause(2500);
-    ctx.expect(!(await ctx.engine("waits", {})).waits.some(w => w.id === heroic.id), "forcée, elle se ferme");
-    ctx.expect(await inspired(), "forcée : « Garder le jet », l'Inspiration n'est pas dépensée");
+    ctx.expect(!(await ctx.engine("waits", {})).waits.some(w => w.id === heroic.id), "forced, it closes");
+    ctx.expect(await inspired(), "forced: « Garder le jet », the Inspiration is not spent");
   }
 };

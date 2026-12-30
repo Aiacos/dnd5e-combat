@@ -17,7 +17,7 @@ describe("§490 (B08): schema of `mount` and `commands`", () => {
     expect(validateEntry({ commands: { actor: "companion0000001", distance: 60, units: "ft", cost: "bonus" } })).toEqual([]);
     expect(validateEntry({ commands: { identifier: "a-steed", distance: 18, units: "m" } })).toEqual([]);
   });
-  it("refuse le reste", () => {
+  it("refuses the rest", () => {
     expect(validateEntry({ mount: { rider: "court", controlled: "oui", saddle: true } })).toEqual([
       "mount.saddle: unknown key", "mount.rider: an actor id (16 characters)", "mount.controlled: true or false"]);
     expect(validateEntry({ mount: true })).toEqual(["mount: { rider?: actor id, controlled?: boolean }"]);
@@ -29,9 +29,9 @@ describe("§490 (B08): schema of `mount` and `commands`", () => {
   });
 });
 
-describe("§490 : monter", () => {
+describe("§490: mounting", () => {
   const base = { rule: { rider: RIDER }, riderActorIds: [RIDER], riderSize: "med", mountSize: "lg" };
-  it("son cavalier, au contact : rien ne cloche", () => {
+  it("its rider, in contact: nothing is wrong", () => {
     expect(mountProblem(base)).toBe(null);
   });
   it("the dry refusals first: not a mount, already in the saddle, already mounted", () => {
@@ -53,15 +53,15 @@ describe("§490 : monter", () => {
     expect(mountProblem({ ...base, riderStatuses: ["stunned"] })).toBe("cannot");
     expect(mountProblem({ ...base, adjacent: false })).toBe("far");
   });
-  it("le cavalier s'assied au centre de sa monture", () => {
+  it("the rider sits at the centre of its mount", () => {
     expect(riderSeat({ x: 100, y: 200 }, { w: 2, h: 2 }, { w: 1, h: 1 }, { sizeX: 100, sizeY: 100 })).toEqual({ x: 150, y: 250 });
     expect(riderSeat({ x: 100, y: 200 }, { w: 3, h: 3 }, { w: 1, h: 1 }, { sizeX: 100, sizeY: 100 })).toEqual({ x: 200, y: 300 });
   });
 });
 
-describe("§490 : chute — le lien tombe", () => {
+describe("§490: fall — the bond drops", () => {
   const ok = { statuses: [], hp: 10 };
-  it("rien : en selle", () => expect(bondBroken({ rider: ok, mount: ok })).toBe(null));
+  it("nothing: in the saddle", () => expect(bondBroken({ rider: ok, mount: ok })).toBe(null));
   it("the mount Prone, dead or at 0 HP", () => {
     expect(bondBroken({ rider: ok, mount: { statuses: ["prone"], hp: 10 } })).toEqual({ who: "mount", status: "prone" });
     expect(bondBroken({ rider: ok, mount: { statuses: [], hp: 0 } })).toEqual({ who: "mount", status: "zeroHp" });

@@ -48,7 +48,7 @@ afterEach(() => { delete globalThis.game; delete globalThis.ui; });
 const fire = async hook => { for ( const handler of routes.get(hook) ?? [] ) await handler(true); await new Promise(r => setTimeout(r, 0)); };
 const pending = value => settings.set(`${MODULE_ID}.${LAUNCH_STATE}`, { pending: value });
 
-describe("§397 : le bandeau de pause pendant le choix des participants", () => {
+describe("§397: the pause banner while the participants are being chosen", () => {
   it("no registration on renderGamePause: dnd5e stays alone on that hook and dresses the banner", () => {
     expect(routes.has("renderGamePause")).toBe(false);
   });

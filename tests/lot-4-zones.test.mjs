@@ -5,7 +5,7 @@ import { rectOfShape, pointInRect, contiguousRects, anyShapeTakes } from "../mod
 
 const cube = (x, y, side=100) => ({ x0: x, y0: y, x1: x + side, y1: y + side });
 
-describe("§286 : zones de plusieurs formes", () => {
+describe("§286: areas of several shapes", () => {
   it("rectangle of a region shape, anchor included; not for a circle", () => {
     expect(rectOfShape({ type: "rectangle", x: 100, y: 200, width: 50, height: 60 })).toEqual({ x0: 100, y0: 200, x1: 150, y1: 260 });
     expect(rectOfShape({ type: "rectangle", x: 100, y: 200, width: 50, height: 60, anchorX: 0.5, anchorY: 0.5 })).toEqual({ x0: 75, y0: 170, x1: 125, y1: 230 });
@@ -17,8 +17,8 @@ describe("§286 : zones de plusieurs formes", () => {
   it("Fire Storm: Cubes joined by a face are contiguous, a lone corner is not enough", () => {
     expect(contiguousRects([cube(0, 0)])).toBe(true);
     expect(contiguousRects([cube(0, 0), cube(100, 0), cube(200, 0), cube(200, 100)])).toBe(true);
-    expect(contiguousRects([cube(0, 0), cube(50, 50)])).toBe(true);   // chevauchement
-    expect(contiguousRects([cube(0, 0), cube(100, 100)])).toBe(false);   // coin seul
+    expect(contiguousRects([cube(0, 0), cube(50, 50)])).toBe(true);   // overlap
+    expect(contiguousRects([cube(0, 0), cube(100, 100)])).toBe(false);   // corner only
     expect(contiguousRects([cube(0, 0), cube(100, 0), cube(400, 0)])).toBe(false);   // an isolated Cube
   });
 
@@ -32,7 +32,7 @@ describe("§286 : zones de plusieurs formes", () => {
     expect(anyShapeTakes([{ inShape: true, lineOfEffect: false }, { inShape: false, lineOfEffect: true }])).toEqual({ inVolume: null, lineOfEffect: false });
     // Outside every Sphere.
     expect(anyShapeTakes([{ inShape: false, lineOfEffect: true }, { inShape: false, lineOfEffect: null }])).toEqual({ inVolume: false, lineOfEffect: null });
-    // Cubes : appartenance inconnue (null) — l'origine qui l'atteint suffit.
+    // Cubes: unknown membership (null) — the origin that reaches it is enough.
     expect(anyShapeTakes([{ inShape: null, lineOfEffect: null }])).toEqual({ inVolume: null, lineOfEffect: null });
   });
 });

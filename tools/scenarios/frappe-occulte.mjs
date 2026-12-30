@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") ) { ctx.log("Kaalisti missing: not applicable"); return; }
     const warlock = await ctx.token("Kaalisti");
     // A target that survives the hit (the Zombi, 22 HP at most, died from the sword and the 4d8: at 0 HP, no Prone):
     // Rahadin (M).
@@ -72,20 +72,20 @@ export default {
     };
 
     const first = await hits(/Frappe occulte|Eldritch Smite/i);
-    if ( !ctx.expect(!!first, `Porte-Fardeau touche ${target.name} (10 essais au plus)`) ) return;
-    ctx.expect((first.asked ?? []).some(l => /Frappe occulte|Eldritch Smite/i.test(l)), `Frappe occulte proposée (${(first.asked ?? []).join(" / ") || "aucune question"})`);
+    if ( !ctx.expect(!!first, `Porte-Fardeau hits ${target.name} (10 tries at most)`) ) return;
+    ctx.expect((first.asked ?? []).some(l => /Frappe occulte|Eldritch Smite/i.test(l)), `Frappe occulte offered (${(first.asked ?? []).join(" / ") || "no question"})`);
     const smite = first.damage?.flags?.[MODULE_ID]?.smite;
-    ctx.expect((smite?.kind === "rider") && (smite?.formula === "4d8") && (smite?.type === "force"), `+4d8 de force sur le jet (${JSON.stringify(smite)})`);
-    ctx.expect((await pactValue()) === 1, `un emplacement de pacte dépensé (2 → ${await pactValue()})`);
+    ctx.expect((smite?.kind === "rider") && (smite?.formula === "4d8") && (smite?.type === "force"), `+4d8 force on the roll (${JSON.stringify(smite)})`);
+    ctx.expect((await pactValue()) === 1, `one pact slot spent (2 → ${await pactValue()})`);
     await pause(1500);
     const prone = (await ctx.engine("stats", { tokenId: target.id }))?.statuses?.includes("prone");
-    ctx.expect(prone === true, `${target.name} est À terre (${prone})`);
+    ctx.expect(prone === true, `${target.name} is À terre (${prone})`);
 
     // Still Kaalisti's turn: a second hit no longer offers it.
     await ctx.call("set-status", { tokenId: target.id, statusId: "prone", active: false }).catch(() => {});
     const second = await hits(/Frappe occulte|Eldritch Smite/i);
-    if ( !ctx.expect(!!second, "second coup qui touche (10 essais au plus)") ) return;
-    ctx.expect(!(second.asked ?? []).some(l => /Frappe occulte|Eldritch Smite/i.test(l)), `une fois par tour : plus proposée (${(second.asked ?? []).join(" / ") || "aucune question"})`);
-    ctx.expect((await pactValue()) === 1, `aucun autre emplacement dépensé (${await pactValue()})`);
+    if ( !ctx.expect(!!second, "second hitting strike (10 tries at most)") ) return;
+    ctx.expect(!(second.asked ?? []).some(l => /Frappe occulte|Eldritch Smite/i.test(l)), `once per turn: not offered again (${(second.asked ?? []).join(" / ") || "no question"})`);
+    ctx.expect((await pactValue()) === 1, `no other slot spent (${await pactValue()})`);
   }
 };

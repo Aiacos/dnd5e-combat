@@ -8,8 +8,8 @@
  *  2. the Cible has the halved Speed;
  *  3. the Allié does not, its Speed is unchanged;
  *  4. the Lanceur does not either;
- *  5. NOT a pass criterion: a window asking the caster whom to spare is step 2 of the issue, not written yet. The windows seen at the cast
- *     are only logged (setting « creatures of your choice » areas on its default, `mixed`; the runner pins `never`);
+ *  5. here the caster is never asked whom to spare (setting `never`): every creature follows the default rule, by its side. The question, and
+ *     an answer that outlives a change of side, are `spirit-guardians-choice` and `spirit-guardians-choice-settings` (step 2);
  *  6. the Héros walks in after the cast: no effect, Speed unchanged;
  *  7. the Lanceur walks towards the Cible and the Allié, both outside: the Emanation reaches both, only the Cible is slowed;
  *     The Allié made hostile inside is slowed at once; friendly again, it no longer is; the same by its faction (a relation made hostile,
@@ -62,7 +62,7 @@ export default {
       await wipe(null);
     };
     const move = async (t, x, y, elevation=0) => { await ctx.call("move-token", { tokenId: t.id, x, y, elevation }); await pause(1500); };
-    const choice = await ctx.engine("setting", { key: "zoneChoice", value: "mixed" });
+    const choice = await ctx.engine("setting", { key: "zoneChoice", value: "never" });
     const factions = await ctx.engine("factions", { op: "snapshot" });
     ctx.restore(async () => {
       await ctx.engine("factions", { op: "restore", value: factions.value, clear: true });

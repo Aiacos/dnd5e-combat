@@ -14,9 +14,9 @@ describe("near a wall (§192)", () => {
   it("a wall on the edge of the cell touches it, a wall beside it does not", () => {
     expect(segmentTouchesRect({ x: 100, y: 0 }, { x: 100, y: 300 }, cell)).toBe(true);     // along the left edge
     expect(segmentTouchesRect({ x: 0, y: 200 }, { x: 300, y: 200 }, cell)).toBe(true);     // along the bottom edge
-    expect(segmentTouchesRect({ x: 50, y: 0 }, { x: 50, y: 300 }, cell)).toBe(false);      // une demi-case plus loin
-    expect(segmentTouchesRect({ x: 0, y: 0 }, { x: 300, y: 300 }, cell)).toBe(true);       // la diagonale traverse
-    expect(segmentTouchesRect({ x: 0, y: 250 }, { x: 300, y: 250 }, cell)).toBe(false);    // sous la case
+    expect(segmentTouchesRect({ x: 50, y: 0 }, { x: 50, y: 300 }, cell)).toBe(false);      // half a cell farther
+    expect(segmentTouchesRect({ x: 0, y: 0 }, { x: 300, y: 300 }, cell)).toBe(true);       // the diagonal crosses
+    expect(segmentTouchesRect({ x: 0, y: 250 }, { x: 300, y: 250 }, cell)).toBe(false);    // under the cell
   });
   it("the tolerance catches a wall drawn slightly to the side", () => {
     expect(segmentTouchesRect({ x: 92, y: 0 }, { x: 92, y: 300 }, cell, 10)).toBe(true);
@@ -45,8 +45,8 @@ describe("speed and cost", () => {
     expect(climbMultiplier({ walk: 30 })).toBe(2);
     expect(climbMultiplier({ walk: 30, climb: 30 })).toBe(1);
   });
-  it("les cases qu'on peut monter : budget, plafond, limite", () => {
-    // 30 ft restants, 5 ft la case, ×2 : trois cases.
+  it("the cells one can climb: budget, ceiling, limit", () => {
+    // 30 ft left, 5 ft per cell, ×2: three cells.
     expect(climbableCells({ remaining: 30, gridDistance: 5, multiplier: 2 })).toBe(3);
     expect(climbableCells({ remaining: 30, gridDistance: 5, multiplier: 1 })).toBe(6);
     expect(climbableCells({ remaining: 30, gridDistance: 5, multiplier: 1, ceilingCells: 2 })).toBe(2);
@@ -57,7 +57,7 @@ describe("speed and cost", () => {
   });
 });
 
-describe("chute", () => {
+describe("falling", () => {
   it("Prone, Incapacitated, Grappled or without speed: one falls", () => {
     expect(climbFallReason({ speed: 30 })).toBeNull();
     expect(climbFallReason({ prone: true, speed: 30 })).toBe("prone");
@@ -72,17 +72,17 @@ describe("chute", () => {
   });
 });
 
-describe("occupation en trois dimensions", () => {
+describe("occupancy in three dimensions", () => {
   it("a climber above a creature on the ground does not occupy its cell", () => {
     expect(overlapsVertically({ elevation: 0, depth: 1 }, { elevation: 0, depth: 1 }, 5)).toBe(true);
     expect(overlapsVertically({ elevation: 10, depth: 1 }, { elevation: 0, depth: 1 }, 5)).toBe(false);
     expect(overlapsVertically({ elevation: 5, depth: 1 }, { elevation: 0, depth: 1 }, 5)).toBe(true);   // head against feet: contact
-    expect(overlapsVertically({ elevation: 5, depth: 1 }, { elevation: 0, depth: 2 }, 5)).toBe(true);   // un Grand de 10 ft
+    expect(overlapsVertically({ elevation: 5, depth: 1 }, { elevation: 0, depth: 2 }, 5)).toBe(true);   // a Large one 10 ft tall
     expect(overlapsVertically({ elevation: 15, depth: 1 }, { elevation: 0, depth: 2 }, 5)).toBe(false);
   });
 });
 
-describe("plafonds (§192, lot 2)", () => {
+describe("ceilings (§192, batch 2)", () => {
   it("the ability comes from a known identifier or a `climbsCeilings` content entry", () => {
     expect(grantsCeiling("spider-climb")).toBe(true);
     expect(grantsCeiling("slippers-of-spider-climbing")).toBe(true);
@@ -95,7 +95,7 @@ describe("plafonds (§192, lot 2)", () => {
   });
   it("hanging from the ceiling, the feet are at the ceiling minus the height", () => {
     expect(ceilingPerch(20, 1, 5)).toBe(15);
-    expect(ceilingPerch(20, 2, 5)).toBe(10);   // un Grand de 10 ft
+    expect(ceilingPerch(20, 2, 5)).toBe(10);   // a Large one 10 ft tall
     expect(ceilingPerch(Infinity, 1, 5)).toBeNull();
     expect(hangsFrom(15, 1, 5, 20)).toBe(true);
     expect(hangsFrom(10, 1, 5, 20)).toBe(false);
@@ -116,7 +116,7 @@ describe("plafonds (§192, lot 2)", () => {
   });
 });
 
-describe("escalade, contenu (§195)", () => {
+describe("climbing, content (§195)", () => {
   it("Slippers do not give the ceiling on a slippery surface, the other abilities do", () => {
     const slippers = SHIPPED["slippers-of-spider-climbing"];
     expect(grantsCeiling("slippers-of-spider-climbing", slippers)).toBe(true);
@@ -133,7 +133,7 @@ describe("escalade, contenu (§195)", () => {
     expect(SHIPPED["athlete"].grantsSpeeds).toEqual({ climb: "walk" });
     expect(grantedSpeedChanges({ climb: "walk" }, 30)).toEqual([{ key: "system.attributes.movement.climb", type: "upgrade", value: "30" }]);
     expect(grantedSpeedChanges({ swim: 20, climb: "walk" }, 25).map(c => c.value)).toEqual(["20", "25"]);
-    expect(grantedSpeedChanges({ climb: "walk" }, 0)).toEqual([]);   // sans Vitesse, rien
+    expect(grantedSpeedChanges({ climb: "walk" }, 0)).toEqual([]);   // without a Speed, nothing
   });
   it("a granted speed effect is rewritten only if its changes differ", () => {
     const wanted = grantedSpeedChanges({ climb: "walk" }, 30);
@@ -175,11 +175,11 @@ describe("escalade, contenu (§195)", () => {
   });
 });
 
-describe("se hisser sur un rebord (§209)", async () => {
+describe("hoisting oneself onto a ledge (§209)", async () => {
   const { ledgeRise, ledgeCost } = await import("../module/scripts/core/movement/climb.mjs");
   it("the ledge must be above the feet and within reach of the head, with room above", () => {
     expect(ledgeRise({ feet: 15, height: 5, ground: 20 })).toBe(5);          // head level with the roof
-    expect(ledgeRise({ feet: 15, height: 5, ground: 25 })).toBeNull();       // trop haut
+    expect(ledgeRise({ feet: 15, height: 5, ground: 25 })).toBeNull();       // too high
     expect(ledgeRise({ feet: 15, height: 5, ground: 15 })).toBeNull();       // not higher than the feet
     expect(ledgeRise({ feet: 15, height: 5, ground: 20, ceiling: 22 })).toBeNull();   // no room to stand there
     expect(ledgeRise({ feet: 15, height: 5, ground: NaN })).toBeNull();

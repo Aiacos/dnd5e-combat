@@ -17,7 +17,7 @@ describe("compendium \"GM Tools\" (§56)", () => {
     for ( const doc of macroDocuments() ) expect(() => new AsyncFunction(doc.command), doc.name).not.toThrow();
   });
 
-  it("ids stables, au format Foundry, et distincts", () => {
+  it("stable ids, in the Foundry format, and distinct", () => {
     const ids = macroDocuments().map(d => d._id);
     for ( const id of ids ) expect(id).toMatch(/^[A-Za-z0-9]{16}$/);
     expect(new Set(ids).size).toBe(ids.length);

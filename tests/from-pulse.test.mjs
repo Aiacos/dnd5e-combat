@@ -21,14 +21,14 @@ describe("fromPulseReached", () => {
 });
 
 describe("the schema", () => {
-  it("`obscures` : true ou { fromPulse }", () => {
+  it("`obscures`: true or { fromPulse }", () => {
     expect(validateEntry({ obscures: true })).toEqual([]);
     expect(validateEntry({ obscures: { fromPulse: 4 } })).toEqual([]);
     for ( const bad of [false, {}, { fromPulse: 0 }, { fromPulse: 1.5 }, { fromPulse: 4, extra: 1 }] ) {
       expect(validateEntry({ obscures: bad }), JSON.stringify(bad)).toEqual(["obscures: true or { fromPulse }"]);
     }
   });
-  it("`difficultTerrain.fromPulse` : un entier positif", () => {
+  it("`difficultTerrain.fromPulse`: a positive integer", () => {
     expect(validateEntry({ difficultTerrain: { fromPulse: 4 } })).toEqual([]);
     expect(validateEntry({ difficultTerrain: { fromPulse: 0 } })).toEqual(["difficultTerrain.fromPulse: a positive integer"]);
   });

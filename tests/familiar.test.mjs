@@ -6,13 +6,13 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const M = "dnd5e-combat";
 
-describe("familiers (§107)", () => {
+describe("familiars (§107)", () => {
   it("receive the base actions, except those that attack — Help included", () => {
     const kinds = familiarBasicKinds(BASIC_ACTIONS);
     expect(kinds).toContain("help");
     expect(kinds).toContain("dodge");
     expect(kinds).not.toContain("unarmed");
-    expect(kinds).not.toContain("improvised");   // §213 : une attaque d'arme
+    expect(kinds).not.toContain("improvised");   // §213: a weapon attack
     expect(kinds).toHaveLength(Object.keys(BASIC_ACTIONS).length - 2);
     expect(familiarBasicKinds({ a: {}, b: { attack: true } })).toEqual(["a"]);
   });

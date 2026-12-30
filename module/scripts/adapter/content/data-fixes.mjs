@@ -2,8 +2,18 @@
  * O1 (SPEC §335): the fix of an item's premium data (`dataFixes`, core/content/data-fixes.mjs) on a dnd5e document.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { dataFixPlan, planIsEmpty, castFixes } from "../../core/content/data-fixes.mjs";
+import { dataFixPlan, planIsEmpty, castFixes, withDataFixes } from "../../core/content/data-fixes.mjs";
+import { reachFixes } from "../../core/content/monster-reach.mjs";
+import { MONSTER_REACHES } from "../../content/monster-reaches.mjs";
 import { contentOf } from "./content.mjs";
+
+export const DATA_FIXES_SETTING = "dataFixes";
+
+/** Does this world want the premium data fixed on creation? */
+export const dataFixesOn = () => game.settings.get(MODULE_ID, DATA_FIXES_SETTING) === true;
+
+/** What names a creature in MONSTER_REACHES: its compendium source, or its id in the compendium. */
+const creatureKeys = actor => ({ source: actor?._stats?.compendiumSource ?? actor?.flags?.dnd5e?.sourceId ?? null, id: actor?.id ?? null });
 
 /** What the item that casts this spell copy declares for its "cast" activity (`spellFixes.<id d'activité>`), or null. */
 function spellFixesFor(item) {
@@ -18,10 +28,38 @@ export function dataFixPlanOf(item) {
   if ( item?.documentName !== "Item" ) return null;
   // `spellFixes`: the copy of a spell that a "cast" activity casts (`flags.dnd5e.cachedFor`) also receives what the item that
   // casts it declares for that activity (Wand of Fear: "Fear (18 m Cone)").
-  const fixes = castFixes(contentOf(item).entry?.dataFixes, spellFixesFor(item));
-  if ( !fixes ) return null;
-  const plan = dataFixPlan(item.toObject(), fixes);
+  const own = castFixes(contentOf(item).entry?.dataFixes, spellFixesFor(item));
+  const source = item.toObject();
+  // Core#523: a monster's attack whose reach is missing or wrong, by creature.
+  const fixes = [...(own ?? []), ...((item.actor ? reachFixes(MONSTER_REACHES, source, creatureKeys(item.actor)) : null) ?? [])];
+  if ( !fixes.length ) return null;
+  const plan = dataFixPlan(source, fixes);
   return planIsEmpty(plan) ? null : plan;
+}
+
+/**
+ * Core#523: the items of a form (source data), with the reaches of its creature missing or wrong in the compendium. A transformed actor keeps no trace of the
+ * creature it became: nothing can be fixed once it exists.
+ * @param {object[]} items
+ * @param {Actor} creature  The creature whose form is taken.
+ * @returns {object[]}  The same array when nothing changes.
+ */
+export function withFormReaches(items, creature) {
+  let changed = false;
+  const fixed = items.map(item => {
+    const { data, fields } = withDataFixes(item, reachFixes(MONSTER_REACHES, item, creatureKeys(creature)));
+    changed ||= fields.length > 0;
+    return data;
+  });
+  return changed ? fixed : items;
+}
+
+/** Core#523: the creature to transform into — a copy in memory, never written, when one of its reaches is missing or wrong. */
+export function formWithReaches(creature) {
+  if ( !dataFixesOn() ) return creature;
+  const { items } = creature.toObject();
+  const fixed = withFormReaches(items, creature);
+  return (fixed === items) ? creature : creature.clone({ items: fixed }, { keepId: true, pack: null });
 }
 
 /**

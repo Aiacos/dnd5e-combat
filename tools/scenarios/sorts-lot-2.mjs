@@ -20,7 +20,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc et Zombi requis : non applicable"); return; }
+    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Zombi required: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const ids = {};
@@ -47,10 +47,10 @@ export default {
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await clear(); await ctx.setHp(zombi, zhp); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const cast = async key => {
       const used = await ctx.use({ tokenId: cleric.id, itemId: ids[key], consume: false, targetTokenIds: [zombi.id] });
@@ -82,28 +82,28 @@ export default {
         if ( t.save.success ) {
           if ( seen.saved ) continue;
           seen.saved = true;
-          ctx.expect(!!from(SHORT_DANCE), `sauvegarde réussie (${t.save.total}) : danse courte posée`);
-          ctx.expect(still, `danse courte : Vitesses à 0 (${JSON.stringify(speed)})`);
-          ctx.expect(!more("zombi", "disadvantage") && !more("cleric", "advantage"), "danse courte : aucune raison d'attaque ajoutée");
+          ctx.expect(!!from(SHORT_DANCE), `successful save (${t.save.total}): short dance placed`);
+          ctx.expect(still, `short dance: Speeds at 0 (${JSON.stringify(speed)})`);
+          ctx.expect(!more("zombi", "disadvantage") && !more("cleric", "advantage"), "short dance: no attack reason added");
         } else {
           if ( seen.failed ) continue;
           seen.failed = true;
           const dance = from(CHARMED_DANCE);
-          ctx.expect(!!dance, `sauvegarde ratée (${t.save.total}) : danse sous Charmé posée`);
-          ctx.expect(still, `danse : Vitesses à 0 (${JSON.stringify(speed)})`);
+          ctx.expect(!!dance, `failed save (${t.save.total}): dance under Charmé placed`);
+          ctx.expect(still, `dance: Speeds at 0 (${JSON.stringify(speed)})`);
           ctx.expect((dance?.system?.changes ?? dance?.changes ?? []).some(c => c.key === "system.abilities.dex.save.roll.mode"),
-            "danse : Désavantage aux JS de Dextérité dans les changements");
-          ctx.expect(more("zombi", "disadvantage") === 1, `le Zombi attaque avec le Désavantage (${JSON.stringify(r.zombi.disadvantage)})`);
-          ctx.expect(more("cleric", "advantage") === 1, `le Clerc l'attaque avec l'Avantage (${JSON.stringify(r.cleric.advantage)})`);
+            "dance: Disadvantage on Dexterity saves in the changes");
+          ctx.expect(more("zombi", "disadvantage") === 1, `the Zombi attacks with Disadvantage (${JSON.stringify(r.zombi.disadvantage)})`);
+          ctx.expect(more("cleric", "advantage") === 1, `the Clerc attacks it with Advantage (${JSON.stringify(r.cleric.advantage)})`);
         }
       }
-      ctx.expect(seen.failed && seen.saved, `les deux issues vues (ratée : ${seen.failed}, réussie : ${seen.saved})`);
+      ctx.expect(seen.failed && seen.saved, `both outcomes seen (failed: ${seen.failed}, successful: ${seen.saved})`);
     });
 
     await part("Épine mentale", async () => {
       let t = null;
       for ( let n = 1; (n <= 15) && !(t?.save && !t.save.success); n++ ) { await clear(); await ctx.setHp(zombi, zhp); t = await cast("spike"); }
-      if ( !ctx.expect(t?.save?.success === false, "sauvegarde ratée obtenue") ) return;
+      if ( !ctx.expect(t?.save?.success === false, "failed save obtained") ) return;
       const unseen = r => r.disadvantage.some(k => /unseen|invisible/i.test(k));
       const sees = async () => (await ctx.engine("sees", { observerId: cleric.id, targetId: zombi.id }))?.sees === true;
       /** Invisible then Hidden (the engine's Stealth, DC 30): what the Cleric sees in each case. */
@@ -120,16 +120,16 @@ export default {
         return out;
       };
       const spiked = await look();
-      ctx.expect(!unseen(spiked.reasons), `Zombi Invisible : pas de Désavantage pour le Clerc (${JSON.stringify(spiked.reasons.disadvantage)})`);
-      ctx.expect(spiked.invisibleSeen, "Zombi Invisible : toujours vu du Clerc");
-      ctx.expect(spiked.hiddenSeen, "Zombi caché : toujours vu du Clerc");
+      ctx.expect(!unseen(spiked.reasons), `Zombi Invisible: no Disadvantage for the Clerc (${JSON.stringify(spiked.reasons.disadvantage)})`);
+      ctx.expect(spiked.invisibleSeen, "Zombi Invisible: still seen by the Clerc");
+      ctx.expect(spiked.hiddenSeen, "Zombi hidden: still seen by the Clerc");
       // Without Mind Spike, Invisible and Stealth apply again: the proof that it is really the spell.
       for ( const e of await ctx.effects(zombi) ) {
         if ( !before.zombi.has(e._id ?? e.id) && /Spike|Épine/i.test(e.name ?? "") ) await ctx.call("remove-embedded-effect", { ...zombiTarget, effectId: e._id ?? e.id });
       }
       const plain = await look();
-      ctx.expect(unseen(plain.reasons) && !plain.invisibleSeen, `sans l'Épine, l'Invisible gêne de nouveau (${JSON.stringify(plain.reasons.disadvantage)})`);
-      ctx.expect(!plain.hiddenSeen, "sans l'Épine, le Zombi caché échappe au Clerc");
+      ctx.expect(unseen(plain.reasons) && !plain.invisibleSeen, `without the Épine, Invisible hampers again (${JSON.stringify(plain.reasons.disadvantage)})`);
+      ctx.expect(!plain.hiddenSeen, "without the Épine, the hidden Zombi escapes the Clerc");
     });
 
     await part("Aliénation", async () => {
@@ -137,11 +137,11 @@ export default {
       await selfEffect("befuddle", "Essai : Aliénation");
       await pause(500);
       const spell = await ctx.engine("issues", { tokenId: cleric.id, itemId: ids.bolt });
-      ctx.expect(spell.length === blank.length + 1, `un sort a un souci de plus (${spell.join(" | ")})`);
+      ctx.expect(spell.length === blank.length + 1, `a spell has one more issue (${spell.join(" | ")})`);
       const mace = await ctx.itemId(cleric.id, "mace").catch(() => null);
       if ( mace ) {
         const weapon = await ctx.engine("issues", { tokenId: cleric.id, itemId: mace });
-        ctx.expect(!weapon.some(l => /Magi/i.test(l)), `l'arme reste permise (${weapon.join(" | ") || "aucun souci"})`);
+        ctx.expect(!weapon.some(l => /Magi/i.test(l)), `the weapon stays allowed (${weapon.join(" | ") || "no issue"})`);
       }
     });
 
@@ -150,8 +150,8 @@ export default {
       await selfEffect("foresight", "Essai : Prémonition");
       await pause(500);
       const r = { cleric: await reasons(cleric, zombi, ids.bolt), zombi: await reasons(zombi, cleric, slam) };
-      ctx.expect(r.cleric.advantage.length === base.cleric.advantage.length + 1, `le porteur attaque avec l'Avantage (${JSON.stringify(r.cleric.advantage)})`);
-      ctx.expect(r.zombi.disadvantage.length === base.zombi.disadvantage.length + 1, `le Zombi l'attaque avec le Désavantage (${JSON.stringify(r.zombi.disadvantage)})`);
+      ctx.expect(r.cleric.advantage.length === base.cleric.advantage.length + 1, `the bearer attacks with Advantage (${JSON.stringify(r.cleric.advantage)})`);
+      ctx.expect(r.zombi.disadvantage.length === base.zombi.disadvantage.length + 1, `the Zombi attacks it with Disadvantage (${JSON.stringify(r.zombi.disadvantage)})`);
     });
   }
 };

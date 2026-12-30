@@ -29,7 +29,7 @@ export function originalOf(actor) {
   return game.actors.get(actor.getFlag("dnd5e", "originalActor")) ?? actor;
 }
 
-/** Le niveau de druide de l'acteur (d'origine). */
+/** The Druid level of the (original) actor. */
 function druidLevel(actor) {
   return Number(originalOf(actor)?.classes?.druid?.system?.levels) || 0;
 }
@@ -78,7 +78,7 @@ export function formExpiry(activity, now=game.time.worldTime) {
 }
 
 /* -------------------------------------------- */
-/*  Transformer, revenir (MJ actif)             */
+/*  Transforming, reverting (active GM)         */
 /* -------------------------------------------- */
 
 const REVERT_ACTIVITY = "dnd5eCombatRevrt";
@@ -200,7 +200,7 @@ export function formShouldEnd(actor) {
   return formMustEnd({ hp: actor.system?.attributes?.hp?.value, statuses: Array.from(actor.statuses ?? []) }, INCAPACITATING);
 }
 
-/** Les acteurs dont la forme a fait son temps. */
+/** The actors whose form has run its time. */
 export function expiredForms(now=game.time.worldTime) {
   return game.actors.filter(a => {
     const at = isWildShaped(a) ? a.getFlag(MODULE_ID, "wildShape")?.expiresAt : null;

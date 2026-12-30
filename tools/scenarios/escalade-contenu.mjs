@@ -24,7 +24,7 @@ export default {
   async run(ctx) {
     const packs = JSON.stringify(await ctx.call("list-compendiums", {}).catch(() => null) ?? "");
     if ( !packs.includes("dnd-players-handbook.spells") || !packs.includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Manuel des joueurs ou Guide du maître absent : non applicable");
+      ctx.log("Player's Handbook or Dungeon Master's Guide missing: not applicable");
       return;
     }
     const hero = await ctx.token("Guerrier");
@@ -78,27 +78,27 @@ export default {
     // 1. Athlete: a real climb speed, equal to the Speed.
     let s = await state(hero);
     const walk = s.speed?.speed;
-    if ( !ctx.expect(!s.speed?.native && (s.room?.multiplier === 2), `sans capacité : pas de vitesse d'escalade (×${s.room?.multiplier}, Vitesse ${walk})`) ) return;
+    if ( !ctx.expect(!s.speed?.native && (s.room?.multiplier === 2), `without a feature: no climb speed (×${s.room?.multiplier}, Speed ${walk})`) ) return;
     const athleteId = await ctx.ensureItem(hero, `${PHB}feats.Item.phbftAthlete0000`);
     s = await waitFor(async () => { const now = await state(hero); return now.speed?.native ? now : null; });
     ctx.expect(!!s && (s.grants.length === 1) && (s.speed.speed === walk) && (s.room?.multiplier === 1),
-      `Athlète : effet « ${s?.grants?.[0]?.name ?? "—"} », vitesse d'escalade ${s?.speed?.speed ?? "—"} ft (Vitesse ${walk}), coût ×${s?.room?.multiplier ?? "—"}`);
+      `Athlète: effect « ${s?.grants?.[0]?.name ?? "—"} », climb speed ${s?.speed?.speed ?? "—"} ft (Speed ${walk}), cost ×${s?.room?.multiplier ?? "—"}`);
     if ( await fight([hero]) ) {
       const up = await ctx.engine("climb", { tokenId: hero.id, cells: 2 });
       const m = await ctx.engine("movement", { tokenId: hero.id });
-      ctx.expect(up.done && (up.after.elevation === 10) && (m.combat?.spent === 10), `en combat, 2 cases d'escalade : élévation ${up.after.elevation}, ${m.combat?.spent} ft dépensés (×1)`);
+      ctx.expect(up.done && (up.after.elevation === 10) && (m.combat?.spent === 10), `in combat, 2 climbing squares: elevation ${up.after.elevation}, ${m.combat?.spent} ft spent (×1)`);
     }
     await endFight();
     await reset(hero);
     await removeItem(hero, athleteId);
     s = await waitFor(async () => { const now = await state(hero); return now.grants.length ? null : now; });
-    ctx.expect(!!s && !s.speed?.native, `Athlète retiré : l'effet tombe (${s ? "plus de vitesse d'escalade" : "effet resté"})`);
+    ctx.expect(!!s && !s.speed?.native, `Athlète removed: the effect drops (${s ? "no more climb speed" : "effect left"})`);
 
     // 2. Spider Climb: the effect's climb speed is the Speed.
     const spiderId = await ctx.ensureItem(hero, `${PHB}spells.Item.phbsplSpiderClim`, { system: { method: "atwill" } });
     await ctx.use({ tokenId: hero.id, itemId: spiderId, targetTokenIds: [hero.id], collectMs: 1500 });
     s = await waitFor(async () => { const now = await state(hero); return now.walksCeilings ? now : null; });
-    ctx.expect(!!s && s.speed?.native && (s.speed.speed === walk), `Pattes d'araignée : vitesse d'escalade ${s?.speed?.speed ?? "—"} ft (Vitesse ${walk})`);
+    ctx.expect(!!s && s.speed?.native && (s.speed.speed === walk), `Pattes d'araignée: climb speed ${s?.speed?.speed ?? "—"} ft (Speed ${walk})`);
     await ctx.removeEffectsFrom(hero, "spider-climb");
     await removeItem(hero, spiderId);
     await pause(800);
@@ -106,20 +106,20 @@ export default {
     // 3. Acrobatic Movement: run on the wall on its turn, fall at the end of its turn.
     const acroId = await ctx.ensureItem(zombi, `${PHB}classes.Item.phbmnkAcrobaticM`);
     s = await waitFor(async () => { const now = await state(zombi); return now.canRun ? now : null; });
-    if ( ctx.expect(!!s && s.walls.length, `Mouvement acrobatique, hors combat, contre le mur : « Courir sur le mur » proposé (${!!s})`) ) {
-      if ( ctx.expect(await fight([zombi, hero]), "combat : tour du Zombi") ) {
+    if ( ctx.expect(!!s && s.walls.length, `Mouvement acrobatique, out of combat, against the wall: « Courir sur le mur » offered (${!!s})`) ) {
+      if ( ctx.expect(await fight([zombi, hero]), "combat: Zombi's turn") ) {
         s = await state(zombi);
-        ctx.expect(s.canRun, `à son tour : « Courir sur le mur » proposé (${s.canRun})`);
+        ctx.expect(s.canRun, `on its turn: « Courir sur le mur » offered (${s.canRun})`);
         const run = await ctx.engine("climb", { tokenId: zombi.id, cells: 2, acrobatic: true });
         await pause(1200);
         s = await state(zombi);
-        ctx.expect(run.done && (run.after.elevation === 10) && s.acrobatic && s.climbing, `court 2 cases sur le mur : élévation ${run.after.elevation}, drapeau acrobatique ${s.acrobatic}`);
+        ctx.expect(run.done && (run.after.elevation === 10) && s.acrobatic && s.climbing, `runs 2 squares on the wall: elevation ${run.after.elevation}, acrobatic flag ${s.acrobatic}`);
         await ctx.nextTurn();
         const fell = await waitFor(async () => { const now = await state(zombi); return (now.position.elevation === 0) && !now.climbing && !now.falling ? now : null; }, 30);
         const why = (await ctx.engineLog()).filter(l => /Zombi: falls off the wall \(acrobatic/.test(l)).at(-1);
-        ctx.expect(!!fell && !!why, `fin de son tour au mur : il tombe (élévation ${fell?.position.elevation ?? "—"} ; ${why ?? "raison absente du journal"})`);
+        ctx.expect(!!fell && !!why, `end of its turn on the wall: it falls (elevation ${fell?.position.elevation ?? "—"}; ${why ?? "reason missing from the log"})`);
         s = await state(zombi);
-        ctx.expect(!s.canRun, `au tour du Guerrier : plus de « Courir sur le mur » pour le Zombi (${s.canRun})`);
+        ctx.expect(!s.canRun, `on the Guerrier's turn: no more « Courir sur le mur » for the Zombi (${s.canRun})`);
       }
       await endFight();
     }
@@ -129,7 +129,7 @@ export default {
     // 4. Slippers of Spider Climbing and slippery surface.
     const slippersId = await ctx.ensureItem(hero, DMG, { system: { equipped: true, attuned: true } });
     s = await waitFor(async () => { const now = await state(hero); return (now.walksCeilings && now.speed?.native) ? now : null; });
-    if ( !ctx.expect(!!s && s.canCeiling && !s.slippery, `Pantoufles portées : vitesse d'escalade ${s?.speed?.speed ?? "—"}, plafond proposé ${s?.canCeiling ?? "—"}`) ) return;
+    if ( !ctx.expect(!!s && s.canCeiling && !s.slippery, `Pantoufles worn: climb speed ${s?.speed?.speed ?? "—"}, offered cap ${s?.canCeiling ?? "—"}`) ) return;
     const greaseId = await ctx.ensureItem(paladin, `${PHB}spells.Item.phbsplGrease0000`, { system: { method: "atwill" } });
     const b = await ctx.box(hero);
     const used = await ctx.use({ tokenId: paladin.id, itemId: greaseId, activityType: "save", consume: false,
@@ -137,17 +137,17 @@ export default {
     if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(1500);
-    await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: false }).catch(() => {});   // la Graisse a pu le renverser
+    await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: false }).catch(() => {});   // the Grease may have knocked it Prone
     await pause(800);
     s = await state(hero);
     ctx.expect(!!used.regionId && s.slippery && !s.walksCeilingsHere && !s.canCeiling,
-      `dans la Graisse : surface glissante ${s.slippery}, plafond par les Pantoufles ${s.walksCeilingsHere}, « Grimper au plafond » ${s.canCeiling ? "proposé" : "refusé"}`);
+      `in the Graisse: slippery surface ${s.slippery}, cap from the Pantoufles ${s.walksCeilingsHere}, « Grimper au plafond » ${s.canCeiling ? "offered" : "refused"}`);
     if ( used.regionId ) await ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {});
     s = await waitFor(async () => { const now = await state(hero); return now.canCeiling ? now : null; });
-    ctx.expect(!!s && !s.slippery, `la Graisse retirée : « Grimper au plafond » de nouveau proposé (${!!s})`);
+    ctx.expect(!!s && !s.slippery, `the Graisse removed: « Grimper au plafond » offered again (${!!s})`);
     // On the ceiling, slid by the GM above a pool of Oil (a region of the Oil item, without height bounds): he falls.
     const up = await ctx.engine("climbCeiling", { tokenId: hero.id });
-    if ( ctx.expect(up.done && up.onCeiling, `gagne le plafond par les Pantoufles (${up.after.elevation} ft)`) ) {
+    if ( ctx.expect(up.done && up.onCeiling, `reaches the ceiling with the Pantoufles (${up.after.elevation} ft)`) ) {
       await pause(1500);
       const oilId = await ctx.ensureItem(paladin, `${PHB}equipment.Item.phbagOil00000000`).catch(() => null);
       const { data: pal } = await ctx.call("get-scene-object", { type: "Token", objectId: paladin.id });
@@ -158,10 +158,10 @@ export default {
         regionData: { flags: { dnd5e: { item: `Actor.${pal.actorId}.Item.${oilId}` } } } }).catch(err => ({ error: err.message })) : null;
       const regionId = region?.id ?? region?.regionId ?? region?.region?.id;
       if ( regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: regionId }).catch(() => {}));
-      if ( ctx.expect(!!regionId, `flaque d'huile posée (${regionId ?? region?.error ?? "Huile introuvable"})`) ) {
+      if ( ctx.expect(!!regionId, `oil puddle placed (${regionId ?? region?.error ?? "Huile not found"})`) ) {
         await ctx.call("move-token", { tokenId: hero.id, x: spot.x, y: spot.y, elevation: up.after.elevation });
         const fell = await waitFor(async () => { const now = await state(hero); return (now.position.elevation === 0) && !now.climbing && !now.falling ? now : null; }, 30);
-        ctx.expect(!!fell && !fell.onCeiling, `au-dessus de l'huile, les Pantoufles lâchent : il tombe (élévation ${fell?.position.elevation ?? "—"})`);
+        ctx.expect(!!fell && !fell.onCeiling, `above the oil, the Pantoufles give way: it falls (elevation ${fell?.position.elevation ?? "—"})`);
       }
     }
     await reset(hero);

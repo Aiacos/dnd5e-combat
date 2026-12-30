@@ -26,7 +26,7 @@ describe("O9h: rolled duration", () => {
   });
 });
 
-describe("O9h : enduit d'arme", () => {
+describe("O9h: weapon coating", () => {
   const rule = { damageTypes: ["piercing", "slashing"], ammunition: 3 };
   const items = [
     { id: "a", name: "Club", type: "weapon", kind: "simpleM", damageTypes: ["bludgeoning"], equipped: true },
@@ -49,14 +49,14 @@ describe("O9h : enduit d'arme", () => {
   });
 });
 
-describe("O9h : contenu", () => {
+describe("O9h: content", () => {
   const ids = ["poison-basic", "burnt-othur-fumes", "potion-of-pugilism", "potion-of-resistance", "bead-of-force", "horn-of-blasting",
     "scroll-of-protection", "scroll-of-protection-undead-enchanted", "dust-of-disappearance", "oil-of-slipperiness", "dynamite-stick"];
-  it.each(ids)("%s est déclaré et valide", id => {
+  it.each(ids)("%s is declared and valid", id => {
     expect(CONTENT[id]).toBeTruthy();
     expect(validateEntry(CONTENT[id], { facts: { "activity.weaponKind": true }, at: id })).toEqual([]);
   });
-  it("refuse les formes fautives", () => {
+  it("refuses the malformed forms", () => {
     expect(validateEntry({ coats: { activity: "x" } }, "t").length).toBeGreaterThan(0);
     expect(validateEntry({ backfire: { after: ["FMTcQOb5MZKBohdN"], chance: 120, activity: "q8PShLHyh2ItXbkQ" } }, "t").length).toBeGreaterThan(0);
     expect(validateEntry({ castDuration: { seconds: -1 } }, "t").length).toBeGreaterThan(0);

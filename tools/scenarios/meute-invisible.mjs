@@ -15,7 +15,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, zombi];
     const grid = await ctx.gridSize();
@@ -54,7 +54,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const lend = id => ctx.ensureItem(mage, PHB + id, { system: { method: "atwill" } });
@@ -78,7 +78,7 @@ export default {
       const s = await ctx.engine("summonAt", { tokenId: mage.id, itemId: id, x: z.x + 5 * grid, y: z.y });
       await pause(2500);
       const pack = s?.tokens?.[0];
-      if ( !ctx.expect(!!pack, `${label} : meute invoquée (${pack?.name ?? "rien"})`) ) return null;
+      if ( !ctx.expect(!!pack, `${label}: pack summoned (${pack?.name ?? "nothing"})`) ) return null;
       const since = await ctx.lastMessageId();
       const logBefore = (await ctx.engineLog()).length;
       await ctx.call("move-token", { tokenId: pack.id, x: z.x + grid, y: z.y, elevation: 0 });
@@ -90,23 +90,23 @@ export default {
       return { tick: !!tick, skipped };
     };
 
-    await part("Zombi Invisible", async () => {
-      if ( !ctx.expect(await fight([mage, zombi]), "Invisible : tour du Magicien") ) return;
+    await part("Invisible Zombi", async () => {
+      if ( !ctx.expect(await fight([mage, zombi]), "Invisible: the Magicien's turn") ) return;
       await ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: true });
       await pause(1000);
       const r = await packPasses("Invisible");
       if ( !r ) return;
-      ctx.expect(!r.tick && r.skipped, `Invisible : pas de sauvegarde (sauvegarde ${r.tick ? "jouée" : "aucune"}, journal ${r.skipped ? "« non vu »" : "muet"})`);
+      ctx.expect(!r.tick && r.skipped, `Invisible: no save (save ${r.tick ? "played" : "none"}, log ${r.skipped ? "« non vu »" : "silent"})`);
     });
 
     await part("Détection de l'invisibilité", async () => {
-      if ( !ctx.expect(await fight([mage, zombi]), "Détection : tour du Magicien") ) return;
+      if ( !ctx.expect(await fight([mage, zombi]), "Détection: the Magicien's turn") ) return;
       await ctx.call("set-status", { tokenId: zombi.id, statusId: "invisible", active: true });
       const see = await lend("phbsplSeeInvisib");
       await settled(await ctx.use({ tokenId: mage.id, itemId: see, targetTokenIds: [mage.id], consume: false }));
       const r = await packPasses("Détection");
       if ( !r ) return;
-      ctx.expect(r.tick, `Détection : le lanceur voit le Zombi Invisible → la sauvegarde de la meute (${r.tick ? "jouée" : "aucune"})`);
+      ctx.expect(r.tick, `Détection: the caster sees the invisible Zombi → the pack's save (${r.tick ? "played" : "none"})`);
     });
   }
 };

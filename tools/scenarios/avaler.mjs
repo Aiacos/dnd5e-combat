@@ -22,7 +22,7 @@ export default {
     // Missing from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Ours brun", "Zombi", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun, Zombi ou Kaalisti absent : non applicable"); return; }
+    if ( !["Ours brun", "Zombi", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun, Zombi or Kaalisti missing: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const zombi = await ctx.token("Zombi");
     const warlock = await ctx.token("Kaalisti");
@@ -65,29 +65,29 @@ export default {
       await ctx.settle(used.usageMessageId).catch(() => null);
       await sleep(1000);
     }
-    if ( !ctx.expect(await grappled(), "Étreinte : le Zombi est agrippé par l'Ours") ) return;
+    if ( !ctx.expect(await grappled(), "Étreinte: the Zombi is grappled by the Ours") ) return;
     for ( let i = 0; (i < 20) && !(await swallowedEffect()); i++ ) {
       const used = await ctx.use({ tokenId: bear.id, itemId: swallowItem, activityId: "YorssyWMumAsvzx3", targetTokenIds: [zombi.id],
         usageConfig: { [MODULE_ID]: { legendary: "never" } } });
       await ctx.settle(used.usageMessageId).catch(() => null);
       await sleep(1500);
     }
-    if ( !ctx.expect(!!(await swallowedEffect()), "sauvegarde ratée : le Zombi est avalé (abri total)") ) return;
+    if ( !ctx.expect(!!(await swallowedEffect()), "failed save: the Zombi is swallowed (total cover)") ) return;
     const st = await statuses(zombi);
-    ctx.expect(st.has("blinded") && st.has("restrained"), `Aveuglé et Entravé (${[...st].join(", ")})`);
-    ctx.expect(!st.has("grappled"), "« no longer Grappled » : l'Étreinte a cessé");
-    ctx.expect(await inside(), "posé dans l'espace de l'Ours");
+    ctx.expect(st.has("blinded") && st.has("restrained"), `Aveuglé and Entravé (${[...st].join(", ")})`);
+    ctx.expect(!st.has("grappled"), "« no longer Grappled »: the Étreinte has ended");
+    ctx.expect(await inside(), "placed in the Ours's space");
 
-    // 2. Abri total.
+    // 2. Total Cover.
     const bolt = await ctx.use({ tokenId: warlock.id, identifier: "fire-bolt", activityType: "attack", targetTokenIds: [zombi.id] });
     const shot = await ctx.settle(bolt.usageMessageId).catch(() => null);
     const t = shot?.targets?.find(x => x.token?.endsWith(zombi.id));
-    ctx.expect(t && !t.hit, `Trait de feu sur le Zombi avalé : raté (${t?.reason ?? (t?.hit ? "touché" : "?")})`);
+    ctx.expect(t && !t.hit, `Trait de feu on the swallowed Zombi: missed (${t?.reason ?? (t?.hit ? "hit" : "?")})`);
 
     // 3. Carried along.
     await ctx.call("move-token", { tokenId: bear.id, x: at.x, y: at.y + 2 * grid, elevation: at.elevation });
     await sleep(2000);
-    ctx.expect(await inside(), "l'Ours se déplace : le Zombi suit, toujours dans son espace");
+    ctx.expect(await inside(), "the Ours moves: the Zombi follows, still in its space");
 
     // 4. Damage at the start of the Bear's turn.
     await ctx.startCombat([bear, zombi, warlock]);
@@ -102,17 +102,17 @@ export default {
     await turnOf(warlock);
     await ctx.setHp(zombi, 100);
     let mark = await ctx.lastMessageId();
-    if ( !ctx.expect(await turnOf(bear), "tour de l'Ours") ) return;
+    if ( !ctx.expect(await turnOf(bear), "Ours's turn") ) return;
     await sleep(2000);
     const acid = (await cards(mark))[0];
-    if ( ctx.expect(!!acid, "début du tour de l'Ours : une carte de dégâts pour le Zombi avalé") ) {
+    if ( ctx.expect(!!acid, "start of the Ours's turn: one damage card for the swallowed Zombi") ) {
       await ctx.settle(acid.id).catch(() => null);
       await sleep(800);
-      ctx.expect((await ctx.hp(zombi)) < 100, `le Zombi subit l'acide (${await ctx.hp(zombi)} PV)`);
+      ctx.expect((await ctx.hp(zombi)) < 100, `the Zombi takes the acid (${await ctx.hp(zombi)} HP)`);
     }
 
     // 5. From inside: 30 damage, then the Bear's saving throw at the end of the Zombie's turn.
-    if ( !ctx.expect(await turnOf(zombi), "tour du Zombi") ) return;
+    if ( !ctx.expect(await turnOf(zombi), "Zombi's turn") ) return;
     // Enough to take 30 damage or more without dying: dnd5e caps HP at the maximum (around thirty for the Bear).
     const { data: bearTok } = await ctx.call("get-scene-object", { type: "Token", objectId: bear.id });
     const max0 = bearTok.delta?.system?.attributes?.hp?.max ?? null;
@@ -127,20 +127,20 @@ export default {
       await sleep(800);
       dealt += Math.max(0, before - (await ctx.hp(bear)));
     }
-    if ( !ctx.expect(dealt >= 30, `le Zombi inflige ${dealt} dégâts à l'Ours de l'intérieur`) ) return;
+    if ( !ctx.expect(dealt >= 30, `the Zombi deals ${dealt} damage to the Ours from inside`) ) return;
     await ctx.nextTurn(); await sleep(3000);
     const log = (await ctx.engineLog()).filter(l => /de l'intérieur ce tour-ci — sauvegarde|damage from inside this turn - saving throw/.test(l)).at(-1) ?? "";
-    ctx.expect(!!log, `fin du tour du Zombi : sauvegarde de l'Ours contre la régurgitation (${log.replace(/^.*\| /, "")})`);
+    ctx.expect(!!log, `end of the Zombi's turn: the Ours's save against regurgitation (${log.replace(/^.*\| /, "")})`);
     const kept = /: (garde|keeps)/.test(log);
     if ( !kept ) {
-      ctx.expect(!(await swallowedEffect()) && !(await inside()) && (await statuses(zombi)).has("prone"), "régurgité : libéré, hors de l'Ours, À terre");
+      ctx.expect(!(await swallowedEffect()) && !(await inside()) && (await statuses(zombi)).has("prone"), "regurgitated: freed, out of the Ours, À terre");
       return;
     }
-    ctx.expect(!!(await swallowedEffect()), "sauvegarde réussie : le Zombi reste avalé");
+    ctx.expect(!!(await swallowedEffect()), "save succeeded: the Zombi stays swallowed");
 
-    // 6. L'Ours meurt.
+    // 6. The Ours dies.
     await ctx.setHp(bear, 0);
     await sleep(3000);
-    ctx.expect(!(await swallowedEffect()) && !(await inside()) && (await statuses(zombi)).has("prone"), "l'Ours meurt : le Zombi est libéré, À terre, hors de l'Ours");
+    ctx.expect(!(await swallowedEffect()) && !(await inside()) && (await statuses(zombi)).has("prone"), "the Ours dies: the Zombi is freed, À terre, out of the Ours");
   }
 };

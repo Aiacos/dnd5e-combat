@@ -15,9 +15,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -40,7 +40,7 @@ export default {
     const rules = Object.fromEntries(((await ctx.engine("identify", { tokenId: fighter.id })) ?? []).map(r => [r.identifier, r.rules]));
     const want = { acid: "replacesAttack", "holy-water": "replacesAttack", "grenade-smoke": "obscures", "blue-elemental-gem": "summon",
       "dust-of-sneezing-and-choking": "includesOrigin" };
-    for ( const [id, key] of Object.entries(want) ) ctx.expect((rules[id] ?? []).includes(key), `${id} : règle ${key} (${(rules[id] ?? []).join(", ") || "aucune"})`);
+    for ( const [id, key] of Object.entries(want) ) ctx.expect((rules[id] ?? []).includes(key), `${id}: rule ${key} (${(rules[id] ?? []).join(", ") || "none"})`);
 
     // 2. Dust of Sneezing and Choking: the Fighter also makes the saving throw.
     const box = await ctx.box(fighter);
@@ -49,8 +49,8 @@ export default {
       usageConfig: { [MODULE_ID]: { confirmed: true } } });
     const r = await ctx.settle(used.usageMessageId).catch(() => null);
     const names = (r?.targets ?? []).map(t => t.name);
-    if ( !names.length ) ctx.log(`résolution : ${JSON.stringify(r ?? null).slice(0, 600)}`);
-    ctx.expect(names.includes("Guerrier"), `Poudre à éternuer : celui qui la jette est dans la zone (${names.join(", ") || "personne"})`);
+    if ( !names.length ) ctx.log(`resolution: ${JSON.stringify(r ?? null).slice(0, 600)}`);
+    ctx.expect(names.includes("Guerrier"), `Poudre à éternuer: the one who throws it is in the area (${names.join(", ") || "nobody"})`);
     await pause(800);
     for ( const s of ["incapacitated", "suffocation"] ) await ctx.removeStatusEffects(fighter, s);
     await ctx.removeEffectsFrom(fighter, "dust-of-sneezing-and-choking");
@@ -64,7 +64,7 @@ export default {
     const gem = await ctx.itemId(fighter.id, "blue-elemental-gem");
     const s = await ctx.engine("summonAt", { tokenId: fighter.id, itemId: gem, x: pos.x + (2 * grid), y: pos.y }).catch(err => ({ error: err.message }));
     const st = s?.tokens?.[0];
-    if ( !ctx.expect(!!st, `l'élémentaire est invoqué${s?.error ? ` (${s.error})` : ""}`) ) return;
+    if ( !ctx.expect(!!st, `the elemental is summoned${s?.error ? ` (${s.error})` : ""}`) ) return;
     summoned.push(st.id);
     await pause(2000);
     const combat = await ctx.combat();
@@ -72,7 +72,7 @@ export default {
     const order = list.map(c => c.tokenId);
     const owner = order.indexOf(fighter.id);
     const mine = order.indexOf(st.id);
-    ctx.expect(mine >= 0, `l'élémentaire est au combat (${list.map(c => c.name).join(", ")})`);
-    if ( (owner >= 0) && (mine >= 0) ) ctx.expect(mine === owner + 1, `il joue juste après le Guerrier (rangs ${owner} et ${mine})`);
+    ctx.expect(mine >= 0, `the elemental is in combat (${list.map(c => c.name).join(", ")})`);
+    if ( (owner >= 0) && (mine >= 0) ) ctx.expect(mine === owner + 1, `it plays right after the Guerrier (ranks ${owner} and ${mine})`);
   }
 };

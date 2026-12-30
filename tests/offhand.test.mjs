@@ -85,7 +85,7 @@ describe("basic actions by their item (Dash, Disengage, Dodge)", () => {
     expect(basicAction(spent, "dash")).toMatchObject({ action: 0, dashed: true });
   });
 
-  it("type inconnu : rien", () => {
+  it("unknown type: nothing", () => {
     expect(basicAction(freshBudget(), "help")).toEqual(freshBudget());
   });
 });

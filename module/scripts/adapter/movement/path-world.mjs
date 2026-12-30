@@ -17,7 +17,7 @@ import { cellOf, footprintOf, isDefeated, cellKey, sizeOf } from "./movement.mjs
 import { isEthereal, etherealWallBetween } from "../vision/plane.mjs";
 
 /* -------------------------------------------- */
-/*  Niveaux                                     */
+/*  Levels                                      */
 /* -------------------------------------------- */
 
 /** A scene level: base elevation and rank `k` of its vertical cell. null if unknown. */
@@ -357,7 +357,7 @@ export function worldFor(token, { throughDoors=false, knowsLocks=false }={}) {
       for ( const hit of hits ) {
         for ( const edge of hit.edges ?? [] ) {
           if ( !passableDoor(edge.object, { knowsLocks }) ) { door = null; break; }
-          door = edge.object?.document ?? edge.object;   // le WallDocument
+          door = edge.object?.document ?? edge.object;   // the WallDocument
         }
         if ( !door ) break;
       }

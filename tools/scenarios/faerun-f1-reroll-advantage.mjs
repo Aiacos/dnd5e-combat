@@ -28,9 +28,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Mage"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const mage = await ctx.token("Mage");
     const grid = await ctx.gridSize();
@@ -55,7 +55,7 @@ export default {
     const command = (await lend(ctx, mage, COMMAND, { system: { method: "atwill" } })).itemId;
     const indomitable = (await lend(ctx, fighter, INDOMITABLE, { system: { uses: { max: "1", spent: 0 } } })).itemId;
     const levels = (await ctx.call("run-script", { code: `return canvas.tokens.get(args.t)?.actor?.getRollData()?.classes?.fighter?.levels ?? null;`, args: { t: fighter.id } }))?.result;
-    ctx.expect(Number.isInteger(levels) && levels > 0, `le Guerrier a des niveaux de guerrier (${levels})`);
+    ctx.expect(Number.isInteger(levels) && levels > 0, `the Guerrier has fighter levels (${levels})`);
     await pause(800);
 
     const d20sOf = id => ctx.call("run-script", { code: `const r = game.messages.get(args.id)?.rolls?.[0]; return r ? { formula: r.formula, total: r.total, d20: r.dice.filter(d => d.faces === 20).map(d => d.results.map(x => x.result)) } : null;`, args: { id } }).then(r => r?.result ?? null);
@@ -84,25 +84,25 @@ export default {
     };
 
     const check = (label, p, { dice, reroll, replaced, kept, delta }) => {
-      ctx.expect(!!p.save && JSON.stringify(p.save.d20) === JSON.stringify([dice]), `${label} : le jet de sauvegarde a les d20 forcés (${JSON.stringify(p.save?.d20)})`);
-      if ( !ctx.expect(!!p.asked && !!p.flag, `${label} : la relance d'Inflexible est proposée et jouée`) ) return;
-      ctx.expect(p.card?.d20?.length === 1 && p.card.d20[0].length === 1 && /^1d20/.test(p.card.formula.replace(/\s+/g, "")), `${label} : la carte de relance est un seul d20 (${p.card?.formula})`);
+      ctx.expect(!!p.save && JSON.stringify(p.save.d20) === JSON.stringify([dice]), `${label}: the saving throw has the forced d20s (${JSON.stringify(p.save?.d20)})`);
+      if ( !ctx.expect(!!p.asked && !!p.flag, `${label}: the Inflexible reroll is offered and played`) ) return;
+      ctx.expect(p.card?.d20?.length === 1 && p.card.d20[0].length === 1 && /^1d20/.test(p.card.formula.replace(/\s+/g, "")), `${label}: the reroll card is a single d20 (${p.card?.formula})`);
       const bonus = p.flag.reroll.new - reroll;
-      ctx.expect(bonus === levels, `${label} : le bonus est le niveau de guerrier (${bonus} / ${levels})`);
-      ctx.expect(p.flag.reroll.old === replaced, `${label} : le d20 relancé est le ${replaced} (${p.flag.reroll.old})`);
-      if ( kept !== undefined ) ctx.expect(p.flag.reroll.kept === kept, `${label} : le d20 gardé est ensuite le ${kept} (${p.flag.reroll.kept})`);
-      ctx.expect(p.flag.added === delta + levels, `${label} : le total gagne ${delta} + ${levels} (${p.flag.added})`);
-      ctx.expect(p.final?.total === p.save.total + p.flag.added, `${label} : la sauvegarde de la résolution suit la carte (${p.save.total} + ${p.flag.added} = ${p.save.total + p.flag.added} ; ${p.final?.total})`);
+      ctx.expect(bonus === levels, `${label}: the bonus is the fighter level (${bonus} / ${levels})`);
+      ctx.expect(p.flag.reroll.old === replaced, `${label}: the rerolled d20 is the ${replaced} (${p.flag.reroll.old})`);
+      if ( kept !== undefined ) ctx.expect(p.flag.reroll.kept === kept, `${label}: the d20 then kept is the ${kept} (${p.flag.reroll.kept})`);
+      ctx.expect(p.flag.added === delta + levels, `${label}: the total gains ${delta} + ${levels} (${p.flag.added})`);
+      ctx.expect(p.final?.total === p.save.total + p.flag.added, `${label}: the resolution's save follows the card (${p.save.total} + ${p.flag.added} = ${p.save.total + p.flag.added}; ${p.final?.total})`);
     };
 
     // Advantage: 9 and 4 (kept 9); the 4 is replaced by a 6, the 9 stays.
-    check("Avantage", await play({ mode: 1, dice: [9, 4], reroll: 6 }), { dice: [9, 4], reroll: 6, replaced: 4, kept: 9, delta: 0 });
+    check("Advantage", await play({ mode: 1, dice: [9, 4], reroll: 6 }), { dice: [9, 4], reroll: 6, replaced: 4, kept: 9, delta: 0 });
     // Disadvantage: 9 and 14 (kept 9); the 9 is replaced by a 15, the lower of 14 and 15 is kept.
-    check("Désavantage", await play({ mode: -1, dice: [9, 14], reroll: 15 }), { dice: [9, 14], reroll: 15, replaced: 9, kept: 14, delta: 5 });
+    check("Disadvantage", await play({ mode: -1, dice: [9, 14], reroll: 15 }), { dice: [9, 14], reroll: 15, replaced: 9, kept: 14, delta: 5 });
     // Control: a single d20 (9), replaced by a 6.
-    check("Sans mode", await play({ mode: 0, dice: [9], reroll: 6 }), { dice: [9], reroll: 6, replaced: 9, kept: undefined, delta: -3 });
+    check("No mode", await play({ mode: 0, dice: [9], reroll: 6 }), { dice: [9], reroll: 6, replaced: 9, kept: undefined, delta: -3 });
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

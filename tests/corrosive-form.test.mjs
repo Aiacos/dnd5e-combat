@@ -10,7 +10,7 @@ import { TRIGGERS } from "../module/scripts/content/triggers.mjs";
 const declared = TRIGGERS["corrosive-form"].map(d => normalize(d, { name: "Corrosive Form" }));
 const within = feet => rule => feet <= rule.distance;
 
-describe("Forme corrosive", () => {
+describe("Corrosive Form", () => {
   it("a melee hit from 3 m (reach weapon) triggers the acid damage, as in contact", () => {
     for ( const feet of [5, 10] ) {
       const facts = { "activity.isMelee": true, "activity.isAttack": true, "target.within": within(feet) };

@@ -20,7 +20,7 @@ describe("passive features from the gap survey", () => {
       for ( const d of SHIPPED[id].triggers ) {
         const facts = has => ({ "activity.isWeapon": () => true, "source.wildShaped": () => false, "activity.isAttack": () => true,
           "source.onOwnTurn": want => want === true, "source.hasFeature": f => has.includes(f) });
-        expect(holds(d.if, facts([]))).toBe(!d.if.all.some(c => c["source.hasFeature"]));   // sans option : seule la version de base
+        expect(holds(d.if, facts([]))).toBe(!d.if.all.some(c => c["source.hasFeature"]));   // without an option: only the base version
         expect(holds(d.if, facts([option, "improved-elemental-fury", "improved-blessed-strikes"]))).toBe(false);
       }
     }

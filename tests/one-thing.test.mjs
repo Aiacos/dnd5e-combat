@@ -10,7 +10,7 @@ import { CONTENT } from "../module/scripts/content/index.mjs";
 const fresh = { action: 1, bonus: 1, reaction: 1, limited: 0 };
 
 describe("oneThingBudget", () => {
-  it("rien de fait : tout reste ouvert", () => {
+  it("nothing done: everything stays open", () => {
     expect(oneThingBudget({ ...fresh }, fresh, false)).toEqual(fresh);
   });
   it("moved: neither action nor Bonus Action", () => {

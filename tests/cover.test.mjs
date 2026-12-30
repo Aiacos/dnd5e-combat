@@ -18,13 +18,13 @@ describe("geometry", () => {
   it("a segment crosses a rectangle, not if it grazes it or misses it", () => {
     const r = cell(0, 1);
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 250, y: 50 }, r)).toBe(true);
-    expect(segmentCrossesRect({ x: 50, y: 150 }, { x: 250, y: 150 }, r)).toBe(false);   // passe dessous
-    expect(segmentCrossesRect({ x: 0, y: 100 }, { x: 200, y: 100 }, r)).toBe(false);     // longe le bord
-    expect(segmentCrossesRect({ x: 100, y: 0 }, { x: 100, y: 100 }, r)).toBe(false);     // longe le bord
+    expect(segmentCrossesRect({ x: 50, y: 150 }, { x: 250, y: 150 }, r)).toBe(false);   // passes underneath
+    expect(segmentCrossesRect({ x: 0, y: 100 }, { x: 200, y: 100 }, r)).toBe(false);     // runs along the edge
+    expect(segmentCrossesRect({ x: 100, y: 0 }, { x: 100, y: 100 }, r)).toBe(false);     // runs along the edge
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 80, y: 50 }, r)).toBe(false);       // stops before
   });
 
-  it("coins et retrait", () => {
+  it("corners and inset", () => {
     expect(corners(cell(0, 0))).toEqual([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }]);
     expect(shrink(cell(0, 0), 10)).toEqual({ x: 10, y: 10, width: 80, height: 80 });
     expect(shrink(cell(0, 0), 500).width).toBeGreaterThan(0);   // never beyond the center
@@ -57,7 +57,7 @@ describe("cover (DMG rule, 2024)", () => {
   });
 
   it("the attacker picks the corner that leaves the least cover", () => {
-    // Bloque tout depuis les coins de gauche (x=10), rien depuis ceux de droite (x=90).
+    // Blocks everything from the left corners (x=10), nothing from the right ones (x=90).
     const blocked = a => a.x === 10;
     expect(coverBetween({ attacker, target, blocked, inset: 10 }).degree).toBe("none");
   });
@@ -147,7 +147,7 @@ describe("§239: cell cut by a wall that does not follow the grid (issue #14)", 
     expect(cover).toMatchObject({ degree: "none", bonus: 0 });
   });
 
-  it("un vrai mur entre les deux donne toujours l'abri", () => {
+  it("a real wall between the two always gives cover", () => {
     const between = wall(200, -1000, 1000);
     const clipWall = (centre, corner) => pullBack(centre, corner, between(centre, corner) ? { x: 200, y: centre.y } : null, 10);
     const cover = coverBetween({ attacker, target, blocked: between, inset: 10, clipAttacker: clipWall, clipTarget: clipWall });
@@ -230,7 +230,7 @@ describe("§518: windows (Discord, SpitFire) — open for whoever sees through; 
     expect(windowOpen({ mode: "grate", seenThrough: true })).toBe(false);
   });
 
-  it("un mur de sort ne s'ouvre jamais", () => {
+  it("a spell wall never opens", () => {
     expect(windowOpen({ spellWall: true, seenThrough: true })).toBe(false);
   });
 

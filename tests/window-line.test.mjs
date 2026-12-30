@@ -5,7 +5,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
 describe("§401: a station's window queue", () => {
   it("a window waits for the previous one to close", async () => {
-    const inLine = createWindowLine({ wait: () => new Promise(() => {}) });   // pas de plafond
+    const inLine = createWindowLine({ wait: () => new Promise(() => {}) });   // no cap
     const opened = [];
     let closeFirst;
     const first = inLine(() => { opened.push("A"); return new Promise(r => { closeFirst = r; }); });

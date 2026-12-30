@@ -162,7 +162,7 @@ function onPostDamageConfiguration(rolls, config) {
 }
 
 /* -------------------------------------------- */
-/*  §132 : marques de coup critique              */
+/*  §132: Critical Hit marks                     */
 /* -------------------------------------------- */
 
 const seen = new Set();

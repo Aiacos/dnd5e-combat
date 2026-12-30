@@ -54,7 +54,7 @@ describe("§492: pure rule", () => {
   });
 });
 
-describe("§492 : le fait source.attackedSelfThisTurn", () => {
+describe("§492: the fact source.attackedSelfThisTurn", () => {
   let factsFor, KNOWN_FACTS, noteAttack;
   const combat = { id: "c", started: true, round: 1, turn: 0, flags: {},
     getFlag(scope, key) { return this.flags[scope]?.[key]; },
@@ -101,13 +101,13 @@ describe("§492 : le fait source.attackedSelfThisTurn", () => {
     expect(holds({ "source.attackedSelfThisTurn": true }, factsFor({ source: attacker, target: guard, self: guard }))).toBe(false);
   });
 
-  it("le tour suivant efface le registre", async () => {
-    await noteAttack(guard, [attacker], bow);   // tour c.1.1
+  it("the next turn clears the record", async () => {
+    await noteAttack(guard, [attacker], bow);   // turn c.1.1
     expect(holds({ "source.attackedSelfThisTurn": true }, factsFor({ source: attacker, self: guard, turnKey: "c.1.0" }))).toBe(false);
     expect(holds({ "source.attackedSelfThisTurn": "ranged" }, factsFor({ source: guard, self: attacker }))).toBe(true);
   });
 
-  it("hors combat : jamais", () => {
+  it("out of combat: never", () => {
     combat.started = false;
     expect(holds({ "source.attackedSelfThisTurn": true }, factsFor({ source: guard, self: attacker }))).toBe(false);
     combat.started = true;

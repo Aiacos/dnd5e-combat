@@ -31,7 +31,7 @@ export default {
     { const r = await ctx.engine("setting", { key: "sneakAttackMode", value: "auto" }); ctx.restore(() => ctx.engine("setting", { key: "sneakAttackMode", value: r.before })); }
     const { tokens } = await ctx.scene();
     const need = ["Roublard", "Bandit", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const rogue = await ctx.token("Roublard");
     const bandit = await ctx.token("Bandit");
     const fighter = await ctx.token("Guerrier");
@@ -77,7 +77,7 @@ export default {
 
     const actor = await ctx.call("get-actor", { actorId: rogue.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "rogue"));
-    if ( !ctx.expect(!!cls, "le Roublard a sa classe de roublard") ) return;
+    if ( !ctx.expect(!!cls, "the Roublard has its rogue class") ) return;
     const setLevel = n => ctx.call("upsert-actor-item", { actorId: rogue.actorId, itemData: { "system.levels": n }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => setLevel(cls.system.levels).catch(() => {}));
     const lend = async uuid => {
@@ -93,12 +93,12 @@ export default {
     const sword = await ctx.itemId(rogue.id, "shortsword");
 
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     const strikeDialog = async (ids, waitMs=8000) => {
@@ -183,52 +183,52 @@ export default {
       await conSave("-30");
     };
 
-    await part("Frappe rusée : Poison", async () => {
+    await part("Frappe rusée: Poison", async () => {
       await setup(5);
-      if ( !ctx.expect(await fight(), "combat : au tour du Roublard") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Roublard's turn") ) return;
       const a = await hitUntil(["poison"]);
-      if ( !ctx.expect(!!a?.dialog, `l'épée courte touche et la question de Frappe rusée s'ouvre (${a?.dialog?.title ?? "aucune"})`) ) return;
+      if ( !ctx.expect(!!a?.dialog, `the shortsword hits and the Frappe rusée question opens (${a?.dialog?.title ?? "none"})`) ) return;
       const save = await strikeSave(a.since);
-      if ( !ctx.expect(!!save, "Poison : la sauvegarde de Constitution du Bandit est jouée") ) return;
-      ctx.expect(save.plan?.save?.ability === "con", `sauvegarde de Constitution DD ${save.plan?.save?.dc} (${save.targets?.[0]?.save?.total}, ratée attendue)`);
-      if ( !ctx.expect(await has("poisoned"), `le Bandit est Empoisonné : ${await describe("poisoned")}`) ) return;
+      if ( !ctx.expect(!!save, "Poison: the Bandit's Constitution save is played") ) return;
+      ctx.expect(save.plan?.save?.ability === "con", `Constitution save DC ${save.plan?.save?.dc} (${save.targets?.[0]?.save?.total}, failure expected)`);
+      if ( !ctx.expect(await has("poisoned"), `the Bandit is Empoisonné: ${await describe("poisoned")}`) ) return;
       const first = await endOfBanditTurn();
-      ctx.expect(!!first.card, "fin du tour du Bandit : la sauvegarde est rejouée (message « resave »)");
-      ctx.expect((first.success === false) && (await has("poisoned")), `ratée (${first.success}) : toujours Empoisonné (${await has("poisoned")})`);
+      ctx.expect(!!first.card, "end of the Bandit's turn: the save is replayed (message « resave »)");
+      ctx.expect((first.success === false) && (await has("poisoned")), `failed (${first.success}): still Empoisonné (${await has("poisoned")})`);
       await conSave("30");
       const second = await endOfBanditTurn();
-      ctx.expect(!!second.card, "fin du tour suivant du Bandit : la sauvegarde est rejouée");
-      ctx.expect((second.success === true) && !(await has("poisoned")), `réussie (${second.success}) : l'Empoisonnement tombe (${await has("poisoned") ? "toujours là" : "tombé"})`);
+      ctx.expect(!!second.card, "end of the Bandit's next turn: the save is replayed");
+      ctx.expect((second.success === true) && !(await has("poisoned")), `succeeded (${second.success}): the poisoning drops (${await has("poisoned") ? "still there" : "gone"})`);
     });
 
     await lend(`${SRD}.classes24.Item.phbrgeDeviousStr`);
-    await part("Frappes sournoises : Assommer, fin sur dégâts", async () => {
+    await part("Frappes sournoises: Assommer, ends on damage", async () => {
       await setup(14);
-      if ( !ctx.expect(await fight(), "combat : au tour du Roublard") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Roublard's turn") ) return;
       const a = await hitUntil(["knockOut"]);
-      if ( !ctx.expect(!!a?.dialog, `l'épée courte touche et la question s'ouvre (${a?.dialog?.title ?? "aucune"})`) ) return;
+      if ( !ctx.expect(!!a?.dialog, `the shortsword hits and the question opens (${a?.dialog?.title ?? "none"})`) ) return;
       const save = await strikeSave(a.since);
-      if ( !ctx.expect(!!save, "Assommer : la sauvegarde de Constitution du Bandit est jouée") ) return;
-      if ( !ctx.expect(await has("unconscious"), `le Bandit est Inconscient : ${await describe("unconscious")}`) ) return;
+      if ( !ctx.expect(!!save, "Assommer: the Bandit's Constitution save is played") ) return;
+      if ( !ctx.expect(await has("unconscious"), `the Bandit is Inconscient: ${await describe("unconscious")}`) ) return;
       const first = await endOfBanditTurn();
-      ctx.expect(!!first.card, "fin du tour du Bandit : la sauvegarde est rejouée (message « resave »)");
-      ctx.expect((first.success === false) && (await has("unconscious")), `ratée (${first.success}) : toujours Inconscient`);
+      ctx.expect(!!first.card, "end of the Bandit's turn: the save is replayed (message « resave »)");
+      ctx.expect((first.success === false) && (await has("unconscious")), `failed (${first.success}): still Inconscient`);
       await ctx.engine("hurt", { tokenId: bandit.id, amount: 3 });
       let awake = false;
       for ( let n = 0; (n < 16) && !awake; n++ ) { awake = !(await has("unconscious")); if ( !awake ) await pause(500); }
-      ctx.expect(awake, "3 dégâts subis : l'état Inconscient tombe aussitôt");
+      ctx.expect(awake, "3 damage taken: the Inconscient condition drops at once");
     });
 
-    await part("Frappes sournoises : Assommer, sauvegarde réussie", async () => {
+    await part("Frappes sournoises: Assommer, successful save", async () => {
       await setup(14);
-      if ( !ctx.expect(await fight(), "combat : au tour du Roublard") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Roublard's turn") ) return;
       const a = await hitUntil(["knockOut"]);
-      if ( !ctx.expect(!!a?.dialog, "l'épée courte touche et la question s'ouvre") ) return;
+      if ( !ctx.expect(!!a?.dialog, "the shortsword hits and the question opens") ) return;
       await strikeSave(a.since);
-      if ( !ctx.expect(await has("unconscious"), "le Bandit est Inconscient") ) return;
+      if ( !ctx.expect(await has("unconscious"), "the Bandit is Inconscient") ) return;
       await conSave("30");
       const r = await endOfBanditTurn();
-      ctx.expect(!!r.card && (r.success === true) && !(await has("unconscious")), `fin du tour du Bandit : sauvegarde réussie (${r.success}), l'état Inconscient tombe (${await has("unconscious") ? "toujours là" : "tombé"})`);
+      ctx.expect(!!r.card && (r.success === true) && !(await has("unconscious")), `end of the Bandit's turn: successful save (${r.success}), the Inconscient condition drops (${await has("unconscious") ? "still there" : "gone"})`);
     });
   }
 };

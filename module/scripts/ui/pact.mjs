@@ -10,7 +10,7 @@ import { weaponCard, pickCard } from "./cards.mjs";
 
 const CONJURE = "conjure";
 
-/** Rend `{ itemUuid | conjureUuid }`, ou null si l'on renonce. */
+/** Returns `{ itemUuid | conjureUuid }`, or null if one gives up. */
 export async function askPact(activity) {
   const weapons = ownPactWeapons(activity);
   const cards = [...weapons.map(weaponCard), `

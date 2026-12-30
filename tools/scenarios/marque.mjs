@@ -43,18 +43,18 @@ export default {
       const r = await ctx.settle(used.usageMessageId);
       marked = !!r.targets.find(t => t.name === "Zombi")?.hit;
     }
-    if ( !ctx.expect(marked, "Rayon traçant touche le Zombi (20 essais au plus)") ) return;
+    if ( !ctx.expect(marked, "Rayon traçant hits the Zombi (20 tries at most)") ) return;
     await pause(1200);
-    ctx.expect((await zombiEffects(boltId)).length === 1, "marque posée sur le Zombi");
+    ctx.expect((await zombiEffects(boltId)).length === 1, "mark put on the Zombi");
     const sword = await weaponOf(fighter);
     const second = await ctx.use({ tokenId: fighter.id, itemId: sword._id, activityType: "attack", targetTokenIds: [zombi.id] });
     await ctx.settle(second.usageMessageId);
     await pause(1500);
     const m1 = await modifiersOf(second.usageMessageId);
-    ctx.expect((m1.advantage ?? []).some(r => r.who === "content"), `le Guerrier attaque avec l'avantage déclaré (${(m1.advantage ?? []).map(r => r.key).join(", ") || "aucun"})`);
-    ctx.expect((await zombiEffects(boltId)).length === 0, "la marque est consommée par cette attaque");
+    ctx.expect((m1.advantage ?? []).some(r => r.who === "content"), `the Guerrier attacks with the declared advantage (${(m1.advantage ?? []).map(r => r.key).join(", ") || "none"})`);
+    ctx.expect((await zombiEffects(boltId)).length === 0, "the mark is used up by this attack");
 
-    // 2. Moquerie cruelle.
+    // 2. Vicious Mockery.
     let mocked = false;
     for ( let i = 0; i < 20 && !mocked; i++ ) {
       await ctx.setHp(zombi, hp0.z);
@@ -62,15 +62,15 @@ export default {
       const r = await ctx.settle(used.usageMessageId);
       mocked = r.targets.find(t => t.name === "Zombi")?.save?.success === false;
     }
-    if ( !ctx.expect(mocked, "le Zombi rate sa sauvegarde contre la Moquerie cruelle (20 essais au plus)") ) return;
+    if ( !ctx.expect(mocked, "the Zombi fails its save against Moquerie cruelle (20 tries at most)") ) return;
     await pause(1200);
-    ctx.expect((await zombiEffects(mockId)).length === 1, "effet « Mocked » sur le Zombi");
+    ctx.expect((await zombiEffects(mockId)).length === 1, "« Mocked » effect on the Zombi");
     const slam = await weaponOf(zombi);
     const bite = await ctx.use({ tokenId: zombi.id, itemId: slam._id, activityType: "attack", targetTokenIds: [mage.id] });
     await ctx.settle(bite.usageMessageId);
     await pause(1500);
     const m2 = await modifiersOf(bite.usageMessageId);
-    ctx.expect((m2.disadvantage ?? []).some(r => r.who === "content"), `le Zombi attaque avec le désavantage déclaré (${(m2.disadvantage ?? []).map(r => r.key).join(", ") || "aucun"})`);
-    ctx.expect((await zombiEffects(mockId)).length === 0, "l'effet est consommé par son attaque");
+    ctx.expect((m2.disadvantage ?? []).some(r => r.who === "content"), `the Zombi attacks with the declared disadvantage (${(m2.disadvantage ?? []).map(r => r.key).join(", ") || "none"})`);
+    ctx.expect((await zombiEffects(mockId)).length === 0, "the effect is used up by its attack");
   }
 };

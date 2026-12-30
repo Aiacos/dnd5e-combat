@@ -32,7 +32,7 @@ describe("refund of a use cancelled before any roll (§15.1)", () => {
   it("what has been spent since stays spent", () => {
     const before = freshBudget();
     const after = spendUse(before, spell, own);
-    const later = spendUse(after, bonus, own);   // action bonus prise ensuite
+    const later = spendUse(after, bonus, own);   // Bonus Action taken afterwards
     const back = refundUse(later, before, after);
     expect(back.action).toBe(1);
     expect(back.slotCast).toBe(false);

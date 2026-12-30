@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -47,24 +47,24 @@ export default {
       return false;
     };
 
-    // 1. Agrandissement.
+    // 1. Enlarge.
     const before = { size: (await stats(fighter)).size, dims: await dims(fighter) };
     const grown = await shrinkOrGrow(fighter, ENLARGE, /Agrandissement|Enlarge/i);
-    if ( !ctx.expect(grown, "Agrandissement posé sur le Guerrier (sauvegarde ratée, 20 essais au plus)") ) return;
+    if ( !ctx.expect(grown, "Agrandissement placed on the Guerrier (failed save, 20 tries at most)") ) return;
     const after = { size: (await stats(fighter)).size, dims: await dims(fighter) };
-    ctx.expect((before.size === "med") && (after.size === "lg"), `taille ${before.size} → ${after.size}`);
+    ctx.expect((before.size === "med") && (after.size === "lg"), `size ${before.size} → ${after.size}`);
     ctx.expect((before.dims === "1×1") && (after.dims === "2×2"), `token ${before.dims} → ${after.dims}`);
     await ctx.removeEffectsNamed(fighter, /Agrandissement|Enlarge/i);
     await pause(2500);
     const back = { size: (await stats(fighter)).size, dims: await dims(fighter) };
-    ctx.expect((back.size === before.size) && (back.dims === before.dims), `effet retiré : taille ${back.size}, token ${back.dims}`);
+    ctx.expect((back.size === before.size) && (back.dims === before.dims), `effect removed: size ${back.size}, token ${back.dims}`);
     await cleanup();
 
-    // 2. Rapetissement.
+    // 2. Reduce.
     const zBefore = (await stats(zombi)).size;
     const shrunk = await shrinkOrGrow(zombi, REDUCE, /Rapetissement|Reduce/i);
-    if ( !ctx.expect(shrunk, "Rapetissement posé sur le Zombi (sauvegarde ratée, 20 essais au plus)") ) return;
+    if ( !ctx.expect(shrunk, "Rapetissement placed on the Zombi (failed save, 20 tries at most)") ) return;
     const zAfter = (await stats(zombi)).size;
-    ctx.expect((zBefore === "med") && (zAfter === "sm"), `Zombi : taille ${zBefore} → ${zAfter}`);
+    ctx.expect((zBefore === "med") && (zAfter === "sm"), `Zombi: size ${zBefore} → ${zAfter}`);
   }
 };

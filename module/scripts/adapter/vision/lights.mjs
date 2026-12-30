@@ -289,7 +289,7 @@ export async function lightCasterFor(activity, concentration=null) {
 }
 
 /* -------------------------------------------- */
-/*  Effets qui font briller                     */
+/*  Effects that shed light                     */
 /* -------------------------------------------- */
 
 /**

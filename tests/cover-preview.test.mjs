@@ -8,8 +8,8 @@ const attacker = cell(0, 0);
 const target = cell(0, 3);
 const vertical = (x, kind) => (a, b) => (((a.x < x) !== (b.x < x)) ? kind : false);
 
-describe("sources de l'abri (core)", () => {
-  it("aucune source sans abri", () => {
+describe("sources of cover (core)", () => {
+  it("no source without cover", () => {
     expect(coverBetween({ attacker, target }).sources).toEqual([]);
   });
   it("a wall: \"wall\" (true also means a wall)", () => {

@@ -17,7 +17,7 @@ const MANIFEST = JSON.parse(read("module/module.json"));
 const LANGS = Object.fromEntries(["en", "fr", "pt-BR"].map(l => [l, JSON.parse(read(`module/lang/${l}.json`))]));
 const CHECK_IDS = [...read("module/scripts/runtime/diagnostic/checks.mjs").matchAll(/^\s*id: "([a-z0-9-]+)"/gm)].map(m => m[1]);
 
-describe("garde-fou de release : les notes de version", () => {
+describe("release safeguard: the release notes", () => {
   it("the module.json version has its release note, and the table is sound", () => {
     expect(CHECK_IDS.length).toBeGreaterThan(5);
     expect(validateReleases(RELEASES, { version: MANIFEST.version, checkIds: CHECK_IDS })).toEqual([]);
@@ -56,7 +56,7 @@ describe("garde-fou de release : les notes de version", () => {
     expect(noteSections(note).fixes).toEqual([{ id: "a", refs: [] }, { id: "b", refs: ["#1"] }]);
     expect(noteKeys(note)).toEqual(["Nouveautes.Fonction.f.Titre", "Nouveautes.Fonction.f.Texte", "Nouveautes.Point.a", "Nouveautes.Point.b",
       "Nouveautes.Point.c"]);
-    expect(validateReleases([{ ...note, features: [{ id: "f", image: "module/x.png" }] }])[0]).toMatch(/hors de docs\/releases/);
+    expect(validateReleases([{ ...note, features: [{ id: "f", image: "module/x.png" }] }])[0]).toMatch(/outside docs\/releases/);
     // Every screenshot a shipped note names is in the repo.
     for ( const r of RELEASES ) for ( const f of noteSections(r).features ) {
       if ( f.image ) expect(() => read(f.image), f.image).not.toThrow();
@@ -69,12 +69,12 @@ describe("garde-fou de release : les notes de version", () => {
   });
 
   it("the guard speaks up when a version has no note", () => {
-    expect(validateReleases(RELEASES, { version: "99.0.0" }).join("\n")).toMatch(/99\.0\.0.*n'a pas sa note/);
+    expect(validateReleases(RELEASES, { version: "99.0.0" }).join("\n")).toMatch(/99\.0\.0.*has no release note/);
     expect(validateReleases([{ version: "1.0.0", highlights: [], tested: { foundry: "14.370", system: "6.1.0" } }])).toHaveLength(1);
     expect(validateReleases([{ version: "1.0.0", highlights: ["a"], tested: { foundry: "14.370", system: "6.1.0" }, checks: [{ id: "inconnue" }] }],
-      { checkIds: ["connue"] })[0]).toMatch(/inconnue du diagnostic/);
+      { checkIds: ["connue"] })[0]).toMatch(/unknown to the diagnostic/);
     const two = [{ version: "1.0.0", highlights: ["a"], tested: { foundry: "14", system: "6.1.0" } }, { version: "1.1.0", highlights: ["b"], tested: { foundry: "14", system: "6.1.0" } }];
-    expect(validateReleases(two)[0]).toMatch(/plus récente à la plus ancienne/);
+    expect(validateReleases(two)[0]).toMatch(/newest to the oldest/);
   });
 });
 
@@ -93,7 +93,7 @@ const world = (over={}) => ({
 });
 
 describe("update message rules", () => {
-  it("compare les versions nombre par nombre", () => {
+  it("compares versions number by number", () => {
     expect(compareVersions("0.283.0", "0.282.1")).toBeGreaterThan(0);
     expect(compareVersions("0.9.0", "0.10.0")).toBeLessThan(0);
     expect(compareVersions("14.370", "14.370")).toBe(0);

@@ -76,7 +76,7 @@ export function selfEntries(token) {
   for ( const mark of token.isOwner ? marksOf(token.actor) : [] ) {
     entries.push({ icon: "fa-solid fa-circle-stop", label: loc("Menu.MettreFin", { item: mark.name }), run: () => endMark(token.actor, mark) });
   }
-  // §16.39 : quitter la Forme sauvage (action Bonus).
+  // §16.39: leaving Wild Shape (Bonus Action).
   const revert = revertActivityOf(token.actor);
   if ( revert ) entries.push({ icon: "fa-solid fa-paw", label: loc("Forme.Reprendre"), run: event => leaveForm(revert, event) });
   // §498: a form taken for a time (`changesForm.revertAfter`) — reverting by hand, before the end of the duration or when it
@@ -97,11 +97,11 @@ export function selfEntries(token) {
   // §188: light an oil puddle, a web, in contact, with a flame.
   entries.push(...burningEntries(token));   // §212: put out one's flames
   entries.push(...igniteEntries(token));
-  // §192 : grimper au mur qu'on touche ; en escalade, se laisser tomber.
+  // §192: climbing the wall one touches; while climbing, letting oneself fall.
   entries.push(...climbEntries(token));
-  // §238 : s'envoler ou atterrir, selon les vitesses de sa fiche.
+  // §238: taking off or landing, according to the speeds of its sheet.
   entries.push(...flightEntries(token));
-  // §537 : the standing mastery of each weapon that offers a choice (Tactical Master).
+  // §537: the standing mastery of each weapon that offers a choice (Tactical Master).
   entries.push(...standingMasteryEntries(token));
   // §210: non-lethal blows (like BG3's switch) — turn on or off, if the world setting shows it in this menu.
   if ( token.isOwner && token.actor && nonLethalOffered() ) {
@@ -115,13 +115,13 @@ export function selfEntries(token) {
   if ( canDismiss(token) ) entries.push({ icon: "fa-solid fa-xmark", label: loc("Menu.Renvoyer", { name: shownName(token) }), run: () => dismissPilot(token) });
   // §107: the familiar goes into its pocket dimension (from its token); its master recalls it from there (from theirs).
   entries.push(...familiarEntries(token, token));
-  // §490 (B08) : descendre de sa monture.
+  // §490 (B08): getting off one's mount.
   entries.push(...mountEntries(token, token));
-  // §41.3 : ce token suit quelqu'un.
+  // §41.3: this token follows someone.
   const leader = leaderOf(token);
   if ( leader ) entries.push({ icon: "fa-solid fa-person-walking-arrow-right", label: loc("Menu.NePlusSuivre", { name: shownName(leader) }), run: () => unfollow(token) });
   tagEntries(entries, MENU_GROUPS.ACTION);
-  pushGroupRoll(entries, token);   // §242 : MJ
+  pushGroupRoll(entries, token);   // §242: GM
   // §102: neighbouring modules also add their entries on one's own token (hook `tokenMenu`, `target === token`).
   const all = withNeighbourEntries(entries, token, token, false);
   // The menu replaces the core's HUD on right click: its owner (not only the GM) finds it again through this entry.

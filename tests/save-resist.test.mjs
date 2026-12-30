@@ -33,7 +33,7 @@ describe("saveReflect: a successful save turns the spell back on its caster (Sta
   it("an enchantment spell that targets only the bearer, with a charge and the Reaction", () => {
     expect(rule).toEqual({ activity: "t8vD0vJ4MzCZIku2", schools: ["enc"], singleTarget: true });
     expect(saveReflectApplies(rule, enchantment, { charges: 3, reaction: true })).toBe(true);
-    expect(saveReflectApplies(rule, enchantment, { charges: 3, reaction: null })).toBe(true);   // hors combat
+    expect(saveReflectApplies(rule, enchantment, { charges: 3, reaction: null })).toBe(true);   // out of combat
     expect(saveReflectApplies(rule, enchantment, { charges: 0, reaction: true })).toBe(false);
     expect(saveReflectApplies(rule, enchantment, { charges: 3, reaction: false })).toBe(false);
     expect(saveReflectApplies(rule, { ...enchantment, targets: 2 }, { charges: 3, reaction: true })).toBe(false);

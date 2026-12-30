@@ -61,7 +61,7 @@ function gaveUp(wait, timeoutMs, detail) {
 /** A short engine test function (answer within 8 s). */
 async function callEngine(mcp, fn, args={}) {
   const r = await mcp.call("call-module-api", { moduleId: MODULE_ID, fn, args, waitMs: 8000 });
-  if ( !r.settled ) throw new Error(`${fn} : pas de réponse en 8 s`);
+  if ( !r.settled ) throw new Error(`${fn}: no answer within 8 s`);
   return r.result;
 }
 
@@ -77,7 +77,7 @@ const CAST_SCRIPT = `
 const { uuids, name, near, disposition } = args;
 let src = null, from = null;
 for ( const u of uuids ) { const d = await fromUuid(u).catch(() => null); if ( d ) { src = d; from = u; break; } }
-if ( !src ) return { error: "fiche absente" };
+if ( !src ) return { error: "sheet missing" };
 const data = game.actors.fromCompendium(src);
 data.name = name;
 data.prototypeToken = { ...(data.prototypeToken ?? {}), name, actorLink: false, ...((disposition === null) || (disposition === undefined) ? {} : { disposition }) };
@@ -99,7 +99,7 @@ for ( let r = 1; (r < 40) && !at; r++ ) {
     if ( inside(x, y) && !busy(x, y) ) at = { x, y };
   }
 }
-if ( !at ) { await actor.delete(); return { error: "aucune case libre" }; }
+if ( !at ) { await actor.delete(); return { error: "no free cell" }; }
 const nearTok = near ? toks.find(t => (t.x === near.x) && (t.y === near.y)) : null;
 const td = await actor.getTokenDocument({ ...at, name, actorLink: false, ...(nearTok?.level ? { level: nearTok.level } : {}) });
 const [tok] = await scene.createEmbeddedDocuments("Token", [td.toObject()]);
@@ -149,7 +149,7 @@ function makeContext(mcp) {
     call: (tool, args) => mcp.call(tool, args),
     log: (...args) => console.log("   ", ...args),
     /** Code in the player client's page (`players: true` only; replaced by the launcher). */
-    asPlayer: async () => { throw new Error("ctx.asPlayer : le scénario ne déclare pas players: true"); },
+    asPlayer: async () => { throw new Error("ctx.asPlayer: the scenario does not declare players: true"); },
     /** §603: what the launcher does after a `players: true` scenario — the GM forgets a deleted scene an absent user viewed. */
     forgetDeletedViews: () => forgetDeletedViews(),
 
@@ -180,7 +180,7 @@ function makeContext(mcp) {
           // With the dialog closed, the movement resumes and finishes: we clear the pending call.
           await mcp.call("call-module-api", { callId: r.callId, waitMs: 8000 }).catch(() => {});
           gaveUp(`engine("${fn}")`, timeoutMs, stuck.length ? `window(s) closed: ${stuck.map(w => w.title ?? w.id).join(", ")}` : "no answer");
-          throw new Error(`${fn} : pas de réponse après ${timeoutMs} ms${stuck.length ? ` — fenêtre(s) fermée(s) : ${stuck.map(w => w.title ?? w.id).join(", ")}` : ""}`);
+          throw new Error(`${fn}: no answer after ${timeoutMs} ms${stuck.length ? ` — window(s) closed: ${stuck.map(w => w.title ?? w.id).join(", ")}` : ""}`);
         }
         r = await mcp.call("call-module-api", { callId: r.callId, waitMs: 8000 });
       }
@@ -217,9 +217,9 @@ function makeContext(mcp) {
         const anchor = (typeof near === "string") ? (await ctx.liveTokens()).find(t => t.name === near) ?? null : near;
         const r = await mcp.call("run-script", { code: CAST_SCRIPT, args: { uuids, name, near: anchor ? { x: anchor.x, y: anchor.y } : null, disposition }, waitMs: 20000 });
         const res = r?.result;
-        if ( !res?.tokenId ) { out[name] = null; console.log(`    · ${name} : aucune fiche parmi ${uuids.join(", ")}${res?.error ? ` (${res.error})` : ""}`); continue; }
+        if ( !res?.tokenId ) { out[name] = null; console.log(`    · ${name}: no sheet among ${uuids.join(", ")}${res?.error ? ` (${res.error})` : ""}`); continue; }
         ctx.restore(() => mcp.call("run-script", { code: UNCAST_SCRIPT, args: res, waitMs: 10000 }).catch(() => {}));
-        console.log(`    + ${name} posé pour le scénario (${res.from})`);
+        console.log(`    + ${name} placed for the scenario (${res.from})`);
         out[name] = { id: res.tokenId, actorId: res.actorId, name };
         present.add(name);
       }
@@ -239,7 +239,7 @@ function makeContext(mcp) {
       if ( !res?.actorId ) return null;
       if ( res.created ) {
         ctx.restore(() => mcp.call("run-script", { code: UNCAST_SCRIPT, args: { actorId: res.actorId, createdActor: true, allTokens: true }, waitMs: 10000 }).catch(() => {}));
-        console.log(`    + acteur ${id} importé pour le scénario (${res.from})`);
+        console.log(`    + actor ${id} imported for the scenario (${res.from})`);
       }
       return res.actorId;
     },
@@ -249,7 +249,7 @@ function makeContext(mcp) {
     async undoAll() {
       for ( const fn of restorations.reverse() ) {
         try { await fn(); }
-        catch(err) { console.log(`    ! remise en état : ${err.message}`); }
+        catch(err) { console.log(`    ! restoration: ${err.message}`); }
       }
     },
 
@@ -309,14 +309,14 @@ function makeContext(mcp) {
       const main = [...levels.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
       const rank = t => (t.hidden ? 4 : 0) + (((t.level ?? null) === main) ? 0 : 2) + ((t.elevation ?? 0) ? 1 : 0);
       const found = tokens.filter(t => t.name === name).sort((a, b) => rank(a) - rank(b))[0];
-      if ( !found ) throw new Error(`token « ${name} » absent de la scène (présents : ${[...new Set(tokens.map(t => t.name))].join(", ")})`);
+      if ( !found ) throw new Error(`token « ${name} » missing from the scene (present: ${[...new Set(tokens.map(t => t.name))].join(", ")})`);
       // Hidden by the GM (the engine keeps it out of play for everyone, adapter/vision/vision.mjs): shown for the time of the
       // scenario that names it, then hidden again — seen on 2026-10-26, the Arena cleared by hand made thirty scenarios fail
       // ("attaquant non vu").
       if ( found.hidden ) {
         await mcp.call("update-scene-object", { type: "Token", objectId: found.id, data: { hidden: false } });
         found.hidden = false;
-        console.log(`    👁 ${found.name} montré le temps du scénario (caché par le MJ)`);
+        console.log(`    👁 ${found.name} shown for the time of the scenario (hidden by the GM)`);
         restorations.unshift(async () => {
           await mcp.call("update-scene-object", { type: "Token", objectId: found.id, data: { hidden: true } });
           found.hidden = true;
@@ -333,7 +333,7 @@ function makeContext(mcp) {
         const now = Number.isFinite(max) ? await ctx.hp(found).catch(() => null) : null;
         if ( Number.isFinite(now) && (now > 0) && (now < max) ) {
           await ctx.setHp(found, max);
-          console.log(`    ❤ ${found.name} remis à ${max} PV (${now} dans le monde) le temps du scénario`);
+          console.log(`    ❤ ${found.name} restored to ${max} HP (${now} in the world) for the time of the scenario`);
         }
       }
       return found;
@@ -362,11 +362,11 @@ function makeContext(mcp) {
         moved.push({ id: t.id, name, before, changesLevel });
       }
       if ( moved.length ) {
-        console.log(`    ⇄ distribution posée : ${moved.map(m => m.name).join(", ")}`);
+        console.log(`    ⇄ staging set: ${moved.map(m => m.name).join(", ")}`);
         restorations.push(async () => {
           for ( const m of moved ) {
             await mcp.call("move-token", { tokenId: m.id, x: m.before.x, y: m.before.y, elevation: m.before.elevation,
-              ...((m.changesLevel && m.before.level) ? { levelId: m.before.level } : {}) }).catch(err => console.log(`    ! ${m.name} non remis : ${err.message}`));
+              ...((m.changesLevel && m.before.level) ? { levelId: m.before.level } : {}) }).catch(err => console.log(`    ! ${m.name} not put back: ${err.message}`));
             await sleep(400);
           }
         });
@@ -387,7 +387,7 @@ function makeContext(mcp) {
     },
 
     async setHp(token, value) {
-      if ( (value === null) || (value === undefined) ) throw new Error(`setHp(${token.name ?? token.id}) : PV inconnus, rien n'est écrit`);
+      if ( (value === null) || (value === undefined) ) throw new Error(`setHp(${token.name ?? token.id}): HP unknown, nothing is written`);
       const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: token.id });
       if ( data.actorLink ) await mcp.call("update-actor", { actorId: token.actorId, actorData: { "system.attributes.hp.value": value } });
       else await mcp.call("update-scene-object", { type: "Token", objectId: token.id, data: { "delta.system.attributes.hp.value": value } });
@@ -486,7 +486,7 @@ function makeContext(mcp) {
      */
     async ensureItem(token, uuid, { system={}, byUuid=false, ready=false }={}) {
       const { data } = await mcp.call("get-compendium-entry", { uuid });
-      Object.assign(data.system ??= {}, system);   // retouches (ex. { method: "atwill" } : un sort sans emplacement)
+      Object.assign(data.system ??= {}, system);   // tweaks (e.g. { method: "atwill" }: a spell without a slot)
       // §410: a lent spell is ready to cast — prepared (the engine now refuses an unprepared spell, "Use anyway" window).
       if ( (data.type === "spell") && !("prepared" in system) ) data.system.prepared = 1;
       const identifier = data.system?.identifier;
@@ -562,7 +562,7 @@ function makeContext(mcp) {
       const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: tokenId });
       const items = (await mcp.call("get-actor", { actorId: data.actorId })).items ?? [];
       const found = items.find(i => i.system?.identifier === identifier);
-      if ( !found ) throw new Error(`item « ${identifier} » absent de ${data.name} (identifiants : ${items.map(i => i.system?.identifier).filter(Boolean).join(", ")})`);
+      if ( !found ) throw new Error(`item « ${identifier} » missing from ${data.name} (identifiers: ${items.map(i => i.system?.identifier).filter(Boolean).join(", ")})`);
       return found._id;
     },
 
@@ -587,7 +587,7 @@ function makeContext(mcp) {
         await sleep(500);
       }
       gaveUp("settle", timeoutMs, `step: ${last?.step ?? "none"}${messageId ? "" : ", no message id"}`);
-      throw new Error(`résolution ${messageId} non tranchée après ${timeoutMs} ms (étape : ${last?.step ?? "aucune"})`);
+      throw new Error(`resolution ${messageId} not settled after ${timeoutMs} ms (step: ${last?.step ?? "none"})`);
     },
 
     /** The messages created since a given message, engine flags included. */
@@ -678,9 +678,9 @@ function makeContext(mcp) {
 
 const dir = join(import.meta.dirname, "scenarios");
 // An argument that is a path (.mjs file or folder) designates scenarios from elsewhere — those another module keeps in its
-// own repository (`node tools/scenario.mjs ../autre-module/tools/scenarios`, or a file). The others are names in tools/scenarios/.
+// own repository (`node tools/scenario.mjs ../other-module/tools/scenarios`, or a file). The others are names in tools/scenarios/.
 const argv = process.argv.slice(2);
-// Options: `--list`, and the filters `--grep <mot>`, `--section <§>`, `--scene <nom>` (repeatable); the rest, names or paths.
+// Options: `--list`, and the filters `--grep <word>`, `--section <§>`, `--scene <name>` (repeatable); the rest, names or paths.
 const filters = { words: [], sections: [], scenes: [] };
 const OPTIONS = { "--grep": "words", "-g": "words", "--section": "sections", "--scene": "scenes" };
 const listOnly = argv.includes("--list");
@@ -688,10 +688,10 @@ const args = [];
 for ( let i = 0; i < argv.length; i++ ) {
   if ( argv[i] === "--list" ) continue;
   if ( OPTIONS[argv[i]] ) {
-    if ( argv[i + 1] === undefined ) { console.error(`${argv[i]} attend une valeur`); process.exit(2); }
+    if ( argv[i + 1] === undefined ) { console.error(`${argv[i]} expects a value`); process.exit(2); }
     filters[OPTIONS[argv[i]]].push(argv[++i].replace(/^§/, ""));
   }
-  else if ( argv[i].startsWith("--") ) { console.error(`option inconnue : ${argv[i]} (--list, --grep, --section, --scene)`); process.exit(2); }
+  else if ( argv[i].startsWith("--") ) { console.error(`unknown option: ${argv[i]} (--list, --grep, --section, --scene)`); process.exit(2); }
   else args.push(argv[i]);
 }
 const filtered = filters.words.length || filters.sections.length || filters.scenes.length;
@@ -729,14 +729,14 @@ if ( filtered || listOnly ) {
   if ( listOnly ) {
     for ( const { id, meta } of kept ) console.log(`${id.padEnd(34)} ${(meta.scene || "·").padEnd(24)} ${meta.refs.slice(0, 3).join(" ").padEnd(14)} ${meta.summary.slice(0, 110)}`);
     console.log(`
-${kept.length} scénario(s)${filtered ? " retenu(s) par les filtres" : ""}`);
+${kept.length} scenario(s)${filtered ? " kept by the filters" : ""}`);
     process.exit(0);
   }
-  if ( filtered ) console.log(`Filtres : ${kept.length} scénario(s) — ${kept.map(entry => entry.id).join(", ")}`);
+  if ( filtered ) console.log(`Filters: ${kept.length} scenario(s) — ${kept.map(entry => entry.id).join(", ")}`);
 }
 else files.splice(0, files.length, ...await inOrderOfPlay(files));
 if ( !files.length ) {
-  console.error(`aucun scénario ${argv.join(" ")} dans ${dir}`);
+  console.error(`no scenario ${argv.join(" ")} in ${dir}`);
   process.exit(2);
 }
 
@@ -746,7 +746,7 @@ catch(err) { console.error(err.message); process.exit(2); }
 
 // The bench's player client driver (`players: true`): `ouvrir()`, `evaluer(code, args)`, `fermer()`. Absent outside the bench.
 const playerDriver = process.env.BANC_JOUEUR
-  ? await import(pathToFileURL(process.env.BANC_JOUEUR).href).catch(err => { console.log(`⚠ client joueur du banc indisponible : ${err.message}`); return null; })
+  ? await import(pathToFileURL(process.env.BANC_JOUEUR).href).catch(err => { console.log(`⚠ the bench's player client is unavailable: ${err.message}`); return null; })
   : null;
 
 /** After the player client closes: the GM no longer sees any connected player (10 s at most), as the following scenarios assume. */
@@ -756,7 +756,7 @@ async function playerGone() {
     if ( players === 0 ) return true;
     await sleep(500);
   }
-  console.log("    ⚠ un joueur paraît encore connecté après la fermeture du client joueur");
+  console.log("    ⚠ a player still seems connected after the player client closed");
   return false;
 }
 
@@ -788,7 +788,7 @@ const describeError = e => (e.message ?? e.text ?? "")
 {
   const existing = await mcp.call("get-combat", {}).catch(() => null);
   const combats = existing?.combats ?? (existing?.id ? [existing] : []);
-  if ( combats.length ) console.log(`⚠ ${combats.length} combat(s) déjà dans le monde : les scénarios n'y touchent pas, ils créent et terminent le leur.`);
+  if ( combats.length ) console.log(`⚠ ${combats.length} combat(s) already in the world: the scenarios leave them alone, they create and end their own.`);
 }
 
 /**
@@ -847,7 +847,7 @@ async function standUpDowned(mcp, ctx, previousName) {
     if ( !Number.isFinite(max) || (max <= 0) || !(Number(stats.hp.value) <= 0) ) continue;
     await ctx.setHp(t, max).catch(() => {});
     for ( const status of ["dead", "unconscious"] ) await ctx.removeStatusEffects(t, status).catch(() => {});
-    console.log(`    ⚠ ${t.name} était à 0 PV dans le monde${previousName ? ` (après « ${previousName} »)` : ""} : relevé à ${max} PV`);
+    console.log(`    ⚠ ${t.name} was at 0 HP in the world${previousName ? ` (after « ${previousName} »)` : ""}: restored to ${max} HP`);
   }
 }
 
@@ -867,7 +867,7 @@ async function restoreScene(mcp, snap) {
         await new Promise(resolve => setTimeout(resolve, 600));
         now = (await mcp.call("get-scene-object", { type: "Token", objectId: t.id }).catch(() => ({}))).data ?? now;
       }
-      fixed.push(away(now) ? `${t.name} NON replacé (${now.x} × ${now.y} au lieu de ${t.pos.x} × ${t.pos.y})` : `${t.name} replacé`);
+      fixed.push(away(now) ? `${t.name} NOT put back in place (${now.x} × ${now.y} instead of ${t.pos.x} × ${t.pos.y})` : `${t.name} put back in place`);
     }
     if ( t.linked && seenActors.has(t.actorId) ) continue;
     seenActors.add(t.actorId);
@@ -876,23 +876,23 @@ async function restoreScene(mcp, snap) {
     if ( (t.hp !== null) && (hp !== t.hp) ) {
       if ( t.linked ) await mcp.call("update-actor", { actorId: t.actorId, actorData: { "system.attributes.hp.value": t.hp } });
       else await mcp.call("update-scene-object", { type: "Token", objectId: t.id, data: { "delta.system.attributes.hp.value": t.hp } });
-      fixed.push(`${t.name} PV ${hp} → ${t.hp}`);
+      fixed.push(`${t.name} HP ${hp} → ${t.hp}`);
     } else if ( (t.hp === null) && !t.linked && (hp !== null) && (hp !== undefined) ) {
       // §82: unlinked token that inherited its sheet's HP; the scenario wrote some in its delta — we remove them.
       await mcp.call("update-scene-object", { type: "Token", objectId: t.id, data: { "delta.system.attributes.hp.-=value": null } });
-      fixed.push(`${t.name} PV ${hp} → ceux de la fiche`);
+      fixed.push(`${t.name} HP ${hp} → the sheet's`);
     }
     const hpMax = t.linked ? null : (data.delta?.system?.attributes?.hp?.max ?? null);
     if ( !t.linked && (hpMax !== t.hpMax) ) {
       const change = (t.hpMax === null) ? { "delta.system.attributes.hp.-=max": null } : { "delta.system.attributes.hp.max": t.hpMax };
       await mcp.call("update-scene-object", { type: "Token", objectId: t.id, data: change });
-      fixed.push(`${t.name} PV max ${hpMax} → ${t.hpMax ?? "ceux de la fiche"}`);
+      fixed.push(`${t.name} max HP ${hpMax} → ${t.hpMax ?? "the sheet's"}`);
     }
     if ( t.spells && actor ) {
       const changed = Object.entries(t.spells).filter(([k, v]) => (v !== null) && ((actor.system?.spells?.[k]?.value ?? null) !== v));
       if ( changed.length ) {
         await mcp.call("update-actor", { actorId: t.actorId, actorData: Object.fromEntries(changed.map(([k, v]) => [`system.spells.${k}.value`, v])) });
-        fixed.push(`${t.name} : emplacements ${changed.map(([k, v]) => `${k} → ${v}`).join(", ")}`);
+        fixed.push(`${t.name}: slots ${changed.map(([k, v]) => `${k} → ${v}`).join(", ")}`);
       }
     }
     const effects = t.linked ? (actor?.effects ?? []) : (data.delta?.effects ?? []);
@@ -900,13 +900,13 @@ async function restoreScene(mcp, snap) {
     // Aura copies come and go with positions (the engine recreates them): not in the net.
     for ( const e of effects.filter(e => !t.effects.has(e._id) && !e.flags?.[MODULE_ID]?.aura) ) {
       await mcp.call("remove-embedded-effect", { ...target, effectId: e._id }).catch(() => {});
-      fixed.push(`${t.name} : effet « ${e.name} » retiré`);
+      fixed.push(`${t.name}: effect « ${e.name} » removed`);
     }
     // Items that appeared: on the actor (linked, or base actor of an unlinked token), then in an unlinked token's delta.
     const base = actor ?? await mcp.call("get-actor", { actorId: t.actorId }).catch(() => null);
     for ( const i of (base?.items ?? []).filter(i => !t.items.has(i._id)) ) {
       await mcp.call("remove-embedded-item", { documentType: "Actor", id: t.actorId, itemId: i._id }).catch(() => {});
-      fixed.push(`${t.name} : item « ${i.name} » retiré`);
+      fixed.push(`${t.name}: item « ${i.name} » removed`);
     }
     // Items vanished from the actor, changed quantities (thrown weapon that a neighboring module makes leave the hand).
     const present = new Map((base?.items ?? []).map(i => [i._id, i]));
@@ -915,17 +915,17 @@ async function restoreScene(mcp, snap) {
       if ( !now ) {
         const { folder, ownership, _stats, ...itemData } = before;
         const r = await mcp.call("call-module-api", { moduleId: MODULE_ID, fn: "restoreItem", args: { actorId: t.actorId, itemData }, waitMs: 8000 }).catch(err => ({ error: err.message }));
-        fixed.push(r?.result?.restored ? `${t.name} : item « ${before.name} » rendu` : `${t.name} : item « ${before.name} » NON rendu (${r?.error ?? "sans réponse"})`);
+        fixed.push(r?.result?.restored ? `${t.name}: item « ${before.name} » returned` : `${t.name}: item « ${before.name} » NOT returned (${r?.error ?? "no answer"})`);
       } else if ( (before.system?.quantity !== undefined) && (now.system?.quantity !== before.system.quantity) ) {
         await mcp.call("upsert-actor-item", { actorId: t.actorId, itemData: { "system.quantity": before.system.quantity }, match: { path: "_id", value: id } }).catch(() => {});
-        fixed.push(`${t.name} : « ${before.name} » quantité ${now.system?.quantity} → ${before.system.quantity}`);
+        fixed.push(`${t.name}: « ${before.name} » quantity ${now.system?.quantity} → ${before.system.quantity}`);
       }
     }
     if ( !t.linked ) {
       const baseIds = new Set((base?.items ?? []).map(i => i._id));
       for ( const i of (data.delta?.items ?? []).filter(i => !t.deltaItems.has(i._id) && !baseIds.has(i._id)) ) {
         await mcp.call("remove-embedded-item", { ...target, itemId: i._id }).catch(() => {});
-        fixed.push(`${t.name} : item « ${i.name} » retiré du token`);
+        fixed.push(`${t.name}: item « ${i.name} » removed from the token`);
       }
     }
   }
@@ -937,14 +937,14 @@ async function restoreScene(mcp, snap) {
       const born = (objects?.[kind] ?? []).filter(o => !known.has(o.id));
       for ( const o of born ) {
         await mcp.call("delete-scene-object", { type: kind, objectId: o.id }).catch(() => {});
-        fixed.push(`${kind === "Region" ? "région" : "tuile"} « ${o.name ?? o.id} » retirée`);
+        fixed.push(`${kind === "Region" ? "region" : "tile"} « ${o.name ?? o.id} » removed`);
       }
       // The deletion spreads (a region takes its chest with it) before the next kind is listed: nothing to wait for when nothing
       // was deleted (two fixed 0.5 s per scenario until 2026-12-26, 15 min of a full pass).
       if ( born.length ) await sleep(500);
     }
   }
-  if ( fixed.length ) console.log(`    ↺ filet de sécurité : ${fixed.join(" ; ")}`);
+  if ( fixed.length ) console.log(`    ↺ safety net: ${fixed.join("; ")}`);
 }
 
 // §83: each scenario's scene. In a world that has the test arena (`dnd-6`), a scenario plays there, except `scene: "keep"`
@@ -975,7 +975,7 @@ async function useScene(id) {
   }
   await sleep(2500);   // the GM's canvas draws (vision, regions) before the engine reads anything from it
   activeNow = id;
-  console.log(`    ⇄ scène : ${sceneList.find(s => s.id === id)?.name ?? id}`);
+  console.log(`    ⇄ scene: ${sceneList.find(s => s.id === id)?.name ?? id}`);
 }
 
 /** In the arena, each token of the staging at its place, on the ground. The Spell Arena gives its positions in cells. */
@@ -987,7 +987,7 @@ async function arrangeArena(layout=ARENA) {
     if ( !at ) continue;
     const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: t.id });
     if ( (data.x === at[0]) && (data.y === at[1]) && !(data.elevation ?? 0) ) continue;
-    await mcp.call("move-token", { tokenId: t.id, x: at[0], y: at[1], elevation: 0 }).catch(err => console.log(`    ! ${t.name} non replacé : ${err.message}`));
+    await mcp.call("move-token", { tokenId: t.id, x: at[0], y: at[1], elevation: 0 }).catch(err => console.log(`    ! ${t.name} not put back in place: ${err.message}`));
     await sleep(300);
   }
 }
@@ -1050,13 +1050,13 @@ for ( const [key, value] of Object.entries(PINNED) ) {
   const unusual = Object.entries(pinned).filter(([key, before]) => (before !== undefined) && (JSON.stringify(before) !== JSON.stringify(PINNED[key])))
     .map(([key, before]) => `${key} ${JSON.stringify(before)} → ${JSON.stringify(PINNED[key])}`);
   const client = await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "status", args: {}, waitMs: 8000 }).then(r => r?.result).catch(() => null);
-  console.log(`Préconditions : client du MJ ${client?.lang ?? "?"}, ${client?.players ?? "?"} joueur(s) connecté(s)`
-    + (unusual.length ? ` ; remis pour la passe : ${unusual.join(", ")}` : " ; réglages du moteur à leur valeur de passe"));
-  if ( client?.players ) console.log("  ⚠ des joueurs sont connectés : un clic de leur part peut fermer une fenêtre attendue par un scénario");
+  console.log(`Preconditions: GM client ${client?.lang ?? "?"}, ${client?.players ?? "?"} player(s) connected`
+    + (unusual.length ? `; set for the pass: ${unusual.join(", ")}` : "; engine settings at their pass values"));
+  if ( client?.players ) console.log("  ⚠ players are connected: a click of theirs may close a window a scenario waits for");
   const level = await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "setting", args: { key: "automationLevel" }, waitMs: 8000 })
     .then(r => r?.result?.now).catch(() => null);
   if ( level === "cinematic" ) console.log("  ⚠ automation level « cinematic »: settings nobody has set read Cinematic's defaults (core/engine/level-defaults.mjs) and scenarios assume Full's; set the level to « full » for a pass");
-  else if ( level && (level !== "full") ) console.log(`  ⚠ niveau d'automatisation « ${level} » : les scénarios supposent « full » (Complet) ; beaucoup échoueront`);
+  else if ( level && (level !== "full") ) console.log(`  ⚠ automation level « ${level} »: the scenarios assume « full »; many will fail`);
 }
 // Gap survey (2026-10-22): a clock that advances world time out of combat (Simple Timekeeping of `dnd-6`: 600 s per
 // interval) makes a concentration or a one-minute effect expire in a few seconds, which dnd5e removes out of combat — 61 false
@@ -1069,18 +1069,18 @@ for ( const file of files ) {
   // A scenario that waits for a GM click (`interactive`), or a diagnostic that surveys without checking (`audit`),
   // is only played when named.
   if ( (scenario.interactive || scenario.audit) && !named ) {
-    console.log(`\n· ${scenario.name ?? basename(file)} : ${scenario.audit ? "diagnostic" : "interactif"}, sauté (le nommer pour le jouer)`);
+    console.log(`\n· ${scenario.name ?? basename(file)}: ${scenario.audit ? "diagnostic" : "interactive"}, skipped (name it to play it)`);
     skipped++;
     continue;
   }
   console.log(`\n▶ ${scenario.name ?? basename(file)}`);
   // Isolation: no forced dice from an earlier scenario reach this one.
   await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => console.log(`    ! dice reset: ${err.message}`));
-  // `scene: "<nom>"` (other than "keep"): the scene of that name, wherever it is ("metres", "Redbrand Hideout [30x20]"); absent,
+  // `scene: "<name>"` (other than "keep"): the scene of that name, wherever it is ("metres", "Redbrand Hideout [30x20]"); absent,
   // the scenario is not applicable.
   const own = (scenario.scene && (scenario.scene !== "keep")) ? namedScene(scenario.scene) : null;
-  if ( scenario.scene && (scenario.scene !== "keep") && !own ) { console.log(`    scène « ${scenario.scene} » absente : non applicable`); skipped++; continue; }
-  if ( scenario.players && !playerDriver ) { console.log("    client joueur absent (seul le banc de test en ouvre un) : non applicable"); skipped++; continue; }
+  if ( scenario.scene && (scenario.scene !== "keep") && !own ) { console.log(`    scene « ${scenario.scene} » missing: not applicable`); skipped++; continue; }
+  if ( scenario.players && !playerDriver ) { console.log("    no player client (only the test bench opens one): not applicable"); skipped++; continue; }
   if ( own ) {
     if ( own.id !== activeNow ) previous = null;
     await useScene(own.id);
@@ -1106,11 +1106,11 @@ for ( const file of files ) {
       return before && ((before.pos.x !== t.pos.x) || (before.pos.y !== t.pos.y) || (before.pos.elevation !== t.pos.elevation) || (before.pos.level !== t.pos.level));
     });
     if ( moved.length ) {
-      console.log(`    ⚠ entre « ${previous.name} » et ce scénario, des tokens ont bougé : ${moved.map(t => {
+      console.log(`    ⚠ between « ${previous.name} » and this scenario, tokens moved: ${moved.map(t => {
         const b = previous.snap.tokens.find(x => x.id === t.id).pos;
         return `${t.name} (${b.x} × ${b.y} → ${t.pos.x} × ${t.pos.y})`;
-      }).join(", ")} — remis`);
-      await restoreScene(mcp, previous.snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
+      }).join(", ")} — put back`);
+      await restoreScene(mcp, previous.snap).catch(err => console.log(`    ! safety net: ${err.message}`));
     }
   }
   await standUpDowned(mcp, ctx, previous?.name ?? null);
@@ -1121,7 +1121,7 @@ for ( const file of files ) {
   const openWindows = () => callEngine(mcp, "windows").catch(err => { console.log(`    ! windows not read: ${err.message}`); return []; });
   const windows0 = new Set((await openWindows()).map(w => w.id));
   try {
-    await ctx.clientErrors();   // vide le tampon
+    await ctx.clientErrors();   // empties the buffer
     if ( scenario.players ) {
       const t0 = Date.now();
       await playerDriver.ouvrir();
@@ -1133,29 +1133,29 @@ for ( const file of files ) {
           await new Promise(r => setTimeout(r, 150));
         }
         return false;`).catch(() => false);
-      console.log(`    client joueur ouvert (${Math.round((Date.now() - t0) / 1000)} s${canvasReady ? "" : ", canevas pas prêt après 30 s"})`);
+      console.log(`    player client opened (${Math.round((Date.now() - t0) / 1000)} s${canvasReady ? "" : ", canvas not ready after 30 s"})`);
     }
     await scenario.run(ctx);
     ownChecks = ctx.checks;
     if ( ctx.failures.length ) for ( const line of await ctx.engineLog() ) console.log(`      · ${line.slice(0, 200)}`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(describeError).join(" | ").slice(0, 1500)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(describeError).join(" | ").slice(0, 1500)}` : ""}`);
   } catch(err) {
-    console.log(`    ✗ interrompu : ${err.message}`);
+    console.log(`    ✗ interrupted: ${err.message}`);
     ctx.failures.push(err.message);
   } finally {
     if ( scenario.players ) {
       await ctx.undoPlayer();
-      await playerDriver.fermer().catch(err => console.log(`    ! client joueur : ${err.message}`));
-      if ( await playerGone() ) console.log("    client joueur fermé");
+      await playerDriver.fermer().catch(err => console.log(`    ! player client: ${err.message}`));
+      if ( await playerGone() ) console.log("    player client closed");
     }
     await ctx.undoAll();
     if ( scenario.players ) {
       const forgotten = await forgetDeletedViews();
-      if ( forgotten.length ) console.log(`    scène supprimée oubliée chez le MJ pour : ${forgotten.join(", ")}`);
+      if ( forgotten.length ) console.log(`    deleted scene forgotten on the GM's side for: ${forgotten.join(", ")}`);
     }
     await sleep(1500);   // the restoration's removals (auras, conditions) propagate
-    await restoreScene(mcp, snap).catch(err => console.log(`    ! filet de sécurité : ${err.message}`));
+    await restoreScene(mcp, snap).catch(err => console.log(`    ! safety net: ${err.message}`));
     const dice = await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => ({ error: err.message }));
     if ( dice?.result?.leftover ) console.log(`    ↺ ${scenario.name ?? basename(file)}: forced dice left over, put back`);
     const left = (await openWindows()).filter(w => !windows0.has(w.id));
@@ -1165,17 +1165,17 @@ for ( const file of files ) {
       const effects = (now?.effects ?? []).filter(e => !seq0.effects.some(x => x.id === e.id)).map(e => e.id);
       const sounds = (now?.sounds ?? []).filter(s => !seq0.sounds.some(x => x.id === s.id)).map(s => s.id);
       if ( effects.length || sounds.length ) {
-        await ctx.engine("sequencer", { end: { effects, sounds } }).catch(err => console.log(`    ! Sequencer : ${err.message}`));
-        console.log(`    ↺ Sequencer : ${effects.length} effet(s), ${sounds.length} son(s) laissés par le scénario, terminés`);
+        await ctx.engine("sequencer", { end: { effects, sounds } }).catch(err => console.log(`    ! Sequencer: ${err.message}`));
+        console.log(`    ↺ Sequencer: ${effects.length} effect(s), ${sounds.length} sound(s) left by the scenario, ended`);
       }
     }
     previous = { name: scenario.name ?? basename(file), snap };
   }
   if ( ctx.failures.length ) failed++;
   if ( !ctx.failures.length && !ownChecks ) empty.push(basename(file, ".mjs"));
-  console.log(ctx.failures.length ? `  ✗ ${ctx.failures.length} vérification(s) en défaut`
-    : ownChecks ? `  ✓ scénario tenu (${ownChecks} vérification${ownChecks > 1 ? "s" : ""})`
-    : "  ✓ scénario tenu — rien vérifié (0 vérification jouée : non applicable)");
+  console.log(ctx.failures.length ? `  ✗ ${ctx.failures.length} check(s) failed`
+    : ownChecks ? `  ✓ scenario held (${ownChecks} check${ownChecks > 1 ? "s" : ""})`
+    : "  ✓ scenario held — nothing checked (0 checks played: not applicable)");
 }
 if ( activeAtStart && (activeNow !== activeAtStart) ) await useScene(activeAtStart);
 if ( stealthRules !== undefined ) await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "setting", args: { key: "stealthRules", value: stealthRules }, waitMs: 8000 }).catch(() => null);
@@ -1186,7 +1186,7 @@ for ( const [key, value] of Object.entries(pinned) ) {
 }
 if ( climbSystem !== undefined ) await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "setting", args: { key: "climbSystem", value: climbSystem }, waitMs: 8000 }).catch(() => null);
 if ( clock !== undefined ) await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "foreignSetting", args: { namespace: "simple-timekeeping", key: "paused", value: clock }, waitMs: 8000 }).catch(() => null);
-console.log(`\n${files.length - skipped - failed}/${files.length - skipped} scénario(s) tenus${skipped ? ` (${skipped} interactif(s) ou diagnostic(s) sauté(s))` : ""}`
-  + (empty.length ? ` ; dont ${empty.length} sans rien vérifié : ${empty.join(", ")}` : ""));
+console.log(`\n${files.length - skipped - failed}/${files.length - skipped} scenario(s) held${skipped ? ` (${skipped} interactive or diagnostic skipped)` : ""}`
+  + (empty.length ? `; ${empty.length} of them with nothing checked: ${empty.join(", ")}` : ""));
 process.exitCode = failed ? 1 : 0;
 await mcp.close();

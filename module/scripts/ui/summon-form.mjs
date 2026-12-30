@@ -21,7 +21,7 @@ function profileLabel(activity, profile, rollData) {
   const dialog = globalThis.dnd5e?.applications?.activity?.SummonUsageDialog;
   try {
     if ( dialog?.prototype?.getProfileLabel ) return dialog.prototype.getProfileLabel.call({ activity }, profile, rollData);
-  } catch(err) { logQuiet(err); /* repli ci-dessous */ }
+  } catch(err) { logQuiet(err); /* fallback below */ }
   return profile.name || fromUuidSync(profile.uuid, { strict: false })?.name || "—";
 }
 

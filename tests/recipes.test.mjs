@@ -10,7 +10,7 @@ const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)"
 const facts = Object.fromEntries(ADAPTER_FACTS.map(k => [k, true]));
 const lang = l => JSON.parse(readFileSync(new URL(`../module/lang/${l}.json`, import.meta.url), "utf8"));
 
-describe("recettes : le catalogue", () => {
+describe("recipes: the catalogue", () => {
   it("each proposed fact exists in the adapter", () => {
     expect(ADAPTER_FACTS.length).toBeGreaterThan(30);
     expect(Object.keys(FACTS).filter(k => !ADAPTER_FACTS.includes(k))).toEqual([]);
@@ -34,7 +34,7 @@ describe("recettes : le catalogue", () => {
   });
 
   for ( const l of ["fr", "en"] ) {
-    it(`${l} : chaque recette, champ, valeur et fait a son libellé`, () => {
+    it(`${l}: every recipe, field, value and fact has its label`, () => {
       const keys = lang(l);
       const wanted = new Set();
       for ( const [type, r] of Object.entries(RECIPES) ) {
@@ -125,7 +125,7 @@ describe("recipes: building an entry", () => {
   });
 });
 
-describe("recettes : conditions", () => {
+describe("recipes: conditions", () => {
   it("no clause: no condition; one: as is; several: all", () => {
     expect(buildCondition([])).toBe(null);
     expect(buildCondition([{ fact: "target.hasStatus", arg: "prone" }])).toEqual({ "target.hasStatus": "prone" });

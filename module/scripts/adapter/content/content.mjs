@@ -37,7 +37,7 @@ export function setContentEnabled(enabled) {
 /** The fact keys that the conditions core knows (to validate an entry). */
 export const KNOWN_FACTS = factsFor();
 
-/** Un nom en identifiant, comme dnd5e le forme (utils.mjs:112, `formatIdentifier`). */
+/** A name as an identifier, the way dnd5e forms it (utils.mjs:112, `formatIdentifier`). */
 const kebab = name => String(name ?? "").replaceAll(/(\w+)([\\|/])(\w+)/g, "$1-$3").slugify({ strict: true });
 
 /**

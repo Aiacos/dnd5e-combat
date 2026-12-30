@@ -16,7 +16,7 @@ const factsAt = cast => ({
   "target.seesSource": true
 });
 
-describe("§481 : niveau de lancement connu (knownCastLevel)", () => {
+describe("§481: known casting level (knownCastLevel)", () => {
   it("the level the moment knows wins (gate castsSpell: chosen slot)", () => {
     expect(knownCastLevel({ castLevel: 5, isSpell: true, level: 3 })).toBe(5);
     expect(knownCastLevel({ castLevel: 0, isSpell: true, level: 3 })).toBe(0);   // cantrip: 0, not "unknown"
@@ -38,8 +38,8 @@ describe("§481 : niveau de lancement connu (knownCastLevel)", () => {
   });
 });
 
-describe("§481 : bornes de niveau", () => {
-  it("au plus / au moins, bornes comprises", () => {
+describe("§481: level bounds", () => {
+  it("at most / at least, bounds included", () => {
     expect(castLevelAtMost(3, 3)).toBe(true);
     expect(castLevelAtMost(0, 3)).toBe(true);
     expect(castLevelAtMost(4, 3)).toBe(false);

@@ -34,7 +34,7 @@ export const ITEM_FIELDS = Object.freeze([
 ]);
 /** Those of an activity (dnd5e 6.0), inside `system.activities.<id>`. */
 export const ACTIVITY_FIELDS = Object.freeze([["name", "name"], ["condition", "activation.condition"], ["chatFlavor", "description.chatFlavor"]]);
-/** Ceux d'un acteur. */
+/** Those of an actor. */
 export const ACTOR_FIELDS = Object.freeze([["name", "name"], ["biography", "system.details.biography.value"]]);
 
 /**

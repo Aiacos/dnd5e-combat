@@ -19,7 +19,7 @@ export default {
       const t = await ctx.token(name).catch(() => null);
       if ( t ) tokens.push(t);
     }
-    if ( tokens.length < 3 ) { ctx.log(`il faut ${names.join(", ")} : non applicable`); return; }
+    if ( tokens.length < 3 ) { ctx.log(`${names.join(", ")} needed: not applicable`); return; }
     const tokenIds = tokens.map(t => t.id);
     const coherent = (view, dc) => (view?.entries ?? []).every(e => (e.status === "rolled") && Number.isFinite(e.total)
       && (e.success === ((dc === null) ? null : (e.total >= dc))));
@@ -27,35 +27,35 @@ export default {
 
     // 1. Group check, hidden DC.
     const group = await ctx.engine("groupRoll", { tokenIds, type: "check", key: "str", dc: 10, hideDc: true, group: true, label: "DAS test — group" });
-    ctx.expect(group?.done && (group.entries.length === 3), `trois lignes, toutes lancées : ${totals(group)}`);
-    ctx.expect(coherent(group, 10), `réussite ⇔ total ≥ 10 sur chaque ligne : ${totals(group)}`);
+    ctx.expect(group?.done && (group.entries.length === 3), `three lines, all rolled: ${totals(group)}`);
+    ctx.expect(coherent(group, 10), `success ⇔ total ≥ 10 on each line: ${totals(group)}`);
     const won = group.entries.filter(e => e.success).length;
-    ctx.expect((group.successes === won) && (group.success === (won >= 2)), `verdict du groupe : ${won} sur 3 → ${group.success}`);
-    ctx.expect(group.request?.hideDc === true && group.request?.dc === 10, `le MJ voit le DD caché : ${JSON.stringify(group.request)}`);
+    ctx.expect((group.successes === won) && (group.success === (won >= 2)), `group verdict: ${won} out of 3 → ${group.success}`);
+    ctx.expect(group.request?.hideDc === true && group.request?.dc === 10, `the GM sees the hidden DC: ${JSON.stringify(group.request)}`);
 
     // 2. Save, everyone must succeed.
     const save = await ctx.engine("groupRoll", { tokenIds, type: "save", key: "dex", dc: 12, label: "DAS test — save" });
-    ctx.expect(save?.done && coherent(save, 12), `sauvegardes jugées contre 12 : ${totals(save)}`);
-    ctx.expect(save.success === save.entries.every(e => e.success), `verdict « tous » : ${save.success}`);
+    ctx.expect(save?.done && coherent(save, 12), `saves judged against 12: ${totals(save)}`);
+    ctx.expect(save.success === save.entries.every(e => e.success), `« tous » verdict: ${save.success}`);
 
-    // 3. Sans DD.
+    // 3. Without a DC.
     const free = await ctx.engine("groupRoll", { tokenIds: tokenIds.slice(0, 2), type: "skill", key: "prc", label: "DAS test — no DC" });
-    ctx.expect(free?.done && coherent(free, null) && (free.success === null), `sans DD, ni réussite ni verdict : ${totals(free)}, ${free?.success}`);
+    ctx.expect(free?.done && coherent(free, null) && (free.success === null), `without a DC, neither success nor verdict: ${totals(free)}, ${free?.success}`);
 
-    // 4. Un seul jet par ligne.
+    // 4. A single roll per line.
     const before = group.entries.map(e => e.total).join(",");
     const forced = await ctx.engine("groupRollForce", { id: group.id, tokenId: tokens[0].id });
     await pause(500);
     const after = await ctx.engine("groupRollState", { id: group.id });
-    ctx.expect((forced === false) && (after.entries.map(e => e.total).join(",") === before), `« Lancer pour lui » refusé sur une ligne lancée : ${forced}, ${before} → ${after.entries.map(e => e.total).join(",")}`);
+    ctx.expect((forced === false) && (after.entries.map(e => e.total).join(",") === before), `« Lancer pour lui » refused on a rolled line: ${forced}, ${before} → ${after.entries.map(e => e.total).join(",")}`);
 
     // 5. Advantage + Disadvantage, modifier.
     const both = await ctx.engine("groupRoll", { tokenIds: [tokens[0].id], type: "check", key: "con", advantage: true, disadvantage: true, bonus: 3, label: "DAS test — modes" });
     ctx.expect(both?.done && !both.request?.advantage && !both.request?.disadvantage && (both.request?.bonus === 3),
-      `Avantage et Désavantage s'annulent : ${JSON.stringify(both?.request)}`);
+      `Advantage and Disadvantage cancel each other: ${JSON.stringify(both?.request)}`);
     const tiles = await ctx.engine("groupRollBreakdown", { tokenId: tokens[0].id, type: "check", key: "con", bonus: 3 });
-    ctx.expect((tiles ?? []).some(t => (t.kind === "request") && (t.value === "+3")), `tuile du modificateur : ${JSON.stringify(tiles)}`);
-    ctx.expect((tiles ?? []).some(t => t.kind === "ability"), "tuile de la caractéristique");
+    ctx.expect((tiles ?? []).some(t => (t.kind === "request") && (t.value === "+3")), `modifier tile: ${JSON.stringify(tiles)}`);
+    ctx.expect((tiles ?? []).some(t => t.kind === "ability"), "ability tile");
 
     // 6. System mode.
     const paladin = tokens[2];
@@ -64,6 +64,6 @@ export default {
     ctx.restore(() => ctx.call("set-status", { tokenId: paladin.id, statusId: "poisoned", active: false }).catch(() => {}));
     await pause(500);
     const poisoned = await ctx.engine("groupRollMode", { tokenId: paladin.id, type: "check", key: "str" });
-    ctx.expect(!plain?.disadvantage && (poisoned?.disadvantage === true), `Empoisonné → Désavantage : ${JSON.stringify(plain)} → ${JSON.stringify(poisoned)}`);
+    ctx.expect(!plain?.disadvantage && (poisoned?.disadvantage === true), `Empoisonné → Disadvantage: ${JSON.stringify(plain)} → ${JSON.stringify(poisoned)}`);
   }
 };

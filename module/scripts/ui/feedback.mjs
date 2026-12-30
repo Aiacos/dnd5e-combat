@@ -63,7 +63,7 @@ export function floatsActive() {
   try { return !!game.settings.get(MODULE_ID, FLOAT_SYSTEM); } catch { return true; }
 }
 
-/** Une couleur `#rrggbb` en nombre PIXI. */
+/** A `#rrggbb` colour as a PIXI number. */
 // Black is 0: only an unreadable text falls back to white.
 const hexNumber = c => { const n = Number.parseInt(String(c ?? "#ffffff").slice(1), 16); return Number.isFinite(n) ? n : 0xffffff; };
 
@@ -875,7 +875,7 @@ export function registerFeedback() {
     onChange: () => { themeCache = null; } });
   game.settings.register(MODULE_ID, "feedbackText", { scope: "client", config: true, type: Boolean, default: true,
     name: "DND5ECOMBAT.Reglage.feedbackText.Nom", hint: "DND5ECOMBAT.Reglage.feedbackText.Aide" });
-  // §400 : les sons de l'hexagone, sur ce poste.
+  // §400: the sounds of the hexagon, on this station.
   game.settings.register(MODULE_ID, "floatSounds", { scope: "client", config: true, type: Boolean, default: true,
     name: "DND5ECOMBAT.Reglage.floatSounds.Nom", hint: "DND5ECOMBAT.Reglage.floatSounds.Aide" });
   game.settings.register(MODULE_ID, "floatSoundVolume", { scope: "client", config: true, type: Number, default: 40,

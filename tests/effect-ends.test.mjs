@@ -39,7 +39,7 @@ describe("effectEndsNow", () => {
   });
 });
 
-describe("le contenu", () => {
+describe("the content", () => {
   it("`currentTurnEnd` is a mode of the schema", () => {
     expect(EFFECT_ENDS).toContain("currentTurnEnd");
     expect(validateEntry({ effectEnds: { KOXCayzftTFF9Kam: "currentTurnEnd" } })).toEqual([]);

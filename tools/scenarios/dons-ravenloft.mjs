@@ -22,9 +22,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit", "Clerc", "Magicien"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit, Clerc ou Magicien absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit", "Clerc", "Magicien"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit, Clerc or Magicien missing: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const cleric = await ctx.token("Clerc");
@@ -81,7 +81,7 @@ export default {
     const clearFighter = async () => { for ( const s of ["frightened", "prone"] ) await ctx.removeStatusEffects(fighter, s); await ctx.removeEffectsNamed(fighter, /Terreur|Fear|Effray/i); };
     ctx.restore(clearFighter);
 
-    // 1. Cri surnaturel.
+    // 1. Unnatural Cry.
     const whispers = await lend("rhwGatheredWhisp");
     const ac0 = (await ctx.engine("stats", { tokenId: fighter.id }))?.ac;
     let screamed = null;
@@ -94,9 +94,9 @@ export default {
       const reacted = (await ctx.messagesSince(since)).some(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.reaction);
       if ( reacted ) screamed = r;
     }
-    if ( ctx.expect(!!screamed, "Cri surnaturel : la réaction à un coup (20 attaques au plus)") ) {
+    if ( ctx.expect(!!screamed, "Cri surnaturel: the reaction to a hit (20 attacks at most)") ) {
       const t = screamed.targets?.find(x => x.name === "Guerrier");
-      ctx.expect(Number.isFinite(t?.ac) && (t.ac > ac0) && (t.hit === (screamed.attack?.roll?.total >= t.ac)), `CA ${ac0} → ${t?.ac} contre cette attaque (${screamed.attack?.roll?.total} : ${t?.hit ? "touché" : "raté"})`);
+      ctx.expect(Number.isFinite(t?.ac) && (t.ac > ac0) && (t.hit === (screamed.attack?.roll?.total >= t.ac)), `AC ${ac0} → ${t?.ac} against this attack (${screamed.attack?.roll?.total}: ${t?.hit ? "hit" : "missed"})`);
     }
     await whispers.remove();
 
@@ -126,21 +126,21 @@ export default {
     await setHd(0);
     const hd0 = await hdSpent();
     const s1 = await failFear(/^Ajouter|^Add/i, 6000);
-    if ( ctx.expect(!!s1, "Symbiose : la question à une sauvegarde ratée") ) {
+    if ( ctx.expect(!!s1, "Symbiose: the question on a failed save") ) {
       const cards = bonusCards(await ctx.messagesSince(s1.since), "symbiotic-being");
-      ctx.expect(cards.length === 1 && /d(6|8|10|12)/.test(s1.asked.labels.join(" ")), `un dé de vie lancé (${s1.asked.labels.join(", ")})`);
+      ctx.expect(cards.length === 1 && /d(6|8|10|12)/.test(s1.asked.labels.join(" ")), `one Hit Die rolled (${s1.asked.labels.join(", ")})`);
       const hd1 = await hdSpent();
-      ctx.expect(hd1 === hd0 + 1, `un dé de vie dépensé (dépensés ${hd0} → ${hd1})`);
+      ctx.expect(hd1 === hd0 + 1, `one Hit Die spent (spent ${hd0} → ${hd1})`);
     }
     await symb.remove();
     const surv = await lend("rhwSurvivor2zrM3");
     const s2 = await failFear(/^Ajouter|^Add/i, 6000);
-    if ( ctx.expect(!!s2, "Survivant : la question à une sauvegarde ratée contre Effrayé") ) {
+    if ( ctx.expect(!!s2, "Survivant: the question on a failed save against Effrayé") ) {
       const cards = bonusCards(await ctx.messagesSince(s2.since), "survivor-ravenloft");
-      ctx.expect(cards.length === 1, "Se ressaisir : + bonus de maîtrise");
+      ctx.expect(cards.length === 1, "Se ressaisir: + proficiency bonus");
       const item = (await actor()).items.find(i => i._id === surv.id);
       const act = Object.values(item?.system?.activities ?? {}).find(x => x._id === "9wAIIWcBr8lwp7Rm");
-      ctx.log(`utilisations de l'activité : max « ${act?.uses?.max ?? ""} », dépensées ${act?.uses?.spent ?? 0} (sans maximum dans la donnée : rien à décompter)`);
+      ctx.log(`uses of the activity: max « ${act?.uses?.max ?? ""} », spent ${act?.uses?.spent ?? 0} (no maximum in the data: nothing to count down)`);
     }
     await surv.remove();
     await clearFighter();
@@ -152,10 +152,10 @@ export default {
     await ctx.engine("rollCheck", { tokenId: fighter.id, skill: "ath" });
     const asked4 = await answer(ids4, /^Ajouter|^Add/i, 8000);
     await pause(1500);
-    ctx.expect(!!asked4 && bonusCards(await ctx.messagesSince(since4), "knowledge-from-a-past-life").length === 1, "Savoir d'une vie passée : +1d6 proposé et lancé");
+    ctx.expect(!!asked4 && bonusCards(await ctx.messagesSince(since4), "knowledge-from-a-past-life").length === 1, "Savoir d'une vie passée: +1d6 offered and rolled");
     await past.remove();
 
-    // 5. Hurlement.
+    // 5. Howl.
     const howl = await lend("rhwHowlA3f2I58L3");
     let howled = false;
     for ( let n = 0; (n < 12) && !howled; n++ ) {
@@ -167,18 +167,18 @@ export default {
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       if ( n === 0 ) {
         const names = (r?.targets ?? []).map(t => t.name);
-        ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `Hurlement : le Bandit visé, pas le Clerc (${names.join(", ")})`);
+        ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `Hurlement: the targeted Bandit, not the Clerc (${names.join(", ")})`);
       }
       await pause(1200);
       howled = (await ctx.effects(bandit)).some(e => !e.disabled && /Disadvantage|Désavantage|Hurlement|Howl/i.test(e.name ?? ""));
     }
     ctx.restore(() => ctx.removeEffectsNamed(bandit, /Disadvantage|Désavantage|Hurlement|Howl/i));
-    if ( ctx.expect(howled, "le Bandit rate sa sauvegarde (12 essais au plus)") ) {
+    if ( ctx.expect(howled, "the Bandit fails its save (12 tries at most)") ) {
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: bandit.id, identifier: "scimitar", activityType: "attack", targetTokenIds: [cleric.id] });
       await pause(4000);
       const attack = (await ctx.messagesSince(since)).find(m => m.type === "attack");
-      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === -1, `son attaque au Désavantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
+      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === -1, `its attack at Disadvantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
     }
     await ctx.removeEffectsNamed(bandit, /Disadvantage|Désavantage|Hurlement|Howl/i);
     await howl.remove();
@@ -199,11 +199,11 @@ export default {
       shoved = save ? await ctx.settle(save.id, { timeoutMs: 45000 }).catch(() => null) : null;
     }
     ctx.restore(() => ctx.removeStatusEffects(bandit, "prone"));
-    if ( ctx.expect(!!shoved, "Bond féroce : la Bousculade proposée au coup qui touche, sa sauvegarde jouée") ) {
+    if ( ctx.expect(!!shoved, "Bond féroce: the Shove offered on the hitting blow, its save played") ) {
       const t = shoved.targets?.find(x => x.name === "Bandit");
       await pause(1200);
       const prone = (await ctx.effects(bandit)).some(e => !e.disabled && (e.statuses ?? []).includes("prone"));
-      ctx.expect(["str", "dex"].includes(shoved.plan?.save?.ability) && (prone === (t?.save?.success === false)), `${shoved.plan?.save?.ability} du Bandit (${t?.save?.total}), À terre ⇔ ratée`);
+      ctx.expect(["str", "dex"].includes(shoved.plan?.save?.ability) && (prone === (t?.save?.success === false)), `${shoved.plan?.save?.ability} of the Bandit (${t?.save?.total}), À terre ⇔ failed`);
     }
     await pounce.remove();
 
@@ -213,7 +213,7 @@ export default {
     await ctx.startCombat([fighter, bandit]);
     await pause(2000);
     const search = (await actor()).items.find(i => i.flags?.[MODULE_ID]?.basicAction === "search");
-    if ( ctx.expect(!!search, "le Guerrier a l'action Chercher") ) {
+    if ( ctx.expect(!!search, "the Guerrier has the Chercher action") ) {
       const since = await ctx.lastMessageId();
       const ids = await known();
       await ctx.use({ tokenId: fighter.id, itemId: search._id, activityType: "utility" }).catch(() => ctx.use({ tokenId: fighter.id, itemId: search._id }));
@@ -226,7 +226,7 @@ export default {
         check = (await ctx.messagesSince(since)).find(m => m.type === "check");
       }
       const formula = (check?.rolls ?? []).map(x => x.formula).join(" | ");
-      ctx.expect(/1d4/.test(formula) && /kh|adv/.test(formula), `Perception de la fouille : +1d4 et Avantage (${formula})`);
+      ctx.expect(/1d4/.test(formula) && /kh|adv/.test(formula), `Perception of the search: +1d4 and Advantage (${formula})`);
     }
   }
 };

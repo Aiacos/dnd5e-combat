@@ -23,7 +23,7 @@ describe("conditions", () => {
     expect(holds({ "activity.type": "attack" }, facts)).toBe(true);
     expect(holds({ "activity.type": "save" }, facts)).toBe(false);
     expect(holds({ "activity.type": ["save", "attack"] }, facts)).toBe(true);
-    expect(holds({ "activity.isAttack": 1 }, facts)).toBe(false);   // pas de conversion
+    expect(holds({ "activity.isAttack": 1 }, facts)).toBe(false);   // no conversion
   });
 
   it("calls a function-fact with the argument", () => {
@@ -86,7 +86,7 @@ describe("shipped content", () => {
     }
   });
 
-  it("n'emploie que des faits que l'adaptateur fournit", () => {
+  it("uses only facts that the adapter provides", () => {
     // The keys of adapter/engine/facts.mjs, `factsFor` — to be kept up to date with it (tests/content.test.mjs repeats them).
     const provided = ["activity.type", "activity.isAttack", "activity.isSpell", "activity.isWeapon", "activity.identifier", "activity.id", "activity.hasProperty",
       "source.hasStatus", "source.hasEffect", "source.creatureType", "source.allyNearTarget", "source.summonNearTarget", "source.seesTarget",
@@ -130,7 +130,7 @@ describe("shipped content", () => {
 
 import { OUTCOME_MOMENTS, TURN_MOMENTS } from "../module/scripts/core/engine/triggers.mjs";
 
-describe("briques (SPEC §16) : moments d'issue et de tour, via", () => {
+describe("bricks (SPEC §16): outcome and turn moments, via", () => {
   it("the outcome and turn moments are known to the registry", () => {
     for ( const m of [...OUTCOME_MOMENTS, ...TURN_MOMENTS] ) expect(MOMENTS[m]).toBeTruthy();
     expect(OUTCOME_MOMENTS).toEqual(["hit", "failedSave", "savedSave"]);

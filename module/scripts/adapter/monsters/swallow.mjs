@@ -53,7 +53,7 @@ export function swallowOf(item) {
   };
 }
 
-/** L'item d'avalement d'un acteur, s'il en a un. */
+/** An actor's swallow item, if it has one. */
 export function swallowItemOf(actor) {
   for ( const item of actor?.items ?? [] ) {
     const rule = swallowOf(item);
@@ -176,5 +176,5 @@ function overlaps(a, b) {
   return (p.x < q.x + q.w - 1e-6) && (q.x < p.x + p.w - 1e-6) && (p.y < q.y + q.h - 1e-6) && (q.y < p.y + p.h - 1e-6);
 }
 
-/** Le nom anglais d'un item (Babele garde l'original). */
+/** The English name of an item (Babele keeps the original). */
 export const englishNameOf = item => String(item?.flags?.babele?.originalName ?? item?.name ?? "");

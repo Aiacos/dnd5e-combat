@@ -11,7 +11,7 @@ export const MAX_GROUPS = 200;
 export const TRAIL_SNAPSHOT = 10;
 
 /* -------------------------------------------- */
-/*  Piles d'appels                              */
+/*  Call stacks                                 */
 /* -------------------------------------------- */
 
 const FRAME_URL = /(?:https?|file):\/\/|\/(?:modules|systems)\//;
@@ -58,7 +58,7 @@ export function attribute(stack, { ignore=[] }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Avis de la suite (issue #238, §517)         */
+/*  Suite notices (issue #238, §517)            */
 /* -------------------------------------------- */
 
 /** The text leaves of a translation tree (`{ A: { B: "texte" } }` or flat keys). */
@@ -186,7 +186,7 @@ export function signature({ kind="error", message="", stack="" }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Anneau et regroupement                      */
+/*  Ring and grouping                           */
 /* -------------------------------------------- */
 
 /** A bounded ring: the last `limit` elements. */
@@ -383,7 +383,7 @@ export function safeSettings(values, { exclude=[] }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Le rapport                                  */
+/*  The report                                  */
 /* -------------------------------------------- */
 
 export const REPORT_SCHEMA = 1;

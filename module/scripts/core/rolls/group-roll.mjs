@@ -41,7 +41,7 @@ export function normalizeRequest(input={}) {
   const bonus = Number.isFinite(bonusNumber) ? Math.round(bonusNumber) : 0;
   let advantage = !!input.advantage;
   let disadvantage = !!input.disadvantage;
-  if ( advantage && disadvantage ) advantage = disadvantage = false;   // les deux s'annulent (PHB 2024)
+  if ( advantage && disadvantage ) advantage = disadvantage = false;   // the two cancel out (PHB 2024)
   const ability = ((type === "skill") || (type === "tool")) && input.ability ? String(input.ability) : null;
   return {
     request: {

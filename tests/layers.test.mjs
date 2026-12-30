@@ -19,7 +19,7 @@ const files = dir => readdirSync(join(ROOT, dir)).flatMap(f => statSync(join(ROO
   : (f.endsWith(".mjs") ? [`${dir}/${f}`] : []));
 const source = file => readFileSync(join(ROOT, file), "utf8");
 
-/** Le chemin (depuis module/scripts) d'un import relatif d'un fichier. */
+/** The path (from module/scripts) of a relative import of a file. */
 function resolve(file, spec) {
   const parts = file.split("/").slice(0, -1);
   for ( const seg of spec.split("/") ) {
@@ -49,9 +49,9 @@ const forbidden = {
   ui: []
 };
 
-describe("couches", () => {
+describe("layers", () => {
   for ( const layer of LAYERS ) {
-    it(`${layer}/ n'importe pas ${forbidden[layer].join(", ") || "(sans contrainte)"}`, () => {
+    it(`${layer}/ does not import ${forbidden[layer].join(", ") || "(sans contrainte)"}`, () => {
       for ( const file of files(layer) ) {
         const bad = [...importedLayers(file)].filter(l => forbidden[layer].includes(l));
         expect(bad, file).toEqual([]);
@@ -72,10 +72,10 @@ describe("couches", () => {
  * (no `use`, no roll, no consumption); it goes through runtime/, which ends in `activity.use()`,
  * hence in `dnd5e.preUseActivity` (aiming, legality) like the sheet and the BG3 bar.
  */
-describe("un seul chemin pour toute action", () => {
-  it("ui/ n'appelle ni use, ni rollAttack, ni rollDamage, ni consume", () => {
+describe("a single path for every action", () => {
+  it("ui/ calls neither use, nor rollAttack, nor rollDamage, nor consume", () => {
     for ( const file of files("ui") ) {
-      const code = source(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");   // commentaires exclus
+      const code = source(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");   // comments excluded
       expect(code, file).not.toMatch(/\.(use|rollAttack|rollDamage|consume)\(/);
     }
   });

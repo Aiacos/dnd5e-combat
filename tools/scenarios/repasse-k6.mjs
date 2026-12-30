@@ -35,8 +35,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const lent = [];
     const lend = async (token, uuid, extra={}) => {
@@ -102,10 +102,10 @@ export default {
     ctx.expect(reacted?.left === 0, `the +4 only held against that attack (${reacted?.left ?? "?"} effect left)`);
     await fixedAc(ac0);
 
-    // Riposte du Capitaine pirate : son identifiant propre.
+    // The Pirate Captain's Riposte: its own identifier.
     const riposte = await lend(caster, `${MM}.mmPirateCaptain0.Item.mmRiposte0000000`);
     const id = (await ctx.engine("identify", { tokenId: caster.id })).find(r => r.id === riposte) ?? (await ctx.engine("identify", { tokenId: caster.id })).find(r => /Riposte/i.test(r.item));
-    ctx.expect(id?.identifier === "mm-riposte", `Riposte du Capitaine : identifiant ${id?.identifier ?? "?"} (mm-riposte attendu)`);
+    ctx.expect(id?.identifier === "mm-riposte", `the Captain's Riposte: identifier ${id?.identifier ?? "?"} (mm-riposte expected)`);
 
     // Slowing Breath: the target that fails loses its Reactions.
     const breath = await lend(caster, `${MM}.mmAdultCopperDra.Item.mmSlowingBreath0`);
@@ -121,10 +121,10 @@ export default {
       failed = r?.targets?.find(t => t.name === enemy.name)?.save?.success === false;
     }
     ctx.log(`Slowing Breath: ${failed ? "save failed" : "save never failed"}`);
-    if ( ctx.expect(failed, "l'Ennemi rate la sauvegarde du Souffle ralentissant (20 essais au plus)") ) {
+    if ( ctx.expect(failed, "the Ennemi fails the save of the Souffle ralentissant (20 tries at most)") ) {
       const stats = await ctx.engine("stats", { tokenId: enemy.id });
-      ctx.expect(stats?.reactionBlocked === true, `Réactions perdues (${stats?.reactionBlocked})`);
-      ctx.expect(stats?.actionOrBonus === true, `action OU action Bonus (${stats?.actionOrBonus})`);
+      ctx.expect(stats?.reactionBlocked === true, `Reactions lost (${stats?.reactionBlocked})`);
+      ctx.expect(stats?.actionOrBonus === true, `action OR Bonus Action (${stats?.actionOrBonus})`);
     }
   }
 };

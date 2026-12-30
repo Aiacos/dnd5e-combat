@@ -14,7 +14,7 @@ const CHROME = `TypeError: Cannot read properties of undefined (reading 'x')
 const FIREFOX = `use@http://localhost:30000/modules/darsh-loot/scripts/a.mjs?v=3:4:9
 call@http://localhost:30000/scripts/foundry.mjs:1:1`;
 
-describe("piles d'appels (§380)", () => {
+describe("call stacks (§380)", () => {
   it("keeps the lines that point to a file, Chrome and Firefox alike", () => {
     expect(stackFrames(CHROME)).toHaveLength(5);
     expect(stackFrames(FIREFOX)).toHaveLength(2);
@@ -34,8 +34,8 @@ describe("piles d'appels (§380)", () => {
   });
 });
 
-describe("messages et signatures (§380)", () => {
-  it("met les arguments de console en texte", () => {
+describe("messages and signatures (§380)", () => {
+  it("turns console arguments into text", () => {
     expect(formatArgs(["dnd5e-combat |", new TypeError("boom"), { a: 1 }, null])).toBe('dnd5e-combat | TypeError: boom {"a":1} null');
     const cyclic = {}; cyclic.self = cyclic;
     expect(formatArgs([cyclic])).toBe("[object Object]");
@@ -56,8 +56,8 @@ describe("messages et signatures (§380)", () => {
   });
 });
 
-describe("anneau et journal (§380)", () => {
-  it("l'anneau garde les derniers", () => {
+describe("ring and log (§380)", () => {
+  it("the ring keeps the latest ones", () => {
     const r = createRing(3);
     [1, 2, 3, 4, 5].forEach(n => r.push(n));
     expect(r.list()).toEqual([3, 4, 5]);
@@ -155,7 +155,7 @@ const sample = () => {
   return log.list();
 };
 
-describe("rapport (§380)", () => {
+describe("report (§380)", () => {
   it("keeps the chosen errors, in relative times, cleaned", () => {
     const errors = sample();
     const scrub = createScrubber({ names: [["Zoé", "Player 2"]] });
@@ -355,7 +355,7 @@ describe("engine notices repeated in the console (issue #238)", () => {
     expect(own("Gobelin")).toBe(false);
     expect(own("")).toBe(false);
   });
-  it("lit les feuilles d'un arbre de traductions", () => {
+  it("reads the leaves of a translation tree", () => {
     expect(translationTexts({ A: { B: "x", C: { D: "y" } }, E: 3 })).toEqual(["x", "y"]);
   });
 });

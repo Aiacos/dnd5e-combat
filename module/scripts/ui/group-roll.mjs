@@ -255,7 +255,7 @@ export function groupRollEntry(target) {
 }
 
 /* -------------------------------------------- */
-/*  Carte                                       */
+/*  Card                                        */
 /* -------------------------------------------- */
 
 function onRenderCard(message, html) {

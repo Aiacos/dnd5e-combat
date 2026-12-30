@@ -4,7 +4,7 @@ import { mayShareSpace, widerShare } from "../module/scripts/core/movement/space
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
-describe("partage de case (§105)", () => {
+describe("sharing a cell (§105)", () => {
   it("entering a creature's cell, or the reverse for a swarm", () => {
     expect(mayShareSpace("enter", null)).toBe(true);
     expect(mayShareSpace("mutual", null)).toBe(true);
@@ -13,7 +13,7 @@ describe("partage de case (§105)", () => {
     expect(mayShareSpace(null, null)).toBe(false);
   });
 
-  it("la plus large l'emporte", () => {
+  it("the widest wins", () => {
     expect(widerShare(null, "enter")).toBe("enter");
     expect(widerShare("mutual", "enter")).toBe("mutual");
     expect(widerShare("enter", null)).toBe("enter");
@@ -41,7 +41,7 @@ describe("cell sharing in the engine's path (§105)", () => {
     getOffset: p => ({ i: Math.floor(p.y / SIZE), j: Math.floor(p.x / SIZE) }),
     getTopLeftPoint: c => ({ x: c.j * SIZE, y: c.i * SIZE }) };
 
-  /** Un acteur factice ; `reads.items` compte les lectures de sa collection d'objets. */
+  /** A dummy actor; `reads.items` counts the reads of its item collection. */
   function actorOf(identifiers) {
     const actor = { type: "character", effects: [], statuses: new Set(), flags: {}, system: {}, reads: { items: 0 } };
     actor.list = identifiers.map((identifier, n) => itemOf(actor, identifier, `item${n}`));
@@ -82,7 +82,7 @@ describe("cell sharing in the engine's path (§105)", () => {
     const mover = tokenOf(scene, actorOf(["longsword", "second-wind"]), { i: 0, j: 0 });
     for ( let n = 0; n < 39; n++ ) tokenOf(scene, actorOf(["claws"]), { i: 2 + (n % 7), j: 2 + Math.floor(n / 7) });
     const world = worldFor(mover);
-    expect(world.canEnd({ i: 2, j: 2 })).toBe(false);   // la case d'un autre
+    expect(world.canEnd({ i: 2, j: 2 })).toBe(false);   // the cell of another
     expect(world.canEnd({ i: 1, j: 1 })).toBe(true);
     for ( let n = 0; n < 39; n++ ) expect(world.canEnd({ i: 2 + (n % 7), j: 2 + Math.floor(n / 7) })).toBe(false);
     expect(mover.actor.reads.items).toBe(1);

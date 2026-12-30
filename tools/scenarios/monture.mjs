@@ -23,7 +23,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi absent: not applicable"); return; }
     const rider = await ctx.token("Guerrier");
     const mount = await ctx.token("Zombi");
     const state = async () => ctx.engine("mount", { tokenId: rider.id, targetId: mount.id });
@@ -58,27 +58,27 @@ export default {
     await ctx.engine("move", { tokenId: rider.id, cell: { i: m0.i + 1, j: m0.j } }, { timeoutMs: 60000 });
     const { labels, refused } = await ctx.engine("menu", { tokenId: rider.id, targetId: mount.id });
     const entry = labels.find(l => l.includes(mount.name) && /Monter|Mount|Montar|Montare/.test(l));
-    ctx.expect(!!entry, `le menu du Zombi offre « Monter » (${labels.join(" | ")})`);
+    ctx.expect(!!entry, `the Zombi's menu offers « Monter » (${labels.join(" | ")})`);
     // Before the move: nothing must refuse (its rider, in contact, out of combat). A refusal would be a "force it?" window in play;
     // the test API goes past it without a window (`force`) so the suite plays, but the refusal is counted here, with its reason.
     const pre = await state();
-    ctx.expect(!pre.issues.length && !refused?.[entry], `rien ne refuse de monter (${[...pre.issues, refused?.[entry]].filter(Boolean).join(" | ") || "—"} ; `
+    ctx.expect(!pre.issues.length && !refused?.[entry], `nothing refuses mounting (${[...pre.issues, refused?.[entry]].filter(Boolean).join(" | ") || "—"}; `
       + `Guerrier ${pre.token.position.cell.i},${pre.token.position.cell.j} [${pre.token.statuses.join(", ")}], `
       + `Zombi ${pre.target.position.cell.i},${pre.target.position.cell.j} [${pre.target.statuses.join(", ")}])`);
     const up = await ctx.engine("mount", { action: "mount", tokenId: rider.id, targetId: mount.id }, { timeoutMs: 60000 });
     await pause(1000);
     let s = await state();
-    ctx.expect(up.done === true, "le Guerrier monte");
-    ctx.expect((s.token.mountedOn === mount.id) && (s.target.ridden === rider.id), "le lien est noté sur le cavalier et sur la monture");
-    ctx.expect((s.token.position.x === s.target.position.x) && (s.token.position.y === s.target.position.y), "le Guerrier est assis sur le Zombi");
+    ctx.expect(up.done === true, "the Guerrier mounts");
+    ctx.expect((s.token.mountedOn === mount.id) && (s.target.ridden === rider.id), "the link is noted on the rider and on the mount");
+    ctx.expect((s.token.position.x === s.target.position.x) && (s.token.position.y === s.target.position.y), "the Guerrier sits on the Zombi");
 
     // --- 2. Shared movement -----------------------------------------------------------------------------------------------
     const cell = { i: s.target.position.cell.i, j: s.target.position.cell.j + 2 };
     await ctx.engine("move", { tokenId: mount.id, cell }, { timeoutMs: 60000 });
     await pause(1500);
     s = await state();
-    ctx.expect(s.target.position.cell.j === cell.j, "le Zombi a marché deux cases");
-    ctx.expect((s.token.position.x === s.target.position.x) && (s.token.position.y === s.target.position.y), "le Guerrier a suivi, toujours en selle");
+    ctx.expect(s.target.position.cell.j === cell.j, "the Zombi walked two squares");
+    ctx.expect((s.token.position.x === s.target.position.x) && (s.token.position.y === s.target.position.y), "the Guerrier followed, still in the saddle");
 
     // --- 3. Controlled mount: Initiative and order ----------------------------------------------------------------------
     const combat = await ctx.startCombat([rider, mount]);
@@ -89,29 +89,29 @@ export default {
     await pause(1500);
     const after = ((await ctx.combat()).combat ?? (await ctx.combat())).combatants ?? [];
     const init = id => after.find(x => x.tokenId === id)?.initiative;
-    ctx.expect((init(mount.id) < 15) && (init(mount.id) > 14), `le Zombi passe juste après son cavalier (initiative ${init(mount.id)})`);
+    ctx.expect((init(mount.id) < 15) && (init(mount.id) > 14), `the Zombi goes right after its rider (initiative ${init(mount.id)})`);
 
     const items = (await ctx.call("get-actor", { actorId: mount.actorId })).items ?? [];
     const attack = items.find(i => Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( ctx.expect(!!attack, "le Zombi a une attaque") ) {
+    if ( ctx.expect(!!attack, "the Zombi has an attack") ) {
       const before = await ctx.engine("issues", { tokenId: mount.id, itemId: attack._id, activityType: "attack" });
       const used = await ctx.use({ tokenId: rider.id, itemId: commandItem });
       await ctx.settle(used?.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
       const commanded = (await state()).target.commanded;
-      ctx.expect(Number.isFinite(commanded), `l'ordre est noté sur le Zombi (round ${commanded})`);
+      ctx.expect(Number.isFinite(commanded), `the order is noted on the Zombi (round ${commanded})`);
       const lifted = await ctx.engine("issues", { tokenId: mount.id, itemId: attack._id, activityType: "attack" });
       const gone = before.filter(l => !lifted.includes(l));
-      ctx.expect(gone.length === 1, `sans ordre, l'attaque du Zombi demandait l'ordre ; l'ordre le lève (${gone.join(" | ") || "rien de levé"})`);
+      ctx.expect(gone.length === 1, `without an order, the Zombi's attack asked for the order; the order lifts it (${gone.join(" | ") || "nothing lifted"})`);
     }
 
-    // --- 4. Chute ---------------------------------------------------------------------------------------------------------
+    // --- 4. Falling -------------------------------------------------------------------------------------------------------
     await ctx.call("set-status", { tokenId: mount.id, statusId: "prone", active: true });
     await pause(2500);
     s = await state();
-    ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "le Zombi À terre : le lien tombe");
-    ctx.expect((s.token.position.x !== s.target.position.x) || (s.token.position.y !== s.target.position.y), "le Guerrier est posé à côté");
-    ctx.expect(s.token.statuses.includes("prone"), "le Guerrier tombe À terre");
+    ctx.expect((s.token.mountedOn === null) && (s.target.ridden === null), "the Zombi À terre: the link drops");
+    ctx.expect((s.token.position.x !== s.target.position.x) || (s.token.position.y !== s.target.position.y), "the Guerrier is put down beside it");
+    ctx.expect(s.token.statuses.includes("prone"), "the Guerrier falls À terre");
 
     // --- 5. SUM-77: the mount Incapacitated, then the rider at 0 Hit Points without Prone ----------------------------------
     const hp0 = await ctx.hp(rider);

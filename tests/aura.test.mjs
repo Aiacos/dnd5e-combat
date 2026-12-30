@@ -22,7 +22,7 @@ describe("who receives the aura", () => {
   it("an extinguished aura affects no one", () => {
     expect(auraRecipients(paladin({ inactive: true }), around)).toEqual([]);
   });
-  it("une aura hostile vise l'autre camp", () => {
+  it("a hostile aura targets the other side", () => {
     expect(auraRecipients(paladin({ affects: "enemy" }), around)).toEqual(["T.zombi"]);
   });
   it("an aura without a side affects everyone in range", () => {
@@ -50,7 +50,7 @@ describe("an aura carried by a summon (#359)", () => {
   });
 });
 
-describe("plusieurs auras", () => {
+describe("several auras", () => {
   it("two auras of the same name do not stack: the stronger one wins", () => {
     const wanted = wantedAuraEffects([
       { source: paladin({ value: 2 }), recipients: ["T.mage"] },
@@ -90,13 +90,13 @@ describe("update plan", () => {
     const other = [{ id: "e1", ...wanted[0], source: "T.pal2" }];
     expect(planAuraChanges(other, wanted).update).toEqual([{ ...wanted[0], id: "e1" }]);
   });
-  it("retire un doublon", () => {
+  it("removes a duplicate", () => {
     const existing = [{ id: "e1", ...wanted[0] }, { id: "e2", ...wanted[0] }];
     expect(planAuraChanges(existing, wanted).remove.map(e => e.id)).toEqual(["e2"]);
   });
 });
 
-describe("auraRecipients — ligne d'effet (P2)", () => {
+describe("auraRecipients — line of effect (P2)", () => {
   it("an ally in range but without line of effect (floor between them) does not receive the aura; unknown receives it", () => {
     const source = { token: "T.pal", key: "protection", disposition: 1, inactive: false, radius: 10, affects: "ally", includeSelf: false, value: 3 };
     const out = auraRecipients(source, [

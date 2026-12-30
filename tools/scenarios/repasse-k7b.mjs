@@ -25,8 +25,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const uuid = `${MM}.mmWaterElemental.Item.mmWhelm000000000`;
     const { data } = await ctx.call("get-compendium-entry", { uuid });
@@ -64,16 +64,16 @@ export default {
       await pause(1500);
       grappled = (await ctx.engine("effectOrigins", { tokenId: enemy.id }) ?? []).some(e => WHELM.has(e.identifier));
     }
-    if ( !ctx.expect(grappled, "l'Ennemi est pris par la Submersion (20 essais au plus)") ) return;
+    if ( !ctx.expect(grappled, "the Ennemi is caught by the Submersion (20 tries at most)") ) return;
     await ctx.setHp(enemy, 999);
     await pause(600);
-    await ctx.nextTurn();   // tour de l'Ennemi : rien
+    await ctx.nextTurn();   // the Ennemi's turn: nothing
     await pause(2500);
     const mid = await ctx.hp(enemy);
     await ctx.nextTurn();   // start of the Caster's turn: damage
     await pause(4000);
     const after = await ctx.hp(enemy);
-    ctx.expect(mid === 999, `au tour de l'Ennemi : pas de dégâts (${mid})`);
-    ctx.expect(after < mid, `au début du tour du Lanceur : l'Ennemi subit les dégâts de la Submersion (${mid} → ${after})`);
+    ctx.expect(mid === 999, `on the Ennemi's turn: no damage (${mid})`);
+    ctx.expect(after < mid, `at the start of the Lanceur's turn: the Ennemi takes the Submersion damage (${mid} → ${after})`);
   }
 };

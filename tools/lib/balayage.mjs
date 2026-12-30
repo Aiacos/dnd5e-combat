@@ -322,7 +322,7 @@ export async function sweep(ctx, { kind, packs = [], select, sortKey, lend = {},
         }
         run.step = r?.step;
 
-        // 3. Les PV.
+        // 3. The HP.
         for ( const tr of r?.targets ?? [] ) {
           const tok = tokenOf(tr);
           if ( !tok || ((tr.damage?.applied ?? tr.healing?.applied ?? null) === null) ) continue;
@@ -331,7 +331,7 @@ export async function sweep(ctx, { kind, packs = [], select, sortKey, lend = {},
           if ( delta !== applied ) bad(`${tok.name} : PV ${hp0.get(tok.id)} → ${hp0.get(tok.id) - delta}, consigné ${applied}`);
         }
 
-        // 4. Les effets.
+        // 4. The effects.
         const declared = (activity.effects ?? []).map(e => e._id);
         // An enchantment is set on an item (the weapon), not on a creature: the Caster does not carry it.
         if ( declared.length && !CONTENT[ident]?.zoneEffects && (activity.type !== "enchant") && !quiet ) {
@@ -364,7 +364,7 @@ export async function sweep(ctx, { kind, packs = [], select, sortKey, lend = {},
           if ( !on.some(e => (e.statuses ?? []).includes("concentrating")) && !nobody ) bad("Lanceur non concentré");
         }
 
-        // 6. L'emplacement.
+        // 6. The slot.
         if ( isSpell && consume && (s.level >= 1) ) {
           const slots1 = await slotsOf();
           const spent = Object.keys(SLOTS).map(k => [k, (slots0[k]?.value ?? 0) - (slots1[k]?.value ?? 0)]).filter(([, n]) => n);

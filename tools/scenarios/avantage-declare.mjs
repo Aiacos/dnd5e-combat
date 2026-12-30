@@ -42,17 +42,17 @@ export default {
     };
     const names = list => (list ?? []).map(r => `${r.who}.${r.key}`).join(", ") || "aucune";
 
-    // 1. Tactique de meute
+    // 1. Pack Tactics
     await ctx.ensureItem(mage, "Compendium.dnd-monster-manual.features.Item.mmPackTactics000");
     await ctx.call("move-token", { tokenId: barbare.id, x: zPos.x + grid, y: zPos.y, elevation: zPos.elevation });
     await new Promise(r => setTimeout(r, 800));
     let m = await attack();
-    ctx.expect((m.advantage ?? []).some(r => r.who === "content"), `Guerrier au contact du Zombi : avantage déclaré (${names(m.advantage)})`);
+    ctx.expect((m.advantage ?? []).some(r => r.who === "content"), `Guerrier adjacent to the Zombi: advantage declared (${names(m.advantage)})`);
     // Far: five cells east of the Zombie (its usual place is diagonal to the Zombie, seen on 2026-09-25).
     await ctx.call("move-token", { tokenId: barbare.id, x: zPos.x + 5 * grid, y: zPos.y, elevation: zPos.elevation });
     await new Promise(r => setTimeout(r, 800));
     m = await attack();
-    ctx.expect(!(m.advantage ?? []).some(r => r.who === "content"), `Guerrier loin : plus d'avantage déclaré (${names(m.advantage)})`);
+    ctx.expect(!(m.advantage ?? []).some(r => r.who === "content"), `Guerrier far: no more declared advantage (${names(m.advantage)})`);
 
     // 2. Faerie Fire
     await ctx.ensureItem(mage, "Compendium.dnd5e.spells24.Item.phbsplFaerieFire");
@@ -68,21 +68,21 @@ export default {
       if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
       const r = await ctx.settle(used.usageMessageId);
       const t = r.targets.find(x => x.name === "Zombi");
-      if ( !t?.save ) { ctx.expect(false, "le Zombi n'est pas dans le cube"); return; }
+      if ( !t?.save ) { ctx.expect(false, "the Zombi is not in the cube"); return; }
       lit = t.save.success === false;
     }
-    if ( !lit ) { ctx.expect(false, "aucun échec de sauvegarde en 20 essais"); return; }
+    if ( !lit ) { ctx.expect(false, "no failed save in 20 tries"); return; }
     await new Promise(r => setTimeout(r, 800));
     const effects = await ctx.effects(zombi);
-    ctx.expect(effects.length > 0, `effet de Lueurs féeriques posé sur le Zombi (${effects.map(e => e.name).join(", ")})`);
+    ctx.expect(effects.length > 0, `Lueurs féeriques effect placed on the Zombi (${effects.map(e => e.name).join(", ")})`);
     m = await attack();
-    ctx.expect((m.advantage ?? []).some(r => r.who === "content"), `cible nimbée : avantage déclaré (${names(m.advantage)})`);
+    ctx.expect((m.advantage ?? []).some(r => r.who === "content"), `outlined target: advantage declared (${names(m.advantage)})`);
     // Concentration drops → the effect too → no more Advantage.
     for ( const e of (await ctx.effects(mage)).filter(e => /concentr/i.test(e.name ?? "")) ) {
       await ctx.call("remove-embedded-effect", { uuid: `Actor.${mage.actorId}`, effectId: e._id ?? e.id }).catch(() => {});
     }
     await new Promise(r => setTimeout(r, 1000));
     m = await attack();
-    ctx.expect(!(m.advantage ?? []).some(r => r.who === "content"), `concentration tombée : plus d'avantage déclaré (${names(m.advantage)})`);
+    ctx.expect(!(m.advantage ?? []).some(r => r.who === "content"), `concentration lost: no more declared advantage (${names(m.advantage)})`);
   }
 };

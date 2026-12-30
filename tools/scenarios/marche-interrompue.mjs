@@ -26,20 +26,20 @@ export default {
     const between = p => (p.x > start.x) && (p.x < goal.x);
 
     const full = await ctx.engine("move", { tokenId: zombi.id, point });
-    ctx.expect((full.after.x === goal.x) && (full.after.y === goal.y), `marche complète : arrivé en ${full.after.x}, ${full.after.y} (${full.elapsedMs} ms)`);
+    ctx.expect((full.after.x === goal.x) && (full.after.y === goal.y), `full walk: arrived at ${full.after.x}, ${full.after.y} (${full.elapsedMs} ms)`);
     await home();
 
     if ( (await ctx.engine("status"))?.hidden ) {
-      ctx.log("fenêtre du MJ en arrière-plan : les animations ne tournent pas, l'arrêt en route ne se juge pas (§166) — à rejouer fenêtre visible");
+      ctx.log("GM window in the background: animations do not run, stopping on the way cannot be judged (§166) — to replay with the window visible");
       return;
     }
     const stopped = await ctx.engine("move", { tokenId: zombi.id, point, stopAfterMs: Math.round(full.elapsedMs / 3) });
     ctx.expect(between(stopped.after) && onGrid(stopped.after),
-      `arrêtée en route : ${(stopped.after.x - start.x) / grid} case(s) sur ${CELLS}, sur la grille (${stopped.elapsedMs} ms)`);
+      `stopped on the way: ${(stopped.after.x - start.x) / grid} square(s) out of ${CELLS}, on the grid (${stopped.elapsedMs} ms)`);
     await home();
 
     const paused = await ctx.engine("move", { tokenId: zombi.id, point, pauseAfterMs: Math.round(full.elapsedMs / 3) });
     ctx.expect(between(paused.after) && onGrid(paused.after),
-      `pause en route : ${(paused.after.x - start.x) / grid} case(s) sur ${CELLS}, sur la grille (${paused.elapsedMs} ms)`);
+      `paused on the way: ${(paused.after.x - start.x) / grid} square(s) out of ${CELLS}, on the grid (${paused.elapsedMs} ms)`);
   }
 };

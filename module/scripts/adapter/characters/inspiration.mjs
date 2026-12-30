@@ -34,7 +34,7 @@ export function inspirationDieOf(bard) {
   try {
     const die = Roll.replaceFormulaData("@scale.bard.inspiration", bard?.getRollData?.() ?? {}, { missing: "" }).trim();
     if ( /^\d*d\d+$/.test(die) ) return die.startsWith("d") ? `1${die}` : die;
-  } catch(err) { logQuiet(err); /* le d6 */ }
+  } catch(err) { logQuiet(err); /* the d6 */ }
   return "1d6";
 }
 
@@ -74,7 +74,7 @@ export async function offerInspiration(actor, { what, total, needed, test=false,
   // §148: known threshold — nothing on a success, nor when even the die's highest result would not be enough (the die is
   // not wasted).
   let max = null;
-  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* formule inconnue : on propose */ }
+  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* unknown formula: we offer it */ }
   const offer = inspirationOffer({ total, needed, max });
   if ( offer !== "offer" ) return 0;
   const answer = await askChoice(actor, {
@@ -189,7 +189,7 @@ export async function offerCombatInspirationDefense(actor, { total, ac, critical
   const inspiration = critical ? null : combatInspirationOf(actor);
   if ( !inspiration || !Number.isFinite(total) || !Number.isFinite(ac) ) return 0;
   let max = Infinity;
-  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* formule inconnue : on propose */ }
+  try { max = new Roll(inspiration.formula).evaluateSync({ maximize: true }).total; } catch(err) { logQuiet(err); /* unknown formula: we offer it */ }
   if ( total >= ac + max ) return 0;
   const combatant = combatantFor(actor);
   if ( combatant && !((readBudget(combatant).reaction ?? 1) >= 1) ) return 0;

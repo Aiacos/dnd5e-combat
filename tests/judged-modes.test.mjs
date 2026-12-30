@@ -27,7 +27,7 @@ describe("judgedModes — the modes of a token that the engine judges", () => {
     expect(Object.keys(judgedModes({ seeInvisibility: { range: 60 }, hearing: { range: 15 } }))).toEqual(["seeInvisibility"]);
   });
 
-  it("sans modes : un objet vide", () => {
+  it("no modes: an empty object", () => {
     expect(judgedModes(null)).toEqual({});
     expect(judgedModes(undefined)).toEqual({});
   });

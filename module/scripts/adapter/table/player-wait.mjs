@@ -26,12 +26,12 @@ const UNLIMITED_TIMEOUT = 3 * 60 * 60 * 1000;
 /** After "Force", the question is dropped if it has not come back (window already closed, frozen client). */
 const FORCE_GRACE_MS = 4000;
 
-/** Les attentes en cours sur ce client : id → `{ id, userId, actor, label, since, abandon }`. */
+/** The waits in progress on this client: id → `{ id, userId, actor, label, since, abandon }`. */
 const waits = new Map();
 
 const changed = () => Hooks.callAll(PLAYER_WAITS_HOOK, playerWaits());
 
-/** Les attentes en cours, la plus ancienne d'abord. */
+/** The waits in progress, the oldest first. */
 export function playerWaits() {
   return [...waits.values()].map(({ abandon, ...w }) => w).sort((a, b) => a.since - b.since);
 }

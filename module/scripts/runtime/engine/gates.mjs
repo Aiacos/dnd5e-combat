@@ -66,7 +66,7 @@ function tell(actor, key, data, gate, details=[]) {
 const isHarmful = activity => (activity.type === "attack") || ((activity.damage?.parts?.length ?? 0) > 0);
 
 /* -------------------------------------------- */
-/*  Sanctuaire : sauvegarde de l'attaquant       */
+/*  Sanctuary: the attacker's save               */
 /* -------------------------------------------- */
 
 /** The wards (`ward`) that the designated targets set against this use. */
@@ -242,7 +242,7 @@ async function passCounters(activity, origin, candidates, { auto, castLevel }) {
 /* -------------------------------------------- */
 
 /* -------------------------------------------- */
-/*  O8g (§350) : lire un parchemin de sort       */
+/*  O8g (§350): reading a spell scroll           */
 /* -------------------------------------------- */
 
 /**
@@ -274,7 +274,7 @@ async function passScrollCheck(activity, origin, reading) {
 }
 
 /* -------------------------------------------- */
-/*  O8d (§347) : Bouclier d'attraction          */
+/*  O8d (§347): Shield of Missile Attraction    */
 /* -------------------------------------------- */
 
 /**
@@ -299,7 +299,7 @@ function attractions(activity, origin, targets, attackMode) {
   return out;
 }
 
-/** Remplace des cibles de l'utilisateur (Token#setTarget, comme la porte) ; rend la nouvelle liste d'ids. */
+/** Replaces targets of the user (Token#setTarget, like the gate); returns the new list of ids. */
 function swapTargets(ids, swaps) {
   const next = ids.map(id => swaps.find(s => s.from === id)?.to ?? id).filter((id, i, all) => all.indexOf(id) === i);
   next.forEach((id, i) => canvas.tokens.get(id)?.setTarget(true, { releaseOthers: i === 0 }));

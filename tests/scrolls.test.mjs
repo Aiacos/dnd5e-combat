@@ -28,15 +28,15 @@ describe("spell slug and name", () => {
   });
 });
 
-describe("le sort d'un parchemin", () => {
-  it("dnd5e traduit par Babele : le nom anglais d'origine", () => {
+describe("the spell of a scroll", () => {
+  it("dnd5e translated by Babele: the original English name", () => {
     expect(of("Parchemin: Mot de guérison", ["Healing Word"], 1)).toEqual({ identifier: "healing-word", level: 1, school: "evo" });
   });
   it("D&D Beyond import: the original name of the import, not that of the base scroll", () => {
     expect(of("Parchemin: Command", ["Spell Scroll, 1st Level", "Command"], 1)?.identifier).toBe("command");
     expect(of("Parchemin: Toll the Dead", ["Spell Scroll, Cantrip", "Toll the Dead"], 0)).toEqual({ identifier: "toll-the-dead", level: 0, school: "nec" });
   });
-  it("ancien parchemin anglais : le nom seul", () => {
+  it("old English scroll: the name alone", () => {
     expect(of("Spell Scroll: Spiritual Weapon", [], 2)?.identifier).toBe("spiritual-weapon");
   });
   it("French name alone: found by the index of translated names", () => {
@@ -49,7 +49,7 @@ describe("le sort d'un parchemin", () => {
   it("the spell noted at creation comes before the names", () => {
     expect(of("Parchemin: Mot de guérison", [], 1, { identifier: "cure-wounds", level: 1, school: "abj" })?.identifier).toBe("cure-wounds");
   });
-  it("un parchemin de base, ou un sort inconnu : rien", () => {
+  it("a base scroll, or an unknown spell: nothing", () => {
     expect(of("Parchemin de sort : 1er niveau", ["Spell Scroll 1st Level"])).toBeNull();
     expect(of("Spell Scroll, 1st Level")).toBeNull();
     expect(of("Parchemin: Sort maison")).toBeNull();
@@ -61,8 +61,8 @@ describe("le sort d'un parchemin", () => {
 
 import { scrollAccess, highestSlotLevel } from "../module/scripts/core/items/scrolls.mjs";
 
-describe("O8g (§350) : lire un parchemin de sort", () => {
-  it("hors de la liste de classe : inintelligible", () => {
+describe("O8g (§350): reading a spell scroll", () => {
+  it("outside the class list: unintelligible", () => {
     expect(scrollAccess({ level: 1, onList: false, maxLevel: 5 }).access).toBe("refused");
   });
   it("on the list, at a castable level: free; beyond: DC 10 + level check", () => {

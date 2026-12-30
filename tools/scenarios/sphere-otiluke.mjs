@@ -15,7 +15,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Guerrier", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, fighter, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, fighter, zombi];
     const sceneId = (await ctx.scene()).sceneId;
@@ -57,25 +57,25 @@ export default {
         if ( b ) { await ctx.call("answer-dialog", { id: d.id, button: b.action ?? b.label }); answered = b.label; }
       }
     }
-    ctx.expect(!!answered, `la question « consentante ? » est posée pour la cible (${answered ?? "aucune"})`);
+    ctx.expect(!!answered, `the « consentante ? » question is asked for the target (${answered ?? "none"})`);
     const willing = await settle(await using);
     const save = willing?.targets?.find(t => t.name === "Guerrier")?.save;
-    ctx.expect(save?.auto === "willing" && save.success === false, `consentant : sauvegarde ratée d'office, sans jet (${JSON.stringify(save)})`);
+    ctx.expect(save?.auto === "willing" && save.success === false, `willing: save failed automatically, no roll (${JSON.stringify(save)})`);
     await pause(1500);
     const enclosed = (await added(fighter)).some(e => /sphere|sphère/i.test(e.name ?? ""));
-    ctx.expect(enclosed, `le Guerrier est enfermé (${(await added(fighter)).map(e => e.name).join(", ") || "aucun effet"})`);
+    ctx.expect(enclosed, `the Guerrier is enclosed (${(await added(fighter)).map(e => e.name).join(", ") || "no effect"})`);
 
     // 2. Nothing goes through: from the Zombie to the Fighter, from the Fighter to the Zombie.
     const zWeapon = await weaponOf(zombi);
     const fWeapon = await weaponOf(fighter);
     for ( const [from, to, weapon, label] of [[zombi, fighter, zWeapon, "dehors → dedans"], [fighter, zombi, fWeapon, "dedans → dehors"]] ) {
-      if ( !ctx.expect(!!weapon, `${label} : une arme`) ) continue;
+      if ( !ctx.expect(!!weapon, `${label}: a weapon`) ) continue;
       const hp = await ctx.hp(to);
       const r = await settle(await ctx.use({ tokenId: from.id, itemId: weapon, activityType: "attack", targetTokenIds: [to.id],
         usageConfig: { "dnd5e-combat": { confirmed: true } } }));
       const t = r?.targets?.find(x => x.name === to.name);
-      ctx.expect(t?.unaffected?.reason === "enclosed", `${label} : non affecté, séparé par la sphère (${JSON.stringify(t?.unaffected ?? null)})`);
-      ctx.expect((await ctx.hp(to)) === hp, `${label} : aucun PV perdu (${hp} → ${await ctx.hp(to)})`);
+      ctx.expect(t?.unaffected?.reason === "enclosed", `${label}: not affected, separated by the sphere (${JSON.stringify(t?.unaffected ?? null)})`);
+      ctx.expect((await ctx.hp(to)) === hp, `${label}: no HP lost (${hp} → ${await ctx.hp(to)})`);
     }
     await reset();
 
@@ -85,9 +85,9 @@ export default {
     const asked = ((await ctx.call("list-dialogs", { dialogsOnly: true, excludeIds: known2, details: true }).catch(() => null))?.windows ?? [])
       .some(d => /consent|willing/i.test(`${d.title ?? ""} ${d.content ?? d.text ?? ""}`));
     const zSave = hostile?.targets?.find(t => t.name === "Zombi")?.save;
-    ctx.expect(!asked && Number.isFinite(zSave?.total) && !zSave?.auto, `ennemi : pas de question, un jet (${JSON.stringify(zSave)})`);
+    ctx.expect(!asked && Number.isFinite(zSave?.total) && !zSave?.auto, `enemy: no question, a roll (${JSON.stringify(zSave)})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

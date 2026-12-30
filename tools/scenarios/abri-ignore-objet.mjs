@@ -17,36 +17,36 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Ensorceleur", "Zombi", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur, Zombi ou Guerrier absent : non applicable"); return; }
+    if ( !["Ensorceleur", "Zombi", "Guerrier"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur, Zombi or Guerrier missing: not applicable"); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombi = await ctx.token("Zombi");
     const guerrier = await ctx.token("Guerrier");
     const itemId = await ctx.itemId(sorc.id, "fire-bolt");
-    if ( !ctx.expect(!!itemId, "l'Ensorceleur a Trait de feu") ) return;
+    if ( !ctx.expect(!!itemId, "the Ensorceleur has Trait de feu") ) return;
     const home = { x: guerrier.x, y: guerrier.y };
     ctx.restore(() => ctx.call("move-token", { tokenId: guerrier.id, x: home.x, y: home.y }).catch(() => {}));
     const cell = coveringCell({ sorc, zombi, guerrier, tokens, size: await ctx.gridSize() });
-    if ( !cell ) { ctx.log("aucune case libre où le Guerrier couvrirait : non applicable"); return; }
+    if ( !cell ) { ctx.log("no free square where the Guerrier would give cover: not applicable"); return; }
     await ctx.call("move-token", { tokenId: guerrier.id, x: cell.x, y: cell.y });
     await pause(800);
     const left = async () => (await ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id, itemId, effective: true }))?.degree ?? "none";
 
     const raw = await left();
-    if ( !ctx.expect(raw === "half", `sans règle : abri partiel contre Trait de feu (${raw})`) ) return;
+    if ( !ctx.expect(raw === "half", `without a rule: partial cover against Trait de feu (${raw})`) ) return;
     const { before } = await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: { attackIgnoresCover: true } });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: "fire-bolt", entry: before }).catch(() => {}));
     // A world overlay already placed on Fire Bolt: kept, the key added on top.
     if ( before ) await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: { ...before, attackIgnoresCover: true } });
     await pause(300);
     const ignored = await left();
-    ctx.expect(ignored === "none", `attackIgnoresCover: true — l'abri partiel ne compte plus (${ignored})`);
+    ctx.expect(ignored === "none", `attackIgnoresCover: true — partial cover no longer counts (${ignored})`);
     await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: { ...(before ?? {}), attackIgnoresCover: "half" } });
     await pause(300);
     const half = await left();
-    ctx.expect(half === "none", `attackIgnoresCover: "half" — l'abri partiel ne compte plus non plus (${half})`);
+    ctx.expect(half === "none", `attackIgnoresCover: "half" — partial cover no longer counts either (${half})`);
     await ctx.engine("overrideContent", { identifier: "fire-bolt", entry: before });
     await pause(300);
     const back = await left();
-    ctx.expect(back === "half", `règle retirée : de nouveau partiel (${back})`);
+    ctx.expect(back === "half", `rule removed: partial again (${back})`);
   }
 };

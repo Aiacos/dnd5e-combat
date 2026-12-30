@@ -34,7 +34,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Ensorceleur", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombi = await ctx.token("Zombi");
 
@@ -90,30 +90,30 @@ export default {
     const seen = { spared: null, hurt: null };
     for ( let i = 0; (i < 12) && (!seen.spared || !seen.hurt); i++ ) {
       const s = await strike("burning-hands");
-      if ( !s.r ) { ctx.log(`essai ${i + 1} : résolution non tranchée`); continue; }
-      if ( !s.shield ) { ctx.expect(false, `essai ${i + 1} : la réaction du Zombi part contre le cône (aucune carte « bouclier »)`); break; }
+      if ( !s.r ) { ctx.log(`try ${i + 1}: resolution not settled`); continue; }
+      if ( !s.shield ) { ctx.expect(false, `try ${i + 1}: the Zombi's reaction goes off against the cone (no « bouclier » card)`); break; }
       const key = s.shield.spared ? "spared" : "hurt";
       if ( !seen[key] ) seen[key] = s;
     }
-    if ( ctx.expect(!!seen.spared, "l'Ensorceleur rate au moins une sauvegarde (DD 17, 12 essais au plus)") ) {
+    if ( ctx.expect(!!seen.spared, "the Ensorceleur fails at least one save (DC 17, 12 tries at most)") ) {
       const { shield, hp, target } = seen.spared;
-      ctx.expect(shield.ifSourceFails === true && shield.save?.success === false, `sauvegarde du lanceur ratée (${shield.save?.total ?? "?"}) : carte « épargné »`);
-      ctx.expect(hp === 100, `épargné : PV du Zombi inchangés (100 → ${hp})`);
-      ctx.expect(!target?.damage?.applied, `épargné : aucun dégât appliqué par la résolution (${target?.damage?.applied ?? 0})`);
+      ctx.expect(shield.ifSourceFails === true && shield.save?.success === false, `caster's save failed (${shield.save?.total ?? "?"}): « épargné » card`);
+      ctx.expect(hp === 100, `spared: Zombi's HP unchanged (100 → ${hp})`);
+      ctx.expect(!target?.damage?.applied, `spared: no damage applied by the resolution (${target?.damage?.applied ?? 0})`);
     }
-    if ( ctx.expect(!!seen.hurt, "l'Ensorceleur réussit au moins une sauvegarde (12 essais au plus)") ) {
+    if ( ctx.expect(!!seen.hurt, "the Ensorceleur succeeds on at least one save (12 tries at most)") ) {
       const { shield, hp, target } = seen.hurt;
-      ctx.expect(shield.save?.success === true, `sauvegarde du lanceur réussie (${shield.save?.total ?? "?"}) : carte « les dégâts passent »`);
-      ctx.expect((hp < 100) && ((100 - hp) === target?.damage?.applied), `dégâts appliqués : 100 → ${hp} (${target?.damage?.applied ?? "?"})`);
+      ctx.expect(shield.save?.success === true, `caster's save succeeded (${shield.save?.total ?? "?"}): « les dégâts passent » card`);
+      ctx.expect((hp < 100) && ((100 - hp) === target?.damage?.applied), `damage applied: 100 → ${hp} (${target?.damage?.applied ?? "?"})`);
     }
 
     // 2. Fireball (Sphere): the "Cone or Line" condition does not hold, no Reaction.
     const sphere = await strike("fireball");
-    ctx.expect(!!sphere.r, "Boule de feu : résolution tranchée");
-    ctx.expect(!sphere.shield, "Boule de feu (sphère) : aucune réaction du Zombi");
-    ctx.expect(sphere.hp < 100, `Boule de feu : les dégâts passent (100 → ${sphere.hp})`);
+    ctx.expect(!!sphere.r, "Boule de feu: resolution settled");
+    ctx.expect(!sphere.shield, "Boule de feu (sphere): no reaction from the Zombi");
+    ctx.expect(sphere.hp < 100, `Boule de feu: the damage goes through (100 → ${sphere.hp})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

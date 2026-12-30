@@ -335,7 +335,7 @@ export function overlapsVertically(a, b, gridDistance) {
 }
 
 /* -------------------------------------------- */
-/*  Zones de plusieurs formes (§286)            */
+/*  Areas of several shapes (§286)              */
 /* -------------------------------------------- */
 
 /**

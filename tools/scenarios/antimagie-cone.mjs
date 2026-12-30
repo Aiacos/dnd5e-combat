@@ -21,7 +21,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Clerc", "Guerrier", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [cleric, fighter, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [cleric, fighter, zombi];
     const homes = new Map();
@@ -57,10 +57,10 @@ export default {
     const b = await ctx.use({ tokenId: cleric.id, itemId: blessId, targetTokenIds: [fighter.id], consume: false });
     if ( b.usageMessageId ) await ctx.settle(b.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(1500);
-    if ( !ctx.expect(!!(await bless()), "Bénédiction posée sur le Guerrier") ) return;
+    if ( !ctx.expect(!!(await bless()), "Bénédiction placed on the Guerrier") ) return;
 
-    const cone = await ctx.ensureItem(zombi, CONE).catch(err => { ctx.log(`Cône non prêté : ${err.message}`); return null; });
-    if ( !cone ) { ctx.log("Manuel des monstres absent : non applicable"); return; }
+    const cone = await ctx.ensureItem(zombi, CONE).catch(err => { ctx.log(`Cône not lent: ${err.message}`); return null; });
+    if ( !cone ) { ctx.log("Monster Manual missing: not applicable"); return; }
 
     // 2. Combat, the Fighter before the Zombie; the Cone on the Zombie's turn.
     await ctx.startCombat([fighter, zombi]);
@@ -76,7 +76,7 @@ export default {
       await pause(1500);
     }
     c = await state();
-    if ( !ctx.expect(c.currentCombatantId === by(zombi.id)?.id, `tour du Zombi (round ${c.round})`) ) return;
+    if ( !ctx.expect(c.currentCombatantId === by(zombi.id)?.id, `Zombi's turn (round ${c.round})`) ) return;
     const castRound = c.round;
     const at = await ctx.box(fighter);
     const used = await ctx.use({ tokenId: zombi.id, itemId: cone, consume: false,
@@ -87,31 +87,31 @@ export default {
     await pause(2500);
     const region = async () => regionId ? ((await ctx.call("get-scene-object", { type: "Region", objectId: regionId }).catch(() => null))?.data ?? null) : null;
     let r = await region();
-    if ( !ctx.expect(!!r, `le Cône pose sa zone (${regionId ?? "aucune"})`) ) return;
-    ctx.expect((r.behaviors ?? []).some(x => x.type === "dnd5e.antimagic"), "la zone porte le comportement « dnd5e.antimagic »");
+    if ( !ctx.expect(!!r, `the Cône places its area (${regionId ?? "none"})`) ) return;
+    ctx.expect((r.behaviors ?? []).some(x => x.type === "dnd5e.antimagic"), "the area carries the « dnd5e.antimagic » behavior");
     const turn = r.flags?.["dnd5e-combat"]?.endsOnTurn;
-    ctx.expect(turn?.combatant === by(zombi.id)?.id && turn?.round === castRound, `la zone attend le début du tour suivant du Zombi (${JSON.stringify(turn)})`);
+    ctx.expect(turn?.combatant === by(zombi.id)?.id && turn?.round === castRound, `the area waits for the start of the Zombi's next turn (${JSON.stringify(turn)})`);
     ctx.expect((await statuses(fighter)).has("antimagic") && (await bless())?.suppressed === true,
-      `dans le cône : statut et Bénédiction suspendue (suppressed=${(await bless())?.suppressed})`);
+      `in the cone: status and Bénédiction suppressed (suppressed=${(await bless())?.suppressed})`);
 
     // 3. New round, Fighter's turn: world time has advanced 6 s, the field holds.
     await ctx.nextTurn();
     await pause(2500);
     c = await state();
     r = await region();
-    ctx.expect(c.round === castRound + 1 && c.currentCombatantId === by(fighter.id)?.id, `round ${c.round}, tour du Guerrier`);
-    ctx.expect(!!r && (await statuses(fighter)).has("antimagic"), "au tour du Guerrier (nouveau round) : le champ tient encore");
+    ctx.expect(c.round === castRound + 1 && c.currentCombatantId === by(fighter.id)?.id, `round ${c.round}, Guerrier's turn`);
+    ctx.expect(!!r && (await statuses(fighter)).has("antimagic"), "on the Guerrier's turn (new round): the field still holds");
 
-    // 4. Tour du Zombi : fin.
+    // 4. The Zombi's turn: end.
     await ctx.nextTurn();
     await pause(2500);
     c = await state();
-    ctx.expect(c.currentCombatantId === by(zombi.id)?.id, `tour du Zombi (round ${c.round})`);
-    ctx.expect(!(await region()), "au début du tour suivant du Zombi : la zone a pris fin");
+    ctx.expect(c.currentCombatantId === by(zombi.id)?.id, `Zombi's turn (round ${c.round})`);
+    ctx.expect(!(await region()), "at the start of the Zombi's next turn: the area has ended");
     ctx.expect(!(await statuses(fighter)).has("antimagic") && (await bless())?.suppressed === false,
-      `plus de statut, Bénédiction rétablie (suppressed=${(await bless())?.suppressed})`);
+      `no status any more, Bénédiction restored (suppressed=${(await bless())?.suppressed})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

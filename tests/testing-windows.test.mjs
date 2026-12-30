@@ -22,7 +22,7 @@ describe("api.mcp.windows — the windows, not the core's fixed interface", () =
     expect(windows()).toEqual([{ id: "dialog-1", title: "Lancer quand même ?", className: "DialogV2" }]);
   });
 
-  it("refuse hors MJ", () => {
+  it("refuses outside the GM", () => {
     stage(false);
     expect(() => windows()).toThrow("GM only");
   });

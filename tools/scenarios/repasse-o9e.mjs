@@ -12,9 +12,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi", "Ensorceleur"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi ou Ensorceleur absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi", "Ensorceleur"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi or Ensorceleur missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -27,18 +27,18 @@ export default {
     ctx.restore(() => ctx.setHp(fighter, hpF));
     const set = (itemId, data) => ctx.call("upsert-actor-item", { actorId, itemData: data, match: { path: "_id", value: itemId } });
 
-    // 1. Bouclier gardesort.
+    // 1. Spellguard Shield.
     const shield = await ctx.ensureItem(fighter, `${DMG}dmgSpellguardShi`);
     const bolt = await ctx.itemId(sorc.id, "fire-bolt");
     const reasons = () => ctx.engine("attackReasons", { attackerId: sorc.id, targetId: fighter.id, itemId: bolt });
     await set(shield, { system: { equipped: true, attuned: true } });
     await pause(400);
     let r = await reasons();
-    ctx.expect((r?.disadvantage ?? []).some(n => /Spellguard|gardesort/i.test(n)), `Bouclier tenu : Trait de feu avec le Désavantage (${(r?.disadvantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect((r?.disadvantage ?? []).some(n => /Spellguard|gardesort/i.test(n)), `Bouclier held: Trait de feu with Disadvantage (${(r?.disadvantage ?? []).join(", ") || "none"})`);
     await set(shield, { system: { equipped: false, attuned: false } });
     await pause(400);
     r = await reasons();
-    ctx.expect(!(r?.disadvantage ?? []).some(n => /Spellguard|gardesort/i.test(n)), `Bouclier rangé : pas de Désavantage (${(r?.disadvantage ?? []).join(", ") || "aucun"})`);
+    ctx.expect(!(r?.disadvantage ?? []).some(n => /Spellguard|gardesort/i.test(n)), `Bouclier stowed: no Disadvantage (${(r?.disadvantage ?? []).join(", ") || "none"})`);
 
   }
 };

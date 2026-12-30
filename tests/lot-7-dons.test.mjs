@@ -4,7 +4,7 @@ import { CONTENT } from "../module/scripts/content/index.mjs";
 
 const valid = entry => validateEntry(entry, { at: "x." });
 
-describe("§289 : dons — fins des dons sombres, Seconde peau", () => {
+describe("§289: feats — endings of the Dark Gifts, Second Skin", () => {
   it("natural 1 effects last until the end (or start) of the bearer's next turn", () => {
     expect(CONTENT["aberrant-anatomy"].effectEnds).toEqual({ ON3Q0GCwGVqeS0WV: "bearerTurnEnd" });
     expect(CONTENT["echoing-soul"].effectEnds).toEqual({ "13N8KOB67iya0ROs": "bearerTurnEnd" });

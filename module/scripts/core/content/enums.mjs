@@ -56,7 +56,7 @@ export const ENTRY_KEYS = Object.freeze(["smite", "transformsOnFail", "mythalTab
   "wardsDetection", "detectedAs", "senseNeeds", "rollDisadvantage", "rollAdvantage", "saveIgnoresCover", "attackIgnoresCover", "spellTargets", "noTeleport", "saveAutoSuccessAgainst", "spellAttacksMiss", "healRaisesMax", "breathAdvantage", "spellFixes", "onDamageTaken", "saveDisadvantageAgainst", "spellSaveDisadvantage", "saveResist", "saveReflect", "reducesForcedMove", "castFromBearer", "extraTurns", "damageByCount", "hpCost", "roles", "lowersSave", "noDash", "hitInstead", "weaponMaterial", "weaponFocus", "useMark", "ownMastery", "vanishes",
   "noDisengage", "regainOnSlotRecovery", "weaponAbilityIfHigher"]);
 export const CHOICE_EFFECTS = Object.freeze(["one"]);
-/** §38, §90 : les jets auxquels un `rollBonus` s'ajoute. */
+/** §38, §90: the rolls a `rollBonus` is added to. */
 export const ROLL_BONUS_ON = Object.freeze(["save", "check", "attack", "initiative", "concentration"]);
 /** §484: the rolls a `rollDisadvantage` hits — ability checks (skills and Initiative included), saving throws. */
 export const ROLL_DISADVANTAGE_ON = Object.freeze(["check", "save"]);

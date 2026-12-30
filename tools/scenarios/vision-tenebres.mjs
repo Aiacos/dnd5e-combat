@@ -54,20 +54,20 @@ export default {
         const why = [r.rules.blocked.length ? `zone ${r.rules.blocked.join("+")}` : null, `${r.rules.distance} ${r.rules.units ?? "ft"}`,
           r.rules.devilsSight ? `Vision du diable ${r.rules.devilsSight}` : null, r.rules.lineOfSight ? null : (r.rules.lineOfSightThroughDarkness ? "vue coupée par les ténèbres seules" : "pas de ligne de vue"),
           r.rules.hears ? "entend" : null].filter(Boolean).join(", ");
-        ctx.log(`  ${r.observer} → ${r.target} : règles ${r.rules.sees ? "voit" : "ne voit pas"} (${why}) ; écran ${r.screen}`);
+        ctx.log(`  ${r.observer} → ${r.target}: rules ${r.rules.sees ? "see" : "do not see"} (${why}); screen ${r.screen}`);
       }
     };
 
     // 0. Before the Darkness and the dark: everyone sees everything (full light), except the invisible Target.
     const before = (await matrix()).filter(r => r.target !== "Cible invisible");
-    ctx.expect(before.every(r => r.rules.sees === true), "pleine lumière : chaque observateur voit chaque cible visible (règles)");
-    ctx.expect(before.every(r => ["seen", "outline"].includes(r.screen)), "pleine lumière : chaque cible visible s'affiche");
+    ctx.expect(before.every(r => r.rules.sees === true), "bright light: each observer sees each visible target (rules)");
+    ctx.expect(before.every(r => ["seen", "outline"].includes(r.screen)), "bright light: each visible target is shown");
 
     // 1. Darkness from the Devil's Sight Warlock's sheet, centered on the Target in the darkness.
     const box = await ctx.box(tokens[ARENE_VISION.darknessOn]);
     const centre = { x: box.x + (box.width / 2), y: box.y + (box.height / 2) };
     const dark = await ctx.use({ tokenId: warlock.id, identifier: "darkness", area: { shape: "circle", ...centre, radius: 3 * grid } });
-    ctx.expect(dark.used && !!dark.regionId, "Ténèbres posées");
+    ctx.expect(dark.used && !!dark.regionId, "Ténèbres placed");
     if ( !dark.regionId ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: dark.regionId }).catch(() => {}));
 
@@ -87,12 +87,12 @@ export default {
     for ( const r of rows ) {
       const want = EXPECTED[r.observer]?.[r.target];
       if ( want === undefined ) continue;
-      ctx.expect(r.rules.sees === want, `${r.observer} ${want ? "voit" : "ne voit pas"} ${r.target} (règles)`);
+      ctx.expect(r.rules.sees === want, `${r.observer} ${want ? "sees" : "does not see"} ${r.target} (rules)`);
       // #118: Tremorsense does not see, but it locates (60 ft, no walls or light) — every target has a known position.
-      if ( r.observer === "Vibrations" ) ctx.expect(r.rules.locates === true, `Vibrations localise ${r.target} (règles)`);
+      if ( r.observer === "Vibrations" ) ctx.expect(r.rules.locates === true, `Vibrations locates ${r.target} (rules)`);
       // Sight: sharp, or by the outline of its own sense (Blindsight, Truesight: dnd5e's filter) — never hearing.
-      if ( r.rules.sees ) ctx.expect(["seen", "outline"].includes(r.screen), `${r.observer} : ${r.target} vue par les règles, affichée par sa vue ou son sens (écran : ${r.screen})`);
-      else ctx.expect(r.screen !== "seen", `${r.observer} : ${r.target} non vue par les règles, jamais nette à l'écran (écran : ${r.screen})`);
+      if ( r.rules.sees ) ctx.expect(["seen", "outline"].includes(r.screen), `${r.observer}: ${r.target} seen by the rules, shown by its sight or its sense (screen: ${r.screen})`);
+      else ctx.expect(r.screen !== "seen", `${r.observer}: ${r.target} not seen by the rules, never clear on screen (screen: ${r.screen})`);
     }
 
     // 2 bis. Target refusal (the issue's panel): Hex, "a creature you can see", lent to the Warlock and the Human.
@@ -100,27 +100,27 @@ export default {
     for ( const name of ["Occultiste du diable", "Humain"] ) await ctx.ensureItem(tokens[name], HEX, { system: { method: "atwill" } });
     const aimed = ["Cible dans les ténèbres", "Cible derrière les ténèbres"].map(n => tokens[n].id);
     const seer = await ctx.engine("sightIssues", { tokenId: warlock.id, identifier: "hex", targetIds: aimed });
-    ctx.expect(seer.requiresSight, "Maléfice demande de voir sa cible");
-    ctx.expect(!seer.unseen.length, `l'Occultiste du diable peut viser dans et derrière les Ténèbres (refusées : ${seer.unseen.join(", ") || "aucune"})`);
+    ctx.expect(seer.requiresSight, "Maléfice requires seeing its target");
+    ctx.expect(!seer.unseen.length, `the Occultiste du diable can target inside and behind the Ténèbres (refused: ${seer.unseen.join(", ") || "none"})`);
     const blind = await ctx.engine("sightIssues", { tokenId: tokens["Humain"].id, identifier: "hex", targetIds: aimed });
-    ctx.expect(blind.unseen.length === 2, `l'Humain, lui, ne peut pas (refusées : ${blind.unseen.join(", ") || "aucune"})`);
+    ctx.expect(blind.unseen.length === 2, `the Humain cannot (refused: ${blind.unseen.join(", ") || "none"})`);
 
     // 2 ter. Issue #42, follow-up (Archibald, 0.281.0): the targeting cursor (`rangeStatus`) — from outside the Darkness, it
     // refused "not in view" a target the rules saw (crossed circle). The edges of the Darkness are no longer a cut line of sight:
     // seeing is `canSee`.
-    ctx.expect(!seer.cursorRefused.length, `de l'extérieur, le curseur de l'Occultiste du diable accepte les cibles dans et derrière les Ténèbres (refusées : ${seer.cursorRefused.join(", ") || "aucune"})`);
-    ctx.expect(!blind.cursorRefused.length, `le curseur ne refuse plus l'Humain sur les seules Ténèbres — la légalité juge la vue (refusées : ${blind.cursorRefused.join(", ") || "aucune"})`);
+    ctx.expect(!seer.cursorRefused.length, `from outside, the Occultiste du diable's cursor accepts the targets inside and behind the Ténèbres (refused: ${seer.cursorRefused.join(", ") || "none"})`);
+    ctx.expect(!blind.cursorRefused.length, `the cursor no longer refuses the Humain over the Ténèbres alone — legality judges sight (refused: ${blind.cursorRefused.join(", ") || "none"})`);
 
     // 2 quater. Archibald's effect (`token.detectionModes.devilsSight.range` as an override, instead of the PHB's): with it, each
     // actor update rebuilt the token data and erased the Devil's Sight given in memory — hearing outline on screen.
     // Survey without resetting all the sources (`screenAfterUpdate`), which `visionMatrix` does not see.
     const archibald = async () => {
       const after = await ctx.engine("screenAfterUpdate", { observerId: warlock.id, targetIds: aimed });
-      ctx.log(`  après une mise à jour de l'acteur : ${Object.entries(after.after).map(([n, v]) => `${n} ${v}`).join(", ")} (modes : ${after.modes.join(", ")})`);
+      ctx.log(`  after an actor update: ${Object.entries(after.after).map(([n, v]) => `${n} ${v}`).join(", ")} (modes: ${after.modes.join(", ")})`);
       return after;
     };
     const plain = await archibald();
-    ctx.expect(Object.values(plain.after).every(v => v === "seen"), "effet du PHB : après une mise à jour de l'acteur, les cibles dans et derrière les Ténèbres restent nettes");
+    ctx.expect(Object.values(plain.after).every(v => v === "seen"), "PHB effect: after an actor update, the targets inside and behind the Ténèbres stay clear");
     const { data: wtok } = await ctx.call("get-scene-object", { type: "Token", objectId: warlock.id });
     const sightId = await ctx.itemId(warlock.id, "devils-sight");
     const sightItem = ((await ctx.call("get-actor", { actorId: wtok.actorId })).items ?? []).find(i => i._id === sightId);
@@ -136,10 +136,10 @@ export default {
       system: { changes: [{ key: "token.detectionModes.devilsSight.range", value: "120", type: "override", phase: "initial" }] } } });
     await pause(1500);
     const withEffect = await archibald();
-    ctx.expect(Object.values(withEffect.after).every(v => v === "seen"), "effet du joueur : après une mise à jour de l'acteur, les cibles dans et derrière les Ténèbres restent nettes (pas le contour de l'ouïe)");
-    ctx.expect(withEffect.modes.includes("devilsSight") && withEffect.modes.includes("dasHearing"), "effet du joueur : la Vision du diable et l'ouïe sont redonnées après la mise à jour");
+    ctx.expect(Object.values(withEffect.after).every(v => v === "seen"), "player's effect: after an actor update, the targets inside and behind the Ténèbres stay clear (not the hearing outline)");
+    ctx.expect(withEffect.modes.includes("devilsSight") && withEffect.modes.includes("dasHearing"), "player's effect: the Vision du diable and hearing are given back after the update");
     const withRules = await ctx.engine("sightIssues", { tokenId: warlock.id, identifier: "hex", targetIds: aimed });
-    ctx.expect(!withRules.unseen.length && !withRules.cursorRefused.length, "effet du joueur : visée acceptée dans et derrière les Ténèbres");
+    ctx.expect(!withRules.unseen.length && !withRules.cursorRefused.length, "player's effect: targeting accepted inside and behind the Ténèbres");
     await ctx.call("remove-embedded-effect", { uuid: itemUuid, match: { path: "name", value: PLAYER } }).catch(() => {});
     if ( phb ) await ctx.call("upsert-embedded-effect", { uuid: itemUuid, effectData: { disabled: false }, match: { path: "_id", value: phb._id } });
     await pause(1000);
@@ -152,11 +152,11 @@ export default {
     await pause(2500);
     const metric = (await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: aimed })).rows;
     show(metric);
-    for ( const r of metric ) ctx.expect(r.rules.sees && (r.screen === "seen"), `en mètres : l'Occultiste du diable voit ${r.target} de l'extérieur (${r.rules.distance} m, écran : ${r.screen})`);
+    for ( const r of metric ) ctx.expect(r.rules.sees && (r.screen === "seen"), `in meters: the Occultiste du diable sees ${r.target} from outside (${r.rules.distance} m, screen: ${r.screen})`);
     const metricAim = await ctx.engine("sightIssues", { tokenId: warlock.id, identifier: "hex", targetIds: aimed });
-    ctx.expect(!metricAim.unseen.length && !metricAim.cursorRefused.length, "en mètres : visée de l'extérieur acceptée (règles et curseur)");
+    ctx.expect(!metricAim.unseen.length && !metricAim.cursorRefused.length, "in meters: targeting from outside accepted (rules and cursor)");
     const metricAfter = await archibald();
-    ctx.expect(Object.values(metricAfter.after).every(v => v === "seen"), "en mètres : après une mise à jour de l'acteur, les cibles restent nettes");
+    ctx.expect(Object.values(metricAfter.after).every(v => v === "seen"), "in meters: after an actor update, the targets stay clear");
     await ctx.call("update-scene", { sceneId, sceneData: { "grid.units": grid0.units, "grid.distance": grid0.distance } });
     await pause(2500);
 
@@ -165,18 +165,18 @@ export default {
     // the dark red edging of Devil's Sight, whole token, above the veil.
     const drawn = (await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: aimed })).rows;
     for ( const r of drawn ) {
-      ctx.log(`  rendu : ${r.target} écran ${r.screen}, filtre ${JSON.stringify(r.filter)}`);
-      ctx.expect(r.screen === "seen" && r.filter === "devilsSight", `de l'extérieur, ${r.target} s'affiche avec le liseré de la Vision du diable, au-dessus du voile (écran : ${r.screen}, filtre : ${JSON.stringify(r.filter)})`);
+      ctx.log(`  rendering: ${r.target} screen ${r.screen}, filter ${JSON.stringify(r.filter)}`);
+      ctx.expect(r.screen === "seen" && r.filter === "devilsSight", `from outside, ${r.target} is shown with the Vision du diable edging, above the veil (screen: ${r.screen}, filter: ${JSON.stringify(r.filter)})`);
     }
     // The witness in full light: seen by base sight, no edging.
     const lit = (await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: [tokens["Cible au loin"].id] })).rows[0];
-    ctx.expect(lit.screen === "seen" && lit.filter === null, `en pleine lumière, aucun liseré (écran : ${lit.screen}, filtre : ${JSON.stringify(lit.filter)})`);
+    ctx.expect(lit.screen === "seen" && lit.filter === null, `in bright light, no edging (screen: ${lit.screen}, filter: ${JSON.stringify(lit.filter)})`);
     // Blinded: Devil's Sight is a sight — no more edging, the hearing outline alone.
     ctx.restore(() => ctx.call("set-status", { tokenId: warlock.id, statusId: "blinded", active: false }).catch(() => {}));
     await ctx.call("set-status", { tokenId: warlock.id, statusId: "blinded", active: true });
     await pause(1500);
     const blindDrawn = (await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: aimed })).rows;
-    for ( const r of blindDrawn ) ctx.expect(r.screen === "heard" && r.filter === "hearing", `Aveuglé, l'Occultiste n'a plus que l'ouïe pour ${r.target} (écran : ${r.screen}, filtre : ${JSON.stringify(r.filter)})`);
+    for ( const r of blindDrawn ) ctx.expect(r.screen === "heard" && r.filter === "hearing", `Aveuglé, the Occultiste has only hearing left for ${r.target} (screen: ${r.screen}, filter: ${JSON.stringify(r.filter)})`);
     await ctx.call("set-status", { tokenId: warlock.id, statusId: "blinded", active: false });
     await pause(1000);
 
@@ -184,7 +184,7 @@ export default {
     // material plane up to 60 ft — the target in the Darkness (55 ft) with the Devil's Sight tint, not the one behind (85 ft).
     // Then ethereal target and material Warlock: Devil's Sight does not see into the Ethereal.
     const ethereal = await ctx.call("get-setting", { namespace: "dnd5e-combat", key: "etherealPlane" }).then(r => r?.value ?? r).catch(() => null);
-    if ( ethereal === false ) ctx.log("  plan Éthéré automatisé coupé : phase sautée");
+    if ( ethereal === false ) ctx.log("  automated Ethereal plane turned off: phase skipped");
     else {
       const inside = tokens["Cible dans les ténèbres"];
       const shown = async () => Object.fromEntries((await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: aimed })).rows
@@ -195,13 +195,13 @@ export default {
       await pause(1500);
       const fromEthereal = await shown();
       const near = fromEthereal["Cible dans les ténèbres"], beyond = fromEthereal["Cible derrière les ténèbres"];
-      ctx.expect(near?.screen === "seen" && near.filter === "devilsSight", `Éthéré : la cible dans les Ténèbres (55 ft) s'affiche teintée par la Vision du diable (écran : ${near?.screen}, filtre : ${JSON.stringify(near?.filter)})`);
-      ctx.expect(beyond?.screen === "hidden", `Éthéré : la cible derrière les Ténèbres (85 ft, au-delà de 60 ft) n'est pas vue (écran : ${beyond?.screen})`);
+      ctx.expect(near?.screen === "seen" && near.filter === "devilsSight", `Ethereal: the target in the Ténèbres (55 ft) is shown tinted by the Vision du diable (screen: ${near?.screen}, filter: ${JSON.stringify(near?.filter)})`);
+      ctx.expect(beyond?.screen === "hidden", `Ethereal: the target behind the Ténèbres (85 ft, beyond 60 ft) is not seen (screen: ${beyond?.screen})`);
       await ctx.call("set-status", { tokenId: warlock.id, statusId: "ethereal", active: false });
       await ctx.call("set-status", { tokenId: inside.id, statusId: "ethereal", active: true });
       await pause(1500);
       const intoEthereal = (await shown())["Cible dans les ténèbres"];
-      ctx.expect(intoEthereal?.screen === "hidden", `cible éthérée : la Vision du diable ne voit pas dans l'Éthéré (écran : ${intoEthereal?.screen})`);
+      ctx.expect(intoEthereal?.screen === "hidden", `ethereal target: the Vision du diable does not see into the Ethereal (screen: ${intoEthereal?.screen})`);
       await ctx.call("set-status", { tokenId: inside.id, statusId: "ethereal", active: false });
       await pause(1000);
     }
@@ -209,12 +209,12 @@ export default {
     // 3. Devil's Sight range: the Warlock 125 ft from the target in the darkness (column 42).
     const [, row] = ARENE_VISION.tokens["Occultiste du diable"];
     const far = await ctx.call("move-token", { tokenId: warlock.id, x: 42 * grid, y: row * grid, elevation: 0 });
-    ctx.expect(!!far, "Occultiste du diable déplacé à 125 ft");
+    ctx.expect(!!far, "Occultiste du diable moved to 125 ft");
     await pause(800);
     const away = (await ctx.engine("visionMatrix", { observerIds: [warlock.id], targetIds: [tokens["Cible dans les ténèbres"].id], screen: true })).rows[0];
     show([away]);
-    ctx.expect(away.rules.sees === false, `au-delà de 120 ft, la Vision du diable ne voit plus dans les ténèbres (${away.rules.distance} ft)`);
-    ctx.expect(away.screen !== "seen", `au-delà de 120 ft, la cible n'est pas nette à l'écran (écran : ${away.screen})`);
+    ctx.expect(away.rules.sees === false, `beyond 120 ft, the Vision du diable no longer sees in the darkness (${away.rules.distance} ft)`);
+    ctx.expect(away.screen !== "seen", `beyond 120 ft, the target is not clear on screen (screen: ${away.screen})`);
     const [x0, y0] = ARENE_VISION.tokens["Occultiste du diable"];
     await ctx.call("move-token", { tokenId: warlock.id, x: x0 * grid, y: y0 * grid, elevation: 0 });
     await pause(800);
@@ -233,21 +233,21 @@ export default {
       "Vision aveugle":       [true,  false, true,  true,  true]    // 30 ft: in the Darkness, the witness, the dark, the Invisible
     };
     const impaired = (await ctx.engine("visionMatrix", { observerIds: [...BLINDED, "Humain"].map(n => tokens[n].id), targetIds: TARGETS.map(n => tokens[n].id) })).rows;
-    ctx.log("Aveuglé (Occultiste, Vision véritable, Vision aveugle), Assourdi (Humain) :");
+    ctx.log("Aveuglé (Occultiste, Vision véritable, Vision aveugle), Assourdi (Humain):");
     show(impaired);
     for ( const r of impaired ) {
       if ( r.observer === "Humain" ) {
         const want = EXPECTED.Humain[r.target];
-        ctx.expect(r.rules.hears === false, `Humain Assourdi : n'entend pas ${r.target}`);
-        if ( !want ) ctx.expect(r.screen === "hidden", `Humain Assourdi : ${r.target} ni vue ni entendue à l'écran (écran : ${r.screen})`);
+        ctx.expect(r.rules.hears === false, `Humain Assourdi: does not hear ${r.target}`);
+        if ( !want ) ctx.expect(r.screen === "hidden", `Humain Assourdi: ${r.target} neither seen nor heard on screen (screen: ${r.screen})`);
         continue;
       }
       const want = BLIND_EXPECTED[r.observer][TARGETS.indexOf(r.target)];
-      ctx.expect(r.rules.sees === want, `${r.observer} Aveuglé ${want ? "perçoit" : "ne voit pas"} ${r.target} (règles)`);
-      if ( r.rules.sees ) ctx.expect(["seen", "outline"].includes(r.screen), `${r.observer} Aveuglé : ${r.target} affichée par son sens (écran : ${r.screen})`);
+      ctx.expect(r.rules.sees === want, `${r.observer} Aveuglé ${want ? "perceives" : "does not see"} ${r.target} (rules)`);
+      if ( r.rules.sees ) ctx.expect(["seen", "outline"].includes(r.screen), `${r.observer} Aveuglé: ${r.target} shown by its sense (screen: ${r.screen})`);
       // What it does not perceive, it hears: the hearing outline, even Blinded (the core skips light perception from a blinded
       // source; the engine's `dasHearing` mode takes over).
-      else ctx.expect(r.screen === (r.rules.hears ? "heard" : "hidden"), `${r.observer} Aveuglé : ${r.target} ${r.rules.hears ? "entendue" : "absente"} à l'écran (écran : ${r.screen})`);
+      else ctx.expect(r.screen === (r.rules.hears ? "heard" : "hidden"), `${r.observer} Aveuglé: ${r.target} ${r.rules.hears ? "heard" : "absent"} on screen (screen: ${r.screen})`);
     }
     for ( const name of BLINDED ) await status(name, "blinded", false);
     await status("Humain", "deafened", false);
@@ -263,8 +263,8 @@ export default {
     await status("Rôdeur elfe", "blinded", true);
     await pause(1500);
     const heardBlind = await ctx.engine("screenHere", { targetIds: TARGETS.map(n => tokens[n].id) });
-    ctx.log(`Rôdeur elfe sélectionné puis Aveuglé : ${heardBlind.tokens.map(t => `${t.name} ${t.shown}`).join(", ")}`);
-    ctx.expect(heardBlind.tokens.every(t => t.shown === "heard"), "Rôdeur elfe Aveuglé à la main : chaque cible entendue (contour de l'ouïe)");
+    ctx.log(`Rôdeur elfe selected then Aveuglé: ${heardBlind.tokens.map(t => `${t.name} ${t.shown}`).join(", ")}`);
+    ctx.expect(heardBlind.tokens.every(t => t.shown === "heard"), "Rôdeur elfe Aveuglé by hand: each target heard (hearing outline)");
     await status("Rôdeur elfe", "blinded", false);
     await ctx.engine("controlToken", { tokenId: null });
     await pause(800);
@@ -274,15 +274,15 @@ export default {
     await ctx.ensureItem(human, "Compendium.dnd-players-handbook.spells.phbsplDaylight00", { system: { method: "atwill" } });
     ctx.restore(() => ctx.removeEffectsNamed(human, /concentr/i));
     const day = await ctx.use({ tokenId: human.id, identifier: "daylight", area: { shape: "circle", x: centre.x - (4 * grid), y: centre.y, radius: 12 * grid } });
-    ctx.expect(day.used && !!day.regionId, "Lumière du jour posée");
+    ctx.expect(day.used && !!day.regionId, "Lumière du jour placed");
     if ( day.regionId ) {
       ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: day.regionId }).catch(() => {}));
       await pause(2500);
       const regions = (await ctx.call("list-scene-objects", { sceneId, types: ["Region"] })).objects?.Region ?? [];
-      ctx.expect(!regions.some(r => r.id === dark.regionId), "les Ténèbres sont dissipées");
+      ctx.expect(!regions.some(r => r.id === dark.regionId), "the Ténèbres are dispelled");
       const after = (await ctx.engine("visionMatrix", { observerIds: [human.id], targetIds: [tokens["Cible dans les ténèbres"].id, tokens["Cible derrière les ténèbres"].id] })).rows;
       show(after);
-      for ( const r of after ) ctx.expect(r.rules.sees && (r.screen === "seen"), `Ténèbres dissipées : l'Humain voit ${r.target} (écran : ${r.screen})`);
+      for ( const r of after ) ctx.expect(r.rules.sees && (r.screen === "seen"), `Ténèbres dispelled: the Humain sees ${r.target} (screen: ${r.screen})`);
       await ctx.call("delete-scene-object", { type: "Region", objectId: day.regionId }).catch(() => {});
       await pause(1000);
     }
@@ -293,7 +293,7 @@ export default {
     ctx.restore(() => ctx.call("set-setting", { namespace: "dnd5e-combat", key: "vision", value: was }));
     await ctx.call("set-setting", { namespace: "dnd5e-combat", key: "vision", value: false });
     await pause(800);
-    ctx.log("réglage « Vision simulée » coupé (rendu du cœur seul) :");
+    ctx.log("« Vision simulée » setting turned off (core rendering only):");
     show(await matrix());
   }
 };

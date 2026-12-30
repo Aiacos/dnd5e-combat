@@ -87,7 +87,7 @@ async function followLevel(token, from) {
 }
 
 /* -------------------------------------------- */
-/*  Changer de mode                             */
+/*  Changing mode                               */
 /* -------------------------------------------- */
 
 /**
@@ -168,7 +168,7 @@ function onPreUpdateToken(token, changes, options) {
 }
 
 /* -------------------------------------------- */
-/*  S'envoler, atterrir (menu, §238)            */
+/*  Taking off, landing (menu, §238)            */
 /* -------------------------------------------- */
 
 /**

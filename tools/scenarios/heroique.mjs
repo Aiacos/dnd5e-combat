@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier et Zombi requis : non applicable"); return; }
+    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Zombi required: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
     const sword = await ctx.itemId(fighter.id, "greatsword");
@@ -65,12 +65,12 @@ export default {
       const ids = await known();
       const since = await ctx.lastMessageId();
       const u = await attack();
-      const seen = await answer(ids, /^\d+$/);   // un d20 : la tuile porte sa valeur
-      ctx.expect(!!seen, `attaque : la question héroïque s'ouvre${seen ? ` (${seen.buttons.join(" / ")})` : ""}`);
+      const seen = await answer(ids, /^\d+$/);   // a d20: the tile shows its value
+      ctx.expect(!!seen, `attack: the heroic question opens${seen ? ` (${seen.buttons.join(" / ")})` : ""}`);
       // Recognizable: the title names it, the rule is recalled (plain window since 2026-10-30, no banner).
       ctx.expect(!!seen && /Heroic Inspiration|Inspiration héroïque/i.test(seen.text)
         && /Reroll a die you just rolled|Relancez un dé que vous venez de lancer/i.test(seen.text),
-        `attaque : la fenêtre nomme l'Inspiration héroïque et rappelle la règle`);
+        `attack: the window names the Inspiration héroïque and recalls the rule`);
       // A hit's damage raises its own question: keep.
       const damageIds = await known();
       const later = answer(damageIds, /Garder|Keep/i, 15000);
@@ -83,7 +83,7 @@ export default {
       const card = msgs.find(m => m.flags?.[MODULE_ID]?.heroic?.kind === "d20")?.flags?.[MODULE_ID]?.heroic;
       const t = r?.targets?.[0];
       const roll = r?.attack?.roll ?? {};
-      ctx.expect(!!card, `attaque : carte de relance (d20 ${card?.old} → ${card?.new})`);
+      ctx.expect(!!card, `attack: reroll card (d20 ${card?.old} → ${card?.new})`);
       // §435: with Advantage or Disadvantage (the Fighter Prone), "you reroll only one of the d20s" (PHB 2024, D20 Tests): the d20
       // rerolled replaces the old one, then the higher (Advantage) or the lower (Disadvantage) of the two counts.
       // Without them, a single d20.
@@ -92,10 +92,10 @@ export default {
       const after = card ? d20s.map((v, i) => (i === d20s.indexOf(card.old)) ? card.new : v) : d20s;
       const expected = (Number.isFinite(raw) && d20s.length) ? raw - keep(...d20s) + keep(...after) : NaN;
       ctx.expect(card && (roll.total === expected),
-        `attaque : total ${raw} (d20 ${d20s.join(", ")}) → d20 ${after.join(", ")} = ${expected}, résolution ${roll.total}`);
+        `attack: total ${raw} (d20 ${d20s.join(", ")}) → d20 ${after.join(", ")} = ${expected}, resolution ${roll.total}`);
       const should = roll.isCritical || (!roll.isFumble && (roll.total >= t?.ac));
-      ctx.expect(t && (t.hit === should), `attaque : ${roll.total} contre CA ${t?.ac} → ${t?.hit ? "touché" : "raté"}, comme il se doit`);
-      ctx.expect(!(await inspiredNow()), "attaque : l'Inspiration est dépensée");
+      ctx.expect(t && (t.hit === should), `attack: ${roll.total} against AC ${t?.ac} → ${t?.hit ? "hit" : "missed"}, as it should be`);
+      ctx.expect(!(await inspiredNow()), "attack: the Inspiration is spent");
     }
 
     // 2. Damage rerolled: the attack kept, up to a hit.
@@ -118,14 +118,14 @@ export default {
       const msgs = await ctx.messagesSince(since);
       const rolled = msgs.find(m => m.type === "damage")?.rolls?.reduce((s, x) => s + (x.total ?? 0), 0);
       const card = msgs.find(m => m.flags?.[MODULE_ID]?.heroic?.kind === "damage")?.flags?.[MODULE_ID]?.heroic;
-      ctx.expect(!!seen && !!card, `dégâts : question et carte de relance (d${card?.faces} ${card?.old} → ${card?.new})`);
+      ctx.expect(!!seen && !!card, `damage: question and reroll card (d${card?.faces} ${card?.old} → ${card?.new})`);
       const expected = card ? Math.max(0, rolled - card.old + card.new) : rolled;
       const applied = r.targets[0].damage?.applied;
-      ctx.expect(applied === Math.min(expected, before), `dégâts : ${rolled} − ${card?.old} + ${card?.new} = ${expected}, appliqués ${applied}`);
-      ctx.expect(!(await inspiredNow()), "dégâts : l'Inspiration est dépensée");
+      ctx.expect(applied === Math.min(expected, before), `damage: ${rolled} − ${card?.old} + ${card?.new} = ${expected}, applied ${applied}`);
+      ctx.expect(!(await inspiredNow()), "damage: the Inspiration is spent");
       damaged = true;
     }
-    ctx.expect(damaged, "dégâts : un coup en douze essais");
+    ctx.expect(damaged, "damage: a hit in twelve tries");
 
     // 3. Without Inspiration: no question.
     await setInspiration(false);
@@ -134,9 +134,9 @@ export default {
       const u = await attack();
       const seen = await answer(ids, /$^/, 5000);
       await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-      ctx.expect(!seen, "sans Inspiration : aucune question");
+      ctx.expect(!seen, "without Inspiration: no question");
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

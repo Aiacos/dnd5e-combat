@@ -26,7 +26,7 @@ const TEXT = {
 };
 const ACID = "spell:Compendium.dnd-players-handbook.spells.Item.phbsplMelfsAcidA";
 
-describe("lecture du texte anglais", () => {
+describe("reading the English text", () => {
   it("N times the same attack", () => {
     expect(parseMultiattack(TEXT.ghoul)).toEqual({ options: [[{ n: 2, refs: ["id:mmClaw0000000000"] }]], replace: [], extra: [] });
   });
@@ -67,7 +67,7 @@ describe("lecture du texte anglais", () => {
     expect(parseMultiattack(TEXT.youngBronze)?.replace).toHaveLength(1);
   });
 
-  it("rien de lisible : null (autre langue, sans nombre, vide)", () => {
+  it("nothing readable: null (another language, no number, empty)", () => {
     expect(parseMultiattack("<p>Die Kreatur greift zweimal an.</p>")).toBeNull();
     expect(parseMultiattack("<p>La créature effectue plusieurs attaques.</p>")).toBeNull();
     expect(parseMultiattack("")).toBeNull();
@@ -85,7 +85,7 @@ describe("reading a translated text (French, Portuguese)", () => {
     ["Hurlement", "id:hurlement0000000"], ["Morsure", "id:morsure000000000"]];
   const read = (html, names=NAMES) => parseMultiattack(html, { names });
 
-  it("sans nom : n'importe quelle attaque, en chiffres ou en lettres", () => {
+  it("without a name: any attack, in digits or in words", () => {
     expect(read("<p>Le golem effectue deux attaques.</p>").options).toEqual([[{ n: 2, refs: [ANY_ATTACK] }]]);
     expect(read("<p>Le golem réalise 3 attaques.</p>").options).toEqual([[{ n: 3, refs: [ANY_ATTACK] }]]);
     expect(read("<p>O golem realiza duas ataques.</p>").options).toEqual([[{ n: 2, refs: [ANY_ATTACK] }]]);
@@ -194,12 +194,12 @@ describe("what fits in the plan", () => {
     expect(fitMultiattack(plan, [pincer, pummel, pummel])).toBeNull();
   });
 
-  it("sans plan : rien ne tient", () => {
+  it("no plan: nothing holds", () => {
     expect(fitMultiattack(null, [rend])).toBeNull();
   });
 });
 
-describe("budget du tour (M1)", () => {
+describe("turn budget (M1)", () => {
   const plan = parseMultiattack(TEXT.dragon);
   const ctx = { isOwnTurn: true, attacksPerAction: 1 };
   const rend = { cost: "action", weaponAttack: true, usesSpellSlot: false, multiattack: plan, keys: ["id:mmRend0000000000", "name:rend"] };
@@ -226,7 +226,7 @@ describe("budget du tour (M1)", () => {
     expect(checkUse(b, rend, ctx)).toEqual(["noAction"]);
   });
 
-  it("l'item Attaques multiples ouvre le plan sans rien utiliser", () => {
+  it("the Multiattack item opens the plan without using anything", () => {
     const b = spendUse(freshBudget(), multi, ctx);
     expect(b.action).toBe(0);
     expect(b.multi.used).toEqual([]);
@@ -264,7 +264,7 @@ describe("budget du tour (M1)", () => {
     expect(checkUse(b2, a, ctx)).toEqual(["noAction"]);
   });
 
-  it("sans plan lisible : le comportement d'avant", () => {
+  it("no readable plan: the previous behaviour", () => {
     const plain = { ...rend, multiattack: null };
     const b = spendUse(freshBudget(), plain, { isOwnTurn: true, attacksPerAction: 99 });
     expect(b.multi).toBeNull();
@@ -272,7 +272,7 @@ describe("budget du tour (M1)", () => {
   });
 });
 
-describe("ce qui reste (§18.19, HUD)", () => {
+describe("what is left (§18.19, HUD)", () => {
   const ram = ["id:mmRam00000000000", "name:ram"], bite = ["id:mmBite0000000000", "name:bite"];
   const claw = ["id:mmClaw0000000000", "name:claw"], breath = ["id:mmFireBreath0000", "name:fire breath"];
   const tail = ["id:mmTail0000000000", "name:tail"];
@@ -294,13 +294,13 @@ describe("ce qui reste (§18.19, HUD)", () => {
     expect(multiattackStatus(chimera, [breath], candidates)).toEqual({ left: ["Ram", "Bite"], spent: ["Claw", "Breath"] });
   });
 
-  it("tout fait : rien ne reste ; sans plan : rien", () => {
+  it("all done: nothing is left; no plan: nothing", () => {
     expect(multiattackStatus(chimera, [ram, bite, claw], candidates)).toEqual({ left: [], spent: ["Ram", "Bite", "Claw", "Breath"] });
     expect(multiattackStatus(null, [], candidates)).toEqual({ left: [], spent: [] });
   });
 });
 
-describe("isMultiattackId : les Attaques multiples de toute fiche", () => {
+describe("isMultiattackId: the Multiattack of any sheet", () => {
   it("MM 2024, sheet without identifier (English name), translations, name with qualifier", () => {
     for ( const id of ["multiattack", "attaque-multiple", "attaques-multiples", "multiattaque", "multiattack-human-or-hybrid-form-only",
       "cos-rahadin-attaques-multiples", "cos-ithuriel-etoile-attaques-multiples"] ) {
@@ -389,7 +389,7 @@ describe("#436: \"one of these attacks\", \"one A attack\", \"one attack or one 
 describe("B01: declared plan (`multiattackPlan`)", () => {
   const plan = { options: [[{ n: 2, refs: [MELEE_ATTACK] }], [{ n: 2, refs: ["identifier:arc-bolt"] }]] };
 
-  it("valide : options, groupes, remplacement, usage en plus", () => {
+  it("valid: options, groups, replacement, extra use", () => {
     expect(validatePlan(plan)).toEqual([]);
     expect(validatePlan({ options: [[{ n: 1, refs: ["identifier:claws"] }, { n: 1, refs: ["identifier:root"], except: ["name:bite"] }]],
       replace: [{ n: 1, refs: ["id:aaaaaaaaaaaaaaaa"], of: ["identifier:claws"] }], extra: [{ refs: ["kind:attack"] }] })).toEqual([]);

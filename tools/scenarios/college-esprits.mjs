@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Barde", "Clerc", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module missing: not applicable"); return; }
     const bard = await ctx.token("Barde"), cleric = await ctx.token("Clerc"), bandit = await ctx.token("Bandit"), zombie = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
     for ( const t of [bard, cleric, bandit, zombie] ) {
@@ -88,12 +88,12 @@ export default {
     };
     const centreOf = async t => { const b = await ctx.box(t); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 
-    // 1. Esprit vengeur.
+    // 1. Avenger spirit.
     const avenger = await lend("rhwCSAvengerSpv2");
     const c0 = await ctx.hp(cleric);
     await useOn(avenger, [cleric]);
-    ctx.expect((await ctx.hp(cleric)) === c0, `Esprit vengeur : aucun dégât au Clerc (${c0} → ${await ctx.hp(cleric)})`);
-    ctx.expect((await named(cleric, /Avenger|vengeur/i)).length > 0, "l'effet sur le Clerc");
+    ctx.expect((await ctx.hp(cleric)) === c0, `Esprit vengeur: no damage to the Clerc (${c0} → ${await ctx.hp(cleric)})`);
+    ctx.expect((await named(cleric, /Avenger|vengeur/i)).length > 0, "the effect on the Clerc");
     let avenged = null;
     for ( let n = 0; (n < 15) && !avenged; n++ ) {
       await tough(); await ctx.setHp(cleric, c0);
@@ -103,25 +103,25 @@ export default {
       await pause(3000);
       avenged = await ctx.hp(bandit);
     }
-    ctx.expect((avenged !== null) && (avenged < 300) && (avenged >= 294), `le Bandit qui touche le Clerc subit 1d6 de force (300 → ${avenged})`);
+    ctx.expect((avenged !== null) && (avenged < 300) && (avenged >= 294), `the Bandit that hits the Clerc takes 1d6 force damage (300 → ${avenged})`);
     await clearAll();
 
-    // 2. Esprit brute.
+    // 2. Brute spirit.
     const brute = await lend("rhwCSBruteSpir1q");
     let pr = null;
     for ( let n = 0; (n < 10) && !pr; n++ ) {
       await clearAll(); await tough();
       const { r } = await useOn(brute, [], { shape: "circle", ...(await centreOf(bandit)), radius: 6 * grid });
       const names = (r?.targets ?? []).map(t => t.name);
-      if ( n === 0 ) ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `Esprit brute : le Bandit visé, pas le Clerc (${names.join(", ")})`);
+      if ( n === 0 ) ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `Esprit brute: the targeted Bandit, not the Clerc (${names.join(", ")})`);
       const t = r?.targets?.find(x => x.name === "Bandit");
       const prone = (await statuses(bandit)).includes("prone");
-      if ( n === 0 ) ctx.expect(r?.plan?.save?.ability === "str" && (prone === (t?.save?.success === false)), `Force du Bandit (${t?.save?.total}), À terre ⇔ ratée`);
+      if ( n === 0 ) ctx.expect(r?.plan?.save?.ability === "str" && (prone === (t?.save?.success === false)), `the Bandit's Strength (${t?.save?.total}), À terre ⇔ failed`);
       if ( prone ) pr = true;
     }
     await clearAll();
 
-    // 3. Esprit couard.
+    // 3. Coward spirit.
     const coward = await lend("rhwCSCowardSpi34");
     let scared = false;
     for ( let n = 0; (n < 10) && !scared; n++ ) {
@@ -129,19 +129,19 @@ export default {
       const { r } = await useOn(coward, [], { shape: "circle", ...(await centreOf(bandit)), radius: 6 * grid });
       const t = r?.targets?.find(x => x.name === "Bandit");
       scared = (await statuses(bandit)).includes("frightened");
-      if ( n === 0 ) ctx.expect(r?.plan?.save?.ability === "wis" && (scared === (t?.save?.success === false)), `Esprit couard : Sagesse du Bandit (${t?.save?.total}), Effrayé ⇔ ratée`);
+      if ( n === 0 ) ctx.expect(r?.plan?.save?.ability === "wis" && (scared === (t?.save?.success === false)), `Esprit couard: the Bandit's Wisdom (${t?.save?.total}), Effrayé ⇔ failed`);
     }
-    ctx.expect(scared, "Esprit couard : le Bandit Effrayé (10 essais au plus)");
+    ctx.expect(scared, "Esprit couard: the Bandit Effrayé (10 tries at most)");
     await clearAll();
 
-    // 4. Esprit diseur de bonne aventure.
+    // 4. Fortune Teller spirit.
     const fortune = await lend("rhwCSFortuneTeZz");
     await useOn(fortune, [cleric]);
     const since4 = await ctx.lastMessageId();
     await ctx.use({ tokenId: cleric.id, identifier: "mace", activityType: "attack", targetTokenIds: [bandit.id] });
     await pause(4000);
     const atk = (await ctx.messagesSince(since4)).find(m => m.type === "attack");
-    ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === 1, `Esprit diseur de bonne aventure : l'attaque du Clerc a l'Avantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
+    ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === 1, `Esprit diseur de bonne aventure: the Clerc's attack has Advantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
     await clearAll();
 
     // 5. Priest Spirit.
@@ -155,27 +155,27 @@ export default {
     if ( used5.usageMessageId ) await ctx.engine("rollCard", { messageId: used5.usageMessageId }).catch(() => null);
     // Only one condition from the list present: it ends automatically, without a question (ui/cure.mjs).
     await pause(3500);
-    ctx.expect(!(await statuses(cleric)).includes("poisoned"), "Esprit prêtre : Empoisonné prend fin");
-    ctx.expect((await ctx.hp(cleric)) > Math.max(1, c0 - 6), "Esprit prêtre : le Clerc soigné");
+    ctx.expect(!(await statuses(cleric)).includes("poisoned"), "Esprit prêtre: Empoisonné ends");
+    ctx.expect((await ctx.hp(cleric)) > Math.max(1, c0 - 6), "Esprit prêtre: the Clerc healed");
     await clearAll();
 
-    // 6. Esprit de l'ombre.
+    // 6. Shade spirit.
     const shade = await lend("rhwCSShadeSpirvt");
     await useOn(shade, [cleric]);
     const inv = (await statuses(cleric)).includes("invisible");
-    ctx.expect(inv, "Esprit de l'ombre : le Clerc Invisible");
+    ctx.expect(inv, "Esprit de l'ombre: the Clerc Invisible");
     const beforeEnd = await ctx.lastMessageId();
     await ctx.use({ tokenId: cleric.id, identifier: "mace", activityType: "attack", targetTokenIds: [bandit.id] });
     await pause(4000);
-    ctx.expect(!(await statuses(cleric)).includes("invisible"), "il attaque : l'invisibilité prend fin");
+    ctx.expect(!(await statuses(cleric)).includes("invisible"), "it attacks: the invisibility ends");
     // §367: "Emanate and End" — the Constitution save of the creatures within 1.50 m of the Cleric
     // (the Bandit and the Zombie, in contact).
     const emanation = (await ctx.messagesSince(beforeEnd)).find(m => (m.type === "usage") && JSON.stringify(m.flags ?? {}).includes("abooAkpLL09oe1T8"));
-    ctx.expect(!!emanation, "Esprit de l'ombre : l'émanation à la fin de l'invisibilité");
+    ctx.expect(!!emanation, "Esprit de l'ombre: the emanation when the invisibility ends");
     if ( emanation ) {
       const res = await ctx.settle(emanation.id, { timeoutMs: 45000 }).catch(() => null);
       const names = (res?.targets ?? []).map(t => t.name);
-      ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `l'émanation vise le Bandit, pas le Clerc (${names.join(", ") || "personne"})`);
+      ctx.expect(names.includes("Bandit") && !names.includes("Clerc"), `the emanation targets the Bandit, not the Clerc (${names.join(", ") || "nobody"})`);
     }
     await clearAll();
 
@@ -192,6 +192,6 @@ export default {
       const dmg = (await ctx.messagesSince(since)).find(m => m.type === "damage");
       if ( dmg ) empowered = (dmg.rolls ?? []).map(x => x.formula).join(" | ");
     }
-    ctx.expect(/1d6/.test(empowered ?? ""), `Puissance d'outre-tombe : +1d6 aux dégâts de Murmures dissonants (${empowered})`);
+    ctx.expect(/1d6/.test(empowered ?? ""), `Puissance d'outre-tombe: +1d6 to the Murmures dissonants damage (${empowered})`);
   }
 };

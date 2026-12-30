@@ -96,7 +96,7 @@ export function atCostMenuEntry(target) {
 }
 
 /* -------------------------------------------- */
-/*  Cartes                                      */
+/*  Cards                                       */
 /* -------------------------------------------- */
 
 function button(label, onClick) {

@@ -33,14 +33,14 @@ export default {
     const used = await ctx.use({ tokenId: caster.id, identifier: "delayed-blast-fireball", activityId: CREATE, consume: false,
       area: { shape: "circle", x: b.x + b.width / 2, y: b.y + b.height / 2, radius: b.width / 2 },
       usageConfig: { scaling: UP, spell: { slot: `spell${7 + UP}` } } });
-    ctx.expect(!!used?.usageMessageId, "la bille est posée (carte d'utilisation)");
+    ctx.expect(!!used?.usageMessageId, "the bead is placed (use card)");
     if ( !used?.usageMessageId ) return;
     await pause(2000);
     const zone = (await regions()).find(r => !before.has(r.id));
-    ctx.expect(!!zone, "une zone qui dure est posée");
+    ctx.expect(!!zone, "a lasting area is placed");
     if ( !zone ) return;
 
-    // La zone tombe : l'explosion part de son centre.
+    // The area drops: the explosion starts from its centre.
     const mark = await ctx.lastMessageId();
     await ctx.call("delete-scene-object", { sceneId, type: "Region", objectId: zone.id });
     let formula = null;
@@ -53,10 +53,10 @@ export default {
         }
       }
     }
-    ctx.expect(!!formula, "l'explosion lance ses dégâts quand la zone tombe");
+    ctx.expect(!!formula, "the explosion rolls its damage when the area falls");
     if ( !formula ) return;
     const n = Number(/^(\d+)d6/.exec(formula)?.[1] ?? 0);
-    ctx.expect([12 + UP, 2 * (12 + UP)].includes(n), `explosion au niveau ${7 + UP} : ${formula} (attendu ${12 + UP}d6)`);
+    ctx.expect([12 + UP, 2 * (12 + UP)].includes(n), `explosion at level ${7 + UP}: ${formula} (expected ${12 + UP}d6)`);
     // The areas placed by the explosion (instant) or left over: removed.
     for ( const r of (await regions()).filter(r => !before.has(r.id)) ) await ctx.call("delete-scene-object", { sceneId, type: "Region", objectId: r.id }).catch(() => {});
   }

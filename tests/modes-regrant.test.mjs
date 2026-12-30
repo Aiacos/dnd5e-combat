@@ -43,11 +43,11 @@ beforeAll(async () => {
 
 describe("the in-memory modes after a change on the scene", () => {
   it.each([["updateToken"], ["createDrawing"], ["updateDrawing"], ["deleteTile"], ["updateWall"]])(
-    "%s : la scène est refaite, chaque token retrouve l'ouïe — sans refaire la vue", hook => {
+    "%s: the scene is redone, each token gets its hearing back — without redoing the sight", hook => {
       scene.tokens.length = 0;
       const observer = tokenOn(scene), bystander = tokenOn(scene), sightless = tokenOn(scene, { sight: false });
       const changed = hook.endsWith("Token") ? tokenOn(scene) : { parent: scene };
-      for ( const doc of scene.tokens ) doc.reset();                       // ce que fait `Scene#reset` avant le hook
+      for ( const doc of scene.tokens ) doc.reset();                       // what `Scene#reset` does before the hook
       const before = canvas.refreshes;
       fire(hook, changed, {}, {}, "user");
       expect(observer.detectionModes.dasHearing).toEqual({ enabled: true, range: Infinity });

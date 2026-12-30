@@ -20,16 +20,16 @@ export default {
     // Absent from `dnd-6`: imported under its sheet's id (Monster Manual 2024, otherwise SRD 2024), removed at the end.
     await ctx.ensureActor(FAMILIAR);
     const familiar = await ctx.call("get-actor", { actorId: FAMILIAR }).catch(() => null);
-    if ( !familiar ) { ctx.log("Familier de vampire (mmVampireFamilia) absent du monde : non applicable"); return; }
+    if ( !familiar ) { ctx.log("Familier de vampire (mmVampireFamilia) missing from the world: not applicable"); return; }
     // The NPC target: the first ordinary NPC of the scene that is not a familiar (the engine would kill it outright at 0 HP).
     let npcRef = null;
     for ( const t of tokens.filter(x => x.actorId !== FAMILIAR) ) {
       const a = await ctx.call("get-actor", { actorId: t.actorId }).catch(() => null);
       if ( (a?.type === "npc") && !a.system?.traits?.important ) { npcRef = t; break; }
     }
-    if ( !npcRef ) { ctx.log("aucun PNJ ordinaire sur la scène : non applicable"); return; }
+    if ( !npcRef ) { ctx.log("no ordinary NPC on the scene: not applicable"); return; }
     const dagger = familiar.items.find(i => i.system?.identifier === "umbral-dagger");
-    if ( !ctx.expect(!!dagger, "le familier a sa Dague des ombres") ) return;
+    if ( !ctx.expect(!!dagger, "the familiar has its Dague des ombres") ) return;
     const grid = await ctx.gridSize();
 
     // The familiar, to be placed in contact with a target.
@@ -67,12 +67,12 @@ export default {
 
     // 2. At 1 HP: stabilized, poisoned, paralyzed, not dead.
     await ctx.setHp(zombie, 1);
-    if ( ctx.expect(await stab(familiarToken, zombie), "le familier touche le PNJ (1 PV)") ) {
+    if ( ctx.expect(await stab(familiarToken, zombie), "the familiar hits the NPC (1 HP)") ) {
       const s = await settledStatuses(zombie, ["stable", "unconscious", "poisoned", "paralyzed"]);
-      ctx.expect((await ctx.hp(zombie)) === 0, "le PNJ tombe à 0 PV");
-      ctx.expect(s.has("stable") && !s.has("dead"), `le PNJ est Stabilisé, pas Mort (${[...s].join(", ")})`);
-      ctx.expect(s.has("unconscious"), "le PNJ est Inconscient");
-      ctx.expect(s.has("poisoned") && s.has("paralyzed"), "le PNJ est Empoisonné et Paralysé");
+      ctx.expect((await ctx.hp(zombie)) === 0, "the NPC drops to 0 HP");
+      ctx.expect(s.has("stable") && !s.has("dead"), `the NPC is Stabilisé, not Mort (${[...s].join(", ")})`);
+      ctx.expect(s.has("unconscious"), "the NPC is Inconscient");
+      ctx.expect(s.has("poisoned") && s.has("paralyzed"), "the NPC is Empoisonné and Paralysé");
     }
 
     // 3. A player character at 1 HP.
@@ -81,26 +81,26 @@ export default {
       const a = await ctx.call("get-actor", { actorId: t.actorId }).catch(() => null);
       if ( a?.type === "character" ) { pcs.push(t); break; }
     }
-    if ( !pcs.length ) { ctx.log("aucun personnage joueur sur la scène : cas 3 non joué"); return; }
+    if ( !pcs.length ) { ctx.log("no player character on the scene: case 3 not played"); return; }
     const pc = await ctx.token(pcs[0].name);
     const near = await placeNextTo(pc);
     // Full HP: hit without dropping, neither Poisoned nor Paralyzed (the effect only applies at 0 HP).
     // Its starting HP (the computed maximum is not in the raw data): a hit, even a Critical Hit, does not bring it down.
     const start = await ctx.hp(pc);
     await ctx.setHp(pc, Math.max(start, 30));
-    if ( ctx.expect(await stab(near, pc), `le familier touche ${pc.name} (pleins PV)`) ) {
+    if ( ctx.expect(await stab(near, pc), `the familiar hits ${pc.name} (full HP)`) ) {
       const s0 = await statusesOf(pc);
-      ctx.expect((await ctx.hp(pc)) > 0, `${pc.name} tient debout (${await ctx.hp(pc)} PV)`);
-      ctx.expect(!s0.has("poisoned") && !s0.has("paralyzed"), `pas à 0 PV : ni Empoisonné ni Paralysé (${[...s0].join(", ") || "aucun état"})`);
+      ctx.expect((await ctx.hp(pc)) > 0, `${pc.name} stays up (${await ctx.hp(pc)} HP)`);
+      ctx.expect(!s0.has("poisoned") && !s0.has("paralyzed"), `not at 0 HP: neither Empoisonné nor Paralysé (${[...s0].join(", ") || "no status"})`);
     }
     await ctx.setHp(pc, 1);
-    if ( ctx.expect(await stab(near, pc), `le familier touche ${pc.name} (1 PV)`) ) {
+    if ( ctx.expect(await stab(near, pc), `the familiar hits ${pc.name} (1 HP)`) ) {
       const s = await settledStatuses(pc, ["stable", "poisoned", "paralyzed"]);
-      ctx.expect((await ctx.hp(pc)) === 0, `${pc.name} tombe à 0 PV`);
-      ctx.expect(s.has("stable") && !s.has("dead"), `${pc.name} est Stabilisé (${[...s].join(", ")})`);
-      ctx.expect(s.has("poisoned") && s.has("paralyzed"), `${pc.name} est Empoisonné et Paralysé`);
+      ctx.expect((await ctx.hp(pc)) === 0, `${pc.name} drops to 0 HP`);
+      ctx.expect(s.has("stable") && !s.has("dead"), `${pc.name} is Stabilisé (${[...s].join(", ")})`);
+      ctx.expect(s.has("poisoned") && s.has("paralyzed"), `${pc.name} is Empoisonné and Paralysé`);
       const a = await ctx.call("get-actor", { actorId: pc.actorId });
-      ctx.expect(!(a.system?.attributes?.death?.failure > 0), `aucun échec contre la mort (${a.system?.attributes?.death?.failure ?? 0})`);
+      ctx.expect(!(a.system?.attributes?.death?.failure > 0), `no death save failure (${a.system?.attributes?.death?.failure ?? 0})`);
     }
   }
 };

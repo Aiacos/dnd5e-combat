@@ -12,7 +12,7 @@ describe("§279: maximum damage and damage types of a weapon", () => {
     expect(v({ maxDamage: { activity: "essaiActivite001", weapons: ["fists"] } })[0]).toMatch(/maxDamage/);
   });
 
-  it("maxNextHit et weaponDamageTypes", () => {
+  it("maxNextHit and weaponDamageTypes", () => {
     expect(v({ maxNextHit: true })).toEqual([]);
     expect(v({ maxNextHit: "yes" })[0]).toMatch(/maxNextHit/);
     expect(v({ weaponDamageTypes: { weapons: ["unarmed", "improv"], types: ["force"] } })).toEqual([]);

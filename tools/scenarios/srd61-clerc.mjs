@@ -29,7 +29,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Clerc", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const grid = await ctx.gridSize();
@@ -47,7 +47,7 @@ export default {
 
     const actor = await ctx.call("get-actor", { actorId: cleric.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "cleric"));
-    if ( !ctx.expect(!!cls, "le Clerc a sa classe de clerc") ) return;
+    if ( !ctx.expect(!!cls, "the Clerc has its cleric class") ) return;
     await ctx.call("upsert-actor-item", { actorId: cleric.actorId, itemData: { "system.levels": 3 }, match: { path: "_id", value: cls._id } });
     ctx.restore(() => ctx.call("upsert-actor-item", { actorId: cleric.actorId, itemData: { "system.levels": cls.system.levels }, match: { path: "_id", value: cls._id } }).catch(() => {}));
     // The spent spell slots put back to full at the end.
@@ -73,10 +73,10 @@ export default {
     const fmax = (await ctx.engine("stats", { tokenId: fighter.id }))?.hp?.max;
 
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /** Cure Wounds on the Fighter at 1 HP, at this spell slot level; returns the HP gained and the roll's formula. */
     const heal = async (cure, level) => {
@@ -96,7 +96,7 @@ export default {
     };
     const expected = (dice, bonus) => Math.min(fmax - 1, dice + wis + bonus);
 
-    await part("Disciple de la vie (SRD 6.1), Soins enchanté", async () => {
+    await part("Disciple de la vie (SRD 6.1), Soins enchanted", async () => {
       const disciple = await lend(DISCIPLE);
       const cure = await lend(`${SRD}.spells24.Item.phbsplCureWounds`, d => { d.system.prepared = 1; });
       // In game, the player drops the spell on the activity's card (dnd5e: EnchantActivity#applyEnchantment);
@@ -105,27 +105,27 @@ export default {
       await pause(1500);
       const item = ((await ctx.call("get-actor", { actorId: cleric.actorId })).items ?? []).find(i => i._id === cure);
       const ench = (item?.effects ?? []).find(e => e.type === "enchantment");
-      if ( !ctx.expect(!!ench, `Soins porte l'enchantement de Disciple de la vie (${item?.name} ; ${(item?.effects ?? []).map(e => e.name).join(", ") || "aucun effet"})`) ) return;
+      if ( !ctx.expect(!!ench, `Soins carries the Disciple de la vie enchantment (${item?.name}; ${(item?.effects ?? []).map(e => e.name).join(", ") || "no effect"})`) ) return;
       const one = await heal(cure, 1);
-      ctx.expect(one.gained === expected(16, 3), `niveau 1 : +${one.gained} PV (attendu ${expected(16, 3)} = 16 + ${wis} + 3) — ${one.formula}`);
+      ctx.expect(one.gained === expected(16, 3), `level 1: +${one.gained} HP (expected ${expected(16, 3)} = 16 + ${wis} + 3) — ${one.formula}`);
       const two = await heal(cure, 2);
-      ctx.expect(two.gained === expected(32, 4), `niveau 2 : +${two.gained} PV (attendu ${expected(32, 4)} = 32 + ${wis} + 4) — ${two.formula}`);
+      ctx.expect(two.gained === expected(32, 4), `level 2: +${two.gained} HP (expected ${expected(32, 4)} = 32 + ${wis} + 4) — ${two.formula}`);
       await unlend(cure); await unlend(disciple);
     });
 
-    await part("Disciple de la vie (SRD 6.1), Soins non enchanté", async () => {
+    await part("Disciple de la vie (SRD 6.1), Soins not enchanted", async () => {
       const disciple = await lend(DISCIPLE);
       const cure = await lend(`${SRD}.spells24.Item.phbsplCureWounds`, d => { d.system.prepared = 1; });
       const one = await heal(cure, 1);
-      ctx.expect(one.gained === expected(16, 3), `+${one.gained} PV (attendu ${expected(16, 3)} = 16 + ${wis} + 3, bonus du moteur) — ${one.formula}`);
+      ctx.expect(one.gained === expected(16, 3), `+${one.gained} HP (expected ${expected(16, 3)} = 16 + ${wis} + 3, the engine's bonus) — ${one.formula}`);
       await unlend(cure); await unlend(disciple);
     });
 
-    await part("Disciple de la vie, ancienne forme", async () => {
+    await part("Disciple de la vie, old form", async () => {
       const disciple = await lend(DISCIPLE, d => { d.system.activities = {}; d.effects = []; });
       const cure = await lend(`${SRD}.spells24.Item.phbsplCureWounds`, d => { d.system.prepared = 1; });
       const one = await heal(cure, 1);
-      ctx.expect(one.gained === expected(16, 3), `+${one.gained} PV (attendu ${expected(16, 3)} = 16 + ${wis} + 3) — ${one.formula}`);
+      ctx.expect(one.gained === expected(16, 3), `+${one.gained} HP (expected ${expected(16, 3)} = 16 + ${wis} + 3) — ${one.formula}`);
       await unlend(cure); await unlend(disciple);
     });
   }

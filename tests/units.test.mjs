@@ -24,7 +24,7 @@ describe("isWithinRange", () => {
   it("accepts 9 m measured for a range converted to 9 m", () => {
     expect(isWithinRange({ value: 9, units: "m" }, { value: 9, units: "m" }, factors)).toBe(true);
   });
-  it("refuse une case de trop", () => {
+  it("refuses one cell too many", () => {
     expect(isWithinRange({ value: 10.5, units: "m" }, { value: 30, units: "ft" }, factors)).toBe(false);
   });
 });

@@ -19,7 +19,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit, Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Bandit, Clerc or Zombi absent: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const cleric = await ctx.token("Clerc");
@@ -50,7 +50,7 @@ export default {
     // Fighter level 3, for the duration of the scenario.
     const actor = await ctx.call("get-actor", { actorId: fighter.actorId });
     const cls = (actor.items ?? []).find(i => (i.type === "class") && (i.system?.identifier === "fighter"));
-    if ( !ctx.expect(!!cls, "le Guerrier a sa classe de guerrier") ) return;
+    if ( !ctx.expect(!!cls, "the Guerrier has its fighter class") ) return;
     const levels0 = cls.system.levels;
     ctx.restore(() => ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.levels": levels0 }, match: { path: "_id", value: cls._id } }).catch(() => {}));
     await ctx.call("upsert-actor-item", { actorId: fighter.actorId, itemData: { "system.levels": Math.max(3, levels0) }, match: { path: "_id", value: cls._id } });
@@ -99,13 +99,13 @@ export default {
       await pause(1500);
       precise = { r, before, after: await spent(), cards: bonusCards(await ctx.messagesSince(since), "attack") };
     }
-    if ( ctx.expect(!!precise, "Attaque précise : une attaque ratée, la question posée et acceptée (20 essais au plus)") ) {
+    if ( ctx.expect(!!precise, "Attaque précise: a missed attack, the question asked and accepted (20 tries at most)") ) {
       const t = precise.r?.targets?.find(x => x.name === "Bandit");
       const added = precise.cards[0]?.flags?.[MODULE_ID]?.rollBonus?.added ?? null;
       const total = precise.r?.attack?.roll?.total ?? null;
-      ctx.expect(precise.after === precise.before + 1, `Attaque précise : un dé de supériorité dépensé (${precise.before} → ${precise.after})`);
-      ctx.expect(Number.isFinite(added) && (added >= 1) && (added <= 8), `Attaque précise : le dé lancé en clair (+${added})`);
-      ctx.expect(Number.isFinite(total) && Number.isFinite(t?.ac) && (t.hit === (total >= t.ac)), `Attaque précise : total ${total} contre CA ${t?.ac}, ${t?.hit ? "touché" : "raté"}`);
+      ctx.expect(precise.after === precise.before + 1, `Attaque précise: one superiority die spent (${precise.before} → ${precise.after})`);
+      ctx.expect(Number.isFinite(added) && (added >= 1) && (added <= 8), `Attaque précise: the die rolled openly (+${added})`);
+      ctx.expect(Number.isFinite(total) && Number.isFinite(t?.ac) && (t.hit === (total >= t.ac)), `Attaque précise: total ${total} against AC ${t?.ac}, ${t?.hit ? "hit" : "missed"}`);
     }
 
     // 2. Ambush and Commanding Presence: a check with the right skill opens the question; another one does not.
@@ -120,14 +120,14 @@ export default {
       return { rolled, asked, before, after: await spent(), cards: bonusCards(await ctx.messagesSince(since), "check") };
     };
     const stealth = await check("ste", /^Ajouter|^Add/i);
-    ctx.expect(!!stealth.asked, `Embuscade : la question au test de Discrétion (${stealth.rolled?.total})`);
-    ctx.expect(stealth.after === stealth.before + 1, `Embuscade : un dé dépensé (${stealth.before} → ${stealth.after})`);
-    ctx.expect(stealth.cards.length === 1, `Embuscade : la carte du dé (${stealth.cards[0]?.flavor ?? "absente"})`);
+    ctx.expect(!!stealth.asked, `Embuscade: the question on the Stealth check (${stealth.rolled?.total})`);
+    ctx.expect(stealth.after === stealth.before + 1, `Embuscade: one die spent (${stealth.before} → ${stealth.after})`);
+    ctx.expect(stealth.cards.length === 1, `Embuscade: the die's card (${stealth.cards[0]?.flavor ?? "absent"})`);
     const athletics = await check("ath", null);
-    ctx.expect(!athletics.asked && (athletics.after === athletics.before), "Athlétisme : aucune question, aucun dé dépensé");
+    ctx.expect(!athletics.asked && (athletics.after === athletics.before), "Athletics: no question, no die spent");
     const persuasion = await check("per", /^Ajouter|^Add/i);
     ctx.expect(!!persuasion.asked && (persuasion.cards[0]?.flags?.[MODULE_ID]?.rollBonus?.item === "commanding-presence"),
-      `Autorité naturelle : la question au test de Persuasion (${persuasion.cards[0]?.flags?.[MODULE_ID]?.rollBonus?.item ?? "aucune carte"})`);
+      `Autorité naturelle: the question on the Persuasion check (${persuasion.cards[0]?.flags?.[MODULE_ID]?.rollBonus?.item ?? "no card"})`);
 
     // 3. In combat: the Fighter's Initiative receives the Ambush die.
     await refill();
@@ -142,16 +142,16 @@ export default {
     await pause(2000);
     combat = await state();
     const init = combat.combatants.find(x => x.tokenId === fighter.id)?.initiative;
-    ctx.expect(!!initAsked && (init > 20) && (init <= 28), `Embuscade : initiative 20 → ${init}`);
+    ctx.expect(!!initAsked && (init > 20) && (init <= 28), `Embuscade: initiative 20 → ${init}`);
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 3) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    ctx.expect((await current()) === fighter.id, "tour du Guerrier");
+    ctx.expect((await current()) === fighter.id, "the Guerrier's turn");
 
     // 4. Commander's Strike: the order to the Cleric, their attack paid by the Reaction, +1d8 if it hits.
     const clericActor = await ctx.call("get-actor", { actorId: cleric.actorId });
     const weapon = (clericActor.items ?? []).find(i => (i.type === "weapon") && i.system?.equipped
       && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")));
-    if ( ctx.expect(!!weapon, `le Clerc a une arme de corps à corps équipée (${weapon?.name})`) ) {
+    if ( ctx.expect(!!weapon, `the Clerc has a melee weapon equipped (${weapon?.name})`) ) {
       const strike = await ctx.itemId(fighter.id, "commanders-strike");
       let commanded = null;
       for ( let n = 0; (n < 8) && !commanded; n++ ) {
@@ -162,9 +162,9 @@ export default {
         const order = (await ctx.engine("budget", { tokenId: cleric.id }))?.commanded ?? null;
         const flag = (await ctx.call("get-actor", { actorId: cleric.actorId })).flags?.[MODULE_ID]?.pendingDie ?? null;
         if ( n === 0 ) {
-          ctx.expect(!!u.usageMessageId && ((await spent()) === before + 1), "Frappe commandée : un dé de supériorité dépensé");
-          ctx.expect(!!order, "Frappe commandée : l'ordre est noté dans le budget du Clerc");
-          ctx.expect(flag?.against === "any" && /d8/.test(flag?.formula ?? ""), `Frappe commandée : le dé promis au Clerc (${flag?.formula})`);
+          ctx.expect(!!u.usageMessageId && ((await spent()) === before + 1), "Frappe commandée: one superiority die spent");
+          ctx.expect(!!order, "Frappe commandée: the order is noted in the Clerc's budget");
+          ctx.expect(flag?.against === "any" && /d8/.test(flag?.formula ?? ""), `Frappe commandée: the die promised to the Clerc (${flag?.formula})`);
         }
         const b0 = await ctx.engine("budget", { tokenId: cleric.id });
         const since = await ctx.lastMessageId();
@@ -173,9 +173,9 @@ export default {
         await pause(2500);
         const b1 = await ctx.engine("budget", { tokenId: cleric.id });
         if ( n === 0 ) {
-          ctx.expect((b0?.reaction ?? 1) > (b1?.reaction ?? 1) || (b1?.reactionUsed === true && !b0?.reactionUsed), `l'attaque du Clerc payée par sa Réaction (${JSON.stringify({ avant: b0?.reaction, après: b1?.reaction })})`);
-          ctx.expect(b1?.action === b0?.action, `l'action du Clerc reste entière (${b0?.action} → ${b1?.action})`);
-          ctx.expect(!b1?.commanded, "l'ordre est servi");
+          ctx.expect((b0?.reaction ?? 1) > (b1?.reaction ?? 1) || (b1?.reactionUsed === true && !b0?.reactionUsed), `the Clerc's attack paid with its Reaction (${JSON.stringify({ avant: b0?.reaction, après: b1?.reaction })})`);
+          ctx.expect(b1?.action === b0?.action, `the Clerc's action is left whole (${b0?.action} → ${b1?.action})`);
+          ctx.expect(!b1?.commanded, "the order is served");
         }
         if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) {
           await ctx.call("update-actor", { actorId: cleric.actorId, actorData: { [`flags.${MODULE_ID}.-=pendingDie`]: null } }).catch(() => {});
@@ -184,8 +184,8 @@ export default {
         const msgs = await ctx.messagesSince(since);
         commanded = (msgs.find(m => m.type === "damage")?.rolls ?? []).map(x => x.formula).join(" | ");
       }
-      if ( ctx.expect(commanded !== null, "Frappe commandée : le Clerc touche (8 essais au plus)") ) {
-        ctx.expect(/1d8|2d8/.test(commanded), `Frappe commandée : +1d8 aux dégâts du Clerc (${commanded})`);
+      if ( ctx.expect(commanded !== null, "Frappe commandée: the Clerc hits (8 tries at most)") ) {
+        ctx.expect(/1d8|2d8/.test(commanded), `Frappe commandée: +1d8 to the Clerc's damage (${commanded})`);
       }
       ctx.restore(() => ctx.call("update-actor", { actorId: cleric.actorId, actorData: { [`flags.${MODULE_ID}.-=pendingDie`]: null } }).catch(() => {}));
     }
@@ -201,10 +201,10 @@ export default {
     const who = await answer(ids1, /^Clerc/i, 10000);
     await pause(3000);
     const f1 = await ctx.position(fighter), c1 = await ctx.position(cleric);
-    ctx.expect((f1.x === g.x + grid) && (f1.y === g.y - grid) && (c1.x === g.x) && (c1.y === g.y), `Chassé-croisé : places échangées (Guerrier ${f1.x},${f1.y} ; Clerc ${c1.x},${c1.y})`);
+    ctx.expect((f1.x === g.x + grid) && (f1.y === g.y - grid) && (c1.x === g.x) && (c1.y === g.y), `Chassé-croisé: places swapped (Guerrier ${f1.x},${f1.y}; Clerc ${c1.x},${c1.y})`);
     const ac1 = (await ctx.engine("stats", { tokenId: cleric.id }))?.ac ?? null;
-    ctx.expect(!!who && (ac1 > ac0) && (ac1 - ac0 <= 8), `Chassé-croisé : CA du Clerc ${ac0} → ${ac1}`);
-    ctx.expect((await spent()) === before + 1, "Chassé-croisé : un dé de supériorité dépensé");
+    ctx.expect(!!who && (ac1 > ac0) && (ac1 - ac0 <= 8), `Chassé-croisé: the Clerc's AC ${ac0} → ${ac1}`);
+    ctx.expect((await spent()) === before + 1, "Chassé-croisé: one superiority die spent");
 
     // 6. Sweeping Attack: a hit on the Bandit — the die to the Zombie (AC 8).
     await place();
@@ -225,10 +225,10 @@ export default {
       await pause(2500);
       swept = { asked, before, after: await spent(), z0, z1: await ctx.hp(zombie) };
     }
-    if ( ctx.expect(!!swept, "Balayage : le Guerrier touche le Bandit (15 essais au plus)") ) {
-      ctx.expect(!!swept.asked, `Balayage : la question propose le Zombi (${(swept.asked?.labels ?? []).join(", ")})`);
-      ctx.expect((swept.z1 < swept.z0) && (swept.z0 - swept.z1 <= 8), `Balayage : le Zombi perd le dé (${swept.z0} → ${swept.z1})`);
-      ctx.expect(swept.after === swept.before + 1, `Balayage : un dé de supériorité dépensé (${swept.before} → ${swept.after})`);
+    if ( ctx.expect(!!swept, "Balayage: the Guerrier hits the Bandit (15 tries at most)") ) {
+      ctx.expect(!!swept.asked, `Balayage: the question offers the Zombi (${(swept.asked?.labels ?? []).join(", ")})`);
+      ctx.expect((swept.z1 < swept.z0) && (swept.z0 - swept.z1 <= 8), `Balayage: the Zombi loses the die (${swept.z0} → ${swept.z1})`);
+      ctx.expect(swept.after === swept.before + 1, `Balayage: one superiority die spent (${swept.before} → ${swept.after})`);
     }
   }
 };

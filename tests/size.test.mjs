@@ -4,7 +4,7 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 const SIZES = ["tiny", "sm", "med", "lg", "huge", "grg"];
 
-describe("changer de taille (§16.58)", () => {
+describe("changing size (§16.58)", () => {
   it("shifts by that many categories, bounded at the extremes", () => {
     expect(shiftSize("med", 1, SIZES)).toBe("lg");
     expect(shiftSize("med", -1, SIZES)).toBe("sm");
@@ -12,7 +12,7 @@ describe("changer de taille (§16.58)", () => {
     expect(shiftSize("tiny", -2, SIZES)).toBe("tiny");
     expect(shiftSize("sm", 3, SIZES)).toBe("huge");
   });
-  it("taille inconnue : rien", () => {
+  it("unknown size: nothing", () => {
     expect(shiftSize("colossal", 1, SIZES)).toBe(null);
   });
   it("schema: { effect id: steps }, non-zero integer from -5 to 5", () => {

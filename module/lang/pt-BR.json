@@ -1759,6 +1759,7 @@
   "DND5ECOMBAT.Reglages.Menu.NomVoisin": "Ajustes",
   "DND5ECOMBAT.Reglages.Menu.AideVoisin": "Todos os ajustes do módulo, organizados em abas: os da mesa (mestre) e os do seu computador.",
   "DND5ECOMBAT.Reglages.Recherche": "Buscar um ajuste (nome ou descrição)…",
+  "DND5ECOMBAT.Reglages.RechercheIgnores": "o a os as um uma de do da dos das em no na para por meu minha eu quero como onde nao desativar ativar desligar ligar remover tirar parar configuracao configuracoes opcao opcoes",
   "DND5ECOMBAT.Reglages.Legende.world": "Para toda a mesa",
   "DND5ECOMBAT.Reglages.Legende.client": "Para este computador",
   "DND5ECOMBAT.Reglages.Onglet.general": "Geral",

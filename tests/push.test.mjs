@@ -2,13 +2,13 @@ import { describe, it, expect } from "vitest";
 import { pushDirection, freePushPath } from "../module/scripts/core/movement/movement.mjs";
 
 describe("direction of a push (Shove)", () => {
-  it("droit devant : la direction de la source vers la cible", () => {
+  it("straight ahead: the direction from the source to the target", () => {
     expect(pushDirection({ x: 0, y: 0 }, { x: 100, y: 0 })).toEqual({ di: 0, dj: 1 });
     expect(pushDirection({ x: 0, y: 0 }, { x: -100, y: 0 })).toEqual({ di: 0, dj: -1 });
     expect(pushDirection({ x: 0, y: 0 }, { x: 0, y: 100 })).toEqual({ di: 1, dj: 0 });
     expect(pushDirection({ x: 0, y: 0 }, { x: 0, y: -100 })).toEqual({ di: -1, dj: 0 });
   });
-  it("en diagonale", () => {
+  it("diagonally", () => {
     expect(pushDirection({ x: 0, y: 0 }, { x: 100, y: 100 })).toEqual({ di: 1, dj: 1 });
     expect(pushDirection({ x: 0, y: 0 }, { x: -100, y: 100 })).toEqual({ di: 1, dj: -1 });
   });
@@ -16,7 +16,7 @@ describe("direction of a push (Shove)", () => {
     expect(pushDirection({ x: 0, y: 0 }, { x: 300, y: 50 })).toEqual({ di: 0, dj: 1 });
     expect(pushDirection({ x: 0, y: 0 }, { x: 300, y: 250 })).toEqual({ di: 1, dj: 1 });
   });
-  it("confondus : aucune direction", () => {
+  it("on the same spot: no direction", () => {
     expect(pushDirection({ x: 5, y: 5 }, { x: 5, y: 5 })).toBe(null);
   });
 });
@@ -28,9 +28,9 @@ describe("grappler dragging its victim (Grappled, \"Movable\")", () => {
     expect(dragMultiplier(2, [2])).toBe(2);   // M drags M
     expect(dragMultiplier(2, [1])).toBe(2);   // M drags S: one size step
     expect(dragMultiplier(3, [1])).toBe(1);   // L drags S: two size steps
-    expect(dragMultiplier(2, [0])).toBe(1);   // TP
-    expect(dragMultiplier(2, [])).toBe(1);    // personne
-    expect(dragMultiplier(3, [1, 3])).toBe(2); // une victime lourde suffit
+    expect(dragMultiplier(2, [0])).toBe(1);   // Tiny
+    expect(dragMultiplier(2, [])).toBe(1);    // nobody
+    expect(dragMultiplier(3, [1, 3])).toBe(2); // one heavy victim is enough
   });
   it("what remains to travel counts double", () => {
     expect(dragAllowance(30, 10, 2)).toBe(20);   // 20 ft remaining → 10 ft while dragging

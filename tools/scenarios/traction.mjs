@@ -28,20 +28,20 @@ export default {
       const used = await ctx.use({ tokenId: mage.id, identifier: "thorn-whip", activityType: "attack", targetTokenIds: [zombi.id] });
       const r = await ctx.settle(used.usageMessageId);
       const target = r.targets.find(t => t.name === "Zombi");
-      if ( !target ) { ctx.expect(false, `le Zombi n'est pas la cible (${r.targets.map(t => t.name).join(", ")})`); return; }
-      ctx.expect(r.plan.steps.length === 1 && r.plan.steps[0].mode === "pull", `le plan porte l'étape de traction (${JSON.stringify(r.plan.steps)})`);
+      if ( !target ) { ctx.expect(false, `the Zombi is not the target (${r.targets.map(t => t.name).join(", ")})`); return; }
+      ctx.expect(r.plan.steps.length === 1 && r.plan.steps[0].mode === "pull", `the plan carries the pull step (${JSON.stringify(r.plan.steps)})`);
       await new Promise(res => setTimeout(res, 1500));
       const pos = await ctx.position(zombi);
       const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
-      if ( !target.hit ) { ctx.expect(moved === 0, `raté (${r.attack.roll.total} < CA ${target.ac}) : le Zombi n'a pas bougé (${moved} case)`); continue; }
+      if ( !target.hit ) { ctx.expect(moved === 0, `miss (${r.attack.roll.total} < AC ${target.ac}): the Zombi did not move (${moved} square)`); continue; }
       hit = { target, pos, moved, roll: r.attack.roll.total };
     }
-    if ( !hit ) { ctx.expect(false, "aucun toucher en 20 essais"); return; }
+    if ( !hit ) { ctx.expect(false, "no hit in 20 tries"); return; }
     const { target, pos, moved, roll } = hit;
-    ctx.expect(moved === 2, `touché (${roll} ≥ CA ${target.ac}) : le Zombi a été attiré de ${moved} case(s) (attendu 2 = 10 ft)`);
+    ctx.expect(moved === 2, `hit (${roll} ≥ AC ${target.ac}): the Zombi was pulled ${moved} square(s) (expected 2 = 10 ft)`);
     const before = Math.hypot(pos0.x - magePos.x, pos0.y - magePos.y);
     const after = Math.hypot(pos.x - magePos.x, pos.y - magePos.y);
-    ctx.expect(after < before, `attiré vers le Magicien (${Math.round(before)} → ${Math.round(after)} px)`);
-    ctx.expect((target.damage?.applied ?? 0) > 0, `dégâts appliqués (${target.damage?.applied})`);
+    ctx.expect(after < before, `pulled towards the Magicien (${Math.round(before)} → ${Math.round(after)} px)`);
+    ctx.expect((target.damage?.applied ?? 0) > 0, `damage applied (${target.damage?.applied})`);
   }
 };

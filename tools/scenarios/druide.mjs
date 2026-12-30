@@ -25,9 +25,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -65,12 +65,12 @@ export default {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
       // The world's Fighter may be Prone (a `dnd-6` condition at copy time): its Disadvantage would cancel the Advantage checked.
       for ( const st of ["prone", "unconscious"] ) await ctx.call("set-status", { tokenId: hero.id, statusId: st, active: false }).catch(() => {});
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -97,36 +97,36 @@ export default {
     await part("Attaques primitives", async () => {
       const fury = await lend("phbdrdElementalF");
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const first = await hit();
-      ctx.expect(!!first && first.includes("1d8 fire"), `premier coup : ${first?.join(", ")}`);
+      ctx.expect(!!first && first.includes("1d8 fire"), `first hit: ${first?.join(", ")}`);
       const second = await hit();
-      ctx.expect(!!second && !second.includes("1d8 fire"), `second coup du tour : ${second?.join(", ") || "rien"}`);
+      ctx.expect(!!second && !second.includes("1d8 fire"), `second hit of the turn: ${second?.join(", ") || "nothing"}`);
       await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null;
       const improved = await lend("phbdrdImprovedEl");
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const third = await hit();
-      ctx.expect(!!third && third.includes("2d8 fire") && !third.includes("1d8 fire"), `Fureur élémentaire améliorée : ${third?.join(", ")}`);
+      ctx.expect(!!third && third.includes("2d8 fire") && !third.includes("1d8 fire"), `Fureur élémentaire améliorée: ${third?.join(", ")}`);
       await unlend(improved); await unlend(fury);
     });
 
     await part("Foulée sélène", async () => {
       const step = await lend("phbdrdMoonlightS");
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const before = await swing();
-      ctx.expect(!/adv|kh/.test(before.formula), `avant : ${before.formula}`);
+      ctx.expect(!/adv|kh/.test(before.formula), `before: ${before.formula}`);
       const u = await ctx.use({ tokenId: hero.id, itemId: step, activityId: "dnd5eactivity000", usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await ctx.settle(u.usageMessageId, { timeoutMs: 15000 }).catch(() => null);
       await pause(2000);
       // The teleportation destination waits for a click on the author's side: we leave it (Escape), the Advantage is what we check.
       await ctx.call("list-dialogs", {}).catch(() => null);
       const marked = (await ctx.call("get-actor", { actorId: hero.actorId })).effects?.some(e => /Foulée sélène|Moonlight/i.test(e.name));
-      ctx.expect(!!marked, "le Guerrier porte l'effet de la Foulée sélène");
+      ctx.expect(!!marked, "the Guerrier carries the Foulée sélène effect");
       const after = await swing();
-      ctx.expect(/adv|kh/.test(after.formula), `attaque suivante : ${after.formula}`);
+      ctx.expect(/adv|kh/.test(after.formula), `next attack: ${after.formula}`);
       const again = await swing();
-      ctx.expect(!/adv|kh/.test(again.formula), `celle d'après (marque consommée) : ${again.formula}`);
+      ctx.expect(!/adv|kh/.test(again.formula), `the one after (mark used up): ${again.formula}`);
       await unlend(step);
     });
 
@@ -134,16 +134,16 @@ export default {
     await part("Foulée sélène inutilisée : tombe à la fin du tour (#351)", async () => {
       const step = await lend("phbdrdMoonlightS");
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour du Guerrier") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Guerrier's turn") ) return;
       const u = await ctx.use({ tokenId: hero.id, itemId: step, activityId: "dnd5eactivity000", usageConfig: { [MODULE_ID]: { confirmed: true } } });
       await ctx.settle(u.usageMessageId, { timeoutMs: 15000 }).catch(() => null);
       await pause(2000);
       const marked = async () => (await ctx.call("get-actor", { actorId: hero.actorId })).effects?.some(e => /Foulée sélène|Moonlight/i.test(e.name));
-      ctx.expect(await marked(), "le Guerrier porte l'effet de la Foulée sélène");
+      ctx.expect(await marked(), "the Guerrier carries the Foulée sélène effect");
       await ctx.nextTurn();
       await pause(2500);
-      ctx.expect((await current()) === bandit.id, "au tour du Bandit");
-      ctx.expect(!(await marked()), "l'effet tombe à la fin du tour du Guerrier, sans attaque");
+      ctx.expect((await current()) === bandit.id, "on the Bandit's turn");
+      ctx.expect(!(await marked()), "the effect drops at the end of the Guerrier's turn, without an attack");
       await unlend(step);
     });
 
@@ -169,16 +169,16 @@ export default {
         if ( u.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: u.regionId }).catch(() => {}));
         const r = await ctx.settle(u.usageMessageId, { timeoutMs: 20000 }).catch(() => null);
         const t = r?.targets?.find(x => x.name === "Bandit");
-        if ( !r ) { ctx.expect(false, "résolution non tranchée (20 s)"); break; }
+        if ( !r ) { ctx.expect(false, "resolution not settled (20 s)"); break; }
         if ( !t?.save || t.save.success ) continue;
         await pause(2000);
         const pos = await ctx.position(bandit);
         const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
-        if ( process.env.DEBUG ) ctx.log(`plan : ${JSON.stringify(r.plan.steps)} ; cible ${JSON.stringify(t).slice(0, 300)}`);
-        ctx.expect(moved === 3, `sauvegarde ratée (${t.save.total}) : le Bandit recule de ${moved} case(s) (attendu 3 = 15 ft)`);
+        if ( process.env.DEBUG ) ctx.log(`plan: ${JSON.stringify(r.plan.steps)}; target ${JSON.stringify(t).slice(0, 300)}`);
+        ctx.expect(moved === 3, `save failed (${t.save.total}): the Bandit is pushed back ${moved} square(s) (expected 3 = 15 ft)`);
         checked = true;
       }
-      ctx.expect(checked, "une sauvegarde ratée (20 essais au plus)");
+      ctx.expect(checked, "a failed save (20 tries at most)");
       await unlend(wrath);
     });
 
@@ -188,7 +188,7 @@ export default {
     await part("Courroux des mers enchaîné", async () => {
       const wrath = await lend("phbdrdWrathOfThe");
       const acts = ((await ctx.call("get-actor", { actorId: hero.actorId })).items ?? []).find(i => i._id === wrath)?.system?.activities ?? {};
-      if ( acts.nNTYj4vqURV4Dhjt?.type !== "utility" || !acts.ituofBRxXKLI7wNW ) { ctx.log("Courroux des mers 2.2.0 : enchaînement non applicable"); await unlend(wrath); return; }
+      if ( acts.nNTYj4vqURV4Dhjt?.type !== "utility" || !acts.ituofBRxXKLI7wNW ) { ctx.log("Courroux des mers 2.2.0: chaining not applicable"); await unlend(wrath); return; }
       // Level 14 Druid for the duration of the game (level gate of "Another", 3 m radius).
       const cls = await ctx.call("upsert-actor-item", { actorId: hero.actorId,
         itemData: { name: "Druid", type: "class", system: { identifier: "druid", levels: 14 } }, match: { path: "system.identifier", value: "druid" } });
@@ -225,27 +225,27 @@ export default {
       await place(hero, 3080, 4900);
       await place(bandit, 3080, 5040);
       const self = await manifest("nNTYj4vqURV4Dhjt");
-      ctx.expect(!!self.list && /Bandit/.test(self.list), "manifestation sur soi : la liste s'ouvre aussitôt, le Bandit dedans");
-      ctx.expect(self.msg?.flags?.[MODULE_ID]?.cost === "free", `la sauvegarde suit sans seconde action Bonus (coût ${self.msg?.flags?.[MODULE_ID]?.cost})`);
-      ctx.expect(self.r?.plan?.save?.ability === "con" && !!self.r?.targets?.find(x => x.name === "Bandit")?.save, "sauvegarde de Constitution du Bandit");
+      ctx.expect(!!self.list && /Bandit/.test(self.list), "manifestation on self: the list opens at once, the Bandit in it");
+      ctx.expect(self.msg?.flags?.[MODULE_ID]?.cost === "free", `the save follows without a second Bonus Action (cost ${self.msg?.flags?.[MODULE_ID]?.cost})`);
+      ctx.expect(self.r?.plan?.save?.ability === "con" && !!self.r?.targets?.find(x => x.name === "Bandit")?.save, "the Bandit's Constitution save");
       await remettre();
       // 2. On another creature (level 14): the Wizard, the Bandit 3 m from them and 4.50 m from the druid.
-      if ( !mage ) { ctx.log("Magicien absent : « Another » non joué"); }
+      if ( !mage ) { ctx.log("Magicien missing: « Another » not played"); }
       else {
         await place(hero, 3080, 4760);
         await place(mage, 3080, 4900);
         await place(bandit, 3080, 5180);
         const other = await manifest("ituofBRxXKLI7wNW", [mage]);
-        ctx.expect(!!other.list && /Bandit/.test(other.list) && !/Magicien/.test(other.list), "« Another » : la liste autour du Magicien, lui excepté, le Bandit dedans");
-        ctx.expect(other.msg?.flags?.[MODULE_ID]?.cost === "free" && !!other.r?.targets?.find(x => x.name === "Bandit")?.save, "« Another » : la sauvegarde du Bandit suit, sans action de plus");
+        ctx.expect(!!other.list && /Bandit/.test(other.list) && !/Magicien/.test(other.list), "« Another »: the list around the Magicien, itself excepted, the Bandit in it");
+        ctx.expect(other.msg?.flags?.[MODULE_ID]?.cost === "free" && !!other.r?.targets?.find(x => x.name === "Bandit")?.save, "« Another »: the Bandit's save follows, with no further action");
         // 3. On the next turn, the save alone: the Bandit (out of the druid's range) offered, if it carries the effect —
         // otherwise said.
         await place(bandit, 3080, 5180);   // a failed save pushed it back 4.50 m
         const carries = (await ctx.effects(mage)).some(e => !e.disabled && /Tempétueux|Stormborn/i.test(e.name ?? ""));
         const pick = await ctx.engine("pickTargets", { tokenId: hero.id, itemId: wrath, activityId: "9U9AoJYvcrCQtIMm" });
         const listed = (pick?.creatures ?? []).some(c => c.name === "Bandit");
-        ctx.expect(carries ? listed : !listed, `tour suivant : le Bandit proposé ⇔ le Magicien porte l'effet (effet : ${carries}, proposé : ${listed}, centres : ${(pick?.centers ?? []).join(", ")})`);
-        if ( process.env.DEBUG || (carries !== listed) ) ctx.log(`effets du Magicien : ${JSON.stringify((await ctx.effects(mage)).map(e => ({ name: e.name, origin: e.origin, sys: e.system?.origin })))}`);
+        ctx.expect(carries ? listed : !listed, `next turn: the Bandit offered ⇔ the Magicien carries the effect (effect: ${carries}, offered: ${listed}, centres: ${(pick?.centers ?? []).join(", ")})`);
+        if ( process.env.DEBUG || (carries !== listed) ) ctx.log(`the Magicien's effects: ${JSON.stringify((await ctx.effects(mage)).map(e => ({ name: e.name, origin: e.origin, sys: e.system?.origin })))}`);
       }
       await unlend(wrath);
     });

@@ -63,7 +63,7 @@ function uiHands(actor) {
 }
 
 /**
- * Ce que l'acteur tient en main, pour incanter (core/spells/hands.mjs `Held`). §592: a stack of two or more that Combat UI holds in both hands
+ * What the actor holds in hand, for casting (core/spells/hands.mjs `Held`). §592: a stack of two or more that Combat UI holds in both hands
  * takes both (`stackHands`). §642: the Shield of a creature that carries an emblem bears it — a held focus.
  * @param {Actor5e} actor
  */

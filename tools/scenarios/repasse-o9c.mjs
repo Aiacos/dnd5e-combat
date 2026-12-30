@@ -18,9 +18,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -41,7 +41,7 @@ export default {
       const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId: src, activityId, targetItemId: weapon }).catch(err => ({ error: err.message }));
       if ( done?.effectId ) ctx.restore(() => ctx.engine("removeItemEffect", { actorId, itemId: weapon, effectId: done.effectId }).catch(() => {}));
       ctx.restore(() => set(weapon, { system: { attuned: was?.["system.attuned"] ?? false } }).catch(() => {}));
-      ctx.expect(!!done?.effectId, `${source} posé sur ${base} (${done?.error ?? "ok"})`);
+      ctx.expect(!!done?.effectId, `${source} placed on ${base} (${done?.error ?? "ok"})`);
       return weapon;
     };
     const slam = await ctx.itemId(zombi.id, "slam");
@@ -60,7 +60,7 @@ export default {
       return null;
     };
 
-    // 1. Hache du berserker, hors combat.
+    // 1. Berserker Axe, out of combat.
     const axe = await curse("dmgBerserkerAxe0", "rWBvAvfPodSbiiLg", "phbwepBattleaxe0");
     await set(axe, { system: { attuned: true } });
     let raged = false, saw = 0;
@@ -70,8 +70,8 @@ export default {
       if ( lines?.some(l => /wis saving throw/.test(l)) ) saw++;
       raged = (await marks()).some(e => e.flags[MODULE_ID].wrath.kind === "berserk");
     }
-    ctx.expect(saw > 0, `Hache du berserker : blessé, sauvegarde de Sagesse (${saw} fois)`);
-    ctx.expect(raged, "sauvegarde ratée : marque « Folie furieuse contre Zombi »");
+    ctx.expect(saw > 0, `Hache du berserker: wounded, Wisdom save (${saw} times)`);
+    ctx.expect(raged, "failed save: mark « Folie furieuse contre Zombi »");
     await dropMarks();
     await set(axe, { system: { attuned: false } });
 
@@ -79,9 +79,9 @@ export default {
     const sword = await curse("dmgSwordOfVengea", "nTfJsgV2sJIIUqXr", "phbwepLongsword0");
     await set(sword, { system: { attuned: true } });
     let lines = await struck();
-    ctx.expect(!!lines && !lines.some(l => /Vengeance|wis saving throw/.test(l)), "Épée vengeresse hors combat : aucune sauvegarde");
+    ctx.expect(!!lines && !lines.some(l => /Vengeance|wis saving throw/.test(l)), "Épée vengeresse out of combat: no save");
 
-    // 3. En combat.
+    // 3. In combat.
     await ctx.startCombat([fighter, zombi]);
     const started = await ctx.combat();
     for ( const [t, v] of [[fighter, 20], [zombi, 5]] ) await ctx.call("set-initiative", { combatantId: started.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
@@ -92,12 +92,12 @@ export default {
       await struck();
       vengeful = (await marks()).some(e => e.flags[MODULE_ID].wrath.kind === "vengeance");
     }
-    if ( ctx.expect(vengeful, "en combat, sauvegarde ratée : marque « Vengeance contre Zombi »") ) {
+    if ( ctx.expect(vengeful, "in combat, failed save: mark « Vengeance contre Zombi »") ) {
       await ctx.setHp(zombi, 0);
       await ctx.nextTurn();   // Zombi
       await ctx.nextTurn();   // Fighter: start of its turn
       await pause(2000);
-      ctx.expect(!(await marks()).length, "le Zombi à 0 PV : au début du tour du Guerrier, la vengeance prend fin");
+      ctx.expect(!(await marks()).length, "the Zombi at 0 HP: at the start of the Guerrier's turn, the vengeance ends");
     }
   }
 };

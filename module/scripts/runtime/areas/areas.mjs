@@ -416,10 +416,10 @@ async function onWorldTime(worldTime) {
 }
 
 /**
- * #476: creatures that may have changed side: the effects carried by an area that spares a side are judged again. One at a time (one change
- * of faction calls both hooks: two at once would lay the effect twice). Active GM.
+ * #476: creatures that may have changed side, or on whom the caster's choice has just come (`picked` / `spared`): the effects carried by an
+ * area that spares a side are judged again. One at a time (one change of faction calls both hooks: two at once would lay the effect twice). Active GM.
  */
-function resyncSides(tokens) {
+export function resyncSides(tokens) {
   const concerned = Array.from(tokens).filter(t => t.actor && t.parent?.regions.some(r => r.tokens?.has(t) && followsSave(r)));
   if ( !concerned.length ) return;
   return enqueue("carried-sides", async () => {
@@ -497,7 +497,7 @@ export function registerAreas() {
     const at = await noteSummonExpiry(tokenDoc);
     if ( at !== null ) log(`${tokenDoc.name}: dismissed at world time ${at} (in ${at - game.time.worldTime} s)`);
   }), { executor: true, label: "summon: duration not recorded" });
-  // §230 : Appel de destrier — le nouveau destrier remplace l'ancien.
+  // §230: Find Steed — the new steed replaces the old one.
   route("createToken", async tokenDoc => {
     for ( const token of replacedSummons(tokenDoc) ) await dismissSummon(token, `replaced by ${tokenDoc.name}`);
   }, { executor: true, label: "summon: previous one not replaced" });

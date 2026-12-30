@@ -3,7 +3,7 @@ import { variantsOf, chooseVariant, advantageVariant, chargeOnlyEffects, straigh
 
 const atk = (id, name, extra={}) => ({ id, type: "attack", name, ...extra });
 
-describe("variantes d'attaque (M5)", () => {
+describe("attack variants (M5)", () => {
   it("Boar's Defense: charge of 20 ft, Prone only after the charge", () => {
     const plan = variantsOf([atk("base000000000000", "Attack", { effects: ["prone00000000000"] }),
       atk("moving0000000000", "Moving Attack", { condition: "moved 20+ feet", effects: ["prone00000000000"] })]);
@@ -22,7 +22,7 @@ describe("variantes d'attaque (M5)", () => {
     expect(chooseVariant(said, { chargedFeet: 25, targetSize: "med" })).toBe("moving0000000000");
     expect(chooseVariant(said, { chargedFeet: 25, targetSize: "sm" })).toBe("moving0000000000");
     expect(chooseVariant(said, { chargedFeet: 25, targetSize: "lg" })).toBeNull();
-    // Taille de la cible inconnue : la borne ne retient rien (comme avant).
+    // Unknown target size: the bound restricts nothing (as before).
     expect(chooseVariant(said, { chargedFeet: 25 })).toBe("moving0000000000");
     const written = variantsOf(acts(), "<p>Hit: 4 damage. If the target is a Large or smaller creature and the elk moved 20+ feet"
       + " straight toward it immediately before the hit, the target takes extra damage.</p>");
@@ -67,15 +67,15 @@ describe("variantes d'attaque (M5)", () => {
   });
 });
 
-describe("charge en ligne droite", () => {
+describe("charge in a straight line", () => {
   const T = { x: 10, y: 0 };
-  it("quatre cases droit vers la cible : 20 ft", () => {
+  it("four cells straight toward the target: 20 ft", () => {
     expect(straightChargeFeet([{ x: 5, y: 0 }, { x: 7, y: 0 }, { x: 9, y: 0 }], T, 5)).toBe(20);
   });
   it("diagonal: one cell per step (dnd5e default rule)", () => {
     expect(straightChargeFeet([{ x: 5, y: 5 }, { x: 9, y: 1 }], T, 5)).toBe(20);
   });
-  it("un coude : seule la fin droite compte", () => {
+  it("a bend: only the straight end counts", () => {
     expect(straightChargeFeet([{ x: 7, y: 5 }, { x: 7, y: 0 }, { x: 9, y: 0 }], T, 5)).toBe(10);
   });
   it("moving away or moving alongside the target does not count", () => {

@@ -26,15 +26,15 @@ export default {
       const used = await ctx.use({ tokenId: mage.id, identifier: "telekinetic", activityId: "fRiTsQ2k0pnpD8zE", targetTokenIds: [zombi.id] });
       const r = await ctx.settle(used.usageMessageId);
       const target = r.targets.find(t => t.name === "Zombi");
-      if ( !target?.save ) { ctx.expect(false, `le Zombi n'est pas la cible (${r.targets.map(t => t.name).join(", ")})`); return; }
+      if ( !target?.save ) { ctx.expect(false, `the Zombi is not the target (${r.targets.map(t => t.name).join(", ")})`); return; }
       await new Promise(res => setTimeout(res, 1500));
       const pos = await ctx.position(zombi);
       const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
-      if ( target.save.success ) { ctx.expect(moved === 0, `réussite (${target.save.total} ≥ ${r.plan.save.dc}) : pas bougé`); continue; }
-      ctx.expect(moved === 1, `échec (${target.save.total}) : repoussé de ${moved} case (attendu 1 = 5 ft)`);
-      ctx.expect(Math.hypot(pos.x - mPos.x, pos.y - mPos.y) > Math.hypot(pos0.x - mPos.x, pos0.y - mPos.y), "à l'opposé du Magicien");
+      if ( target.save.success ) { ctx.expect(moved === 0, `success (${target.save.total} ≥ ${r.plan.save.dc}): not moved`); continue; }
+      ctx.expect(moved === 1, `failure (${target.save.total}): pushed ${moved} square (expected 1 = 5 ft)`);
+      ctx.expect(Math.hypot(pos.x - mPos.x, pos.y - mPos.y) > Math.hypot(pos0.x - mPos.x, pos0.y - mPos.y), "away from the Magicien");
       return;
     }
-    ctx.expect(false, "aucun échec de sauvegarde en 20 essais");
+    ctx.expect(false, "no failed save in 20 tries");
   }
 };

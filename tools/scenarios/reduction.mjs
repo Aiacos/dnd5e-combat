@@ -49,7 +49,7 @@ export default {
     for ( const t of tokens ) ctx.restore(() => clearNew(t));
     const items = (await ctx.call("get-actor", { actorId: zombi.actorId })).items ?? [];
     const weapon = items.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Zombi a une attaque au corps à corps (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Zombi has a melee attack (${weapon?.name})`) ) return;
 
     const nextTo = async t => {
       const p = await ctx.position(t);
@@ -93,35 +93,35 @@ export default {
     await ctx.use({ tokenId: mage.id, itemId: wardId, activityId: "Hha69hPMTYWhDE4A", consume: true });
     await pause(1200);
     const w0 = await wardUses();
-    ctx.log(`égide créée : ${JSON.stringify(w0)}`);
+    ctx.log(`aegis created: ${JSON.stringify(w0)}`);
     await nextTo(mage);
     // Full HP: a floor at 0 would skew "loses the rest" (seen on 2026-09-24: Wizard at 3 HP, 9 − 5 → 3).
     const mageMax1 = ((await ctx.call("get-actor", { actorId: mage.actorId })).system ?? {}).attributes?.hp?.max ?? hp0.get(mage.id);
     startHp.set(mage.id, mageMax1);
     const hit = await strike(mage);
-    if ( !ctx.expect(!!hit, "le Zombi touche le Magicien (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit, "the Zombi hits the Magicien (20 tries at most)") ) return;
     const absorbed = hit.messages.find(m => m.flags?.["dnd5e-combat"]?.absorbed);
     const amount = absorbed?.flags?.["dnd5e-combat"]?.absorbed?.amount ?? 0;
-    ctx.expect(amount > 0, `l'égide absorbe (${amount})`);
+    ctx.expect(amount > 0, `the aegis absorbs (${amount})`);
     const w1 = await wardUses();
-    ctx.expect(w1.spent === w0.spent + amount, `réserve dépensée d'autant (${w0.spent} → ${w1.spent})`);
+    ctx.expect(w1.spent === w0.spent + amount, `reserve spent accordingly (${w0.spent} → ${w1.spent})`);
     const lostMage = mageMax1 - await ctx.hp(mage);
     const struck = hit.messages.find(m => m.type === "damage")?.rolls?.reduce?.((sum, r) => sum + (r.total ?? 0), 0) ?? null;
     // Capped at its HP: a big roll (critical, 17) exceeds what it can lose (seen on 2026-09-28: 17 − 5 → 7 HP, all of them).
-    ctx.expect(lostMage === Math.min(mageMax1, Math.max(0, (struck ?? 0) - amount)), `le Magicien ne perd que le reste : ${lostMage} PV (${struck} lancés, ${amount} absorbés)`);
+    ctx.expect(lostMage === Math.min(mageMax1, Math.max(0, (struck ?? 0) - amount)), `the Magicien only loses the rest: ${lostMage} HP (${struck} rolled, ${amount} absorbed)`);
     await ctx.use({ tokenId: mage.id, identifier: "mage-armor", activityType: "utility", targetTokenIds: [mage.id] });
     await pause(1500);
     const w2 = await wardUses();
-    ctx.expect(w2.spent === Math.max(0, w1.spent - 2), `Armure du mage (abjuration, niveau 1) recharge l'égide de 2 (${w1.spent} → ${w2.spent})`);
+    ctx.expect(w2.spent === Math.max(0, w1.spent - 2), `Armure du mage (abjuration, level 1) recharges the aegis by 2 (${w1.spent} → ${w2.spent})`);
 
-    // 2. Esquive instinctive.
+    // 2. Uncanny Dodge.
     await nextTo(rogue);
     const dodge = await strike(rogue, { usageConfig: { "dnd5e-combat": { autoReact: "first" } } });
-    if ( !ctx.expect(!!dodge, "le Zombi touche le Roublard (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!dodge, "the Zombi hits the Roublard (20 tries at most)") ) return;
     const t = dodge.r.targets.find(x => x.name === "Roublard");
-    ctx.expect(t?.halved === true, `réaction prise, dégâts divisés par deux (${t?.reaction ?? "aucune réaction"})`);
+    ctx.expect(t?.halved === true, `reaction taken, damage halved (${t?.reaction ?? "no reaction"})`);
     const dmgMsg = dodge.messages.find(m => m.type === "damage");
     const total = dmgMsg?.rolls?.reduce?.((s, r) => s + (r.total ?? 0), 0);
-    ctx.expect(t?.damage?.applied === Math.trunc((total ?? 0) / 2), `${t?.damage?.applied} PV perdus pour ${total} lancés`);
+    ctx.expect(t?.damage?.applied === Math.trunc((total ?? 0) / 2), `${t?.damage?.applied} HP lost for ${total} rolled`);
   }
 };

@@ -579,7 +579,7 @@ const MARKS = Object.freeze({
   located: Object.freeze({ glyph: LOCATED, label: "Vision.Localise", line: 0xc79bff, fill: 0xe8d9ff }),
   aura: Object.freeze({ glyph: MAGIC, label: "Vision.Aura", line: 0xff7ad9, fill: 0xffd6f3, ring: true })
 });
-const marks = new Map();   // id du token → { root, label, r, kind }
+const marks = new Map();   // token id → { root, label, r, kind }
 let markLayer = null;
 
 function markLayerOf() {
@@ -703,7 +703,7 @@ function veil(token, on) {
     return;
   }
   if ( !veiledTokens.delete(token.id) || token.destroyed ) return;
-  if ( token.mesh ) token.mesh.visible = token.visible;   // comme `Token#_refreshVisibility`
+  if ( token.mesh ) token.mesh.visible = token.visible;   // like `Token#_refreshVisibility`
   for ( const part of VEILED_PARTS ) if ( token[part] ) token[part].visible = true;
   const known = token.constructor.RENDER_FLAGS ?? {};
   const flags = Object.fromEntries(["refreshState", "refreshNameplate", "refreshBars", "refreshEffects", "refreshBorder"]

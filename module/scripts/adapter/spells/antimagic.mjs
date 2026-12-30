@@ -16,7 +16,7 @@ export const antimagicBehaviorKnown = () => !!CONFIG.RegionBehavior?.dataModels?
 /** Does the actor carry the system's status? */
 export const inAntimagic = actor => !!actor?.statuses?.has?.(ANTIMAGIC_STATUS);
 
-/** Les faits purs d'un item (core/spells/antimagic.mjs). */
+/** The pure facts of an item (core/spells/antimagic.mjs). */
 export const itemFacts = item => item ? {
   type: item.type, subtype: item.system?.type?.value, properties: Array.from(item.system?.properties ?? []),
   magical: contentOf(item).entry?.magical === true

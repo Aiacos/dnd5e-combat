@@ -34,7 +34,7 @@ describe("\"Forced\" feedback", () => {
     expect(floatStyleDefault("forced").color).toBe("#ff9a3c");
   });
 
-  it("un son entendu de la table", () => {
+  it("a sound the table hears", () => {
     expect(actionSound("overridden", "success")).toBeTruthy();
     expect(actionSound("overridden", "failure")).toBeNull();
   });

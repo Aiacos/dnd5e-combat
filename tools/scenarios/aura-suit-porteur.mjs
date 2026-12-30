@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const names = ["Paladin", "Guerrier"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [pal, fighter] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [pal, fighter];
     const grid = await ctx.gridSize();
@@ -67,38 +67,38 @@ export default {
         const itemId = await ctx.ensureItem(pal, PHB + id, { system: { method: "atwill" } });
         const item = ((await ctx.call("get-actor", { actorId: pal.actorId })).items ?? []).find(i => i._id === itemId);
         const v3 = Object.values(item?.system?.activities ?? {}).some(a => (a.behaviors ?? []).some(b => b.type === "applyActiveEffect"));
-        if ( !v3 ) { ctx.log(`${label} : forme 2.2.0 (pas de comportement de zone), non applicable`); return; }
+        if ( !v3 ) { ctx.log(`${label}: 2.2.0 form (no region behavior), not applicable`); return; }
         const home = homes.get(pal.id);
         const far = { x: home.x - 10 * grid, y: home.y };
         await place(fighter, far.x, far.y);
         const used = await ctx.engine("use", { tokenId: pal.id, itemId });
         regions = (used?.regions ?? []).map(r => r.id);
         await pause(2500);
-        if ( !ctx.expect(regions.length > 0, `${label} : une zone est posée (${JSON.stringify(used?.regions ?? null)})`) ) return;
+        if ( !ctx.expect(regions.length > 0, `${label}: an area is placed (${JSON.stringify(used?.regions ?? null)})`) ) return;
         const regionId = regions[0];
         const on = async () => (await ctx.effectsFrom(fighter, identifier)).length > 0;
 
         let region = await regionOf(regionId);
-        ctx.expect(region?.attachment?.token === pal.id, `${label} : la zone est rattachée au Paladin (${JSON.stringify(region?.attachment ?? null)})`);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : la zone est posée sur le Paladin`);
-        ctx.expect(!(await on()), `${label} : rien sur le Guerrier hors de l'aura`);
+        ctx.expect(region?.attachment?.token === pal.id, `${label}: the area is attached to the Paladin (${JSON.stringify(region?.attachment ?? null)})`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the area is placed on the Paladin`);
+        ctx.expect(!(await on()), `${label}: nothing on the Guerrier outside the aura`);
 
         // The bearer comes to the Fighter, who does not move.
         await place(pal, far.x + grid, far.y);
         region = await regionOf(regionId);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : le Paladin avance → la zone l'a suivi`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the Paladin moves forward → the area has followed`);
         await pause(1500);
-        ctx.expect(await on(), `${label} : l'aura arrive sur le Guerrier → l'effet`);
-        ctx.expect((await ctx.effectsFrom(pal, identifier)).length > 0, `${label} : le Paladin garde l'effet de sa propre aura`);
+        ctx.expect(await on(), `${label}: the aura reaches the Guerrier → the effect`);
+        ctx.expect((await ctx.effectsFrom(pal, identifier)).length > 0, `${label}: the Paladin keeps the effect of its own aura`);
 
-        // Le porteur repart.
+        // The bearer moves away again.
         await place(pal, home.x, home.y);
         region = await regionOf(regionId);
-        ctx.expect(follows(region, await ctx.position(pal)), `${label} : le Paladin repart → la zone l'a suivi`);
+        ctx.expect(follows(region, await ctx.position(pal)), `${label}: the Paladin moves back → the area has followed`);
         await pause(1500);
-        ctx.expect(!(await on()), `${label} : l'aura quitte le Guerrier → l'effet part`);
+        ctx.expect(!(await on()), `${label}: the aura leaves the Guerrier → the effect goes`);
       } catch ( err ) {
-        ctx.expect(false, `${label} : ${err.message}`);
+        ctx.expect(false, `${label}: ${err.message}`);
       } finally {
         await reset();
       }

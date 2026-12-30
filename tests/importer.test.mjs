@@ -48,7 +48,7 @@ describe("importerErrors — an importer's declaration", () => {
   });
 });
 
-describe("le moteur ne nomme que DDB Importer", () => {
+describe("the engine names only DDB Importer", () => {
   it("no other importer in the diagnostic code, its translations, or the API", () => {
     const sources = ["scripts/core/diagnostic/importer.mjs", "scripts/runtime/diagnostic/checks.mjs", "scripts/runtime/diagnostic/index.mjs",
       "scripts/ui/diagnostic.mjs", "lang/en.json", "lang/fr.json", "lang/it.json"].map(read).join("\n");

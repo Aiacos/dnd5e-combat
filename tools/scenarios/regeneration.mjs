@@ -16,7 +16,7 @@ export default {
     // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise dnd5e's SRD 2024).
     await ctx.cast({ "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun ou Kaalisti absent : non applicable"); return; }
+    if ( !["Ours brun", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun or Kaalisti absent: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const warlock = await ctx.token("Kaalisti");
     const hp0 = await ctx.hp(bear);
@@ -45,12 +45,12 @@ export default {
       return (await current()) === token.id;
     };
     const statuses = async () => new Set((await ctx.effects(bear)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []));
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
 
     // 1. Healing at the start of the turn.
     await ctx.setHp(bear, 10);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) > 10, `début du tour de l'Ours : régénère (10 → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) > 10, `start of the Ours's turn: regenerates (10 → ${await ctx.hp(bear)} HP)`);
 
     // 2. Burned: no regeneration on the next turn.
     const burn = async () => {
@@ -61,34 +61,34 @@ export default {
       }
       return false;
     };
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 30);
-    if ( !ctx.expect(await burn(), "Trait de feu : touché") ) return;
+    if ( !ctx.expect(await burn(), "Trait de feu: hit") ) return;
     await sleep(1000);
     const burnt = await ctx.hp(bear);
     await ctx.nextTurn(); await sleep(2500);
-    ctx.expect((await ctx.hp(bear)) === burnt, `brûlé : pas de régénération ce tour-ci (${burnt} → ${await ctx.hp(bear)} PV)`);
+    ctx.expect((await ctx.hp(bear)) === burnt, `burnt: no regeneration this turn (${burnt} → ${await ctx.hp(bear)} HP)`);
 
     // 3. At 0 HP: Unconscious, then regenerates.
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 0);
     await sleep(2000);
     let st = await statuses();
-    ctx.expect(st.has("unconscious") && !st.has("dead"), `0 PV : Inconscient, pas Mort (${[...st].join(", ")})`);
+    ctx.expect(st.has("unconscious") && !st.has("dead"), `0 HP: Inconscient, not Mort (${[...st].join(", ")})`);
     await ctx.nextTurn(); await sleep(2500);
     st = await statuses();
-    ctx.expect(((await ctx.hp(bear)) > 0) && !st.has("dead") && !st.has("unconscious"), `début de son tour : régénère et se relève (${await ctx.hp(bear)} PV, ${[...st].join(", ")})`);
+    ctx.expect(((await ctx.hp(bear)) > 0) && !st.has("dead") && !st.has("unconscious"), `start of its turn: regenerates and gets back up (${await ctx.hp(bear)} HP, ${[...st].join(", ")})`);
 
     // 4. At 0 HP and burned: dies at the start of its turn.
-    if ( !ctx.expect(await turnOf(warlock), "tour de Kaalisti") ) return;
+    if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
     await ctx.setHp(bear, 1);
-    if ( !ctx.expect(await burn(), "Trait de feu : touché") ) return;
+    if ( !ctx.expect(await burn(), "Trait de feu: hit") ) return;
     await sleep(1000);
     await ctx.setHp(bear, 0);
     await sleep(1500);
-    ctx.expect(!(await statuses()).has("dead"), "brûlé à 0 PV : pas encore Mort");
+    ctx.expect(!(await statuses()).has("dead"), "burnt at 0 HP: not Mort yet");
     await ctx.nextTurn(); await sleep(2500);
     st = await statuses();
-    ctx.expect(st.has("dead") && ((await ctx.hp(bear)) === 0), `début de son tour à 0 PV sans régénérer : Mort (${[...st].join(", ")})`);
+    ctx.expect(st.has("dead") && ((await ctx.hp(bear)) === 0), `start of its turn at 0 HP without regenerating: Mort (${[...st].join(", ")})`);
   }
 };

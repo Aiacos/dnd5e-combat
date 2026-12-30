@@ -16,7 +16,7 @@ export default {
     // Absent from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise dnd5e's 2024 SRD).
     await ctx.cast({ "Loup": "mmWolf0000000000", "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Zombi", "Ours brun"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi ou Ours brun absent : non applicable"); return; }
+    if ( !["Loup", "Zombi", "Ours brun"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi or Ours brun absent: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const zombi = await ctx.token("Zombi");
     const bear = await ctx.token("Ours brun");
@@ -46,23 +46,23 @@ export default {
         if ( t?.hit ) return { r, t };
         await new Promise(res => setTimeout(res, 300));
       }
-      ctx.expect(false, `${label} : aucun toucher en 20 essais`);
+      ctx.expect(false, `${label}: no hit in 20 tries`);
       return null;
     };
 
-    // M3 — Morsure du Loup.
+    // M3 — the Loup's Bite.
     const bite = await ctx.itemId(wolf.id, "bite");
     const onZombi = await hitWith(bite, zombi, "Morsure → Zombi");
     if ( onZombi ) {
       const gate = onZombi.r.plan.effects.find(e => e.if)?.if ?? null;
-      ctx.expect(/"target\.sizeAtMost":"med"/.test(gate ?? ""), `le plan porte la porte de taille « M ou inférieure » (${gate})`);
+      ctx.expect(/"target\.sizeAtMost":"med"/.test(gate ?? ""), `the plan carries the « M ou inférieure » size gate (${gate})`);
       await new Promise(res => setTimeout(res, 800));
-      ctx.expect((await statuses(zombi)).has("prone"), "Zombi (M) mordu : À terre");
+      ctx.expect((await statuses(zombi)).has("prone"), "Zombi (M) bitten: À terre");
     }
     const onBear = await hitWith(bite, bear, "Morsure → Ours brun");
     if ( onBear ) {
       await new Promise(res => setTimeout(res, 800));
-      ctx.expect(!(await statuses(bear)).has("prone"), "Ours brun (G) mordu : reste debout");
+      ctx.expect(!(await statuses(bear)).has("prone"), "Ours brun (L) bitten: stays standing");
     }
 
     // M2 — Ghoul's Claws, lent to the Wolf.
@@ -80,16 +80,16 @@ export default {
       const got = await hitWith(clawId, bear, "Griffe de Goule → Ours brun");
       if ( !got ) break;
       const { r: res, t } = got;
-      if ( i === 0 ) ctx.expect(res.plan.save?.chained === true, `la Griffe enchaîne sa sauvegarde (${res.plan.save?.abilities?.join("/")} DD ${res.plan.save?.dc})`);
+      if ( i === 0 ) ctx.expect(res.plan.save?.chained === true, `the Griffe chains its save (${res.plan.save?.abilities?.join("/")} DC ${res.plan.save?.dc})`);
       await new Promise(res => setTimeout(res, 800));
       const paralyzed = (await statuses(bear)).has("paralyzed");
       if ( t.save?.success === false ) {
-        if ( !seen.failed ) ctx.expect(paralyzed, `sauvegarde ratée (${t.save.total}) : l'Ours brun est Paralysé`);
+        if ( !seen.failed ) ctx.expect(paralyzed, `save failed (${t.save.total}): the Ours brun is Paralysé`);
         seen.failed = true;
       } else if ( t.save?.success === true ) {
-        if ( !seen.saved ) ctx.expect(!paralyzed, `sauvegarde réussie (${t.save.total}) : pas de Paralysie`);
+        if ( !seen.saved ) ctx.expect(!paralyzed, `save made (${t.save.total}): no Paralysis`);
         seen.saved = true;
-      } else ctx.expect(false, `sauvegarde absente de la résolution (${JSON.stringify(t.save)})`);
+      } else ctx.expect(false, `save missing from the resolution (${JSON.stringify(t.save)})`);
     }
   }
 };

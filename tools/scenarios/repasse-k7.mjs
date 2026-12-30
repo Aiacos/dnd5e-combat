@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const casterHp = await ctx.hp(caster);
     const lent = [];
@@ -70,13 +70,13 @@ export default {
       await pause(1500);
       poisoned = (await ctx.effectsFrom(enemy, "spores")).some(e => e.statuses.includes("poisoned"));
     }
-    if ( ctx.expect(poisoned, "l'Ennemi est Empoisonné par les spores (20 essais au plus)") ) {
+    if ( ctx.expect(poisoned, "the Ennemi is Empoisonné by the spores (20 tries at most)") ) {
       await ctx.setHp(enemy, 999);
       await pause(800);
       await ctx.nextTurn();
       await pause(4000);
       const hp = await ctx.hp(enemy);
-      ctx.expect(hp < 999, `début de son tour, Empoisonné : il subit les dégâts des spores (999 → ${hp})`);
+      ctx.expect(hp < 999, `start of its turn, Empoisonné: it takes the spores' damage (999 → ${hp})`);
     }
     if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
     await clear();
@@ -91,18 +91,18 @@ export default {
       await pause(1500);
       cursed = (await ctx.effectsFrom(enemy, "rotting-fist")).length > 0;
     }
-    if ( ctx.expect(cursed, "le Poing maudit l'Ennemi (20 essais au plus)") ) {
+    if ( ctx.expect(cursed, "the Poing curses the Ennemi (20 tries at most)") ) {
       await ctx.setHp(enemy, 900);
       await pause(600);
       const r = await ctx.engine("heal", { tokenId: enemy.id, amount: 20 });
-      ctx.expect(r.after === r.before, `maudit : le soin ne rend rien (${r.before} → ${r.after})`);
+      ctx.expect(r.after === r.before, `cursed: healing restores nothing (${r.before} → ${r.after})`);
     }
 
-    // Absorption de l'acide.
+    // Acid Absorption.
     await lend(`${MM}.mmClayGolem00000.Item.mmAcidAbsorption`);
     await ctx.setHp(caster, Math.max(1, (casterHp ?? 20) - 10));
     await pause(600);
     const r = await ctx.engine("hurt", { tokenId: caster.id, amount: 6, type: "acid" });
-    ctx.expect(r.after > r.before, `6 dégâts d'acide : le Lanceur regagne des PV (${r.before} → ${r.after})`);
+    ctx.expect(r.after > r.before, `6 acid damage: the Lanceur regains HP (${r.before} → ${r.after})`);
   }
 };

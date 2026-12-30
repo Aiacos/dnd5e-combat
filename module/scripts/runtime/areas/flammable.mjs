@@ -55,7 +55,7 @@ function dealsFire(activity) {
 }
 
 /* -------------------------------------------- */
-/*  Embrasement                                 */
+/*  Catching fire                               */
 /* -------------------------------------------- */
 
 /** A region's center (pixels), from the rectangle of its shapes. */
@@ -256,7 +256,7 @@ export function igniteEntries(token) {
 }
 
 /* -------------------------------------------- */
-/*  Viser une zone (§189)                       */
+/*  Aiming at an area (§189)                    */
 /* -------------------------------------------- */
 
 /**
@@ -304,7 +304,7 @@ export async function igniteWithActivity(token, activity, usage, zone) {
 }
 
 /* -------------------------------------------- */
-/*  Pose                                        */
+/*  Placing                                     */
 /* -------------------------------------------- */
 
 /** §188: what a flammable area placed on the ground keeps (Oil): its rule and the object's image. Active GM. */

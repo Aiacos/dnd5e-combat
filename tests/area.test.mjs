@@ -73,10 +73,10 @@ describe("entering an area", () => {
   it("arriving inside from the outside", () => expect(entersArea(false, [false, true])).toBe(true));
   it("crossing it without stopping there counts too", () => expect(entersArea(false, [true, false])).toBe(true));
   it("moving within it while already inside is not an entry", () => expect(entersArea(true, [true, true])).toBe(false));
-  it("rester dehors", () => expect(entersArea(false, [false, false])).toBe(false));
+  it("staying outside", () => expect(entersArea(false, [false, false])).toBe(false));
 });
 
-describe("selectAreaTargets — ligne d'effet (P2)", () => {
+describe("selectAreaTargets — line of effect (P2)", () => {
   it("a creature the area does not reach (floor, ceiling) is discarded; unknown does not discard it", () => {
     const below = c("Rat", -1, { lineOfEffect: false });
     const unknown = c("Chauve-souris", -1, { lineOfEffect: null });
@@ -99,7 +99,7 @@ describe("scattered objects (§187): the first cell of the path that enters an a
     // start, then three cells; an area, entered at the second cell
     expect(firstEntry([[false], [false], [true], [true]])).toBe(2);
   });
-  it("partir de la zone, ou ne jamais y entrer : -1", () => {
+  it("leaving the area, or never entering it: -1", () => {
     expect(firstEntry([[true], [true], [false]])).toBe(-1);
     expect(firstEntry([[false], [false]])).toBe(-1);
     expect(firstEntry([])).toBe(-1);
@@ -121,7 +121,7 @@ describe("flammable areas (§188): the end of the fire", () => {
     expect(burnedOut(until, { round: 5, turn: 3 })).toBe(true);
     expect(burnedOut(until, { round: 6, turn: 0 })).toBe(true);
   });
-  it("sans terme (hors combat) ou sans tour fini : rien", () => {
+  it("without an end (out of combat) or without a finished turn: nothing", () => {
     expect(burnedOut(null, { round: 9, turn: 0 })).toBe(false);
     expect(burnedOut(until, null)).toBe(false);
   });

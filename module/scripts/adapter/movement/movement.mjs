@@ -59,7 +59,7 @@ export function cellOf(token, pos=committedPosition(token)) {
   return grid.getOffset({ x: pos.x + (grid.sizeX / 2), y: pos.y + (grid.sizeY / 2) });
 }
 
-/** Emprise d'un token, en cases. */
+/** Footprint of a token, in cells. */
 export function footprintOf(token) {
   return { ...cellOf(token), ...sizeOf(token) };
 }
@@ -93,7 +93,7 @@ export const walkOptions = movement => ({ showRuler: rulerShown(),
 export const isDefeated = token => token.actor?.statuses?.has(CONFIG.specialStatusEffects.DEFEATED) === true;
 
 /* -------------------------------------------- */
-/*  Chemin                                      */
+/*  Path                                        */
 /* -------------------------------------------- */
 
 /** Cost of a path measured by the core (terrain, diagonals), start included in the list. */
@@ -643,7 +643,7 @@ export function dragDestination(victim, grappler, desired) {
   for ( let i = g.i - h; i <= g.i + g.h; i++ ) {
     for ( let j = g.j - w; j <= g.j + g.w; j++ ) {
       const cell = { i, j, level };
-      if ( footprintGap({ i, j, w, h }, g) !== 1 ) continue;   // au contact (1) : ni dessus (0), ni plus loin
+      if ( footprintGap({ i, j, w, h }, g) !== 1 ) continue;   // in contact (1): neither on top (0) nor farther away
       candidates.push({ cell, d: Math.hypot(i - want.i, j - want.j) });
     }
   }

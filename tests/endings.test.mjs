@@ -5,7 +5,7 @@ import { isEndableEnchantment } from "../module/scripts/core/effects/endings.mjs
 
 /** Spell endings (SPEC §42.2): what the schema accepts, and what the shipped content declares. */
 describe("spell endings — schema", () => {
-  it("effectThen : un effet de l'item en suit un autre", () => {
+  it("effectThen: one effect of the item follows another", () => {
     expect(validateEntry({ effectThen: { NEFWcyysYgsE6de3: "S5XcFawnnNHO8bUr" } })).toEqual([]);
     expect(validateEntry({ effectThen: {} })).toEqual(["effectThen: { effect id: effect id }"]);
     expect(validateEntry({ effectThen: { NEFWcyysYgsE6de3: "NEFWcyysYgsE6de3" } })).toEqual(["effectThen.NEFWcyysYgsE6de3: two distinct effect ids (16 characters)"]);
@@ -21,7 +21,7 @@ describe("spell endings — schema", () => {
     expect(validateEntry({ smite: { damage: "M4KS57lcf4K6fUMU", effect: "court" } })).toHaveLength(1);
   });
 
-  it("resave.unlessSeesOrigin : true ou absent", () => {
+  it("resave.unlessSeesOrigin: true or absent", () => {
     const entry = unless => ({ triggers: [{ on: "endOfTurn", via: "effect", do: [{ type: "resave", unlessSeesOrigin: unless }] }] });
     expect(validateEntry(entry(true))).toEqual([]);
     expect(validateEntry(entry(false))).toEqual(["triggers[0].do[0].unlessSeesOrigin: true or absent"]);
@@ -176,7 +176,7 @@ describe("generic endings — the placed enchantment, not its definition", () =>
     expect(isEndableEnchantment()).toBe(false);
   });
 
-  it("sans le drapeau de dnd5e, tout enchantement actif compte (comportement d'avant)", () => {
+  it("without the dnd5e flag, any active enchantment counts (previous behaviour)", () => {
     expect(isEndableEnchantment({ type: "enchantment", disabled: false })).toBe(true);
     expect(isEndableEnchantment({ type: "enchantment", disabled: false, applied: undefined })).toBe(true);
   });

@@ -23,8 +23,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Mort-vivant"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, undead] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -72,10 +72,10 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== true ) continue;
       saved = true;
     }
-    if ( ctx.expect(saved, "la Cible réussit la sauvegarde du Regard soporifique (20 essais au plus)") ) {
+    if ( ctx.expect(saved, "the Cible succeeds on the Regard soporifique save (20 tries at most)") ) {
       await pause(1500);
       const marks = ((await ctx.engine("effectOrigins", { tokenId: target.id })) ?? []).filter(e => e.identifier === "sleep-gaze");
-      ctx.expect(marks.length > 0, `réussite : marque d'immunité posée (${marks.map(e => e.effect).join(", ") || "aucune"})`);
+      ctx.expect(marks.length > 0, `success: immunity mark placed (${marks.map(e => e.effect).join(", ") || "none"})`);
       let slept = false;
       for ( let i = 0; i < 4; i++ ) {
         const u = await ctx.use({ tokenId: caster.id, itemId: gaze, activityId: "TXstlDE42CZicPAk", activityType: "save", targetTokenIds: [target.id], consume: false });
@@ -84,7 +84,7 @@ export default {
         const entry = r?.targets?.find(x => x.name === "Cible");
         if ( entry?.save || (await ctx.engine("stats", { tokenId: target.id }))?.statuses?.includes("unconscious") ) slept = true;
       }
-      ctx.expect(!slept, "immunisée : ni sauvegarde ni sommeil sur 4 nouveaux regards");
+      ctx.expect(!slept, "immune: neither save nor sleep on 4 new gazes");
     }
 
     // Wail: the Undead is not affected.
@@ -96,6 +96,6 @@ export default {
     const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(1500);
     const hp = await ctx.hp(undead);
-    ctx.expect(hp === 999 && !r?.targets?.find(x => x.name === "Mort-vivant")?.save, `Gémissement funeste : le Mort-vivant n'est pas affecté (PV ${hp})`);
+    ctx.expect(hp === 999 && !r?.targets?.find(x => x.name === "Mort-vivant")?.save, `Gémissement funeste: the Undead is not affected (HP ${hp})`);
   }
 };

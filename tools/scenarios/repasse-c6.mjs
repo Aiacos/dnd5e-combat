@@ -27,7 +27,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Ennemi au contact"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, enemy] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, enemy];
     const homes = new Map();
@@ -59,7 +59,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const auto = { [MODULE_ID]: { autoReact: "first" } };
@@ -108,12 +108,12 @@ export default {
       await pause(1200);
       const since = await ctx.lastMessageId();
       const hit = await strike(caster, club);
-      if ( !ctx.expect(!!hit, "l'Ennemi touche le Lanceur (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!hit, "the Ennemi hits the Lanceur (20 tries at most)") ) return;
       const reaction = (hit.r?.events ?? hit.r?.log ?? []).find?.(e => e.type === "reactionResolved") ?? null;
       const applied = hit.t.damage?.applied ?? null;
-      ctx.log(`coup : ${JSON.stringify({ damage: hit.t.damage, reaction: hit.t.reaction ?? reaction ?? null })}`);
-      ctx.expect(/Intercept/i.test(JSON.stringify(hit.r ?? {})), "l'Allié intercepte (réaction prise d'office)");
-      ctx.expect((applied !== null) && (applied < 13), `dégâts réduits avant l'application (${applied} appliqués ; un gourdin fait 13 au plus)`);
+      ctx.log(`hit: ${JSON.stringify({ damage: hit.t.damage, reaction: hit.t.reaction ?? reaction ?? null })}`);
+      ctx.expect(/Intercept/i.test(JSON.stringify(hit.r ?? {})), "the Allié intercepts (reaction taken automatically)");
+      ctx.expect((applied !== null) && (applied < 13), `damage reduced before being applied (${applied} applied; a club deals 13 at most)`);
     });
 
     await part("Représailles", async () => {
@@ -126,14 +126,14 @@ export default {
       await pause(1200);
       const since = await ctx.lastMessageId();
       const hit = await strike(ally, club);
-      if ( !ctx.expect(!!hit, "l'Ennemi touche l'Allié (20 essais au plus)") ) return;
+      if ( !ctx.expect(!!hit, "the Ennemi hits the Allié (20 tries at most)") ) return;
       // The riposte may miss: we read the Ally's use as a Reaction, hit or not.
       let back = false;
       for ( let i = 0; (i < 15) && !back; i++ ) {
         await pause(1000);
         back = (await ctx.messagesSince(since)).some(m => (m.tokenId === ally.id) && (m.type === "usage") && m.flags?.["dnd5e-combat"]?.reaction);
       }
-      ctx.expect(!!back, "blessé, l'Allié riposte avec son épée longue");
+      ctx.expect(!!back, "wounded, the Allié strikes back with its longsword");
     });
 
     await part("Chute ralentie", async () => {
@@ -143,11 +143,11 @@ export default {
       const ids = await known();
       await drop();
       const labels = await answer(ids, /Slow Fall|Chute ralentie|Reduce|Réduire/i);
-      ctx.expect(!!labels, `avant les dégâts, la Chute ralentie est proposée (${labels?.join(", ") ?? "aucune fenêtre"})`);
-      ctx.expect(await landed(), "l'Allié est au sol");
+      ctx.expect(!!labels, `before the damage, Chute ralentie is offered (${labels?.join(", ") ?? "no window"})`);
+      ctx.expect(await landed(), "the Allié is on the ground");
       await pause(4000);
       const hp = await ctx.hp(ally);
-      ctx.expect(hp === 999, `dégâts de chute réduits de 20 — ici à 0 (999 → ${hp})`);
+      ctx.expect(hp === 999, `falling damage reduced by 20 — here to 0 (999 → ${hp})`);
     });
 
     await part("Feuille morte", async () => {
@@ -156,10 +156,10 @@ export default {
       const ids = await known();
       await drop();
       const labels = await answer(ids, /Feather Fall|Feuille morte/i);
-      ctx.expect(!!labels, `le Lanceur se voit proposer Feuille morte (${labels?.join(", ") ?? "aucune fenêtre"})`);
-      ctx.expect(await landed(), "l'Allié est au sol");
+      ctx.expect(!!labels, `the Lanceur is offered Feuille morte (${labels?.join(", ") ?? "no window"})`);
+      ctx.expect(await landed(), "the Allié is on the ground");
       await pause(4000);
-      ctx.expect(await ctx.hp(ally) === 999, `pas de dégâts de chute (${await ctx.hp(ally)})`);
+      ctx.expect(await ctx.hp(ally) === 999, `no falling damage (${await ctx.hp(ally)})`);
     });
   }
 };

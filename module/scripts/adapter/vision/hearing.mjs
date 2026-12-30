@@ -68,7 +68,7 @@ export function hearingRangeOf(observer) {
 }
 
 /**
- * L'observateur entend-il la cible ?
+ * Does the observer hear the target?
  * @param {TokenDocument} observer
  * @param {TokenDocument} target
  * @returns {boolean}

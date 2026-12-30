@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SETTINGS_TABS, placeSettings, matchesQuery, validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
+import { SETTINGS_TABS, placeSettings, validateWindow } from "../module/scripts/core/support/settings-layout.mjs";
 
 describe("layout of the settings window", () => {
   it("each setting is filed only once", () => {
@@ -15,12 +15,6 @@ describe("layout of the settings window", () => {
     expect(tabs.find(t => t.id === "combat").keys).toEqual(["cover"]);
     expect(tabs.at(-1).keys).toEqual(["nouveauReglage"]);
     expect(tabs.find(t => t.id === "general").keys).toEqual([]);
-  });
-  it("search ignores case and accents", () => {
-    expect(matchesQuery("lumiere", "Indicateur de lumière")).toBe(true);
-    expect(matchesQuery("FURTIV", "Règles de Furtivité")).toBe(true);
-    expect(matchesQuery("abri", "Cônes de vision")).toBe(false);
-    expect(matchesQuery("", "n'importe quoi")).toBe(true);
   });
   it("a neighboring layout: its tabs keep their fields, its unfiled settings fall into its last tab", () => {
     const tabs = [{ id: "a", label: "X.A", keys: ["one"] }, { id: "b", label: "X.B", keys: ["two"] }];
@@ -47,12 +41,12 @@ describe("§291: a single window for the DAS suite", async () => {
     expect(isSuiteTitle(undefined)).toBe(false);
   });
 
-  it("l'onglet porte le nom court", () => {
+  it("the tab carries the short name", () => {
     expect(shortTitle("DAS · Shadows & Ambience")).toBe("Shadows & Ambience");
     expect(shortTitle("Autre module")).toBe("Autre module");
   });
 
-  it("le moteur d'abord, puis par nom", () => {
+  it("the engine first, then by name", () => {
     const order = orderModules([{ id: "b", title: "Loot" }, { id: "core", title: "Core" }, { id: "a", title: "Animations" }], "core");
     expect(order.map(m => m.id)).toEqual(["core", "a", "b"]);
   });

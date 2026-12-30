@@ -65,7 +65,7 @@ describe("where to show it", () => {
   });
 });
 
-describe("tableau des attentes", () => {
+describe("board of waits", () => {
   it("arrival, departure, replacement per user, disconnection", () => {
     let list = applyAwaiting([], { type: "add", entry: base });
     list = applyAwaiting(list, { type: "add", entry: { ...base, id: "b", userId: "u2", since: 500 } });

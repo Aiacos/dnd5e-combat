@@ -17,9 +17,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Clerc"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier et Clerc requis : non applicable"); return; }
+    if ( ["Guerrier", "Clerc"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Clerc required: not applicable"); return; }
     const packs = JSON.stringify(await ctx.call("list-compendiums", {}).catch(() => null) ?? "");
-    if ( !packs.includes("dnd-players-handbook.equipment") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !packs.includes("dnd-players-handbook.equipment") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const guerrier = await ctx.token("Guerrier");
     const clerc = await ctx.token("Clerc");
@@ -70,20 +70,20 @@ export default {
     const combat = await state();
     for ( const [t, v] of [[guerrier, 20], [clerc, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     for ( let i = 0; (i < 3) && ((await current()) !== guerrier.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( ctx.expect((await current()) === guerrier.id, "combat : au tour du Guerrier") ) {
+    if ( ctx.expect((await current()) === guerrier.id, "combat: the Guerrier's turn") ) {
       const potion = await fresh(PHB, "Potion de guérison (scénario)");
       const hp0 = await ctx.hp(guerrier);
       await drink(potion, [guerrier]);
       const hp1 = await ctx.hp(guerrier);
-      ctx.expect(healed(hp0, hp1), `il boit : ${hp1 - hp0} PV (2d4 + 2) — ${hp0} → ${hp1}`);
-      ctx.expect((await ctx.engine("budget", { tokenId: guerrier.id }))?.bonus === 0, "l'action Bonus est dépensée");
-      ctx.expect(!(await exists(potion)), "la potion est consommée");
+      ctx.expect(healed(hp0, hp1), `drinks: ${hp1 - hp0} HP (2d4 + 2) — ${hp0} → ${hp1}`);
+      ctx.expect((await ctx.engine("budget", { tokenId: guerrier.id }))?.bonus === 0, "the Bonus action is spent");
+      ctx.expect(!(await exists(potion)), "the potion is consumed");
     }
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
     await pause(1500);
 
-    // 2. La donner au Clerc, au contact.
+    // 2. Giving it to the Clerc, in contact.
     const spot = await ctx.position(guerrier);
     const grid = await ctx.gridSize();
     await ctx.call("move-token", { tokenId: clerc.id, x: spot.x + grid, y: spot.y, elevation: spot.elevation ?? 0 });
@@ -94,23 +94,23 @@ export default {
       const g0 = await ctx.hp(guerrier), c0 = await ctx.hp(clerc);
       await drink(potion, [clerc]);
       const g1 = await ctx.hp(guerrier), c1 = await ctx.hp(clerc);
-      ctx.expect(healed(c0, c1) && (g1 === g0), `donnée au Clerc : lui regagne ${c1 - c0} PV, le Guerrier rien (${g1 - g0})`);
+      ctx.expect(healed(c0, c1) && (g1 === g0), `given to the Clerc: they regain ${c1 - c0} HP, the Guerrier nothing (${g1 - g0})`);
     }
 
     // 3. Raising the Cleric at 0 HP.
     await ctx.setHp(clerc, 0);
     await pause(2500);
-    ctx.expect((await statuses(clerc)).includes("unconscious"), "le Clerc à 0 PV est Inconscient");
+    ctx.expect((await statuses(clerc)).includes("unconscious"), "the Clerc at 0 HP is Inconscient");
     {
       const potion = await fresh(PHB, "Potion de guérison (scénario)");
       await drink(potion, [clerc]);
       await pause(1500);
       const c1 = await ctx.hp(clerc);
-      ctx.expect((c1 >= 4) && !(await statuses(clerc)).includes("unconscious"), `relevé : ${c1} PV, plus Inconscient (états : ${(await statuses(clerc)).join(", ")})`);
+      ctx.expect((c1 >= 4) && !(await statuses(clerc)).includes("unconscious"), `back up: ${c1} HP, no longer Inconscient (statuses: ${(await statuses(clerc)).join(", ")})`);
     }
 
     // 4. The Dungeon Master's Guide potion, with no target: the one who drinks it.
-    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Guide du maître absent : partie 4 non applicable"); return; }
+    if ( !packs.includes("dnd-dungeon-masters-guide.equipment") ) { ctx.log("Dungeon Master's Guide missing: part 4 not applicable"); return; }
     await ctx.setHp(guerrier, Math.max(1, before.g - 15));
     await pause(1000);
     {
@@ -118,7 +118,7 @@ export default {
       const g0 = await ctx.hp(guerrier);
       await drink(potion, []);
       const g1 = await ctx.hp(guerrier);
-      ctx.expect(healed(g0, g1), `version du Guide, sans cible : le buveur regagne ${g1 - g0} PV — ${g0} → ${g1}`);
+      ctx.expect(healed(g0, g1), `the Guide's version, without a target: the drinker regains ${g1 - g0} HP — ${g0} → ${g1}`);
     }
   }
 };

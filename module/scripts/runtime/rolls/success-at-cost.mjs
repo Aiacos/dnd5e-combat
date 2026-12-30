@@ -56,7 +56,7 @@ export function atCostMarginOf(actor) {
 }
 
 /* -------------------------------------------- */
-/*  Les occasions en attente (MJ actif)          */
+/*  The pending occasions (active GM)            */
 /* -------------------------------------------- */
 
 /** The opportunities open on this client, by id. */
@@ -70,7 +70,7 @@ export function atCostCandidates() {
   return [...candidates.values()].map(publicOf);
 }
 
-/** L'occasion ouverte sur ce token, ou null. */
+/** The occasion open on this token, or null. */
 export function atCostCandidateOn(tokenUuid) {
   return atCostCandidates().find(c => c.token === tokenUuid) ?? null;
 }

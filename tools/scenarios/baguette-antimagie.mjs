@@ -51,7 +51,7 @@ export default {
     await ctx.cast({ [VICTIM]: "mmBanditCaptain0" }, { near: "Magicien" });
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Bandit", VICTIM];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, bandit, victim] = await Promise.all(names.map(n => ctx.token(n)));
     const homes = new Map();
     for ( const t of [mage, bandit] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t),
@@ -85,7 +85,7 @@ export default {
     const outside = { x: m.x + 7 * grid, y: m.y + 2 * grid };
     const moveBandit = async (to, label) => {
       const r = await ctx.call("move-token", { tokenId: bandit.id, ...to, elevation: 0 });
-      return ctx.expect(r?.moved !== false, `${label} : le Bandit s'est déplacé (${JSON.stringify(r?.after ?? r)})`);
+      return ctx.expect(r?.moved !== false, `${label}: the Bandit has moved (${JSON.stringify(r?.after ?? r)})`);
     };
     await ctx.call("move-token", { tokenId: bandit.id, ...outside, elevation: 0 });
     await pause(1200);
@@ -140,10 +140,10 @@ export default {
     await ctx.refill(mage, wand);
     let before = (await state(mage, wand)).spent;
     let run = await fireWand(mage, wand);
-    ctx.expect(run.seen.picking?.count === 3, `A. hors du champ : la visée des projectiles s'ouvre (${run.seen.picking?.count ?? 0} projectile(s), ${run.seen.level} fenêtre(s) de niveau)`);
-    ctx.expect(usages(run.messages).length === 3, `A. hors du champ : 3 cartes, une par projectile (${usages(run.messages).length})`);
+    ctx.expect(run.seen.picking?.count === 3, `A. outside the field: the projectile aim opens (${run.seen.picking?.count ?? 0} projectile(s), ${run.seen.level} level window(s))`);
+    ctx.expect(usages(run.messages).length === 3, `A. outside the field: 3 cards, one per projectile (${usages(run.messages).length})`);
     let after = (await state(mage, wand)).spent;
-    ctx.expect(after - before === 1, `A. hors du champ : une seule charge dépensée pour le lancement (${before} → ${after})`);
+    ctx.expect(after - before === 1, `A. outside the field: a single charge spent for the casting (${before} → ${after})`);
 
     // B. The Field, then the forced wand.
     const lend = id => ctx.ensureItem(mage, PHB + id, { system: { method: "atwill" } });
@@ -152,20 +152,20 @@ export default {
     for ( const r of used.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
     if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(2500);
-    if ( !ctx.expect((await state(mage)).antimagic.length > 0, "B. le Magicien porte le statut « antimagic »") ) return;
+    if ( !ctx.expect((await state(mage)).antimagic.length > 0, "B. the Magicien carries the « antimagic » status") ) return;
     await ctx.refill(mage, wand);
     before = (await state(mage, wand)).spent;
     run = await fireWand(mage, wand);
-    ctx.expect(run.seen.legality === 1, `B. dans le champ : une fenêtre « le faire quand même » (${run.seen.legality})`);
-    ctx.expect(run.seen.picking?.count === 3, `B. forcé : la visée des projectiles s'ouvre (${run.seen.picking?.count ?? 0})`);
+    ctx.expect(run.seen.legality === 1, `B. in the field: one « le faire quand même » window (${run.seen.legality})`);
+    ctx.expect(run.seen.picking?.count === 3, `B. forced: the projectile aim opens (${run.seen.picking?.count ?? 0})`);
     const cards = usages(run.messages);
-    ctx.expect(cards.length === 3, `B. forcé : les 3 projectiles partent, 3 cartes (${cards.length})`);
+    ctx.expect(cards.length === 3, `B. forced: all 3 projectiles go, 3 cards (${cards.length})`);
     const reasons = cards[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-    ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `B. forcé : la première carte porte la raison du champ (${reasons.join(" | ") || "aucune"})`);
-    ctx.expect(alerts(run.messages).length === 1, `B. forcé : une seule alerte au MJ (${alerts(run.messages).length})`);
+    ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `B. forced: the first card carries the field's reason (${reasons.join(" | ") || "none"})`);
+    ctx.expect(alerts(run.messages).length === 1, `B. forced: a single alert to the GM (${alerts(run.messages).length})`);
     after = await state(mage, wand);
-    ctx.expect(after.spent - before === 1, `B. forcé : une seule charge dépensée (${before} → ${after.spent})`);
-    ctx.expect(after.antimagic.length && after.antimagic.every(e => !e.disabled), `B. après : le statut est là et actif (${JSON.stringify(after.antimagic)})`);
+    ctx.expect(after.spent - before === 1, `B. forced: a single charge spent (${before} → ${after.spent})`);
+    ctx.expect(after.antimagic.length && after.antimagic.every(e => !e.disabled), `B. afterwards: the status is there and active (${JSON.stringify(after.antimagic)})`);
 
     // C. Double click on a cell refused by the field: a single window, a single card.
     const bolt = await lend("phbsplFireBolt00");
@@ -176,33 +176,33 @@ export default {
     await click();
     await pause(2500);
     const open = legalityOf(await dialogs(), mage);
-    ctx.expect(open.length === 1, `C. double clic : une seule fenêtre « le faire quand même » (${open.length})`);
+    ctx.expect(open.length === 1, `C. double click: a single « le faire quand même » window (${open.length})`);
     for ( const w of open ) await ctx.call("answer-dialog", { id: w.id, button: "go" });
     for ( const stop = Date.now() + 20000; Date.now() < stop; ) {
       await pause(1500);
-      for ( const w of legalityOf(await dialogs(), mage) ) await ctx.call("answer-dialog", { id: w.id, button: "go" });   // autre raison
+      for ( const w of legalityOf(await dialogs(), mage) ) await ctx.call("answer-dialog", { id: w.id, button: "go" });   // another reason
       if ( usages(await ctx.messagesSince(since)).length ) break;
     }
     await pause(3000);
     const twice = await ctx.messagesSince(since);
-    ctx.expect(usages(twice).length === 1, `C. double clic : une seule carte (${usages(twice).length})`);
-    ctx.expect(alerts(twice).length === 1, `C. double clic : une seule alerte au MJ (${alerts(twice).length})`);
+    ctx.expect(usages(twice).length === 1, `C. double click: a single card (${usages(twice).length})`);
+    ctx.expect(alerts(twice).length === 1, `C. double click: a single alert to the GM (${alerts(twice).length})`);
     for ( const c of usages(twice) ) await ctx.settle(c._id ?? c.id, { timeoutMs: 30000 }).catch(() => null);
 
-    // D. Le Bandit entre, force la baguette, ressort : le statut part.
-    await moveBandit({ x: m.x + grid, y: m.y }, "D. entrée dans le champ");
+    // D. The Bandit enters, forces the wand, leaves again: the status goes away.
+    await moveBandit({ x: m.x + grid, y: m.y }, "D. entering the field");
     await pause(2500);
     const bWand = await ctx.ensureItem(bandit, WAND, { byUuid: true, ready: true });
     await ctx.refill(bandit, bWand);
-    if ( ctx.expect((await state(bandit)).antimagic.length > 0, "D. le Bandit entré dans le champ porte le statut") ) {
+    if ( ctx.expect((await state(bandit)).antimagic.length > 0, "D. the Bandit that entered the field carries the status") ) {
       run = await fireWand(bandit, bWand);
-      ctx.expect(usages(run.messages).length === 3, `D. le Bandit, forcé : 3 cartes (${usages(run.messages).length})`);
-      if ( await moveBandit(outside, "D. sortie du champ") ) await pause(3000);
+      ctx.expect(usages(run.messages).length === 3, `D. the Bandit, forced: 3 cards (${usages(run.messages).length})`);
+      if ( await moveBandit(outside, "D. leaving the field") ) await pause(3000);
       const left = await state(bandit);
-      ctx.expect(!left.antimagic.length, `D. le Bandit sorti du champ : plus de statut (${JSON.stringify(left.antimagic)})`);
+      ctx.expect(!left.antimagic.length, `D. the Bandit that left the field: no status any more (${JSON.stringify(left.antimagic)})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

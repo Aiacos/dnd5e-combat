@@ -18,8 +18,14 @@ export function autoRollState(value) {
   };
 }
 
-/** The table's markup; a side not built yet reads "coming soon", a row with no switch at all is greyed (display only). */
-export function autoRollTable(state) {
+/** #525, SET-46: what the settings search reads of the table: its title and the rows that have a switch, then its help. */
+export function autoRollTexts() {
+  const rows = AUTO_ROLL_ROWS.filter(row => builtSides(row).length).map(row => loc(`Reglages.JetAuto.Ligne.${row.id}`));
+  return { names: [loc("Reglages.JetAuto.Titre"), ...rows], help: loc("Reglages.JetAuto.Aide") };
+}
+
+/** The table's markup, `tag` beside its title (the search's « Advanced »); a side not built yet reads "coming soon", a row with no switch at all is greyed (display only). */
+export function autoRollTable(state, tag="") {
   const rows = AUTO_ROLL_ROWS.map(row => {
     const name = esc(loc(`Reglages.JetAuto.Ligne.${row.id}`));
     const soon = `<td class="soon">${esc(loc("Reglages.JetAuto.ABientot"))}</td>`;
@@ -32,7 +38,7 @@ export function autoRollTable(state) {
       aria-label="${esc(loc("Reglages.JetAuto.Case", { roll: loc(`Reglages.JetAuto.Ligne.${row.id}`), side: loc(`Reglages.JetAuto.${side}`) }))}"></slide-toggle></td>`).join("");
     return `<tr class="das-autoroll__row" data-roll="${row.id}"><th scope="row">${name}</th>${cells}</tr>`;
   }).join("");
-  return `<section class="das-autoroll"><h4 class="das-settings__frame-head"><i class="fa-solid fa-dice-d20"></i><span>${esc(loc("Reglages.JetAuto.Titre"))}</span></h4>
+  return `<section class="das-autoroll"><h4 class="das-settings__frame-head"><i class="fa-solid fa-dice-d20"></i><span>${esc(loc("Reglages.JetAuto.Titre"))}</span>${tag}</h4>
     <p class="das-autoroll__intro">${esc(loc("Reglages.JetAuto.Aide"))}</p>
     <table class="das-autoroll__table"><thead><tr><th scope="col">${esc(loc("Reglages.JetAuto.Type"))}</th>
       <th scope="col" data-tooltip="${esc(loc("Reglages.JetAuto.playersAide"))}">${esc(loc("Reglages.JetAuto.players"))}</th>

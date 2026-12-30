@@ -56,7 +56,7 @@ export default {
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 120000 });
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const entry = async uuid => {
       const { data } = await ctx.call("get-compendium-entry", { uuid });
@@ -80,7 +80,7 @@ export default {
       name: "Repasse O1", type: "character", flags: { [MODULE_ID]: { scenario: "repasse-o1" } }, items } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur de test créé avec les objets") ) return;
+    if ( !ctx.expect(!!actorId, "test actor created with the items") ) return;
     let actor = null;
     // The items are fixed one after the other: wait until everything is written (each check holds), 20 s at most.
     const allHeld = a => CHECKS.every(([uuid, , expected]) => {
@@ -94,10 +94,10 @@ export default {
     }
     for ( const [uuid, label, expected] of CHECKS ) {
       const item = (actor.items ?? []).find(it => it.flags?.dnd5e?.sourceId === uuid);
-      if ( !ctx.expect(!!item, `${label} présent`) ) continue;
+      if ( !ctx.expect(!!item, `${label} present`) ) continue;
       for ( const [path, value] of Object.entries(expected) ) {
         const got = read(item, path);
-        ctx.expect(got === value, `${label} : ${path} = ${JSON.stringify(got)} (attendu ${JSON.stringify(value)})`);
+        ctx.expect(got === value, `${label}: ${path} = ${JSON.stringify(got)} (expected ${JSON.stringify(value)})`);
       }
     }
 
@@ -111,8 +111,8 @@ export default {
     const acOfPrepared = r => r?.prepared?.system?.["attributes.ac.value"] ?? r?.prepared?.["attributes.ac.value"] ?? undefined;
     const acBefore = acOfPrepared(before) ?? undefined;
     const acAfter = acOfPrepared(after) ?? undefined;
-    if ( (acBefore === undefined) || (acAfter === undefined) || (acBefore === null) ) ctx.log(`CA préparée illisible par le connecteur (${JSON.stringify(after?.prepared ?? null)}) : étape sautée`);
-    else ctx.expect(acAfter === acBefore + 2, `Bâton de surpuissance équipé et harmonisé : CA ${acBefore} → ${acAfter}`);
+    if ( (acBefore === undefined) || (acAfter === undefined) || (acBefore === null) ) ctx.log(`prepared AC unreadable through the connector (${JSON.stringify(after?.prepared ?? null)}): step skipped`);
+    else ctx.expect(acAfter === acBefore + 2, `Bâton de surpuissance equipped and attuned: AC ${acBefore} → ${acAfter}`);
 
     // 2. Diagnostic: with the fix turned off, the Wand of Webs stays faulty on creation; the analysis finds it, the repair
     // fixes it.
@@ -122,18 +122,18 @@ export default {
     const secondId = second.id ?? second.actorId ?? second.actor?._id;
     if ( secondId ) actors.push(secondId);
     await api("setting", { key: "dataFixes", value: true });
-    if ( !ctx.expect(!!secondId, "second acteur créé, correction coupée") ) return;
+    if ( !ctx.expect(!!secondId, "second actor created, correction turned off") ) return;
     const root = `Actor.${secondId}`;
     const wandOf = async () => ((await ctx.call("get-actor", { actorId: secondId })).items ?? [])[0];
-    ctx.expect(!(await wandOf())?.system?.activities?.P7PnWcum8exAm2EG?.consumption?.targets?.length, "correction coupée : la baguette reste sans consommation");
+    ctx.expect(!(await wandOf())?.system?.activities?.P7PnWcum8exAm2EG?.consumption?.targets?.length, "correction turned off: the wand stays without consumption");
     const scan = await api("diagnosticScan", { checks: ["data-fixes"] });
     const mine = (scan["data-fixes"] ?? []).filter(t => t.root?.uuid === root);
-    ctx.expect((mine.length === 1) && mine[0].fixable, `analyse : la baguette est trouvée (${mine.map(t => t.text).join(" | ") || "rien"})`);
+    ctx.expect((mine.length === 1) && mine[0].fixable, `analysis: the wand is found (${mine.map(t => t.text).join(" | ") || "nothing"})`);
     const repaired = await api("diagnosticRepair", { checks: ["data-fixes"], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line).join(" | ") || "aucune"}`);
-    ctx.expect((await wandOf())?.system?.activities?.P7PnWcum8exAm2EG?.consumption?.targets?.[0]?.type === "itemUses", "après réparation : 1 charge par lancer");
+    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line).join(" | ") || "none"}`);
+    ctx.expect((await wandOf())?.system?.activities?.P7PnWcum8exAm2EG?.consumption?.targets?.[0]?.type === "itemUses", "after repair: 1 charge per cast");
     const again = await api("diagnosticScan", { checks: ["data-fixes"] });
-    ctx.expect(!(again["data-fixes"] ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien");
+    ctx.expect(!(again["data-fixes"] ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing more");
   }
 };

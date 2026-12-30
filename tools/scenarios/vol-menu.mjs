@@ -17,7 +17,7 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const name = ["Guerrier", "Bramo"].find(n => tokens.some(t => t.name === n));
-    if ( !name ) { ctx.log("Guerrier ou Bramo absent : non applicable"); return; }
+    if ( !name ) { ctx.log("Guerrier or Bramo absent: not applicable"); return; }
     const pc = await ctx.token(name);
     const read = async () => {
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: pc.id });
@@ -43,53 +43,53 @@ export default {
     await ctx.call("update-scene-object", { type: "Token", objectId: pc.id, data: { movementAction: null } }).catch(() => {});
     await pause(300);
 
-    // 1. Sans vol : rien.
+    // 1. Without flight: nothing.
     let f = await flight();
-    if ( f.fly > 0 ) ctx.log(`${pc.name} a déjà une Vitesse de vol (${f.fly}) : étape 1 sautée`);
-    else ctx.expect(!f.choice && !f.entries.length, `sans Vitesse de vol, rien au menu (${f.entries.join(", ") || "rien"})`);
+    if ( f.fly > 0 ) ctx.log(`${pc.name} already has a fly Speed (${f.fly}): step 1 skipped`);
+    else ctx.expect(!f.choice && !f.entries.length, `without a fly Speed, nothing in the menu (${f.entries.join(", ") || "nothing"})`);
 
-    // 2. Avec vol : s'envoler.
+    // 2. With flight: taking off.
     await ctx.call("upsert-embedded-effect", { ...target, effectData: { name: "fly (scénario)", img: "icons/svg/wing.svg",
       system: { changes: [{ key: "system.attributes.movement.fly", value: 30, type: "upgrade", phase: "initial" }] } } });
     await pause(400);
     f = await flight();
-    ctx.expect(f.choice === "takeOff" && f.entries.length === 1, `Vitesse de vol ${f.fly} : le menu propose « ${f.entries.join(", ") || "rien"} »`);
+    ctx.expect(f.choice === "takeOff" && f.entries.length === 1, `fly Speed ${f.fly}: the menu offers « ${f.entries.join(", ") || "nothing"} »`);
     f = await flight(true);
     let s = await waitFor(s => (s.mode === "fly") && (s.elevation === ground + 5));
-    ctx.expect(f.done && (s.mode === "fly") && (s.elevation === ground + 5), `s'envole : mode ${s.mode}, élévation ${s.elevation} (attendu ${ground + 5})`);
+    ctx.expect(f.done && (s.mode === "fly") && (s.elevation === ground + 5), `takes off: mode ${s.mode}, elevation ${s.elevation} (expected ${ground + 5})`);
     const granted = (s.data.delta?.effects ?? []).concat((await ctx.call("get-actor", { actorId: start.data.actorId })).effects ?? [])
       .filter(e => e.flags?.["dnd5e-combat"]?.grantedSpeed).length;
-    ctx.expect(granted === 0, `aucune vitesse accordée par le moteur (${granted})`);
+    ctx.expect(granted === 0, `no speed granted by the engine (${granted})`);
 
-    // 3. Atterrir.
+    // 3. Landing.
     f = await flight();
-    ctx.expect(f.choice === "land", `en vol, le menu propose « ${f.entries.join(", ") || "rien"} »`);
+    ctx.expect(f.choice === "land", `in flight, the menu offers « ${f.entries.join(", ") || "nothing"} »`);
     f = await flight(true);
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
-    ctx.expect(f.done && (s.mode === "walk") && (s.elevation === ground), `atterrit : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect(f.done && (s.mode === "walk") && (s.elevation === ground), `lands: mode ${s.mode}, elevation ${s.elevation}`);
     f = await flight();
-    ctx.expect(f.choice === "takeOff", `au sol, de nouveau « ${f.entries.join(", ") || "rien"} »`);
+    ctx.expect(f.choice === "takeOff", `on the ground, « ${f.entries.join(", ") || "nothing"} » again`);
 
-    // 4. Plus haut, puis atterrir : son sol, son niveau.
+    // 4. Higher, then landing: its ground, its level.
     await ctx.call("update-scene-object", { type: "Token", objectId: pc.id, data: { elevation: ground + 10 } }).catch(() => {});
     s = await waitFor(s => s.elevation === ground + 10);
-    ctx.expect(s.mode === "fly", `monté à ${s.elevation} : mode ${s.mode}`);
+    ctx.expect(s.mode === "fly", `climbed to ${s.elevation}: mode ${s.mode}`);
     f = await flight(true);
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
-    ctx.expect(f.done && (s.elevation === ground) && (s.level === start.level), `atterrit de ${ground + 10} : élévation ${s.elevation}, niveau ${s.level}`);
+    ctx.expect(f.done && (s.elevation === ground) && (s.level === start.level), `lands from ${ground + 10}: elevation ${s.elevation}, level ${s.level}`);
 
     // 4 bis. "Climbing and falling" switch off (§224, the `dnd-6` case): the menu still offers flight.
     const climbBefore = await ctx.engine("setting", { key: "climbSystem", value: false });
     ctx.restore(() => ctx.engine("setting", { key: "climbSystem", value: climbBefore?.before ?? true }));
     await pause(800);
     f = await flight();
-    ctx.expect(f.choice === "takeOff", `interrupteur coupé : « ${f.entries.join(", ") || "rien"} »`);
+    ctx.expect(f.choice === "takeOff", `switch turned off: « ${f.entries.join(", ") || "nothing"} »`);
     f = await flight(true);
     s = await waitFor(s => (s.mode === "fly") && (s.elevation === ground + 5));
-    ctx.expect(f.done && (s.mode === "fly") && (s.elevation === ground + 5), `coupé, s'envole : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect(f.done && (s.mode === "fly") && (s.elevation === ground + 5), `turned off, takes off: mode ${s.mode}, elevation ${s.elevation}`);
     f = await flight(true);
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
-    ctx.expect(f.done && (s.mode === "walk") && (s.elevation === ground), `coupé, atterrit : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect(f.done && (s.mode === "walk") && (s.elevation === ground), `turned off, lands: mode ${s.mode}, elevation ${s.elevation}`);
     await ctx.engine("setting", { key: "climbSystem", value: true });
     await pause(800);
 
@@ -101,11 +101,11 @@ export default {
     f = await flight(true);
     s = await waitFor(s => s.elevation === ground + 5);
     const m1 = await ctx.engine("movement", { tokenId: pc.id });
-    ctx.expect(f.done && (s.elevation === ground + 5), `en combat, s'envole : élévation ${s.elevation}`);
+    ctx.expect(f.done && (s.elevation === ground + 5), `in combat, takes off: elevation ${s.elevation}`);
     ctx.expect((m1.combat?.spent ?? 0) - (m0.combat?.spent ?? 0) >= 5 - 1e-6,
-      `déplacement du tour : ${m0.combat?.spent} → ${m1.combat?.spent} ${m1.combat?.units ?? ""}`);
+      `movement of the turn: ${m0.combat?.spent} → ${m1.combat?.spent} ${m1.combat?.units ?? ""}`);
     f = await flight(true);
     s = await waitFor(s => s.elevation === ground);
-    ctx.expect(f.done && (s.elevation === ground) && (s.mode === "walk"), `en combat, atterrit : élévation ${s.elevation}, mode ${s.mode}`);
+    ctx.expect(f.done && (s.elevation === ground) && (s.mode === "walk"), `in combat, lands: elevation ${s.elevation}, mode ${s.mode}`);
   }
 };

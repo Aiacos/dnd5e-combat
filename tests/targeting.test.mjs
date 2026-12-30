@@ -21,7 +21,7 @@ describe("targeting rule", () => {
   });
 });
 
-describe("refus", () => {
+describe("refusals", () => {
   it("oneself: according to the rule", () => {
     expect(targetRefusal(rule("creature"), { isSelf: true, relation: "same" })).toBe(null);
     expect(targetRefusal(rule("enemy"), { isSelf: true, relation: "same" })).toBe("self");

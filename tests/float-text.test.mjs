@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { FLOAT_CATEGORIES, FLOAT_CATEGORY_DEFAULTS, floatLine, floatLabel, floatFrame, floatDelays, floatEndName } from "../module/scripts/core/table/float-text.mjs";
 
-describe("textes flottants (§228)", () => {
+describe("floating texts (§228)", () => {
   it("each kind has a category that has a default value", () => {
     for ( const category of Object.values(FLOAT_CATEGORIES) ) expect(category in FLOAT_CATEGORY_DEFAULTS).toBe(true);
   });

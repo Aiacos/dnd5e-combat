@@ -21,9 +21,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Cible voisine"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, near, far] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -57,19 +57,19 @@ export default {
     await pause(1000);
 
     const used = await ctx.engine("use", { tokenId: caster.id, itemId: item, activityType: "save" });
-    ctx.expect(!used.dialog?.templateBox, "pas de case « Placer le gabarit »");
-    ctx.expect(!(used.regions ?? []).length, "aucune zone posée avant le saut");
+    ctx.expect(!used.dialog?.templateBox, "no « Placer le gabarit » button");
+    ctx.expect(!(used.regions ?? []).length, "no area placed before the jump");
 
     const r = await ctx.engine("teleport", { tokenId: caster.id, itemId: item, ...go }).catch(err => ({ error: err.message }));
     await pause(1500);
     const at = await ctx.position(caster);
-    ctx.expect(!r?.error, `la Téléportation radieuse est reconnue comme téléportation de soi${r?.error ? ` (${r.error})` : ""}`);
-    ctx.expect(r?.accepted && (at.x === go.x) && (at.y === go.y), "4 cases (20 ft, portée 60 ft) : téléporté");
+    ctx.expect(!r?.error, `the Téléportation radieuse is recognised as self teleport${r?.error ? ` (${r.error})` : ""}`);
+    ctx.expect(r?.accepted && (at.x === go.x) && (at.y === go.y), "4 squares (20 ft, range 60 ft): teleported");
     if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 45000 }).catch(() => null);
     await pause(3000);
     const nearHp = await ctx.hp(near);
-    ctx.expect(nearHp < 999, `la Cible, à 1 case de l'arrivée, subit des dégâts radiants (${999 - nearHp})`);
-    ctx.expect(await ctx.hp(far) === 999, "la Cible voisine, à 4 cases de l'arrivée, n'est pas touchée");
-    ctx.expect(await ctx.hp(caster) === casterHp, "le Lanceur ne subit pas sa propre zone");
+    ctx.expect(nearHp < 999, `the Cible, 1 square from the arrival, takes radiant damage (${999 - nearHp})`);
+    ctx.expect(await ctx.hp(far) === 999, "the neighbouring Cible, 4 squares from the arrival, is not hit");
+    ctx.expect(await ctx.hp(caster) === casterHp, "the Lanceur does not take its own area");
   }
 };

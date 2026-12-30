@@ -13,7 +13,7 @@ export default {
   async run(ctx) {
     const bard = await ctx.token("Barde").catch(() => null);
     const zombi = await ctx.token("Zombi").catch(() => null);
-    if ( !bard || !zombi ) { ctx.log("Barde ou Zombi absent : non applicable"); return; }
+    if ( !bard || !zombi ) { ctx.log("Barde or Zombi absent: not applicable"); return; }
     const grid = await ctx.gridSize();
     const homes = new Map();
     for ( const t of [bard, zombi] ) homes.set(t.id, { ...(await ctx.position(t)), hp: await ctx.hp(t) });
@@ -35,7 +35,7 @@ export default {
     const gap = async () => {
       const a = await ctx.position(bard);
       const b = await ctx.position(zombi);
-      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / grid - 1;   // tokens d'une case
+      return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / grid - 1;   // one-cell tokens
     };
     await ctx.call("move-token", { tokenId: bard.id, ...spot.bard });
     await ctx.call("move-token", { tokenId: zombi.id, ...spot.zombi });
@@ -52,7 +52,7 @@ export default {
     await pause(1000);
 
     const from = await gap();
-    ctx.expect(from === 1, `départ : le Zombi à une case du Barde (écart ${from})`);
+    ctx.expect(from === 1, `start: the Zombi one square from the Barde (gap ${from})`);
     let fled = false;
     for ( let n = 1; (n <= 20) && !fled; n++ ) {
       await ctx.setHp(zombi, homes.get(zombi.id).hp);
@@ -70,10 +70,10 @@ export default {
       }
       const to = await gap();
       const budget = await ctx.engine("budget", { tokenId: zombi.id });
-      ctx.expect(to === from + 4, `sauvegarde ratée (${t.save.total}) : le Zombi s'éloigne de toute sa Vitesse, ${from} → ${to} cases`);
-      ctx.expect(budget?.reaction === 0, `sa Réaction est dépensée (${budget?.reaction})`);
+      ctx.expect(to === from + 4, `failed save (${t.save.total}): the Zombi moves away with its whole Speed, ${from} → ${to} squares`);
+      ctx.expect(budget?.reaction === 0, `its Reaction is spent (${budget?.reaction})`);
       fled = true;
     }
-    ctx.expect(fled, "une sauvegarde ratée du Zombi (20 essais au plus)");
+    ctx.expect(fled, "a failed save of the Zombi (20 tries at most)");
   }
 };

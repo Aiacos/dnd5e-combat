@@ -13,13 +13,13 @@ describe("§182 vision cones", () => {
 
   it("in the cone or at the back", () => {
     const eye = { x: 0, y: 0 };
-    expect(inCone(eye, 0, 120, [{ x: 0, y: 100 }])).toBe(true);          // devant (en bas)
+    expect(inCone(eye, 0, 120, [{ x: 0, y: 100 }])).toBe(true);          // in front (below)
     expect(inCone(eye, 0, 120, [{ x: 0, y: -100 }])).toBe(false);        // behind
     expect(inCone(eye, 0, 120, [{ x: 100, y: 100 }])).toBe(true);        // at 45°
     expect(inCone(eye, 0, 60, [{ x: 100, y: 100 }])).toBe(false);
     expect(inCone(eye, 180, 120, [{ x: 0, y: -100 }])).toBe(true);       // turned upward
     expect(inCone(eye, 0, 360, [{ x: 0, y: -100 }])).toBe(true);
-    expect(inCone(eye, 0, 90, [{ x: 0, y: -100 }, { x: 10, y: 100 }])).toBe(true);   // un coin suffit
+    expect(inCone(eye, 0, 90, [{ x: 0, y: -100 }, { x: 10, y: 100 }])).toBe(true);   // one corner is enough
   });
 
   it("setting: default, types, what cannot be read is ignored; round trip", () => {

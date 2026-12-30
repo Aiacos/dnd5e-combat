@@ -50,7 +50,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Guerrier", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -65,7 +65,7 @@ export default {
         for ( const w of r?.windows ?? [] ) {
           seen.add(w.id);
           if ( / — Zombi$/.test(w.title ?? "") ) return w;
-          ctx.log(`fenêtre « ${w.title} » : fermée`);
+          ctx.log(`window « ${w.title} »: closed`);
           await ctx.call("answer-dialog", { id: w.id }).catch(() => {});
         }
       }
@@ -76,21 +76,21 @@ export default {
     // --- Trait, rule, positions ---------------------------------------------------------------------------------------------
     const lent = await script(LEND, { attacker: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME, activity: ACTIVITY });
     ctx.restore(() => script(LEND, { attacker: zombie.id, identifier: IDENTIFIER, remove: true }).catch(() => {}));
-    if ( !ctx.expect(!!lent?.itemId, "trait prêté au Zombi") ) return;
+    if ( !ctx.expect(!!lent?.itemId, "trait lent to the Zombi") ) return;
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
     ctx.restore(() => script(TEMP, { tokenId: zombie.id, reset: true }).catch(() => {}));
     ctx.restore(() => script(PLACE, { tokenId: fighter.id, x: fighter.x, y: fighter.y }).catch(() => {}));
     await pause(800);
 
-    // 1. PV temporaires.
+    // 1. Temporary Hit Points.
     await script(TEMP, { tokenId: zombie.id, reset: true });
     const blocked = await script(TEMP, { tokenId: zombie.id, value: 10 });
-    ctx.expect(blocked === 0, `la nuée ne reçoit pas de PV temporaires (${blocked})`);
+    ctx.expect(blocked === 0, `the swarm receives no temporary HP (${blocked})`);
     await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: { sharesSpace: RULE.sharesSpace, targets: RULE.targets } });
     await pause(500);
     const witness = await script(TEMP, { tokenId: zombie.id, value: 10 });
-    ctx.expect(witness === 10, `témoin, sans la règle : 10 PV temporaires reçus (${witness})`);
+    ctx.expect(witness === 10, `witness, without the rule: 10 temporary HP received (${witness})`);
     await script(TEMP, { tokenId: zombie.id, reset: true });
     await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
     await pause(500);
@@ -98,7 +98,7 @@ export default {
     // 2 and 3. The target in the swarm's space, then outside it.
     const placed = await script(PLACE, { tokenId: fighter.id, x: zombie.x, y: zombie.y });
     await pause(800);
-    if ( !ctx.expect((placed?.x === zombie.x) && (placed?.y === zombie.y), `le Guerrier est dans la case du Zombi (${JSON.stringify(placed)} ; Zombi ${zombie.x},${zombie.y})`) ) return;
+    if ( !ctx.expect((placed?.x === zombie.x) && (placed?.y === zombie.y), `the Guerrier is in the Zombi's square (${JSON.stringify(placed)}; Zombi ${zombie.x},${zombie.y})`) ) return;
     const use = target => ctx.use({ tokenId: zombie.id, itemId: lent.itemId, activityType: "utility", consume: false, targetTokenIds: [target.id],
       usageConfig: { [MODULE_ID]: { confirmed: false } } });
     const usages = async since => (await ctx.messagesSince(since)).filter(m => (m.type === "usage") || m.flags?.dnd5e?.activity);
@@ -106,21 +106,21 @@ export default {
     let since = await ctx.lastMessageId();
     await use(fighter);
     const inside = await legality(3000);
-    if ( inside ) { ctx.log(`fenêtre inattendue : ${JSON.stringify(inside).slice(0, 300)}`); await ctx.call("answer-dialog", { id: inside.id, button: "cancel" }).catch(() => {}); }
+    if ( inside ) { ctx.log(`unexpected window: ${JSON.stringify(inside).slice(0, 300)}`); await ctx.call("answer-dialog", { id: inside.id, button: "cancel" }).catch(() => {}); }
     await pause(1000);
-    ctx.expect(!inside, "dans l'espace de la nuée : aucune fenêtre de légalité");
-    ctx.expect((await usages(since)).length > 0, "la capacité est utilisée sur le Guerrier");
+    ctx.expect(!inside, "in the swarm's space: no legality window");
+    ctx.expect((await usages(since)).length > 0, "the feature is used on the Guerrier");
 
     since = await ctx.lastMessageId();
     await use(bandit);
     const outside = await legality(6000);
-    if ( !ctx.expect(!!outside, "hors de l'espace : la fenêtre de légalité s'ouvre") ) return;
-    ctx.expect(JSON.stringify(outside).includes("Bandit"), `elle nomme le Bandit (${JSON.stringify(outside).slice(0, 300)})`);
+    if ( !ctx.expect(!!outside, "outside the space: the legality window opens") ) return;
+    ctx.expect(JSON.stringify(outside).includes("Bandit"), `it names the Bandit (${JSON.stringify(outside).slice(0, 300)})`);
     await ctx.call("answer-dialog", { id: outside.id, button: "cancel" });
     await pause(1200);
-    ctx.expect(!(await usages(since)).length, "renoncé : aucune carte d'utilisation");
+    ctx.expect(!(await usages(since)).length, "given up: no usage card");
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

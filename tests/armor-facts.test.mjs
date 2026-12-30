@@ -60,7 +60,7 @@ describe("§491: pure rule", () => {
 
 /* -------------------------------------------- */
 
-describe("§491 : le fait `target.wearsArmor`", () => {
+describe("§491: the fact `target.wearsArmor`", () => {
   let factsFor, armorPieces, KNOWN_FACTS;
   beforeAll(async () => {
     globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
@@ -94,7 +94,7 @@ describe("§491 : le fait `target.wearsArmor`", () => {
     expect(hide["target.wearsArmor"](true)).toBe(true);
     expect(forged["target.wearsArmor"]({ material: "metal" })).toBe(true);
   });
-  it("sans cible : ne porte rien", () => {
+  it("no target: wears nothing", () => {
     expect(factsFor({})["target.wearsArmor"](false)).toBe(true);
   });
   it("an Advantage declaration on the metal-armored target is valid and holds", () => {

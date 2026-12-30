@@ -215,7 +215,7 @@ export function rayBlocker(from, to, { posA, posB, windows=false }={}) {
     const wall = wallKindBetween({ x: a.x, y: a.y, elevation: eyeA }, { x: b.x, y: b.y, elevation: eyeA }, level, { observer });
     if ( wall === "wall" ) return "wall";
     if ( surfaces && (scene.testSurfaceCollision({ x: a.x, y: a.y, elevation: eyeA }, { x: b.x, y: b.y, elevation: eyeB }, { type: "move", mode: "any" }) === true) ) return "surface";
-    return wall;   // §468 : "grate" ou false
+    return wall;   // §468: "grate" or false
   };
 }
 

@@ -101,7 +101,7 @@ export function sideOf(token, { disposition }={}) {
   };
 }
 
-/** Ennemis ? (factions, sinon Amical contre Hostile) */
+/** Enemies? (factions, otherwise Friendly against Hostile) */
 export function areEnemies(a, b) {
   return hostileSides(sideOf(a), sideOf(b));
 }

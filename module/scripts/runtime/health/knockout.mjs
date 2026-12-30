@@ -22,7 +22,7 @@ export const SURPRISE_SETTING = "surpriseFromStealth";
 export const WAKE_QUERY = `${MODULE_ID}.wake`;
 
 /* -------------------------------------------- */
-/*  Assommer                                    */
+/*  Knocking out                                */
 /* -------------------------------------------- */
 
 /** Wakes a knocked-out creature: no longer Unconscious, flag removed. Returns false if it was not. Owner or GM. */

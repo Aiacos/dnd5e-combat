@@ -52,7 +52,7 @@ let lastRouterError = null;
 const consoleGroups = [];
 
 /* -------------------------------------------- */
-/*  Filtre                                      */
+/*  Filter                                      */
 /* -------------------------------------------- */
 
 /** A suite package: title "DAS · …" or registered by `api.debug.register`. Before the modules are read: yes. */
@@ -97,7 +97,7 @@ export function replayEarly() {
 export function recordError(entry) {
   let { kind="error", message="", stack="", label=null, hook=null, module=null } = entry;
   if ( !state.enabled || state.busy ) return null;
-  if ( isBrowserNoise(message) ) return null;   // bruit connu du navigateur (ResizeObserver) : l'erreur de personne
+  if ( isBrowserNoise(message) ) return null;   // known browser noise (ResizeObserver): nobody's error
   if ( !modulesReadable() ) {
     if ( early.length < 50 ) early.push({ ...entry });
     return null;
@@ -259,7 +259,7 @@ export function uninstallCapture() {
 /** On a client that is not the active GM: sends what is new. Keeps the send for later if there is no GM. */
 export async function flush() {
   const gm = globalThis.game?.users?.activeGM;
-  if ( gm?.isSelf ) return false;      // le MJ actif garde tout chez lui
+  if ( gm?.isSelf ) return false;      // the active GM keeps everything on their side
   state.pending = state.pending.concat(errors.delta()).slice(-200);
   if ( !state.pending.length || !gm?.active ) return false;
   const items = state.pending;
@@ -280,7 +280,7 @@ export function receive({ userId: from, items }={}, { user=null }={}) {
   if ( user && !user.isSelf ) from = user.id;
   errors.merge(items.slice(0, 200), from ?? null);
   for ( const fn of listeners ) {
-    try { fn(null, true); } catch { /* idem */ }
+    try { fn(null, true); } catch { /* same */ }
   }
   return true;
 }
@@ -415,7 +415,7 @@ export function knownRepos() {
 }
 
 /* -------------------------------------------- */
-/*  Le rapport                                  */
+/*  The report                                  */
 /* -------------------------------------------- */
 
 /** The users' roles, in English (the issues' language): "GM", "Player 1"… */
@@ -542,7 +542,7 @@ export function reportRepos(report) {
 }
 
 /* -------------------------------------------- */
-/*  Inscription                                 */
+/*  Registration                                */
 /* -------------------------------------------- */
 
 /** At `init`, even on standby and at any automation level: settings, requests, trail, escalation. */

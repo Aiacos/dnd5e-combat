@@ -53,15 +53,15 @@ export default {
       await ctx.call("previous-turn", { combatId: ctx.ownCombat });
       await new Promise(r => setTimeout(r, 1500));
     }
-    ctx.expect((await current()) === warrior.id, "combat : au tour du Guerrier");
+    ctx.expect((await current()) === warrior.id, "combat: on the Guerrier's turn");
     const gwm = await hitWith(warrior, "greatsword", "attack");
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
-    if ( !gwm ) ctx.expect(false, "Maître d'armes lourdes : aucun toucher en 20 essais");
+    if ( !gwm ) ctx.expect(false, "Maître d'armes lourdes: no hit in 20 tries");
     else ctx.expect(gwm.formula.split(" | ").slice(1).some(f => f.trim() === String(prof)),
-      `Maître d'armes lourdes : un jet de + ${prof} (bonus de maîtrise) s'ajoute — « ${gwm.formula} »`);
+      `Maître d'armes lourdes: a roll of + ${prof} (proficiency bonus) is added — « ${gwm.formula} »`);
 
-    // --- Voile spirituel -----------------------------------------------------------------------------------------
+    // --- Spirit Shroud -------------------------------------------------------------------------------------------
     const itemData = {
       name: "Voile spirituel (scénario)", type: "feat", img: "icons/svg/aura.svg",
       system: { identifier: "spirit-shroud" },
@@ -73,13 +73,13 @@ export default {
     const mPos = await ctx.position(mage);
     await ctx.call("move-token", { tokenId: zombi.id, x: mPos.x - grid, y: mPos.y, elevation: mPos.elevation });
     const near = await hitWith(mage, "ray-of-frost", "attack");
-    if ( !near ) ctx.expect(false, "Voile spirituel : aucun toucher à 5 ft en 20 essais");
+    if ( !near ) ctx.expect(false, "Voile spirituel: no hit at 5 ft in 20 tries");
     else ctx.expect(near.damages.some(d => d.type === "necrotic") || /necrotic/.test(near.formula),
-      `Voile spirituel à 5 ft : dégâts nécrotiques ajoutés (${JSON.stringify(near.damages.map(d => d.type))}, « ${near.formula} »)`);
+      `Voile spirituel at 5 ft: necrotic damage added (${JSON.stringify(near.damages.map(d => d.type))}, « ${near.formula} »)`);
     await ctx.call("move-token", { tokenId: zombi.id, x: mPos.x - 3 * grid, y: mPos.y, elevation: mPos.elevation });
     const far = await hitWith(mage, "ray-of-frost", "attack");
-    if ( !far ) ctx.expect(false, "Voile spirituel : aucun toucher à 15 ft en 20 essais");
+    if ( !far ) ctx.expect(false, "Voile spirituel: no hit at 15 ft in 20 tries");
     else ctx.expect(!far.damages.some(d => d.type === "necrotic") && !/necrotic/.test(far.formula),
-      `Voile spirituel à 15 ft : rien d'ajouté (${JSON.stringify(far.damages.map(d => d.type))})`);
+      `Voile spirituel at 15 ft: nothing added (${JSON.stringify(far.damages.map(d => d.type))})`);
   }
 };

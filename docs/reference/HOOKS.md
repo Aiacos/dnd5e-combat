@@ -32,7 +32,7 @@ qui nomme le hook, sinon juste avant la ligne d'émission (la première qui en a
 | `dnd5e-combat.forced` | oui | `{ actor, item, reasons, targets, user: game.user }` | `runtime/engine/forced.mjs` | §408 | §408: on the client of whoever overrides an engine refusal, before any warning: `({ actor, item, reasons, targets, user })`. Cancellable: `false` and the engine warns nobody (no floating text, no alert to the GM). |
 | `dnd5e-combat.gmAlert` | oui | `{ text, item: itemName, actor: actorDoc }` | `runtime/table/gm-alert.mjs` | §364 | §364: on the active GM, before posting a GM alert (and only if the `gmAlerts` setting is on): `({ text, item, actor })` — `item` the item's name, `actor` the actor or null. Cancelable: `false` and neither card nor banne… |
 | `dnd5e-combat.gmQueue` |  | `now` | `runtime/table/gm-queue.mjs` | §421 | §421: on a GM, when a line of their queue arrives, leaves or gets its label: `(queue)`, `{ mine, players, blocked, count }` — what the engine asks of them, the players awaited, the actions whose author left. A line: `{… |
-| `dnd5e-combat.groundMenu` |  | `entries, context` | `ui/menu-entries-place.mjs` | §243 | §243 : `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`. Placed before the engine's entries; a listener only pushes (the hook fires several ti… |
+| `dnd5e-combat.groundMenu` |  | `entries, context` | `ui/menu-entries-place.mjs` | §243 | §243: `(entries, { token, point })`, a square's menu (right-click, `api.ui.groundMenu`): push `{ icon, label, run(event), group? }`. Placed before the engine's entries; a listener only pushes (the hook fires several tim… |
 | `dnd5e-combat.groupRoll` |  | `{ ...shown, final, cancelled }` | `runtime/rolls/group-roll.mjs` | §242 | §242: on each client, at each change of a requested-rolls card: the card's point (DC removed for a player when it is hidden), with `final` (true once, when everyone has rolled or it is cancelled) and `cancelled`. Read-o… |
 | `dnd5e-combat.groupRollPrompt` |  | `prompt` | `runtime/rolls/group-roll.mjs` | §242 | §242: on the player who must roll, before opening the roll window: `(prompt)` (fields described above). An interface that takes the request puts the promise of its outcome in `prompt.result`; with no taker, dnd5e's wind… |
 | `dnd5e-combat.hit` |  | `decision` | `adapter/attack/criticals.mjs` | §207 | §207: on the attacker's client, on a critical hit, before the damage: `(decision)`, `{ actor, activity, target, mode }`. A listener may change `decision.mode`: "standard" (doubled dice), "choice", "table" or "plain" (no… |
@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-177 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+179 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -832,6 +832,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.postAttackRollConfiguration`
 
 1. attack roll range _(stop)_
+2. effect end on a two-handed attack: not played
 
 ### `dnd5e.postBuildDamageRollConfig`
 
@@ -842,6 +843,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 1. critical hit: extra dice apart for the critical targets (#269) _(stop)_
 2. once per cast: bonus not marked _(stop)_
 3. Elemental Adept: 1s not counted as 2s _(stop)_
+
+### `dnd5e.postDeathSaveRollConfiguration`
+
+1. Death Saving Throw: one per turn _(stop)_
 
 ### `dnd5e.postRollConfiguration`
 
@@ -972,7 +977,6 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. standing mastery not applied _(stop)_
 8. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
 9. weapon ability: the offered ability not used _(stop)_
-10. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
@@ -1005,7 +1009,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.preRollDeathSaveV2`
 
-1. Survivor: death saves _(stop)_
+1. Death Saving Throw: one per turn _(stop)_
+2. Survivor: death saves _(stop)_
 
 ### `dnd5e.preRollHitDieV2`
 
@@ -1157,6 +1162,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.teleport`
 
 1. teleport: destination _(stop)_
+
+### `dnd5e.transformActorV2`
+
+1. premium data: reaches of a form not fixed
 
 ### `dropCanvasData`
 

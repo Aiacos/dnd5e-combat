@@ -4,7 +4,7 @@ import { SHIPPED } from "../module/scripts/content/index.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
 /** §436: dnd5e 6.1's antimagic — what is magical, what the field forbids, what the engine marks. */
-describe("§436 : antimagie", () => {
+describe("§436: antimagic", () => {
   it("the system's names", () => {
     expect(ANTIMAGIC_STATUS).toBe("antimagic");
     expect(ANTIMAGIC_BEHAVIOR).toBe("dnd5e.antimagic");
@@ -35,7 +35,7 @@ describe("§436 : antimagie", () => {
   it("forceable: refused by dnd5e only because the field removes magic", () => {
     const base = { inAntimagic: true, canUse: false, itemCanUse: true, requireMagic: true, magicAvailable: false, magicalUse: true };
     expect(blockedByAntimagic(base)).toBe(true);
-    expect(blockedByAntimagic({ ...base, inAntimagic: false })).toBe(false);          // hors du champ
+    expect(blockedByAntimagic({ ...base, inAntimagic: false })).toBe(false);          // outside the field
     expect(blockedByAntimagic({ ...base, canUse: true })).toBe(false);                // dnd5e allows it: engine legality is enough
     expect(blockedByAntimagic({ ...base, requireMagic: false })).toBe(false);         // hidden for something else
     expect(blockedByAntimagic({ ...base, magicAvailable: true })).toBe(false);
@@ -59,7 +59,7 @@ describe("§436 : antimagie", () => {
   });
 });
 
-describe("§436 : le contenu de l'antimagie", () => {
+describe("§436: the antimagic content", () => {
   it("magical monster abilities, antimagic areas, duration of the Cone", () => {
     for ( const id of ["eye-rays", "teleport", "etherealness", "possession", "telekinetic-thrust", "shape-shift", "roar"] ) expect(SHIPPED[id].magical).toBe(true);
     expect(SHIPPED["shape-shift"]?.magical).toBe(true);   // added at the user's request (2026-11-14)

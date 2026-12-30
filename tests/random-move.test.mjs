@@ -5,7 +5,7 @@ import { validateEntry, MOVE_MODES, MOVE_DIRECTIONS } from "../module/scripts/co
 const step = extra => ({ triggers: [{ on: "failedSave", do: [{ type: "move", mode: "random", distance: 5, units: "ft", ...extra }] }] });
 
 describe("§497: direction of a random move", () => {
-  it("d4 nord, sud, est, ouest (Infestation)", () => {
+  it("d4 north, south, east, west (Infestation)", () => {
     const dirs = ["n", "s", "e", "w"];
     expect(randomDie(dirs)).toBe(4);
     expect([1, 2, 3, 4].map(f => randomDirection(dirs, f))).toEqual([
@@ -34,7 +34,7 @@ describe("§497: schema of the move random step", () => {
     expect(validateEntry(step({ ifBlocked: "stop" }), { at: "x." })).toEqual([]);
   });
 
-  it("refuse les formes fausses", () => {
+  it("refuses the wrong forms", () => {
     const bad = extra => validateEntry(step(extra), { at: "x." }).join(" | ");
     expect(bad({ directions: [] })).toMatch(/directions/);
     expect(bad({ directions: ["up"] })).toMatch(/directions/);

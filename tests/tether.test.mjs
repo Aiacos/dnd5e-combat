@@ -9,16 +9,16 @@ describe("Enchanted trait: breaking the link", () => {
   it("beyond the range", () => {
     expect(tetherBreak({ distance: 65, maxRange: 60, totalCover: false })).toBe("range");
   });
-  it("abri total", () => {
+  it("Total Cover", () => {
     expect(tetherBreak({ distance: 20, maxRange: 60, totalCover: true })).toBe("cover");
   });
-  it("distance inconnue : seul l'abri juge", () => {
+  it("unknown distance: only cover decides", () => {
     expect(tetherBreak({ distance: null, maxRange: 60, totalCover: false })).toBe(null);
   });
 });
 
 describe("schema: ranges, tether", () => {
-  it("valides", () => {
+  it("valid", () => {
     expect(validateEntry({
       ranges: { dnd5eactivity000: { value: 60, units: "ft" } },
       tether: { attack: "dnd5eactivity000", activity: "ffuqn0xdclG9YAQt", range: { value: 60, units: "ft" } }

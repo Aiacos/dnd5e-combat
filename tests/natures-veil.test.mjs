@@ -7,7 +7,7 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { effectEndsNow } from "../module/scripts/core/effects/effect-ends.mjs";
 
-describe("Voile de la nature", () => {
+describe("Nature's Veil", () => {
   it("the item's effect ends at the end of the Ranger's next turn", () => {
     expect(CONTENT["natures-veil"].effectEnds).toEqual({ NOSQczI2MCQ5Ha8F: "casterTurnEnd" });
     expect(validateEntry(CONTENT["natures-veil"])).toEqual([]);

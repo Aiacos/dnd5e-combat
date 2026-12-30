@@ -22,9 +22,9 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const packs = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "");
-    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !packs.includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -87,12 +87,12 @@ export default {
       const { result: r, asked } = await answering(ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null));
       if ( r?.targets?.find(x => x.name === "Cible")?.hit !== true ) continue;
       await pause(2500);
-      ctx.expect(asked > 0, "la distance de la traction est demandée à l'auteur");
+      ctx.expect(asked > 0, "the pull distance is asked of the author");
       const n = await column(t0);
-      ctx.expect(n === -1, `Tentacule, touché, 1,50 m choisi : la Cible avance d'une case vers le Lanceur (${n})`);
+      ctx.expect(n === -1, `Tentacule, hit, 1.5 m chosen: the Cible moves one square toward the Lanceur (${n})`);
       checked = true;
     }
-    ctx.expect(checked, "le Tentacule touche (20 essais au plus)");
+    ctx.expect(checked, "the Tentacule hits (20 tries at most)");
     await ctx.engine("setting", { key: "npcChoices", value: npc.before });   // the Implosion, further down, plays the default setting: no window
 
     // Deadly Leap: the push of the success.
@@ -107,15 +107,15 @@ export default {
       const save = r?.targets?.find(x => x.name === "Cible")?.save;
       await pause(2500);
       const n = await column(t0);
-      if ( save?.success === false ) { ctx.expect(n === 0, `Saut mortel, échec : pas de poussée (${n})`); continue; }
+      if ( save?.success === false ) { ctx.expect(n === 0, `Saut mortel, failure: no push (${n})`); continue; }
       if ( save?.success !== true ) continue;
-      ctx.expect(n === 1, `Saut mortel, réussite : la Cible est repoussée d'une case (${n})`);
+      ctx.expect(n === 1, `Saut mortel, success: the Cible is pushed back one square (${n})`);
       checked = true;
     }
-    ctx.expect(checked, "la Cible réussit la sauvegarde du Saut mortel (20 essais au plus)");
+    ctx.expect(checked, "the Cible succeeds on the Saut mortel save (20 tries at most)");
 
     // Implosion: toward the center of the Sphere.
-    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft absent : Implosion non jouée"); return; }
+    if ( !packs.includes("dnd-ravenloft-horrors-within.actors") ) { ctx.log("Ravenloft missing: Implosion not played"); return; }
     const implode = await lend(IMPLODE);
     checked = false;
     for ( let i = 0; (i < 20) && !checked; i++ ) {
@@ -130,10 +130,10 @@ export default {
       if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== false ) continue;
       await pause(2500);
       const n = await column(t0);
-      ctx.expect(n === 3, `Implosion, échec : la Cible est tirée jusqu'au centre de la Sphère (${n} case(s), 3 attendues)`);
+      ctx.expect(n === 3, `Implosion, failure: the Cible is pulled to the center of the Sphere (${n} square(s), 3 expected)`);
       checked = true;
     }
-    ctx.expect(checked, "la Cible rate la sauvegarde de l'Implosion (20 essais au plus)");
+    ctx.expect(checked, "the Cible fails the Implosion save (20 tries at most)");
   }
 };
 

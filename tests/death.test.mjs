@@ -61,7 +61,7 @@ describe("after a death saving throw", () => {
   });
 });
 
-import { deadFollowsWrite, downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
+import { deadFollowsWrite, deadComesFromDamage, downedStatus, isDead } from "../module/scripts/core/health/death.mjs";
 
 describe("§17.1: the mandatory condition at 0 HP", () => {
   it("ordinary NPC at 0 HP: Dead; PC: Unconscious; three failures: Dead", () => {
@@ -83,7 +83,7 @@ describe("§17.1: the mandatory condition at 0 HP", () => {
 
 import { canStabilize } from "../module/scripts/core/health/death.mjs";
 
-describe("§50 : stabiliser (trousse de soins)", () => {
+describe("§50: stabilizing (Healer's Kit)", () => {
   it("at 0 HP, neither dead nor already stable", () => {
     expect(canStabilize({ hp: 0, statuses: ["unconscious"] })).toBe(true);
     expect(canStabilize({ hp: 3, statuses: [] })).toBe(false);
@@ -106,5 +106,22 @@ describe("§711: Dead has a single writer at a death by failures", () => {
   it("the write that Dead follows is one `downedStatus` answers Dead to", () => {
     const { failures } = damageAtZero({ hp: 0, max: 30, through: 5, failures: 2, saves: true });
     expect(downedStatus({ hp: 0, saves: true, statuses: ["unconscious"], failures })).toBe("dead");
+  });
+});
+
+describe("Core#514: an instant kill does not set Dead where the damage already sets it", () => {
+  const ordinary = { before: 3, saves: false, survives: false, leftAlone: false };
+  it("instant death or a third failure: the damage sets it", () => {
+    expect(deadComesFromDamage({ ...ordinary, saves: true, killed: true })).toBe(true);
+    expect(deadComesFromDamage({ ...ordinary, before: 0, saves: true, killed: true })).toBe(true);
+  });
+  it("a creature that dies at 0 HP: the HP write sets it", () => {
+    expect(deadComesFromDamage(ordinary)).toBe(true);
+  });
+  it("contraries: death saves, surviving at 0, left to another rule, already at 0 — the rule still sets it", () => {
+    expect(deadComesFromDamage({ ...ordinary, saves: true })).toBe(false);
+    expect(deadComesFromDamage({ ...ordinary, survives: true })).toBe(false);
+    expect(deadComesFromDamage({ ...ordinary, leftAlone: true })).toBe(false);
+    expect(deadComesFromDamage({ ...ordinary, before: 0 })).toBe(false);
   });
 });

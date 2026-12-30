@@ -22,7 +22,7 @@ describe("pact weapon: the rewritten enchantment", () => {
     expect(out.some(c => c.key === "activities[attack].attack.ability")).toBe(false);
     expect(out.find(c => c.key === "system.proficient")).toBeTruthy();
   });
-  it("radiant : le type remplace celui de l'arme (base et polyvalent)", () => {
+  it("radiant: the type replaces the weapon's (base and versatile)", () => {
     const out = rewritePactChanges(PHB, { ...rule, chosen: "radiant" }).filter(c => c.key.startsWith("system.damage"));
     expect(out).toEqual([
       { key: "system.damage.base.types", type: "override", value: "radiant", phase: "initial" },

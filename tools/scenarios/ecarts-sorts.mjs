@@ -72,7 +72,7 @@ export default {
     if ( wanted("repli") ) {
       await ctx.ensureItem(caster, PHB("phbsplExpeditiou"));
       const fight = await ctx.startCombat([caster, target]);
-      // Le lanceur ne referme que le dernier combat ouvert (`ctx.ownCombat`) : celui-ci se referme ici.
+      // The launcher only closes the last combat opened (`ctx.ownCombat`): this one is closed here.
       ctx.restore(() => (fight?.id ? ctx.call("end-combat", { combatId: fight.id }).catch(() => {}) : null));
       // The caster's turn: Dash is paid with its action.
       await ctx.call("run-script", { code: `const c = game.combats.find(x => x.combatants.some(k => k.tokenId === "${caster.id}")); const i = c.turns.findIndex(k => k.tokenId === "${caster.id}"); await c.update({ turn: i }); return i;` });
@@ -83,9 +83,9 @@ export default {
       const afterBonus = await ctx.engine("budget", { tokenId: caster.id });
       await ctx.call("run-script", { code: `const t = canvas.scene.tokens.get("${caster.id}"); return game.modules.get("dnd5e-combat").api.basics.take(t.actor, "dash");` });
       const afterAction = await ctx.engine("budget", { tokenId: caster.id });
-      ctx.expect((afterBonus?.dashes ?? (afterBonus?.dashed ? 1 : 0)) === 1, `Repli expéditif : un Foncer (${afterBonus?.dashes}, action Bonus ${afterBonus?.bonus})`);
-      ctx.expect(afterAction?.dashes === 2, `puis Foncer avec l'action : deux Foncer (${afterAction?.dashes}, action ${afterAction?.action})`);
-      ctx.expect(afterAction?.cap === speed * 3 || afterAction?.cap === null, `déplacement du tour : trois fois la Vitesse (${afterAction?.cap} pour ${speed})`);
+      ctx.expect((afterBonus?.dashes ?? (afterBonus?.dashed ? 1 : 0)) === 1, `Repli expéditif: one Foncer (${afterBonus?.dashes}, Bonus Action ${afterBonus?.bonus})`);
+      ctx.expect(afterAction?.dashes === 2, `then Foncer with the action: two Foncer (${afterAction?.dashes}, action ${afterAction?.action})`);
+      ctx.expect(afterAction?.cap === speed * 3 || afterAction?.cap === null, `movement of the turn: three times the Speed (${afterAction?.cap} for ${speed})`);
     }
 
     // ---- Maze ----
@@ -96,14 +96,14 @@ export default {
       if ( u.usageMessageId ) await ctx.settle(u.usageMessageId).catch(() => null);
       await pause(1500);
       const on = await ctx.effectsFrom(target, "maze");
-      ctx.expect(on.length > 0, `Dédale : « Banished » posé d'office sur la Cible (${on.map(e => e.name).join(", ") || "rien"})`);
-      ctx.expect(await hidden(ctx, target), "Dédale : la Cible quitte la scène (cachée)");
+      ctx.expect(on.length > 0, `Dédale: « Banished » placed automatically on the Cible (${on.map(e => e.name).join(", ") || "nothing"})`);
+      ctx.expect(await hidden(ctx, target), "Dédale: the Cible leaves the scene (hidden)");
       await ctx.removeEffectsFrom(target, "maze");
       await pause(1500);
-      ctx.expect(!(await hidden(ctx, target)), "Dédale fini : la Cible revient");
+      ctx.expect(!(await hidden(ctx, target)), "Dédale over: the Cible comes back");
     }
 
-    // ---- Parole divine ----
+    // ---- Divine Word ----
     if ( wanted("parole") ) {
       await ctx.ensureItem(caster, PHB("phbsplDivineWord"));
       await setType(ctx, target, "fiend");
@@ -117,9 +117,9 @@ export default {
         if ( t?.save?.success !== false ) continue;
         failed = true;
         await pause(1500);
-        ctx.expect(await hidden(ctx, target), "Parole divine : le Fiélon à 999 PV qui rate est renvoyé (caché)");
+        ctx.expect(await hidden(ctx, target), "Parole divine: the Fiélon at 999 HP that fails is sent back (hidden)");
       }
-      if ( !failed ) ctx.expect(false, "Parole divine : aucun échec en 20 essais");
+      if ( !failed ) ctx.expect(false, "Parole divine: no failure in 20 tries");
       await unhide(ctx, target);
     }
 
@@ -136,9 +136,9 @@ export default {
         if ( r?.targets?.find(x => x.name === "Cible")?.save?.success !== false ) continue;
         failed = true;
         await pause(1500);
-        ctx.expect(await hidden(ctx, target), "Renvoi : le Fiélon qui rate est renvoyé (caché)");
+        ctx.expect(await hidden(ctx, target), "Renvoi: the Fiélon that fails is sent back (hidden)");
       }
-      if ( !failed ) ctx.expect(false, "Renvoi : aucun échec en 20 essais");
+      if ( !failed ) ctx.expect(false, "Renvoi: no failure in 20 tries");
       await unhide(ctx, target);
     }
 
@@ -156,11 +156,11 @@ export default {
       await walk(home.x + grid);
       await pause(1500);
       const near = await ctx.position(target);
-      ctx.expect(Math.round((near.x - home.x) / grid) === 1, `Duel forcé : un pas à 25 ft du lanceur passe (${Math.round((near.x - home.x) / grid)} case)`);
+      ctx.expect(Math.round((near.x - home.x) / grid) === 1, `Duel forcé: a step to 25 ft from the caster passes (${Math.round((near.x - home.x) / grid)} square)`);
       await walk(home.x + 5 * grid);
       await pause(1500);
       const far = await ctx.position(target);
-      ctx.expect(far.x === near.x, `Duel forcé : un pas à 45 ft du lanceur est refusé (${Math.round((far.x - home.x) / grid)} cases)`);
+      ctx.expect(far.x === near.x, `Duel forcé: a step to 45 ft from the caster is refused (${Math.round((far.x - home.x) / grid)} squares)`);
     }
 
     // ---- Petrification ----
@@ -171,9 +171,9 @@ export default {
       const u = await ctx.use({ tokenId: caster.id, identifier: "flesh-to-stone", targetTokenIds: [golem.id] });
       const r = await ctx.settle(u.usageMessageId).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Créature artificielle");
-      ctx.expect(t?.save?.success === true && (t.save.auto ?? "").startsWith("type:"), `Pétrification : la Créature artificielle réussit d'office (${JSON.stringify(t?.save)})`);
+      ctx.expect(t?.save?.success === true && (t.save.auto ?? "").startsWith("type:"), `Pétrification: the Créature artificielle succeeds automatically (${JSON.stringify(t?.save)})`);
       const on = (await ctx.effectsFrom(golem, "flesh-to-stone")).map(e => e.name);
-      ctx.expect(!on.some(n => /Turning to Stone|Pétrifi/i.test(n)), `pas d'Entravé de l'échec (${on.join(", ") || "aucun effet"})`);
+      ctx.expect(!on.some(n => /Turning to Stone|Pétrifi/i.test(n)), `no Entravé from the failure (${on.join(", ") || "no effect"})`);
     }
 
     // ---- Eyebite ----
@@ -191,9 +191,9 @@ export default {
         const again = await ctx.use({ tokenId: caster.id, identifier: "eyebite", activityId: "3PZbzzH8sBJl3heA", targetTokenIds: [target.id] });
         const r2 = again.usageMessageId ? await ctx.settle(again.usageMessageId).catch(() => null) : null;
         const t2 = r2?.targets?.find(x => x.name === "Cible");
-        ctx.expect(!r2 || !t2 || t2.unaffected, `Mauvais œil : la Cible qui a réussi n'est plus affectée (${t2 ? JSON.stringify({ unaffected: t2.unaffected, save: t2.save?.success }) : "aucune résolution"})`);
+        ctx.expect(!r2 || !t2 || t2.unaffected, `Mauvais œil: the Cible that succeeded is no longer affected (${t2 ? JSON.stringify({ unaffected: t2.unaffected, save: t2.save?.success }) : "no resolution"})`);
       }
-      if ( !saved ) ctx.expect(false, "Mauvais œil : aucune réussite en 20 essais");
+      if ( !saved ) ctx.expect(false, "Mauvais œil: no success in 20 tries");
     }
 
     // ---- Raise Dead ----
@@ -207,9 +207,9 @@ export default {
       await ctx.engine("longRest", { tokenId: hero.id });
       await pause(1500);
       const after = await ctx.effectsFrom(hero, "raise-dead");
-      ctx.expect(before.length === 4, `Rappel à la vie : quatre effets de −1 posés (${before.length})`);
-      ctx.expect(after.length === 3, `un Repos long en retire un (${after.length} restants : ${after.map(e => e.name).join(", ")})`);
-      ctx.expect(!after.some(e => /Day 4|Jour 4/.test(e.name)), "le jour 4 tombe le premier");
+      ctx.expect(before.length === 4, `Rappel à la vie: four −1 effects placed (${before.length})`);
+      ctx.expect(after.length === 3, `a Long Rest removes one (${after.length} left: ${after.map(e => e.name).join(", ")})`);
+      ctx.expect(!after.some(e => /Day 4|Jour 4/.test(e.name)), "day 4 drops first");
     }
 
     // ---- Steel Wind Strike: the teleportation offered after the attacks ----
@@ -226,7 +226,7 @@ export default {
           return ok ? { button: ok.action } : null;
         }, { tail: 30 });
       ctx.expect(run.seen.some(d => (d.buttons ?? []).some(b => b.action === "stay")),
-        `Frappe du vent d'acier : la téléportation près d'une cible est proposée (${run.seen.map(d => d.title).join(" | ") || "aucune fenêtre"})`);
+        `Frappe du vent d'acier: the teleport next to a target is offered (${run.seen.map(d => d.title).join(" | ") || "no window"})`);
     }
 
     // ---- Enthrall: automatic success of a creature being fought ----
@@ -237,7 +237,7 @@ export default {
       const u = await ctx.use({ tokenId: caster.id, identifier: "enthrall", targetTokenIds: [target.id] });
       const r = await ctx.settle(u.usageMessageId).catch(() => null);
       const t = r?.targets?.find(x => x.name === "Cible");
-      ctx.expect(t?.save?.success === true && t.save.auto === "fighting", `Discours captivant : la Cible combattue réussit d'office (${JSON.stringify(t?.save)})`);
+      ctx.expect(t?.save?.success === true && t.save.auto === "fighting", `Discours captivant: the Cible being fought succeeds automatically (${JSON.stringify(t?.save)})`);
     }
 
     // ---- Circle of Power: nothing on a successful save against magic ----
@@ -253,7 +253,7 @@ export default {
       if ( (circle?.effects ?? []).some(e => e._id === "WuYsg2mftQltuDIK") || !remote ) {
         await ctx.engine("placeItemEffect", { tokenId: target.id, casterId: caster.id, itemId: circleId, effectId: "WuYsg2mftQltuDIK" });
       } else {
-        ctx.log(`forme 3.0.0 : effet du compendium ${remote}`);
+        ctx.log(`3.0.0 form: compendium effect ${remote}`);
         await ctx.engine("placeItemEffect", { tokenId: target.id, casterId: caster.id, itemId: circleId, uuid: remote });
       }
       const grid = await ctx.gridSize();
@@ -268,9 +268,9 @@ export default {
         if ( t?.save?.success !== true ) { await ctx.setHp(target, before); continue; }
         checked = true;
         const after = await ctx.hp(target);
-        ctx.expect(after === before, `Cercle de pouvoir : Boule de feu réussie → aucun dégât (${before} → ${after})`);
+        ctx.expect(after === before, `Cercle de pouvoir: Boule de feu succeeded → no damage (${before} → ${after})`);
       }
-      if ( !checked ) ctx.expect(false, "Cercle de pouvoir : aucune réussite en 20 essais");
+      if ( !checked ) ctx.expect(false, "Cercle de pouvoir: no success in 20 tries");
     }
   }
 };

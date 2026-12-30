@@ -20,7 +20,7 @@ const [packs="F:/Foundry V14/Data/modules/dnd-players-handbook/packs", fr="../Fo
 const PACKS = { spells: "Sorts", feats: "Dons", classes: "Aptitudes de classe", origins: "Origines", equipment: "Objets" };
 const tmp = mkdtempSync(join(tmpdir(), "historique-"));
 
-/* ---- les items et leurs noms ---- */
+/* ---- the items and their names ---- */
 const items = [];
 for ( const pack of Object.keys(PACKS) ) {
   const copy = join(tmp, pack);
@@ -90,7 +90,7 @@ if ( existsSync("prive/balayages") ) {
   }
 }
 
-/* ---- l'index ---- */
+/* ---- the index ---- */
 const out = ["# Historique par item", "",
   `Généré le ${new Date().toISOString().slice(0, 10)} par \`tools/historique-items.mjs\` — ne pas modifier à la main. Pour chaque item du Manuel des`,
   "joueurs : son entrée au moteur (clés de `CONTENT`), son statut au relevé de lecture, les sections du `SPEC.md` qui le citent (par son",

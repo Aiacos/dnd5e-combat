@@ -9,10 +9,10 @@ import { CONTENT } from "../module/scripts/content/index.mjs";
 const factsSource = readFileSync(new URL("../module/scripts/adapter/engine/facts.mjs", import.meta.url), "utf8");
 const ADAPTER_FACTS = Array.from(factsSource.matchAll(/^\s+"([a-z]+\.[A-Za-z]+)":/gm), m => m[1]);
 
-describe("fait activity.weaponKind", () => {
+describe("fact activity.weaponKind", () => {
   const condition = { "activity.weaponKind": ["unarmed", "simpleM", "improv"], "activity.isMelee": true };
 
-  it("l'adaptateur le fournit", () => {
+  it("the adapter provides it", () => {
     expect(ADAPTER_FACTS).toContain("activity.weaponKind");
     expect(unknownFacts(condition, Object.fromEntries(ADAPTER_FACTS.map(k => [k, true])))).toEqual([]);
   });
@@ -24,7 +24,7 @@ describe("fait activity.weaponKind", () => {
   });
 });
 
-describe("fait activity.baseItem (Brassards d'archer)", () => {
+describe("fact activity.baseItem (Bracers of Archery)", () => {
   const entry = CONTENT["bracers-of-archery"];
   const condition = entry.triggers[0].if;
 

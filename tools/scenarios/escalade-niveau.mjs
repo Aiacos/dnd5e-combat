@@ -67,36 +67,36 @@ export default {
     await place(COURTYARD);
     let up = await ctx.engine("climb", { tokenId: hero.id, cells: 3 });
     await pause(1200);
-    if ( !ctx.expect(up.done && (up.after.elevation === 15), `dans la cour, grimpe 3 cases : pieds à ${up.after.elevation} ft`) ) return;
+    if ( !ctx.expect(up.done && (up.after.elevation === 15), `in the courtyard, climbs 3 squares: feet at ${up.after.elevation} ft`) ) return;
     let s = await state();
     const west = (s.api?.ledges ?? []).find(l => l.dir === "w");
-    ctx.expect(!!west && (west.ground === 20) && (west.level !== FIRST), `toit de chaume à l'ouest : sol ${west?.ground} ft, niveau ${west?.level}`);
+    ctx.expect(!!west && (west.ground === 20) && (west.level !== FIRST), `thatched roof to the west: ground ${west?.ground} ft, level ${west?.level}`);
     const h = await ctx.engine("hoist", { tokenId: hero.id, dir: "w" });
     ctx.expect(h.done && (h.after.elevation === 20) && (h.after.level !== FIRST) && (h.after.cell.i === ROOF.i) && (h.after.cell.j === ROOF.j),
-      `se hisse sur le toit : case (${h.after.cell.i}, ${h.after.cell.j}), ${h.after.elevation} ft, niveau ${h.after.level}`);
-    ctx.expect(!h.climbing && (h.after.movementAction !== "climb"), `sur le toit, plus en escalade (mode ${h.after.movementAction})`);
+      `hoists up onto the roof: square (${h.after.cell.i}, ${h.after.cell.j}), ${h.after.elevation} ft, level ${h.after.level}`);
+    ctx.expect(!h.climbing && (h.after.movementAction !== "climb"), `on the roof, no longer climbing (mode ${h.after.movementAction})`);
 
     // 2. From the roof, grip the edge toward the east to climb back down on the courtyard side.
     const g = await ctx.engine("grab", { tokenId: hero.id, dir: "e" });
     ctx.expect(g.edges.some(e => e.dir === "e") && !g.edges.some(e => e.dir === "w"),
-      `bords proposés depuis le toit : ${g.edges.map(e => `${e.dir} (${e.elevation} ft)`).join(", ") || "aucun"} (l'est, côté cour ; pas l'ouest, où le toit continue)`);
+      `edges offered from the roof: ${g.edges.map(e => `${e.dir} (${e.elevation} ft)`).join(", ") || "none"} (the east, courtyard side; not the west, where the roof goes on)`);
     ctx.expect(g.done && g.climbing && (g.after.elevation === 15) && (g.after.level === FIRST) && (g.after.x === COURTYARD.x) && (g.after.y === COURTYARD.y),
-      `s'agrippe au bord : accroché au mur côté cour, ${g.after.elevation} ft, niveau ${g.after.level}, en escalade (${g.climbing})`);
+      `grabs the edge: hanging on the wall courtyard side, ${g.after.elevation} ft, level ${g.after.level}, climbing (${g.climbing})`);
 
     // 3. In the covered corridor: climbing stops at 15 ft, and no ledge through its ceiling.
     await place(CORRIDOR);
     up = await ctx.engine("climb", { tokenId: hero.id, cells: 3 });
     await pause(1200);
     s = await state();
-    ctx.expect(up.done && (up.after.elevation === 15), `dans le couloir couvert, grimpe jusqu'au plafond : pieds à ${up.after.elevation} ft`);
-    ctx.expect(!(s.api?.ledges ?? []).length, `pas de rebord à travers le toit de pierre (${(s.api?.ledges ?? []).map(l => l.dir).join(", ") || "aucun"})`);
+    ctx.expect(up.done && (up.after.elevation === 15), `in the covered corridor, climbs up to the ceiling: feet at ${up.after.elevation} ft`);
+    ctx.expect(!(s.api?.ledges ?? []).length, `no ledge through the stone roof (${(s.api?.ledges ?? []).map(l => l.dir).join(", ") || "none"})`);
 
     // 4. A climber's path does not go around the building through a door.
     await place(COURTYARD);
     up = await ctx.engine("climb", { tokenId: hero.id, cells: 3 });
     await pause(1200);
     const plan = await ctx.engine("plan", { tokenId: hero.id, cell: ROOF });
-    ctx.expect(!plan.found || ((plan.waypoints?.length ?? 0) <= 12), `vers la case du toit en escalade : ${plan.found ? `${plan.waypoints.length} points` : "pas de chemin"} (avant : une cinquantaine, par une porte)`);
+    ctx.expect(!plan.found || ((plan.waypoints?.length ?? 0) <= 12), `to the roof square while climbing: ${plan.found ? `${plan.waypoints.length} points` : "no path"} (before: about fifty, through a door)`);
 
     // 5. In combat: no more movement after 3 cells of climbing, hoisting up is refused.
     await place(COURTYARD);
@@ -105,9 +105,9 @@ export default {
     up = await ctx.engine("climb", { tokenId: hero.id, cells: 3 });
     await pause(1200);
     // Without this check, the rest passed vacuously: a climber who stayed on the ground does not "hoist up" either.
-    if ( !ctx.expect(up.done && (up.after.elevation === 15), `en combat, grimpe 3 cases : pieds à ${up.after.elevation} ft`) ) return;
+    if ( !ctx.expect(up.done && (up.after.elevation === 15), `in combat, climbs 3 squares: feet at ${up.after.elevation} ft`) ) return;
     const left = (await ctx.engine("movement", { tokenId: hero.id })).combat;
     const refused = await declining(ctx, hero.name, () => ctx.engine("hoist", { tokenId: hero.id, dir: "w" }));
-    ctx.expect(!refused.done && (refused.after.elevation === up.after.elevation), `en combat, déplacement dépensé ${left?.spent} sur ${left?.speed} : se hisser refusé (${refused.after.elevation} ft)`);
+    ctx.expect(!refused.done && (refused.after.elevation === up.after.elevation), `in combat, movement spent ${left?.spent} of ${left?.speed}: hoisting up refused (${refused.after.elevation} ft)`);
   }
 };

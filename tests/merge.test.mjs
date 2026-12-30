@@ -6,7 +6,7 @@ import { ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
  * The layer merge (core/content/merge.mjs) follows a table: a schema key without a strategy would vanish silently at
  * merge time (a world or item entry would change nothing).
  */
-describe("fusion des couches", () => {
+describe("merging of the layers", () => {
   it("every schema key has its strategy, and the table has no other", () => {
     expect(Object.keys(MERGE).filter(k => !ENTRY_KEYS.includes(k))).toEqual([]);
     expect(ENTRY_KEYS.filter(k => !(k in MERGE))).toEqual([]);

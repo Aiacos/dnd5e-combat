@@ -17,9 +17,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi ou Clerc absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi", "Clerc"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier, Zombi or Clerc missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -37,7 +37,7 @@ export default {
     const maul = await ctx.ensureItem(fighter, `${PHB}phbwepMaul000000`);
     const done = await ctx.engine("enchant", { tokenId: fighter.id, itemId: hammer, activityId: "sOG5DXs2HNhx1U5m", targetItemId: maul,
       profile: "RSpASIW4HbToM7yC" }).catch(err => ({ error: err.message }));
-    if ( !ctx.expect(!!done?.effectId && (done.riders > 0), `le Marteau de tonnerre est posé sur le Maillet (${done?.error ?? `${done?.riders} ajout(s)`})`) ) return;
+    if ( !ctx.expect(!!done?.effectId && (done.riders > 0), `the Marteau de tonnerre is placed on the Maillet (${done?.error ?? `${done?.riders} rider(s)`})`) ) return;
     // Guide 3.0.0: the throw is only visible when attuned (`visibility.requireAttunement`) — the enchanted Maul is
     // equipped and attuned.
     const { data: tokData } = await ctx.call("get-scene-object", { type: "Token", objectId: fighter.id });
@@ -48,7 +48,7 @@ export default {
     const activities = Object.values(data?.["system.activities"] ?? {});
     const hurl = activities.find(a => (a.type === "attack") && (a.attack?.type?.value === "ranged"))?._id;
     const swing = activities.find(a => (a.type === "attack") && (a.attack?.type?.value !== "ranged"))?._id;
-    if ( !ctx.expect(!!hurl && !!swing, `activités du Maillet : lancer ${hurl ?? "?"}, frappe ${swing ?? "?"}`) ) return;
+    if ( !ctx.expect(!!hurl && !!swing, `Maillet activities: throw ${hurl ?? "?"}, strike ${swing ?? "?"}`) ) return;
 
     /** Attacks until a hit; returns the log lines of that attack. */
     const hit = async activityId => {
@@ -66,36 +66,36 @@ export default {
       return null;
     };
 
-    // 1. Lancer.
+    // 1. Hurling.
     const lines = await hit(hurl);
-    if ( !ctx.expect(!!lines, "le Marteau lancé touche le Zombi") ) return;
+    if ( !ctx.expect(!!lines, "the thrown Marteau hits the Zombi") ) return;
     const save = name => lines.find(l => l.includes(`: ${name} con saving throw`));
     for ( const l of lines.filter(l => /saving throw|receives/.test(l)) ) ctx.log(l);
-    ctx.expect(!!save("Zombi") && !!save("Clerc"), "le Zombi et le Clerc (à 9 m) font chacun la sauvegarde de Constitution DD 17");
-    ctx.expect(!save("Guerrier"), "le lanceur ne fait pas de sauvegarde");
+    ctx.expect(!!save("Zombi") && !!save("Clerc"), "the Zombi and the Clerc (at 9 m) each make the DC 17 Constitution save");
+    ctx.expect(!save("Guerrier"), "the thrower makes no save");
     for ( const [name, token] of [["Zombi", zombi], ["Clerc", cleric]] ) {
       const line = save(name);
       if ( !line ) continue;
       const failed = /failed$/.test(line);
-      ctx.expect((await stunned(token)) === failed, `${name} : sauvegarde ${failed ? "ratée → Étourdi" : "réussie → pas d'Étourdi"}`);
+      ctx.expect((await stunned(token)) === failed, `${name}: save ${failed ? "failed → Étourdi" : "succeeded → not Étourdi"}`);
     }
 
     // 2. Melee strike: the Zombie in contact.
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + g, y: at.y, elevation: 0 });
     await pause(800);
     const melee = await hit(swing);
-    if ( ctx.expect(!!melee, "le Maillet touche le Zombi au corps à corps") ) {
-      ctx.expect(!melee.some(l => /con saving throw/.test(l)), "au corps à corps : aucune sauvegarde");
+    if ( ctx.expect(!!melee, "the Maillet hits the Zombi in melee") ) {
+      ctx.expect(!melee.some(l => /con saving throw/.test(l)), "in melee: no save");
     }
 
     // 3. "Thunderclap" (Guide 3.0.0) cast by hand: refused, forceable.
     // The activity added by the enchantment gets a new id (dnd5e): found again by its name (English client on the test bench).
     const clap = activities.find(a => (a.type === "save") && (a.name === "Thunderclap"));
-    if ( !clap ) ctx.log("« Thunderclap » absent (Guide 2.0.0) : étape 3 non applicable");
+    if ( !clap ) ctx.log("« Thunderclap » missing (Guide 2.0.0): step 3 not applicable");
     else {
       const lines3 = await ctx.engine("issues", { tokenId: fighter.id, itemId: maul, activityId: clap._id });
       ctx.expect(lines3.some(l => /DAS/.test(l) && /Thunderclap/.test(l)),
-        `« Thunderclap » à la main : refusé, forçable (${lines3.join(" ; ") || "aucun souci"})`);
+        `« Thunderclap » by hand: refused, forceable (${lines3.join(" ; ") || "no problem"})`);
     }
   }
 };

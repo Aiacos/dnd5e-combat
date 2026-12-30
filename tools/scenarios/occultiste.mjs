@@ -29,9 +29,9 @@ export default {
     await askTheGm(ctx);   // the bench's characters have no player owner (§715)
     const { tokens } = await ctx.scene();
     const need = ["Occultiste", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(CLASSES) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const warlock = await ctx.token("Occultiste");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -71,12 +71,12 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -92,7 +92,7 @@ export default {
 
     await part("Décharge répulsive", async () => {
       const repel = await lend("phbinvRepellingB");
-      if ( !ctx.expect(!!(await enchant(repel, "OXhI1TDQxORrGAgc", blast)), "la Décharge occulte porte l'enchantement « Répulsive »") ) return;
+      if ( !ctx.expect(!!(await enchant(repel, "OXhI1TDQxORrGAgc", blast)), "the Décharge occulte carries the « Répulsive » enchantment") ) return;
       await tough();
       // Restored Keep, column x = 3080: from y = 5040 to 5460, four cells free of walls (`poussee` scenario survey, below the
       // Wizard's starting cell, 3080 × 4760). The Warlock at 4900, the Bandit at 5040, pushed back to 5320.
@@ -111,18 +111,18 @@ export default {
         if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) continue;
         const pos = await ctx.position(bandit);
         const moved = Math.round(Math.hypot(pos.x - pos0.x, pos.y - pos0.y) / grid);
-        ctx.expect(moved === 2, `touché : le Bandit recule de ${moved} case(s) (attendu 2 = 10 ft)`);
+        ctx.expect(moved === 2, `hit: the Bandit is pushed back ${moved} square(s) (expected 2 = 10 ft)`);
         checked = true;
       }
-      ctx.expect(checked, "un rayon touche le Bandit (20 essais au plus)");
+      ctx.expect(checked, "a ray hits the Bandit (20 tries at most)");
     });
 
     await part("Buveuse de vie", async () => {
       const pact = await lend("phbinvPactBlade0");
       await lend("phbinvLifedrinke");
-      if ( !ctx.expect(!!(await enchant(pact, "8MSXmrGSgc6xHotB", dagger)), "la dague est l'arme de pacte") ) return;
+      if ( !ctx.expect(!!(await enchant(pact, "8MSXmrGSgc6xHotB", dagger)), "the dagger is the pact weapon") ) return;
       await tough(); await place(bandit, g.x + grid, g.y);
-      if ( !ctx.expect(await fight(), "combat : au tour de l'Occultiste") ) return;
+      if ( !ctx.expect(await fight(), "combat: the Occultiste's turn") ) return;
       const hit = async () => {
         for ( let n = 0; n < 10; n++ ) {
           const since = await ctx.lastMessageId();
@@ -136,9 +136,9 @@ export default {
         return null;
       };
       const first = await hit();
-      ctx.expect(!!first && first.includes("1d6 necrotic"), `premier coup de l'arme de pacte : ${first?.join(", ")}`);
+      ctx.expect(!!first && first.includes("1d6 necrotic"), `first hit of the pact weapon: ${first?.join(", ")}`);
       const second = await hit();
-      ctx.expect(!!second && !second.includes("1d6 necrotic"), `second coup du tour : ${second?.join(", ") || "rien"}`);
+      ctx.expect(!!second && !second.includes("1d6 necrotic"), `second hit of the turn: ${second?.join(", ") || "nothing"}`);
     });
 
     await part("Âme radieuse", async () => {
@@ -155,7 +155,7 @@ export default {
       // read on the creature, and must also be a roll of the card (the engine adds its share to it).
       const cha = String((await ctx.engine("stats", { tokenId: warlock.id }))?.mods?.cha);
       const rolls = (damage?.rolls ?? []).map(x => x.formula);
-      ctx.expect([`@abilities.cha.mod radiant`, `${cha} radiant`].some(x => bonuses.includes(x)) && rolls.includes(cha), `Flamme sacrée : ${bonuses.join(", ")} ; jets ${rolls.join(" + ")} (Charisme ${cha})`);
+      ctx.expect([`@abilities.cha.mod radiant`, `${cha} radiant`].some(x => bonuses.includes(x)) && rolls.includes(cha), `Flamme sacrée: ${bonuses.join(", ")}; rolls ${rolls.join(" + ")} (Charisma ${cha})`);
     });
 
     await part("Défenses envoûtantes", async () => {
@@ -174,13 +174,13 @@ export default {
         const msgs = await ctx.messagesSince(since);
         const dealt = (msgs.find(m => (m.type === "damage") && (m.alias === "Bandit"))?.rolls ?? []).reduce((s, x) => s + (x.total ?? 0), 0);
         const lost = hp0 - (await ctx.hp(warlock));
-        ctx.expect(t.halved === true && lost === Math.min(hp0, Math.floor(dealt / 2)), `réaction « ${t.reaction} » : ${dealt} dégâts → ${lost} PV perdus`);
-        if ( process.env.DEBUG ) ctx.log(`messages : ${msgs.map(m => `${m.type}/${m.alias}/${m.flavor ?? ""}/${(m.targets ?? []).map(x => x.name).join(",")}`).join(" | ")}`);
+        ctx.expect(t.halved === true && lost === Math.min(hp0, Math.floor(dealt / 2)), `reaction « ${t.reaction} »: ${dealt} damage → ${lost} HP lost`);
+        if ( process.env.DEBUG ) ctx.log(`messages: ${msgs.map(m => `${m.type}/${m.alias}/${m.flavor ?? ""}/${(m.targets ?? []).map(x => x.name).join(",")}`).join(" | ")}`);
         const save = msgs.find(m => (m.type === "usage") && (m.alias !== "Bandit") && m !== msgs[0] && (m.targets ?? []).some(x => x.name === "Bandit"));
-        ctx.expect(!!save, `le Bandit fait sa sauvegarde de Sagesse (${save?.flavor ?? save?.id ?? "aucune carte"})`);
+        ctx.expect(!!save, `the Bandit makes its Wisdom save (${save?.flavor ?? save?.id ?? "no card"})`);
         checked = true;
       }
-      ctx.expect(checked, "le Bandit a touché l'Occultiste et la réaction a joué (20 essais au plus)");
+      ctx.expect(checked, "the Bandit hit the Occultiste and the reaction played (20 tries at most)");
     });
   }
 };

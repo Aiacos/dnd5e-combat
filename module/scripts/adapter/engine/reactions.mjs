@@ -113,17 +113,17 @@ function reactionOptionsOf(actor, eligible) {
     activity: step.activity ? `${d.item}.Activity.${step.activity}` : d.activity,
     // §72: a named activity of the item (Bracelet of Charm: one spell per activity) — the button carries its name.
     name: activityLabel(d, step), img: d.img, targetSource: step.target === "source", targetSelf: step.target === "self",
-    targetTarget: step.target === "target",   // §133 : Protection
+    targetTarget: step.target === "target",   // §133: Protection
     halve: stepsOf(d, "halve").length > 0,
     resistEffects: stepsOf(d, "resist")[0]?.effects ?? null,   // F8: before one's own damage, the effect of the item to place per damage type
     resist: stepsOf(d, "resist").length > 0,   // Hunter's Superior Defense: Resistance to the types of the hit, this turn
     endCondition: stepsOf(d, "endCondition").length > 0,
     uncrit: stepsOf(d, "uncrit").length > 0,
     reduce: stepsOf(d, "reduce").length > 0,
-    cancel: stepsOf(d, "cancel").length > 0,   // §301 : Feuille morte
+    cancel: stepsOf(d, "cancel").length > 0,   // §301: Feather Fall
     // §493 (B13): Insect Shield — the area's damage spares the reactor (if the source fails its save).
     cancelForSelf: stepsOf(d, "cancelForSelf").length ? { ifSourceFails: stepsOf(d, "cancelForSelf")[0].ifSourceFails === true } : null,
-    intercept: stepsOf(d, "intercept").length > 0,   // O8d (§347) : Bouclier antiprojectiles
+    intercept: stepsOf(d, "intercept").length > 0,   // O8d (§347): Arrow-Catching Shield
     reduceBonus: stepsOf(d, "reduce")[0]?.bonus ?? null,
     miss: stepsOf(d, "miss").length > 0,
     // Arcana family 4: the miss holds only if the attacker fails the reaction's save; the attack then lands on another creature.
@@ -134,7 +134,7 @@ function reactionOptionsOf(actor, eligible) {
     strike: stepsOf(d, "strike")[0]?.attack ?? null,
     // Heroes of Faerun F8 (B1): after the use, an ally in reach receives Heroic Inspiration (Inspiring Strike).
     inspire: stepsOf(d, "inspire")[0] ? { within: stepsOf(d, "inspire")[0].within, units: stepsOf(d, "inspire")[0].units, perceives: stepsOf(d, "inspire")[0].perceives === true } : null,
-    reroll: stepsOf(d, "reroll").length > 0,   // §489 : Parade d'un monstre — l'attaquant relance son jet
+    reroll: stepsOf(d, "reroll").length > 0,   // §489: a monster's Parry — the attacker rerolls
     // Heroes of Faerun F3: a silent declaration plays without a window (core/engine/triggers.mjs, SILENT_MOMENTS).
     silent: d.silent === true,
     free: costsNoReaction(d, step),   // §489, Core#465
@@ -148,7 +148,7 @@ function reactionOptionsOf(actor, eligible) {
     rerollKeep: stepsOf(d, "reroll")[0]?.keep ?? null,
     absorb: stepsOf(d, "absorb").length > 0,
     interpose: stepsOf(d, "interpose").length > 0,
-    redirect: stepsOf(d, "redirect").length > 0,   // §375 : Bouclier de chair
+    redirect: stepsOf(d, "redirect").length > 0,   // §375: Flesh Shield
     // Arcana lot 8 (F12): the missed attack again, against another creature (Curving Shot); a use paid with a Bonus Action.
     retarget: stepsOf(d, "retarget")[0] ? { within: stepsOf(d, "retarget")[0].within, units: stepsOf(d, "retarget")[0].units } : null,
     cost: step.cost ?? null,
@@ -534,7 +534,7 @@ export async function handleReactionQuery(payload, { user=null, timeout=null }={
     // §31: the bonus the rule adds to the data's roll (Stone's Endurance: + Constitution).
     if ( reduce && option.reduceBonus ) {
       try { reduce += Number(Roll.safeEval(Roll.replaceFormulaData(option.reduceBonus, actor.getRollData()))) || 0; }
-      catch(err) { logQuiet(err); /* formule illisible : le jet seul */ }
+      catch(err) { logQuiet(err); /* unreadable formula: the roll alone */ }
     }
   }
   // §33: Cutting Words — the die subtracted from the attack roll (runtime/engine/reactions.mjs adds it to the AC to judge again);

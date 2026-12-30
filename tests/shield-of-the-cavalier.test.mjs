@@ -3,7 +3,7 @@ import { ITEM_FIXES } from "../module/scripts/content/item-fixes.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { holds } from "../module/scripts/core/engine/triggers.mjs";
 
-describe("Bouclier du cavalier (SRD 5.2) : Coup violent", () => {
+describe("Shield of the Cavalier (SRD 5.2): Forceful Bash", () => {
   const entry = ITEM_FIXES["shield-of-the-cavalier"];
   it("a hit pushes the target 3 m", () => {
     const [rule] = entry.triggers;

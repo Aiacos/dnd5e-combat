@@ -17,11 +17,11 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Clerc") ) { ctx.log("Clerc absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Clerc") ) { ctx.log("Clerc missing: not applicable"); return; }
     const status = await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "status", args: {} }).catch(() => null);
-    if ( !status ) { ctx.log("Butin et commerce absent : non applicable"); return; }
+    if ( !status ) { ctx.log("Butin et commerce missing: not applicable"); return; }
     const entry = await ctx.call("get-compendium-entry", { uuid: FAMILIAR }).catch(() => null);
-    if ( !entry?.data ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !entry?.data ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     await ctx.ensureItem(cleric, "Compendium.dnd5e.spells24.Item.phbsplCommand000", { system: { method: "atwill" } });
     const grid = await ctx.gridSize();
@@ -33,7 +33,7 @@ export default {
       flags: { ...(data.flags ?? {}), "darsh-loot": { test: true } } } });
     const actorId = created?.id ?? created?.actor?.id;
     ctx.restore(async () => {
-      await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "removeTestActors", args: {} }).catch(err => ctx.log(`familier non retiré : ${err.message}`));
+      await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "removeTestActors", args: {} }).catch(err => ctx.log(`familiar not removed: ${err.message}`));
     });
     const items = async () => (await ctx.call("get-actor", { actorId })).items ?? [];
     const dagger = (await items()).find(i => i.system?.identifier === "umbral-dagger");
@@ -45,7 +45,7 @@ export default {
     const props = (claw.system?.properties ?? []).filter(p => p !== "gear");
     await ctx.call("upsert-actor-item", { actorId, match: { path: "_id", value: claw._id }, itemData: { "system.properties": props } });
     const clawProps = (await items()).find(i => i._id === claw._id)?.system?.properties ?? [];
-    ctx.expect(!clawProps.includes("gear"), `l'attaque de test n'a pas la propriété gear (${clawProps.join(", ")})`);
+    ctx.expect(!clawProps.includes("gear"), `the test attack does not have the gear property (${clawProps.join(", ")})`);
 
     // Placed south of the Cleric (Restored Keep, free column surveyed by the `injonction` scenario).
     const anchor = { x: 3080, y: 4900, elevation: 0 };
@@ -79,7 +79,7 @@ export default {
       await pause(2000);
       posed = (await ctx.effects(fam)).some(e => e.flags?.[MODULE_ID]?.order);
     }
-    if ( !ctx.expect(posed, "Lâche : le familier rate sa sauvegarde, l'ordre est posé") ) return;
+    if ( !ctx.expect(posed, "Lâche: the familiar fails its save, the order is set") ) return;
 
     // On the familiar's turn, the order is carried out.
     await ctx.startCombat([cleric, fam]);
@@ -95,19 +95,19 @@ export default {
     await pause(5000);
 
     const after = await items();
-    ctx.expect(!after.some(i => i._id === dagger._id), "les dagues ont quitté la fiche du familier");
+    ctx.expect(!after.some(i => i._id === dagger._id), "the daggers have left the familiar's sheet");
     const kept = after.find(i => i._id === claw._id);
-    ctx.expect(!!kept && (kept.system?.equipped === false), `l'attaque de créature reste sur la fiche, déséquipée (${kept ? (kept.system?.equipped ? "équipée" : "déséquipée") : "absente"})`);
+    ctx.expect(!!kept && (kept.system?.equipped === false), `the creature attack stays on the sheet, unequipped (${kept ? (kept.system?.equipped ? "equipped" : "unequipped") : "missing"})`);
     const made = await fresh();
-    ctx.expect(made.Region.length === 1, `un tas au sol (${made.Region.length})`);
+    ctx.expect(made.Region.length === 1, `one pile on the ground (${made.Region.length})`);
     const pile = made.Region[0] ? await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "zoneState", args: { regionId: made.Region[0].id } }).catch(() => null) : null;
     // The pile stores its items in a Group actor (`system.actor` of the behavior).
     const storeUuid = pile?.result?.behaviors?.[0]?.system?.actor ?? "";
     const store = storeUuid ? await ctx.call("get-actor", { actorId: storeUuid.split(".").at(-1) }).catch(() => null) : null;
     const content = (store?.items ?? []).map(i => `${i.name} x${i.system?.quantity} [${i.system?.identifier}] ${i._stats?.compendiumSource ?? ""}`);
-    ctx.log(`contenu du tas : ${content.join(" ; ")}`);
+    ctx.log(`pile contents: ${content.join(" ; ")}`);
     const text = content.join(" ");
-    ctx.expect(/Dagger|Dague/.test(text) && !/Umbral|ombrale/i.test(text), "le tas contient des Dagues normales, pas la Dague ombrale");
-    ctx.expect(!/Lame d'ombre|test-shadow-blade/.test(text), "l'attaque de créature n'est pas dans le tas");
+    ctx.expect(/Dagger|Dague/.test(text) && !/Umbral|ombrale/i.test(text), "the pile holds normal Dagues, not the Dague ombrale");
+    ctx.expect(!/Lame d'ombre|test-shadow-blade/.test(text), "the creature attack is not in the pile");
   }
 };

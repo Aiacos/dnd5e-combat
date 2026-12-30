@@ -83,7 +83,7 @@ async function load() {
   return loaded;
 }
 
-/* ------------------------------------------------------------------ lecture des sources ---- */
+/* ------------------------------------------------------------------ reading the sources ---- */
 
 /** The text between the opening parenthesis at `open` and its closing one, spaces collapsed. */
 function balanced(text, open) {
@@ -379,7 +379,7 @@ async function settingsPage(settings) {
   return { text: out.join("\n"), keys: rows.map(r => r.key).sort() };
 }
 
-/* ------------------------------------------------------------------ contenu ---- */
+/* ------------------------------------------------------------------ content ---- */
 
 async function contentPage() {
   const { SHIPPED } = await import(pathToFileURL(join(SCRIPTS, "content/index.mjs")).href);
@@ -579,7 +579,7 @@ function scenariosPage() {
   return { text: out.join("\n") };
 }
 
-/* ------------------------------------------------------------------ ensemble ---- */
+/* ------------------------------------------------------------------ whole ---- */
 
 const GENERATED = "> Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.";
 

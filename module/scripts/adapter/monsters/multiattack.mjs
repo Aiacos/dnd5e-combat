@@ -65,12 +65,12 @@ function catalogOf(actor) {
   return catalog;
 }
 
-/** Le texte anglais d'un item : celui d'avant Babele s'il y en a un. */
+/** The English text of an item: the one from before Babele if there is one. */
 export function englishDescription(item) {
   return item?.flags?.babele?.originalPayload?.description ?? item?.system?.description?.value ?? "";
 }
 
-/** L'item est-il des Attaques multiples ? */
+/** Is the item a Multiattack? */
 export function isMultiattackItem(item) {
   return isMultiattackId(identifierOf(item).id);
 }

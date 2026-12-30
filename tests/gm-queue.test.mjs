@@ -47,7 +47,7 @@ describe("gmQueue", () => {
     expect(queueSignature(gmQueue({ awaiting, waits: [{ id: "w1", userId: "u2", actor: "Actor.bramo", label: "Réaction" }] }))).not.toBe(a);
   });
 
-  it("vide sans rien", () => {
+  it("empty with nothing", () => {
     expect(gmQueue()).toEqual({ mine: [], players: [], blocked: [], count: 0 });
   });
 });

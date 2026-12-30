@@ -24,7 +24,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur requis (tools/arene-sorts.mjs) : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur required (tools/arene-sorts.mjs): not applicable"); return; }
     const caster = await ctx.token("Lanceur");
     const grid = ARENE_SORTS.grid;
     const home = await ctx.position(caster);
@@ -59,16 +59,16 @@ export default {
     const steed = await lend(`${PHB}.spells.Item.phbsplFindSteed0`, { "system.method": "atwill" });
     const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId: steed, x: home.x + 2 * grid, y: home.y });
     const st = s.tokens?.[0];
-    if ( ctx.expect(!!st, "le destrier est invoqué") ) {
+    if ( ctx.expect(!!st, "the steed is summoned") ) {
       summoned.push(st.id);
       await pause(1500);
       await ctx.engine("hurt", { tokenId: caster.id, amount: 5000 });
-      ctx.expect(await until(async () => !(await present(st.id))), "le Lanceur mort, le destrier disparaît");
+      ctx.expect(await until(async () => !(await present(st.id))), "the Lanceur dead, the steed disappears");
     }
     await revive();
     await pause(1000);
 
-    // 2. Compagnon sauvage, puis un Repos long.
+    // 2. Wild Companion, then a Long Rest.
     await lend(`${PHB}.classes.Item.phbdrdDruid00000`, { "system.levels": 2 });
     await lend(`${PHB}.classes.Item.phbdrdWildShape0`, { "system.uses.spent": 0 });
     const companion = await lend(`${PHB}.classes.Item.phbdrdWildCompan`);
@@ -81,20 +81,20 @@ export default {
       const own = items.find(x => x._id === companion);
       if ( Object.values(own?.system?.activities ?? {}).some(a => a.type === "summon") ) break;
       const copy = items.find(x => String(x.flags?.dnd5e?.cachedFor ?? "").includes(`Item.${companion}.`));
-      if ( copy ) { from = copy._id; lent.push(copy._id); ctx.log(`forme 3.0.0 : invocation depuis la copie « ${copy.name} »`); break; }
+      if ( copy ) { from = copy._id; lent.push(copy._id); ctx.log(`3.0.0 form: summoned from the copy « ${copy.name} »`); break; }
       await pause(500);
     }
     const c = await ctx.engine("summonAt", { tokenId: caster.id, itemId: from, x: home.x, y: home.y + 2 * grid, ...(owl ? { actorUuid: owl } : {}) }).catch(err => ({ error: err.message }));
     const ct = c?.tokens?.[0];
-    if ( ctx.expect(!!ct, `le familier du Compagnon sauvage est invoqué${c?.error ? ` (${c.error})` : ""}`) ) {
+    if ( ctx.expect(!!ct, `the familiar of Compagnon sauvage is summoned${c?.error ? ` (${c.error})` : ""}`) ) {
       summoned.push(ct.id);
       await pause(1500);
       await ctx.engine("advanceTime", { seconds: 2 * 3600 });
 
       await pause(2500);
-      ctx.expect(await present(ct.id), "deux heures plus tard, il est toujours là (règle 2024 : jusqu'au Repos long)");
+      ctx.expect(await present(ct.id), "two hours later, it is still there (2024 rule: until the Long Rest)");
       await ctx.engine("longRest", { tokenId: caster.id });
-      ctx.expect(await until(async () => !(await present(ct.id))), "au Repos long du Lanceur, il part");
+      ctx.expect(await until(async () => !(await present(ct.id))), "on the Lanceur's Long Rest, it leaves");
     }
   }
 };

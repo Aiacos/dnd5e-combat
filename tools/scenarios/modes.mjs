@@ -18,7 +18,7 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const name = ["Guerrier", "Bramo"].find(n => tokens.some(t => t.name === n));
-    if ( !name ) { ctx.log("Guerrier ou Bramo absent : non applicable"); return; }
+    if ( !name ) { ctx.log("Guerrier or Bramo absent: not applicable"); return; }
     const pc = await ctx.token(name);
     const read = async () => {
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: pc.id });
@@ -36,7 +36,7 @@ export default {
     const { levels = [] } = await ctx.call("list-levels", {});
     const top = levels.find(l => l.id === start.data.level)?.elevation?.top ?? null;
     const high = ground + Math.min(20, (top === null) ? 20 : (top - ground - 5));
-    if ( high < ground + 10 ) { ctx.log(`niveau trop bas (plafond ${top}) : non applicable`); return; }
+    if ( high < ground + 10 ) { ctx.log(`level too low (cap ${top}): not applicable`); return; }
 
     const target = start.data.actorLink ? { documentType: "Actor", id: start.data.actorId }
       : { uuid: `Scene.${sceneId}.Token.${pc.id}.Actor.${start.data.actorId}` };
@@ -65,14 +65,14 @@ export default {
     if ( !(Number(movement.speeds?.fly ?? movement.fly ?? 0) > 0) ) {
       await setMode("fly").catch(() => {});
       s = await waitFor(s => (s.mode === "fly") && (s.elevation === ground + 5));
-      ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `${pc.name} sans vol, vol choisi : mode ${s.mode}, élévation ${s.elevation}`);
+      ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `${pc.name} without flight, flight chosen: mode ${s.mode}, elevation ${s.elevation}`);
       const n = await granted();
-      ctx.expect(n === 1, `vitesse de vol accordée par un effet (${n})`);
+      ctx.expect(n === 1, `fly speed granted by an effect (${n})`);
       await setMode("walk").catch(() => {});
       s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
       await pause(500);
       const left = await granted();
-      ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `retour à la marche : mode ${s.mode}, élévation ${s.elevation}, effets accordés ${left}`);
+      ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `back to walking: mode ${s.mode}, elevation ${s.elevation}, granted effects ${left}`);
     }
 
     // 2. Flight by elevation (fly speed lent by a scenario effect).
@@ -80,15 +80,15 @@ export default {
     await pause(300);
     await setMode("fly").catch(() => {});
     s = await waitFor(s => (s.mode === "fly") && (s.elevation === ground + 5));
-    ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `décolle : mode ${s.mode}, élévation ${s.elevation} (attendu ${ground + 5})`);
+    ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `takes off: mode ${s.mode}, elevation ${s.elevation} (expected ${ground + 5})`);
 
     await setMode("walk").catch(() => {});
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
-    ctx.expect((s.mode === "walk") && (s.elevation === ground), `atterrit : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect((s.mode === "walk") && (s.elevation === ground), `lands: mode ${s.mode}, elevation ${s.elevation}`);
 
     await setElevation(high).catch(() => {});
     s = await waitFor(s => (s.mode === "fly") && (s.elevation === high));
-    ctx.expect((s.mode === "fly") && (s.elevation === high), `monte par l'élévation : mode ${s.mode}, élévation ${s.elevation} (attendu ${high})`);
+    ctx.expect((s.mode === "fly") && (s.elevation === high), `goes up by the elevation: mode ${s.mode}, elevation ${s.elevation} (expected ${high})`);
 
     if ( top !== null ) {
       // The level follows the elevation (levelAt): above the top of the level, the token moves into the one above — except
@@ -98,20 +98,20 @@ export default {
       await setElevation(top + 1).catch(() => {});
       await pause(1500);
       s = await read();
-      if ( s.elevation >= top ) ctx.expect(!!above && (s.data.level === above.id), `au-dessus de ${top} : niveau ${s.data.level} (attendu ${above?.name ?? "aucun"})`);
-      else ctx.expect((s.data.level === start.data.level) && (s.elevation <= high), `plancher au-dessus : pieds à ${s.elevation} (au plus ${high}), niveau inchangé`);
+      if ( s.elevation >= top ) ctx.expect(!!above && (s.data.level === above.id), `above ${top}: level ${s.data.level} (expected ${above?.name ?? "none"})`);
+      else ctx.expect((s.data.level === start.data.level) && (s.elevation <= high), `floor above: feet at ${s.elevation} (at most ${high}), level unchanged`);
       await setElevation(ground + 5).catch(() => {});
       s = await waitFor(s => (s.elevation === ground + 5) && (s.data.level === start.data.level));
-      ctx.expect((s.mode === "fly") && (s.data.level === start.data.level) && (s.elevation === ground + 5), `redescendu : mode ${s.mode}, élévation ${s.elevation} (attendu ${ground + 5}), niveau de départ (${s.data.level})`);
+      ctx.expect((s.mode === "fly") && (s.data.level === start.data.level) && (s.elevation === ground + 5), `back down: mode ${s.mode}, elevation ${s.elevation} (expected ${ground + 5}), starting level (${s.data.level})`);
     }
 
     await setElevation(ground + 2).catch(() => {});
     s = await waitFor(s => s.elevation === ground + 5);
-    ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `en vol, jamais sous 5 ft : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect((s.mode === "fly") && (s.elevation === ground + 5), `flying, never below 5 ft: mode ${s.mode}, elevation ${s.elevation}`);
 
     await setElevation(ground).catch(() => {});
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
-    ctx.expect((s.mode === "walk") && (s.elevation === ground), `redescend au sol : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect((s.mode === "walk") && (s.elevation === ground), `back down to the ground: mode ${s.mode}, elevation ${s.elevation}`);
 
     // 2 bis. Changing level through the HUD (level alone): placed on the chosen level's floor, in its mode; back to the start.
     const upper = levels.find(l => (top !== null) && (l.elevation?.bottom === top));
@@ -120,10 +120,10 @@ export default {
       await setLevel(upper.id).catch(() => {});
       s = await waitFor(s => s.data.level === upper.id);
       ctx.expect((s.data.level === upper.id) && (s.mode === "walk") && (s.elevation >= upper.elevation.bottom) && (s.elevation < (upper.elevation.top ?? Infinity)),
-        `niveau changé par le HUD : ${s.data.level}, mode ${s.mode}, élévation ${s.elevation} (dans ${upper.elevation.bottom}–${upper.elevation.top})`);
+        `level changed through the HUD: ${s.data.level}, mode ${s.mode}, elevation ${s.elevation} (within ${upper.elevation.bottom}–${upper.elevation.top})`);
       await setLevel(start.data.level).catch(() => {});
       s = await waitFor(s => (s.data.level === start.data.level) && (s.elevation === ground));
-      ctx.expect((s.data.level === start.data.level) && (s.elevation === ground) && (s.mode === "walk"), `retour par le HUD : niveau ${s.data.level}, élévation ${s.elevation}, mode ${s.mode}`);
+      ctx.expect((s.data.level === start.data.level) && (s.elevation === ground) && (s.mode === "walk"), `back through the HUD: level ${s.data.level}, elevation ${s.elevation}, mode ${s.mode}`);
     }
 
     // 3. Burrowing: the speed is granted by the mode choice.
@@ -133,15 +133,15 @@ export default {
       // Surface floor: the core does not let it be crossed; the engine changed nothing and removes what it granted.
       await pause(500);
       const left = await granted();
-      ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `fouir à travers un plancher : refusé, mode ${s.mode}, élévation ${s.elevation}, effets accordés ${left}`);
+      ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `burrowing through a floor: refused, mode ${s.mode}, elevation ${s.elevation}, granted effects ${left}`);
       return;
     }
-    ctx.expect(s.elevation === ground - 5, `s'enfouit : mode ${s.mode}, élévation ${s.elevation}`);
+    ctx.expect(s.elevation === ground - 5, `burrows: mode ${s.mode}, elevation ${s.elevation}`);
 
     await setMode("walk").catch(() => {});
     s = await waitFor(s => (s.mode === "walk") && (s.elevation === ground));
     await pause(500);
     const left = await granted();
-    ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `remonte : mode ${s.mode}, élévation ${s.elevation}, effets accordés ${left}`);
+    ctx.expect((s.mode === "walk") && (s.elevation === ground) && (left === 0), `comes back up: mode ${s.mode}, elevation ${s.elevation}, granted effects ${left}`);
   }
 };

@@ -6,7 +6,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 // §422: a window without delay (a refusal) goes after the current question, without holding back the next ones; the "then" counter.
 describe("§422: go after the current window, count those that are waiting", () => {
   it("`after` waits for the open window before opening", async () => {
-    const inLine = createWindowLine({ wait: () => new Promise(() => {}) });   // pas de plafond
+    const inLine = createWindowLine({ wait: () => new Promise(() => {}) });   // no cap
     const opened = [];
     let closeFirst;
     inLine(() => { opened.push("question"); return new Promise(r => { closeFirst = r; }); });

@@ -304,7 +304,7 @@ export function breakdownOf(actor, request) {
 }
 
 /* -------------------------------------------- */
-/*  La carte                                    */
+/*  The card                                    */
 /* -------------------------------------------- */
 
 /** The request carried by a card, or null. */

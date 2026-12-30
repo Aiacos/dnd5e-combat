@@ -3,8 +3,8 @@ import { confusionBehavior, wanderCells, DIRECTIONS } from "../module/scripts/co
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 
-describe("§285 : table de Confusion", () => {
-  it("1 erre, 2–6 rien, 7–8 frappe, 9–10 libre", () => {
+describe("§285: Confusion table", () => {
+  it("1 wanders, 2–6 nothing, 7–8 strikes, 9–10 free", () => {
     expect([1, 2, 6, 7, 8, 9, 10].map(n => confusionBehavior(n).kind)).toEqual(["wander", "idle", "idle", "lash", "lash", "free", "free"]);
     expect(confusionBehavior(1)).toMatchObject({ move: true, action: false });
     expect(confusionBehavior(4)).toMatchObject({ move: false, action: false });

@@ -27,7 +27,7 @@ export default {
     ctx.restore(() => api("diagnosticForget", { uuids: backups, dropPack: !hadPack, actors }));
     ctx.restore(() => tokenId && ctx.call("delete-scene-object", { type: "Token", objectId: tokenId }).catch(() => {}));
 
-    // L'acteur de test, avec ses traces.
+    // The test actor, with its traces.
     const { data: bolt } = await ctx.call("get-compendium-entry", { uuid: FIRE_BOLT });
     const { _id, folder, ownership, _stats, ...boltData } = bolt;
     boltData.flags = { ...(boltData.flags ?? {}), "midi-qol": { onUseMacroName: "test" } };
@@ -39,47 +39,47 @@ export default {
     } });
     actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur de test créé") ) return;
+    if ( !ctx.expect(!!actorId, "test actor created") ) return;
     const uuid = `Actor.${actorId}`;
     const read = async () => (await ctx.call("get-actor", { actorId })) ?? {};
     const before = await read();
     const itemIds = a => (a.items ?? []).map(i => i._id).sort().join(",");
     const flagsOf = a => Object.keys(a.flags ?? {}).sort().join(",");
-    ctx.log(`avant : flags ${flagsOf(before)} ; objets ${itemIds(before)}`);
+    ctx.log(`before: flags ${flagsOf(before)}; items ${itemIds(before)}`);
 
     // 1. Analysis: nothing is written.
     const scan = await api("diagnosticScan", { checks: ["clean-midi"] });
     const task = (scan["clean-midi"] ?? []).find(t => t.root?.uuid === uuid);
-    ctx.expect(!!task?.fixable, `analyse : la fiche est trouvée, réparable (${task?.text ?? "rien"})`);
-    ctx.expect(flagsOf(await read()) === flagsOf(before), "analyse : rien n'est écrit");
+    ctx.expect(!!task?.fixable, `analysis: the sheet is found, repairable (${task?.text ?? "nothing"})`);
+    ctx.expect(flagsOf(await read()) === flagsOf(before), "analysis: nothing is written");
 
     // 2. Repair, after backup.
     const repaired = await api("diagnosticRepair", { checks: ["clean-midi"], roots: [uuid] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, `réparation : sauvegarde faite d'abord (${repaired.backup?.name ?? "aucune"})`);
-    ctx.expect(repaired.results.length === 1 && repaired.results[0].ok, `réparation : tâche réussie (${repaired.results.map(r => r.line).join(" | ")})`);
+    ctx.expect(!!repaired.backup?.uuid, `repair: backup made first (${repaired.backup?.name ?? "none"})`);
+    ctx.expect(repaired.results.length === 1 && repaired.results[0].ok, `repair: task succeeded (${repaired.results.map(r => r.line).join(" | ")})`);
     const after = await read();
-    ctx.expect(!after.flags?.["midi-qol"], `réparation : flag Midi-QOL retiré de la fiche (${flagsOf(after)})`);
+    ctx.expect(!after.flags?.["midi-qol"], `repair: Midi-QOL flag removed from the sheet (${flagsOf(after)})`);
     const boltAfter = (after.items ?? []).find(i => i.name === bolt.name || i.system?.identifier === "fire-bolt");
-    ctx.expect(!!boltAfter && !boltAfter.flags?.["midi-qol"], "réparation : Trait de feu sans flag Midi");
-    ctx.expect(itemIds(after) === itemIds(before), "réparation : mêmes ids d'objets (nettoyage sur place)");
+    ctx.expect(!!boltAfter && !boltAfter.flags?.["midi-qol"], "repair: Trait de feu without Midi flag");
+    ctx.expect(itemIds(after) === itemIds(before), "repair: same item ids (cleaned in place)");
 
     // 3. The backup is there, and contains the sheet.
     const list = await api("diagnosticBackups");
     const entry = list.find(b => b.uuid === repaired.backup?.uuid);
-    ctx.expect(!!entry && entry.roots.some(r => r.uuid === uuid), `sauvegarde listée avec la fiche (${entry?.name ?? "absente"})`);
+    ctx.expect(!!entry && entry.roots.some(r => r.uuid === uuid), `backup listed with the sheet (${entry?.name ?? "missing"})`);
 
-    // 4. Restauration exacte.
+    // 4. Exact restoration.
     const restored = await api("diagnosticRestore", { uuid: repaired.backup.uuid });
     if ( restored.before?.uuid ) backups.push(restored.before.uuid);
-    ctx.expect(!!restored.before?.uuid, `restauration : état actuel sauvegardé d'abord (${restored.before?.name ?? "non"})`);
+    ctx.expect(!!restored.before?.uuid, `restoration: current state backed up first (${restored.before?.name ?? "no"})`);
     const back = await read();
-    ctx.expect(!!back.flags?.["midi-qol"]?.test, "restauration : flag Midi-QOL de la fiche revenu");
-    ctx.expect(itemIds(back) === itemIds(before), `restauration : mêmes objets (${itemIds(back)})`);
+    ctx.expect(!!back.flags?.["midi-qol"]?.test, "restoration: Midi-QOL flag of the sheet is back");
+    ctx.expect(itemIds(back) === itemIds(before), `restoration: same items (${itemIds(back)})`);
     const boltBack = (back.items ?? []).find(i => i._id === boltAfter?._id);
-    ctx.expect(boltBack?.flags?.["midi-qol"]?.onUseMacroName === "test", "restauration : flag Midi du Trait de feu revenu");
+    ctx.expect(boltBack?.flags?.["midi-qol"]?.onUseMacroName === "test", "restoration: Midi flag of the Trait de feu is back");
     const amulet = (back.items ?? []).find(i => i.name === "Amulette maison");
-    ctx.expect(amulet?.flags?.dae?.macro === "x", "restauration : flag DAE de l'objet maison revenu");
+    ctx.expect(amulet?.flags?.dae?.macro === "x", "restoration: DAE flag of the homebrew item is back");
 
     // Part 2: an unlinked token — its own copy of the actor (delta) is backed up and restored apart from the world actor.
     // An Item Piles heap with a base action placed by mistake: on the world actor, and another on the token only.
@@ -93,7 +93,7 @@ export default {
     const { sceneId } = await ctx.scene();
     const placed = await ctx.call("place-token", { actorId: pileId, sceneId, x: 140, y: 140 });
     tokenId = placed.id ?? placed.tokenId ?? placed.token?._id;
-    if ( !ctx.expect(!!pileId && !!tokenId, "tas de test et son token non lié posés") ) return;
+    if ( !ctx.expect(!!pileId && !!tokenId, "test heap and its unlinked token placed") ) return;
     const tokenUuid = `Scene.${sceneId}.Token.${tokenId}`;
     await ctx.call("upsert-embedded-item", { uuid: `${tokenUuid}.Actor.${pileId}`, itemData: basic("dodge") });
     const tokenItems = async () => {
@@ -101,23 +101,23 @@ export default {
       return (data.delta?.items ?? []).map(i => `${i.name}:${i._id}`).sort().join(",");
     };
     const deltaBefore = await tokenItems();
-    ctx.log(`delta du token avant : ${deltaBefore || "rien"}`);
+    ctx.log(`token delta before: ${deltaBefore || "nothing"}`);
 
     const pileScan = await api("diagnosticScan", { checks: ["item-piles"] });
     const roots = (pileScan["item-piles"] ?? []).map(t => t.root?.uuid);
-    ctx.expect(roots.includes(`Actor.${pileId}`) && roots.includes(tokenUuid), `analyse : l'acteur et le token sont deux racines (${roots.join(", ")})`);
+    ctx.expect(roots.includes(`Actor.${pileId}`) && roots.includes(tokenUuid), `analysis: the actor and the token are two roots (${roots.join(", ")})`);
     const fixed = await api("diagnosticRepair", { checks: ["item-piles"], roots: [`Actor.${pileId}`, tokenUuid] });
     if ( fixed.backup?.uuid ) backups.push(fixed.backup.uuid);
-    ctx.expect(fixed.results.length === 2 && fixed.results.every(r => r.ok), `réparation des deux racines (${fixed.results.map(r => `${r.where} : ${r.line}`).join(" | ")})`);
+    ctx.expect(fixed.results.length === 2 && fixed.results.every(r => r.ok), `repair of both roots (${fixed.results.map(r => `${r.where} : ${r.line}`).join(" | ")})`);
     const deltaFixed = await tokenItems();
-    ctx.expect(!deltaFixed.includes("Basic dodge"), `réparation : l'action de base du token retirée (${deltaFixed || "rien"})`);
+    ctx.expect(!deltaFixed.includes("Basic dodge"), `repair: the token's basic action removed (${deltaFixed || "nothing"})`);
     const pileAfter = await ctx.call("get-actor", { actorId: pileId });
-    ctx.expect(!(pileAfter.items ?? []).length, "réparation : l'action de base de l'acteur retirée");
+    ctx.expect(!(pileAfter.items ?? []).length, "repair: the actor's basic action removed");
 
     const back2 = await api("diagnosticRestore", { uuid: fixed.backup.uuid });
     if ( back2.before?.uuid ) backups.push(back2.before.uuid);
-    ctx.expect((await tokenItems()) === deltaBefore, `restauration : le delta du token est revenu (${await tokenItems()})`);
+    ctx.expect((await tokenItems()) === deltaBefore, `restoration: the token delta is back (${await tokenItems()})`);
     const pileBack = await ctx.call("get-actor", { actorId: pileId });
-    ctx.expect((pileBack.items ?? []).some(i => i.name === "Basic dash"), "restauration : l'action de base de l'acteur est revenue");
+    ctx.expect((pileBack.items ?? []).some(i => i.name === "Basic dash"), "restoration: the actor's basic action is back");
   }
 };

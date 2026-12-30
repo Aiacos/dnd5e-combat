@@ -47,7 +47,7 @@ describe("§344: absorb a spell that targets only the bearer", () => {
     expect(absorbPlan({ castLevel: 3, targets: 1, area: false })).toEqual({ scaling: 2 });
     expect(absorbPlan({ castLevel: 1, targets: 1, area: false })).toEqual({ scaling: 0 });
   });
-  it("ni tour de magie, ni plusieurs cibles, ni zone", () => {
+  it("neither a cantrip, nor several targets, nor an area", () => {
     expect(absorbPlan({ castLevel: 0, targets: 1, area: false })).toBeNull();
     expect(absorbPlan({ castLevel: 2, targets: 2, area: false })).toBeNull();
     expect(absorbPlan({ castLevel: 2, targets: 1, area: true })).toBeNull();
@@ -64,7 +64,7 @@ describe("§344: absorb a spell that targets only the bearer", () => {
 });
 
 describe("§345: save on touch under enchantment, condition after the save", () => {
-  it("onHit.whileEnchanted et spends", () => {
+  it("onHit.whileEnchanted and spends", () => {
     expect(validateEntry({ onHit: { save: "abcdefghijklmnop", whileEnchanted: "ponmlkjihgfedcba", spends: true } })).toEqual([]);
     expect(validateEntry({ onHit: { save: "abcdefghijklmnop", spends: true } }).length).toBeGreaterThan(0);
     expect(validateEntry({ onHit: { save: "abcdefghijklmnop", whileEnchanted: "court" } }).length).toBeGreaterThan(0);
@@ -80,12 +80,12 @@ describe("§345: save on touch under enchantment, condition after the save", () 
 
 describe("§346: carried light — hood and enchantment", () => {
   const light = extra => ({ carriedLight: { bright: 30, dim: 60, units: "ft", ...extra } });
-  it("hooded : { bright, dim }", () => {
+  it("hooded: { bright, dim }", () => {
     expect(validateEntry(light({ hooded: { bright: 0, dim: 5 } }))).toEqual([]);
     expect(validateEntry(light({ hooded: { dim: 5 } })).length).toBeGreaterThan(0);
     expect(validateEntry(light({ hooded: { bright: 0, dim: 5, angle: 3 } })).length).toBeGreaterThan(0);
   });
-  it("whileEnchanted : un id d'effet", () => {
+  it("whileEnchanted: an effect id", () => {
     expect(validateEntry(light({ whileEnchanted: "MHnAqxEXBhUbnjPq" }))).toEqual([]);
     expect(validateEntry(light({ whileEnchanted: "Ablaze" })).length).toBeGreaterThan(0);
   });

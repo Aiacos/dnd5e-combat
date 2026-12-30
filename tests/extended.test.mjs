@@ -15,7 +15,7 @@ describe("extendedSeconds — the doubled duration", () => {
     expect(extendedSeconds({ value: 10, units: "rounds" })).toBe(120);
     expect(extendedSeconds({ value: 8, units: "hours" })).toBe(57600);
   });
-  it("24 heures au plus", () => {
+  it("24 hours at most", () => {
     expect(extendedSeconds({ value: 16, units: "hours" })).toBe(86400);
     expect(extendedSeconds({ value: 24, units: "hours" })).toBe(null);
     expect(extendedSeconds({ value: 7, units: "days" })).toBe(null);

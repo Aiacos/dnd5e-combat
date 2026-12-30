@@ -25,7 +25,7 @@ describe("Help (2024 rules), attack part", () => {
     const r = attackModifiers({ attacker: [], target: [], adjacent: true, ranged: false, helped: true });
     expect(r.advantage).toEqual([{ who: "situation", key: "helped" }]);
   });
-  it("sans Soutien : rien", () => {
+  it("without Help: nothing", () => {
     expect(attackModifiers({ attacker: [], target: [], adjacent: true, ranged: false }).advantage).toEqual([]);
   });
 });

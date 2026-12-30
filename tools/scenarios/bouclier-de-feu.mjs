@@ -25,7 +25,7 @@ export default {
     const changes = effects.flatMap(e => e.changes ?? e.system?.changes ?? []);
     const bright = changes.find(c => c.key === "token.light.bright");
     const dim = changes.find(c => c.key === "token.light.dim");
-    ctx.expect(effects.length > 0, `le bouclier est posé (${effects.map(e => e.name).join(", ") || "rien"})`);
-    ctx.expect(String(bright?.value) === "10" && String(dim?.value) === "20", `lumière vive ${bright?.value}, faible ${dim?.value}`);
+    ctx.expect(effects.length > 0, `the shield is placed (${effects.map(e => e.name).join(", ") || "nothing"})`);
+    ctx.expect(String(bright?.value) === "10" && String(dim?.value) === "20", `bright light ${bright?.value}, dim ${dim?.value}`);
   }
 };

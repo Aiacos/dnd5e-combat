@@ -23,7 +23,7 @@ function play(first, ...events) {
 }
 
 describe("pure rules", () => {
-  it("rate de 1 ou 2, seuil connu", () => {
+  it("misses by 1 or 2, known threshold", () => {
     expect(nearMiss(14, 15)).toBe(1);
     expect(nearMiss(13, 15)).toBe(2);
     expect(nearMiss(12, 15)).toBe(0);

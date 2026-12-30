@@ -6,7 +6,7 @@ import {
 const opts = { clearance: 5, step: 5 };
 
 describe("mode and elevation", () => {
-  it("place le corps selon le mode", () => {
+  it("places the body according to the mode", () => {
     expect(placementOf("walk")).toBe("ground");
     expect(placementOf("crawl")).toBe("ground");
     expect(placementOf("fly")).toBe("air");
@@ -15,7 +15,7 @@ describe("mode and elevation", () => {
     expect(placementOf("displace")).toBeNull();
   });
 
-  it("voler ou fouir demande la vitesse correspondante", () => {
+  it("flying or burrowing requires the matching speed", () => {
     expect(modeRefusal("fly", { walk: 30 })).toBe("noSpeed");
     expect(modeRefusal("fly", { walk: 30, fly: 60 })).toBeNull();
     expect(modeRefusal("burrow", { burrow: 0 })).toBe("noSpeed");
@@ -34,7 +34,7 @@ describe("mode and elevation", () => {
   });
 });
 
-describe("plafond", () => {
+describe("ceiling", () => {
   it("in flight, the feet stay under the ceiling (head included)", () => {
     // Ground floor from 0 to 15 ft, 5 ft creature: feet at 10 ft at most.
     expect(coherentElevation("fly", 15, 0, 5, 10)).toBe(10);
@@ -46,7 +46,7 @@ describe("plafond", () => {
     expect(coherentElevation("fly", 0, 0, 5, 2)).toBe(5);
   });
 
-  it("le plafond ne touche ni la marche ni le fouissement", () => {
+  it("the ceiling affects neither walking nor burrowing", () => {
     expect(coherentElevation("walk", 12, 0, 5, 10)).toBe(0);
     expect(coherentElevation("burrow", 0, 0, 5, -20)).toBe(-5);
   });
@@ -57,7 +57,7 @@ describe("plafond", () => {
   });
 });
 
-describe("changement de mode", () => {
+describe("changing mode", () => {
   it("take off, land, burrow, resurface", () => {
     expect(modeShift("walk", "fly", 0, 0, 5)).toEqual({ elevation: 5, action: "fly" });
     expect(modeShift("fly", "walk", 30, 0, 5)).toEqual({ elevation: 0, action: "fly" });
@@ -118,12 +118,12 @@ describe("alignPath", () => {
     expect(r.elevations).toEqual([30, 35, 35]);
   });
 
-  it("en fouissement, reste sous le sol", () => {
+  it("burrowing, stays under the ground", () => {
     const r = alignPath({ elevation: -5 }, [{ action: "burrow", ground: 0, elevation: 0 }], opts);
     expect(r.elevations).toEqual([-5]);
   });
 
-  it("laisse les autres modes tels quels", () => {
+  it("leaves the other modes as they are", () => {
     const r = alignPath({ elevation: 0 }, [{ action: "climb", ground: 0, elevation: 15 }, { action: "displace", ground: 0, elevation: 40 }], opts);
     expect(r).toMatchObject({ elevations: [15, 40], changed: false });
   });
@@ -135,7 +135,7 @@ describe("alignPath", () => {
   });
 });
 
-describe("§238 : s'envoler, atterrir (menu)", () => {
+describe("§238: taking off, landing (menu)", () => {
   const base = { mode: "walk", airborne: false, flySpeed: 60, ground: 0, ceiling: Infinity, clearance: 5 };
   it("on the ground with a flying Speed: take off", () => {
     expect(flightChoice(base)).toBe("takeOff");
@@ -157,7 +157,7 @@ describe("§238 : s'envoler, atterrir (menu)", () => {
     expect(flightChoice({ ...base, airborne: true })).toBe("land");
     expect(flightChoice({ ...base, airborne: true, flySpeed: 0 })).toBeNull();
   });
-  it("escalade, nage, fouissement : rien", () => {
+  it("climbing, swimming, burrowing: nothing", () => {
     for ( const mode of ["climb", "swim", "burrow"] ) expect(flightChoice({ ...base, mode })).toBeNull();
   });
 });

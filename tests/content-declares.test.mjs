@@ -153,7 +153,7 @@ describe("§447: seeing through one's own Darkness, re-read on every request", (
     expect(settingReads).toBe(1);
   });
 
-  it("sans acteur : null", () => {
+  it("no actor: null", () => {
     expect(ownDarknessSight({ actor: null })).toBeNull();
     expect(ownDarknessSight(null)).toBeNull();
   });

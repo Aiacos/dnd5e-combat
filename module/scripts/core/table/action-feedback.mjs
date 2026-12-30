@@ -90,7 +90,7 @@ const DEFAULTS = Object.freeze({
   formRevert: { success: CORE_SOUNDS.fade, failure: null },
   // Issue #31: a healing potion drunk as an action — maximum healing.
   potionMax: { success: CORE_SOUNDS.chime, failure: null },
-  // §537 : a standing weapon mastery chosen (Tactical Master).
+  // §537: a standing weapon mastery chosen (Tactical Master).
   standingMastery: { success: CORE_SOUNDS.tools, failure: null },
   // §594: the bearer of an effect moved willingly and the effect went off (the heavy thud, the damage card follows).
   willingMove: { success: CORE_SOUNDS.thud, failure: null },

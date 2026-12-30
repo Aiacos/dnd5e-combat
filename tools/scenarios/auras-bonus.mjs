@@ -20,7 +20,7 @@ export default {
     // Missing from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Loup": "mmWolf0000000000", "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Zombi", "Ours brun", "Alara", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun, Alara ou Bramo absent : non applicable"); return; }
+    if ( !["Loup", "Zombi", "Ours brun", "Alara", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun, Alara or Bramo missing: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const zombi = await ctx.token("Zombi");
     const bear = await ctx.token("Ours brun");
@@ -69,37 +69,37 @@ export default {
     // 1. Leadership.
     const removeAuthority = await lend(CAPTAIN, "aura-of-authority");
     const authority = await copyOf(zombi, "aura-of-authority");
-    ctx.expect(!!authority, "Autorité : le Zombi, allié à 1,50 m, reçoit la copie");
-    ctx.expect(changesOf(authority).length === 12 && !(authority?.statuses ?? []).length, `copie : 12 changements, aucun état (${changesOf(authority).length}, ${JSON.stringify(authority?.statuses)})`);
-    ctx.expect(!!(await copyOf(wolf, "aura-of-authority")), "Autorité : le Loup lui-même aussi (« le hobgobelin et ses alliés »)");
-    ctx.expect(!(await copyOf(bramo, "aura-of-authority")), "Autorité : Bramo (ennemi) non");
-    ctx.expect(/^2d20/.test(await saveFormula()), "sauvegarde du Zombi dans l'aura : avantage (2d20)");
+    ctx.expect(!!authority, "Autorité: the Zombi, an ally within 1.50 m, receives the copy");
+    ctx.expect(changesOf(authority).length === 12 && !(authority?.statuses ?? []).length, `copy: 12 changes, no status (${changesOf(authority).length}, ${JSON.stringify(authority?.statuses)})`);
+    ctx.expect(!!(await copyOf(wolf, "aura-of-authority")), "Autorité: the Loup itself too (« le hobgobelin et ses alliés »)");
+    ctx.expect(!(await copyOf(bramo, "aura-of-authority")), "Autorité: not Bramo (enemy)");
+    ctx.expect(/^2d20/.test(await saveFormula()), "save of the Zombi in the aura: Advantage (2d20)");
     const since = await ctx.lastMessageId();
     const slam = await ctx.use({ tokenId: zombi.id, identifier: "slam", activityType: "attack", targetTokenIds: [bramo.id] });
     await ctx.settle(slam.usageMessageId).catch(() => null);
     const attack = (await ctx.messagesSince(since)).find(m => m.type === "attack")?.rolls?.[0]?.formula ?? "";
-    ctx.expect(/^2d20/.test(attack), `Coup du Zombi dans l'aura : avantage (${attack})`);
+    ctx.expect(/^2d20/.test(attack), `hit of the Zombi in the aura: Advantage (${attack})`);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 5 * grid, y: at.y, elevation: at.elevation });
     await sleep(1500);
-    ctx.expect(!(await copyOf(zombi, "aura-of-authority")), "le Zombi à 7,50 m : la copie tombe");
-    ctx.expect(/^1d20/.test(await saveFormula()), "sauvegarde hors de l'aura : 1d20");
+    ctx.expect(!(await copyOf(zombi, "aura-of-authority")), "the Zombi at 7.50 m: the copy drops");
+    ctx.expect(/^1d20/.test(await saveFormula()), "save outside the aura: 1d20");
     await removeAuthority();
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + grid, y: at.y, elevation: at.elevation });
     await sleep(1500);
 
-    // 2. Commandement des morts-vivants.
+    // 2. Marshal Undead.
     const removeMarshal = await lend(DEATH_KNIGHT, "marshal-undead");
-    ctx.expect(!!(await copyOf(zombi, "marshal-undead")), "Commandement : le Zombi (mort-vivant) la reçoit");
-    ctx.expect(!(await copyOf(bear, "marshal-undead")), "Commandement : l'Ours brun (bête) non");
-    ctx.expect(!(await copyOf(wolf, "marshal-undead")), "Commandement : pas le porteur (« lui exclu »)");
+    ctx.expect(!!(await copyOf(zombi, "marshal-undead")), "Commandement: the Zombi (undead) receives it");
+    ctx.expect(!(await copyOf(bear, "marshal-undead")), "Commandement: not the Ours brun (beast)");
+    ctx.expect(!(await copyOf(wolf, "marshal-undead")), "Commandement: not the bearer (« lui exclu »)");
     await removeMarshal();
     await sleep(1000);
 
-    // 3. Aura de bravoure.
+    // 3. Aura of Bravery.
     await lend(QUESTING, "aura-of-bravery");
     const bravery = await copyOf(zombi, "aura-of-bravery");
-    ctx.expect(!!bravery, "Bravoure : le Zombi la reçoit");
-    ctx.expect(!(bravery?.statuses ?? []).length, `Bravoure : la copie ne pose ni Charmé ni Effrayé (${JSON.stringify(bravery?.statuses)})`);
-    ctx.expect(changesOf(bravery).map(c => c.value).sort().join(",") === "charmed,frightened", `Bravoure : immunité à Charmé et Effrayé (${changesOf(bravery).map(c => `${c.key}=${c.value}`).join(", ")})`);
+    ctx.expect(!!bravery, "Bravoure: the Zombi receives it");
+    ctx.expect(!(bravery?.statuses ?? []).length, `Bravoure: the copy applies neither Charmé nor Effrayé (${JSON.stringify(bravery?.statuses)})`);
+    ctx.expect(changesOf(bravery).map(c => c.value).sort().join(",") === "charmed,frightened", `Bravoure: immunity to Charmé and Effrayé (${changesOf(bravery).map(c => `${c.key}=${c.value}`).join(", ")})`);
   }
 };

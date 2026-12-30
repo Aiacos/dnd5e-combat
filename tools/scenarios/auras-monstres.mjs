@@ -18,7 +18,7 @@ export default {
     // Missing from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Ours brun": "mmBrownBear00000", "Loup": "mmWolf0000000000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Ours brun", "Loup", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun, Loup, Bramo ou Zombi absent : non applicable"); return; }
+    if ( !["Ours brun", "Loup", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Ours brun, Loup, Bramo or Zombi missing: not applicable"); return; }
     const bear = await ctx.token("Ours brun");
     const wolf = await ctx.token("Loup");
     const bramo = await ctx.token("Bramo");
@@ -57,7 +57,7 @@ export default {
     }
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== bear.id); i++ ) { await ctx.nextTurn(); await sleep(800); }
-    if ( !ctx.expect((await current()) === bear.id, "tour de l'Ours") ) return;
+    if ( !ctx.expect((await current()) === bear.id, "Ours's turn") ) return;
 
     // Around Bramo: the Bear on the left, the Wolf on the right, the Zombie above the Bear.
     const at = await ctx.position(bramo);
@@ -78,35 +78,35 @@ export default {
     await sleep(3000);
     let cards = await emanations(mark);
     const fire = cards.find(m => m.flags["dnd5e-combat"].areaTick.moment === "ownTurnEnd");
-    ctx.expect(!!fire, "fin du tour de l'Ours : une carte d'Aura de feu");
+    ctx.expect(!!fire, "end of the Ours's turn: one Aura de feu card");
     if ( fire ) {
       const on = ((await ctx.settle(fire.id).catch(() => null))?.targets ?? []).map(t => String(t.token ?? ""));
-      ctx.expect(on.some(u => u.endsWith(bramo.id)) && !on.some(u => u.endsWith(zombi.id)), `Aura de feu : Bramo visé, pas le Zombi (${on.length} cible(s))`);
+      ctx.expect(on.some(u => u.endsWith(bramo.id)) && !on.some(u => u.endsWith(zombi.id)), `Aura de feu: Bramo targeted, not the Zombi (${on.length} target(s))`);
       await sleep(800);
-      ctx.expect((await ctx.hp(bramo)) < 100, `Bramo brûlé (${await ctx.hp(bramo)} PV sur 100)`);
-      ctx.expect((await ctx.hp(zombi)) === 100, "le Zombi, allié de l'Ours, épargné");
+      ctx.expect((await ctx.hp(bramo)) < 100, `Bramo burned (${await ctx.hp(bramo)} HP out of 100)`);
+      ctx.expect((await ctx.hp(zombi)) === 100, "the Zombi, ally of the Ours, spared");
     }
     const stench = cards.find(m => startsFor(m, bramo));
-    ctx.expect(!!stench, "début du tour de Bramo : une carte de Puanteur");
+    ctx.expect(!!stench, "start of Bramo's turn: one Puanteur card");
     if ( !stench ) return;
     const r = await ctx.settle(stench.id).catch(() => null);
     const save = r?.targets?.find(t => t.token?.endsWith(bramo.id))?.save ?? null;
-    if ( !ctx.expect(save && (save.success !== null), `sauvegarde de Constitution jouée (${JSON.stringify(save)})`) ) return;
+    if ( !ctx.expect(save && (save.success !== null), `Constitution save played (${JSON.stringify(save)})`) ) return;
     await sleep(1000);
     const effects = await ctx.effects(bramo);
     const poisoned = effects.some(e => !e.disabled && !e.duration?.expired && (e.statuses ?? []).includes("poisoned"));
     const immune = effects.some(e => /Immunisé|Immune/.test(e.name ?? ""));
     if ( save.success ) {
-      ctx.expect(!poisoned && immune, `sauvegarde réussie (${save.total}) : pas Empoisonné, immunisé (${effects.map(e => e.name).join(", ")})`);
-      // Un tour complet : Bramo, Loup, Ours (Aura de feu), puis Bramo de nouveau — plus de Puanteur pour lui.
+      ctx.expect(!poisoned && immune, `save succeeded (${save.total}): not Empoisonné, immune (${effects.map(e => e.name).join(", ")})`);
+      // One full round: Bramo, Loup, Ours (fire aura), then Bramo again — no more Stench for it.
       mark = await ctx.lastMessageId();
       for ( let i = 0; i < 3; i++ ) { await ctx.nextTurn(); await sleep(2000); }
-      ctx.expect((await current()) === bramo.id, "de nouveau le tour de Bramo");
+      ctx.expect((await current()) === bramo.id, "Bramo's turn again");
       cards = await emanations(mark);
       ctx.expect(!cards.some(m => startsFor(m, bramo)),
-        "immunisé : pas de nouvelle Puanteur");
+        "immune: no new Puanteur");
     } else {
-      ctx.expect(poisoned && !immune, `sauvegarde ratée (${save.total}) : Empoisonné, pas d'immunité`);
+      ctx.expect(poisoned && !immune, `save failed (${save.total}): Empoisonné, no immunity`);
     }
   }
 };

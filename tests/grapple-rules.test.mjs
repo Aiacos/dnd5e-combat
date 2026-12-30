@@ -4,7 +4,7 @@ import { dragMultiplier, dragMultiplierWith } from "../module/scripts/core/movem
 
 const v = entry => validateEntry(entry, { facts: { "source.grappledByTarget": true } });
 
-describe("§281 : l'empoignade grandie par le contenu", () => {
+describe("§281: the grapple enlarged by the content", () => {
   it("validation", () => {
     expect(v({ grappleSize: { bonus: 1, dragFree: 0 } })).toEqual([]);
     expect(v({ grappleSize: {} })[0]).toMatch(/grappleSize/);

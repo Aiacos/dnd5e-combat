@@ -48,7 +48,7 @@ describe("§448: relaunching a forced use keeps the field lifted", () => {
 describe("§448: a chained projectile spends nothing", () => {
   const flagged = cachedFor => ({ item: { getFlag: (scope, key) => ((scope === "dnd5e") && (key === "cachedFor") ? cachedFor : undefined) } });
 
-  it("sort de l'acteur : ni action, ni ressource, ni emplacement ; pas de `cause`", () => {
+  it("the actor's spell: neither action, nor resource, nor slot; no `cause`", () => {
     expect(chainedConsumption(flagged(undefined))).toEqual({ consume: { action: false, resources: false, spellSlot: false } });
   });
 

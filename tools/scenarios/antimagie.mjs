@@ -23,7 +23,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Clerc", "Guerrier", "Bandit", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, cleric, fighter, bandit, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, cleric, fighter, bandit, zombi];
     const grid = await ctx.gridSize();
@@ -81,10 +81,10 @@ export default {
     if ( b.usageMessageId ) await ctx.settle(b.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(1500);
     let blessed = await bless();
-    if ( !ctx.expect(!!blessed, "Bénédiction posée sur le Guerrier") ) return;
-    ctx.expect(blessed.magical === true, `l'effet de Bénédiction (sort du Manuel) est marqué magique (magical=${blessed.magical})`);
+    if ( !ctx.expect(!!blessed, "Bénédiction placed on the Guerrier") ) return;
+    ctx.expect(blessed.magical === true, `the Bénédiction effect (Handbook spell) is marked magical (magical=${blessed.magical})`);
 
-    // 2. Le Champ.
+    // 2. The Field.
     const field = await lend(mage, "phbsplAntimagicF");
     // Engine placement without a click (§47), as at the table: the connector alone (`use-activity`) cuts template placement.
     const used = await ctx.engine("use", { tokenId: mage.id, itemId: field, activityType: "utility" });
@@ -99,20 +99,20 @@ export default {
       }
       return null;
     })();
-    ctx.expect(!!fieldRegion, `la région du Champ porte le comportement « dnd5e.antimagic » (${regions.length} région(s))`);
-    ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »");
+    ctx.expect(!!fieldRegion, `the Champ region carries the « dnd5e.antimagic » behavior (${regions.length} region(s))`);
+    ctx.expect((await statuses(mage)).has("antimagic"), "the Magicien carries the « antimagic » status");
 
-    // 3. Le Guerrier entre, puis sort.
+    // 3. The Guerrier enters, then leaves.
     await place(fighter, m.x - grid, m.y);
     await pause(1000);
     blessed = await bless();
     ctx.expect((await statuses(fighter)).has("antimagic") && blessed?.suppressed === true,
-      `dans le champ : statut et Bénédiction suspendue (suppressed=${blessed?.suppressed})`);
+      `in the field: status and Bénédiction suppressed (suppressed=${blessed?.suppressed})`);
     await place(fighter, m.x - 6 * grid, m.y);
     await pause(1000);
     blessed = await bless();
     ctx.expect(!(await statuses(fighter)).has("antimagic") && blessed?.suppressed === false,
-      `hors du champ : plus de statut, Bénédiction rétablie (suppressed=${blessed?.suppressed})`);
+      `outside the field: no status any more, Bénédiction restored (suppressed=${blessed?.suppressed})`);
 
     // 4. Sacred Flame from outside on the Wizard.
     const flame = await lend(zombi, "phbsplSacredFlam");
@@ -121,7 +121,7 @@ export default {
     if ( f.usageMessageId ) await ctx.settle(f.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(1500);
     const log = (await ctx.engineLog()).filter(l => /unaffected/.test(l) && /\(antimagic/.test(l));
-    ctx.expect(log.length > 0 && ((await ctx.hp(mage)) === hp), `Flamme sacrée sur le Magicien dans le champ → ${log.at(-1) ?? "rien au journal"}`);
+    ctx.expect(log.length > 0 && ((await ctx.hp(mage)) === hp), `Flamme sacrée on the Magicien in the field → ${log.at(-1) ?? "nothing in the log"}`);
 
     // 4 bis. A monster ability said to be magical (content/antimagic.mjs): the Poltergeist's Telekinetic Thrust, from the Monster
     // Manual — from outside on the Wizard: unaffected; from the field: the field's issue.
@@ -131,17 +131,17 @@ export default {
       if ( t.usageMessageId ) await ctx.settle(t.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(1500);
       const tlog = (await ctx.engineLog()).filter(l => /unaffected/.test(l) && /\(antimagic/.test(l) && /Telekinetic|télékinétique/i.test(l));
-      ctx.expect(tlog.length > 0, `Poussée télékinétique sur le Magicien dans le champ → ${tlog.at(-1) ?? "rien au journal"}`);
+      ctx.expect(tlog.length > 0, `Poussée télékinétique on the Magicien in the field → ${tlog.at(-1) ?? "nothing in the log"}`);
       await place(zombi, m.x, m.y + grid);
       const tIssues = await ctx.engine("issues", { tokenId: zombi.id, itemId: thrust });
-      ctx.expect(tIssues.some(l => /no power inside|aucun pouvoir/i.test(l)), `dans le champ, la Poussée télékinétique est refusée (${tIssues.join(" ; ") || "aucun souci"})`);
+      ctx.expect(tIssues.some(l => /no power inside|aucun pouvoir/i.test(l)), `in the field, Poussée télékinétique is refused (${tIssues.join(" ; ") || "no problem"})`);
       await place(zombi, m.x + 5 * grid, m.y);
-    } else ctx.log("Manuel des monstres absent : capacité de monstre non jouée");
+    } else ctx.log("Monster Manual missing: monster ability not played");
 
     // 5. Fire Bolt from the field: refused, forceable.
     const missile = await lend(mage, "phbsplFireBolt00");
     const issues = await ctx.engine("issues", { tokenId: mage.id, itemId: missile });
-    ctx.expect(issues.some(l => /no spell can be cast|aucun sort/i.test(l)), `le souci du champ (${issues.join(" ; ") || "aucun souci"})`);
+    ctx.expect(issues.some(l => /no spell can be cast|aucun sort/i.test(l)), `the field's problem (${issues.join(" ; ") || "no problem"})`);
     const alerts = messages => messages.filter(msg => msg.flags?.[MODULE_ID]?.gmAlert);
     const usages = messages => messages.filter(msg => (msg.type === "usage") && (msg.flags?.[MODULE_ID]?.overridden?.length));
     // Like an engine click (`engine use`): dnd5e 6.1 would flatly refuse the spell (`requireMagic`), the engine's window
@@ -161,15 +161,15 @@ export default {
       return ctx.messagesSince(since);
     };
     let after = await attempt("cancel");
-    if ( ctx.expect(!!after, "Trait de feu dans le champ : la fenêtre de légalité s'ouvre") ) {
-      ctx.expect(!usages(after).length && !alerts(after).length, `renoncé : ni carte, ni alerte (${after.length} message(s))`);
+    if ( ctx.expect(!!after, "Trait de feu in the field: the legality window opens") ) {
+      ctx.expect(!usages(after).length && !alerts(after).length, `given up: no card, no alert (${after.length} message(s))`);
     }
     after = await attempt("go");
-    if ( ctx.expect(!!after, "la fenêtre se rouvre") ) {
+    if ( ctx.expect(!!after, "the window opens again") ) {
       const reasons = usages(after)[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-      ctx.expect(reasons.some(r => /no spell can be cast|aucun sort/i.test(r)), `forcé : la carte porte la raison du champ (${reasons.join(" | ")})`);
+      ctx.expect(reasons.some(r => /no spell can be cast|aucun sort/i.test(r)), `forced: the card carries the field's reason (${reasons.join(" | ")})`);
       const text = alerts(after)[0]?.flags?.[MODULE_ID]?.gmAlert?.text ?? "";
-      ctx.expect(!!text && /no spell can be cast|aucun sort/i.test(text), `une alerte au MJ, avec la raison du champ (${text})`);
+      ctx.expect(!!text && /no spell can be cast|aucun sort/i.test(text), `an alert to the GM, with the field's reason (${text})`);
       const card = usages(after)[0];
       if ( card ) await ctx.settle(card._id ?? card.id, { timeoutMs: 30000 }).catch(() => null);
     }
@@ -177,17 +177,17 @@ export default {
     // 6. A nonmagical attack in the field.
     await place(fighter, m.x + grid, m.y);
     const weapon = await weaponOf(fighter);
-    if ( ctx.expect(!!weapon, "le Guerrier a une arme de corps à corps non magique") ) {
+    if ( ctx.expect(!!weapon, "the Guerrier has a non-magical melee weapon") ) {
       const wIssues = await ctx.engine("issues", { tokenId: fighter.id, itemId: weapon });
-      ctx.expect(!wIssues.some(l => /antimag|no spell|aucun sort|no power|aucun pouvoir/i.test(l)), `aucun souci d'antimagie (${wIssues.join(" ; ") || "aucun souci"})`);
+      ctx.expect(!wIssues.some(l => /antimag|no spell|aucun sort|no power|aucun pouvoir/i.test(l)), `no antimagic problem (${wIssues.join(" ; ") || "no problem"})`);
       const a = await ctx.use({ tokenId: fighter.id, itemId: weapon, activityType: "attack", targetTokenIds: [bandit.id],
         usageConfig: { [MODULE_ID]: { confirmed: true, autoReact: "none" } } });
       const res = a.usageMessageId ? await ctx.settle(a.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
       const step = res?.step ?? (a.usageMessageId ? (await ctx.resolution(a.usageMessageId).catch(() => null))?.step : null);
-      ctx.expect(["done", "missed", "applied"].includes(step), `l'attaque du Guerrier se résout (étape ${step ?? "?"})`);
+      ctx.expect(["done", "missed", "applied"].includes(step), `the Guerrier's attack resolves (step ${step ?? "?"})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

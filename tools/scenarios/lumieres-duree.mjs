@@ -30,7 +30,7 @@ export default {
       const id = await ctx.itemId(t.id, "lamp").catch(() => null);
       if ( id ) { token = await ctx.token(t.name); lampId = id; break; }
     }
-    if ( !token ) { ctx.log("aucun token avec une Lampe : non applicable"); return; }
+    if ( !token ) { ctx.log("no token with a Lampe: not applicable"); return; }
     const actorId = token.actorId;
     const state = itemId => ctx.engine("lightState", { actorId, itemId });
     const advance = async seconds => { await ctx.engine("advanceTime", { seconds }); await pause(2500); };
@@ -60,33 +60,33 @@ export default {
     await ctx.use({ tokenId: token.id, itemId: lampId, consume: true });
     await pause(1500);
     let s = await state(lampId);
-    ctx.expect(s?.lit && (Math.round(s.left) === 6 * H), `lampe allumée par son activité, 6 h (${s?.left})`);
-    ctx.expect((await lamp())?.system?.uses?.spent === 0, "dnd5e n'a rien dépensé sur la lampe");
-    ctx.expect((await lamp())?.system?.equipped === true, "allumée : la lampe est équipée");
+    ctx.expect(s?.lit && (Math.round(s.left) === 6 * H), `lamp lit by its activity, 6 h (${s?.left})`);
+    ctx.expect((await lamp())?.system?.uses?.spent === 0, "dnd5e spent nothing on the lamp");
+    ctx.expect((await lamp())?.system?.equipped === true, "lit: the lamp is equipped");
     const fx = await effects();
-    ctx.expect(fx.length === 1 && (fx[0].duration?.value === 6 * H), `un effet lumineux, durée 6 h (${fx[0]?.duration?.value})`);
+    ctx.expect(fx.length === 1 && (fx[0].duration?.value === 6 * H), `one light effect, duration 6 h (${fx[0]?.duration?.value})`);
 
     // 2. One hour, extinguished, relit.
     await advance(H);
     await ctx.use({ tokenId: token.id, itemId: lampId, consume: true });
     await pause(1500);
     s = await state(lampId);
-    ctx.expect(!s?.lit && (Math.round(s.left) === 5 * H), `éteinte après 1 h : 5 h notées (${s?.left})`);
-    ctx.expect(!(await effects()).length, "éteinte : plus d'effet lumineux");
-    ctx.expect((await lamp())?.system?.equipped === false, "éteinte : la lampe retourne au sac");
+    ctx.expect(!s?.lit && (Math.round(s.left) === 5 * H), `put out after 1 h: 5 h noted (${s?.left})`);
+    ctx.expect(!(await effects()).length, "put out: no more light effect");
+    ctx.expect((await lamp())?.system?.equipped === false, "put out: the lamp goes back to the bag");
     await ctx.use({ tokenId: token.id, itemId: lampId, consume: true });
     await pause(1500);
     s = await state(lampId);
-    ctx.expect(s?.lit && (Math.round(s.left) === 5 * H), `rallumée : reprend à 5 h (${s?.left})`);
+    ctx.expect(s?.lit && (Math.round(s.left) === 5 * H), `lit again: resumes at 5 h (${s?.left})`);
 
     // 3. It runs out.
     const since = await ctx.lastMessageId();
     await advance(5 * H + 60);
     s = await state(lampId);
-    ctx.expect(!s?.lit && (s.left === 0), `5 h plus tard : éteinte, vide (${s?.left})`);
-    ctx.expect(!(await effects()).length, "l'effet expiré est retiré");
+    ctx.expect(!s?.lit && (s.left === 0), `5 h later: out, empty (${s?.left})`);
+    ctx.expect(!(await effects()).length, "the expired effect is removed");
     const msgs = await ctx.messagesSince(since);
-    ctx.expect(msgs.some(m => m.flags?.[MODULE_ID]?.burnOut), "un message dit que la lampe n'a plus d'huile");
+    ctx.expect(msgs.some(m => m.flags?.[MODULE_ID]?.burnOut), "a message says the lamp has no oil left");
 
     // 4. Relit with a flask (the character's own if they have one, otherwise the lent one).
     await ctx.ensureItem(token, OIL, { system: { quantity: 1 } });
@@ -96,35 +96,35 @@ export default {
     await ctx.use({ tokenId: token.id, itemId: lampId, consume: true });
     await pause(1500);
     s = await state(lampId);
-    ctx.expect(s?.lit && (Math.round(s.left) === 6 * H), `vide, rallumée : une flasque versée, 6 h (${s?.left})`);
-    ctx.expect((await flasks()) === before - 1, `une flasque de moins (${before} → ${await flasks()})`);
+    ctx.expect(s?.lit && (Math.round(s.left) === 6 * H), `empty, lit again: one flask poured, 6 h (${s?.left})`);
+    ctx.expect((await flasks()) === before - 1, `one flask fewer (${before} → ${await flasks()})`);
 
-    // 5. Vide et sans huile.
+    // 5. Empty and without oil.
     await ctx.engine("toggleLight", { actorId, itemId: lampId, on: false });
     await ctx.call("upsert-actor-item", { actorId, itemData: { [`flags.${MODULE_ID}.burnLeft`]: 0 }, match: { path: "_id", value: lampId } });
     // Not a drop of oil left on the sheet (the safety net restores the quantities).
     for ( const o of await oils() ) await ctx.call("upsert-actor-item", { actorId, itemData: { "system.quantity": 0 }, match: { path: "_id", value: o._id } });
     const refused = await ctx.engine("toggleLight", { actorId, itemId: lampId, on: true });
-    ctx.expect(!refused.changed && (refused.reason === "noFuel") && !(await effects()).length, `vide sans huile : refusé (${refused.reason})`);
+    ctx.expect(!refused.changed && (refused.reason === "noFuel") && !(await effects()).length, `empty without oil: refused (${refused.reason})`);
 
-    // 6. La torche.
+    // 6. The torch.
     const torchId = await ctx.ensureItem(token, TORCH, { system: { quantity: 2 } });
     const lit = await ctx.engine("toggleLight", { actorId, itemId: torchId, on: true });
-    ctx.expect(lit.changed && lit.lit && (Math.round(lit.left) === H), `torche allumée sans activité : 1 h (${lit.left})`);
-    ctx.expect((await item(torchId))?.system?.equipped === true, "allumée : la torche est équipée");
+    ctx.expect(lit.changed && lit.lit && (Math.round(lit.left) === H), `torch lit without an activity: 1 h (${lit.left})`);
+    ctx.expect((await item(torchId))?.system?.equipped === true, "lit: the torch is equipped");
     const candleId = await ctx.ensureItem(token, CANDLE, { system: { quantity: 1 } });
     const candle = await ctx.engine("toggleLight", { actorId, itemId: candleId, on: true });
-    ctx.expect(candle.changed && candle.lit, "une bougie dans l'autre main");
+    ctx.expect(candle.changed && candle.lit, "a candle in the other hand");
     await setItem(lampId, { [`flags.${MODULE_ID}.burnLeft`]: H });
     const full = await ctx.engine("toggleLight", { actorId, itemId: lampId, on: true });
-    ctx.expect(!full.changed && (full.reason === "noHand"), `torche et bougie en main : la lampe est refusée (${full.reason} : ${(full.held ?? []).join(", ")})`);
+    ctx.expect(!full.changed && (full.reason === "noHand"), `torch and candle in hand: the lamp is refused (${full.reason}: ${(full.held ?? []).join(", ")})`);
     const out = await ctx.engine("toggleLight", { actorId, itemId: candleId, on: false });
-    ctx.expect(out.changed && ((await item(candleId))?.system?.equipped === false), "la bougie éteinte retourne au sac");
+    ctx.expect(out.changed && ((await item(candleId))?.system?.equipped === false), "the candle put out goes back to the bag");
     await advance(H + 60);
     const torch = ((await ctx.call("get-actor", { actorId })).items ?? []).find(i => i._id === torchId);
     s = await state(torchId);
-    ctx.expect(torch?.system?.quantity === 1, `une heure plus tard : une torche de moins (${torch?.system?.quantity})`);
-    ctx.expect(s && !s.lit && (Math.round(s.left) === H), `la torche suivante est éteinte et neuve (${s?.left})`);
-    ctx.expect(torch?.system?.equipped === false, "la torche suivante est rangée");
+    ctx.expect(torch?.system?.quantity === 1, `one hour later: one torch fewer (${torch?.system?.quantity})`);
+    ctx.expect(s && !s.lit && (Math.round(s.left) === H), `the next torch is unlit and new (${s?.left})`);
+    ctx.expect(torch?.system?.equipped === false, "the next torch is put away");
   }
 };

@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc et Zombi requis : non applicable"); return; }
+    if ( ["Clerc", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Clerc and Zombi required: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -44,10 +44,10 @@ export default {
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await reset(); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /** The Zombie `cells` cells east of the Cleric; returns the Zombie's center in pixels. */
     const placeZombi = async cells => {
@@ -67,13 +67,13 @@ export default {
       await pause(1500);
       for ( const p of points ) {
         const placed = await ctx.engine("placeRegionAt", p);
-        if ( !placed?.placed ) throw new Error(`gabarit non posé en ${JSON.stringify(p)}`);
+        if ( !placed?.placed ) throw new Error(`template not placed at ${JSON.stringify(p)}`);
         await pause(500);
       }
       let r = start;
       for ( let n = 0; !r.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
       const used = r.result;
-      if ( !used?.messageId ) throw new Error(`utilisation sans message (${JSON.stringify(used)})`);
+      if ( !used?.messageId ) throw new Error(`use without a message (${JSON.stringify(used)})`);
       const resolution = await ctx.settle(used.messageId, { timeoutMs: 60000 });
       return { resolution, regions: used.regions ?? [] };
     };
@@ -82,11 +82,11 @@ export default {
       const z = await placeZombi(10);
       const far = { x: z.x, y: z.y - (14 * grid) };
       const { resolution, regions } = await castAt("meteor", [far, { x: far.x - (2 * grid), y: far.y }, z, { x: z.x, y: z.y + grid }]);
-      ctx.expect(regions.length === 1 && regions[0].shapes.length === 4, `une région de quatre sphères (${JSON.stringify(regions.map(r => r.shapes))})`);
+      ctx.expect(regions.length === 1 && regions[0].shapes.length === 4, `one region of four spheres (${JSON.stringify(regions.map(r => r.shapes))})`);
       const hits = (resolution.targets ?? []).filter(t => t.name === "Zombi");
-      ctx.expect(hits.length === 1, `le Zombi, dans les deux dernières sphères seulement, est pris une fois (${hits.length})`);
-      ctx.expect(!!hits[0]?.save, "il fait sa sauvegarde de Dextérité");
-      ctx.expect(!(resolution.targets ?? []).some(t => t.name === "Clerc"), "le Clerc, à 10 cases, est épargné");
+      ctx.expect(hits.length === 1, `the Zombi, only in the last two spheres, is caught once (${hits.length})`);
+      ctx.expect(!!hits[0]?.save, "it makes its Dexterity save");
+      ctx.expect(!(resolution.targets ?? []).some(t => t.name === "Clerc"), "the Clerc, 10 squares away, is spared");
     });
 
     await part("Tempête de feu", async () => {
@@ -94,32 +94,32 @@ export default {
       // Ten 3 m Cubes in a column above the Zombie, the last on him: contiguous by a face.
       const points = Array.from({ length: 10 }, (_, k) => ({ x: z.x, y: z.y - ((9 - k) * 2 * grid) }));
       const { resolution, regions } = await castAt("storm", points);
-      ctx.expect(regions.length === 1 && regions[0].shapes.length === 10, `une région de dix cubes (${JSON.stringify(regions.map(r => r.shapes.length))})`);
+      ctx.expect(regions.length === 1 && regions[0].shapes.length === 10, `one region of ten cubes (${JSON.stringify(regions.map(r => r.shapes.length))})`);
       const hits = (resolution.targets ?? []).filter(t => t.name === "Zombi");
-      ctx.expect(hits.length === 1 && !!hits[0].save, `le Zombi, sous le dixième cube, fait sa sauvegarde une fois (${hits.length})`);
-      ctx.expect(!(resolution.targets ?? []).some(t => t.name === "Clerc"), "le Clerc est épargné");
+      ctx.expect(hits.length === 1 && !!hits[0].save, `the Zombi, under the tenth cube, makes its save once (${hits.length})`);
+      ctx.expect(!(resolution.targets ?? []).some(t => t.name === "Clerc"), "the Clerc is spared");
       // The placement: corner only, isolated Cube, Cube out of range (150 ft).
       const cube = (cx, cy) => ({ type: "rectangle", x: cx - grid, y: cy - grid, width: 2 * grid, height: 2 * grid });
       const check = shapes => ctx.engine("rangedPlacement", { tokenId: cleric.id, itemId: ids.storm, shapes });
       const ok = await check([cube(z.x, z.y), cube(z.x + (2 * grid), z.y)]);
-      ctx.expect(ok.area?.contiguous === true && ok.area?.count === 10, `la donnée : dix cubes contigus (${JSON.stringify(ok.area)})`);
-      ctx.expect(ok.problem === null, `deux cubes côte à côte : acceptés (${ok.problem})`);
+      ctx.expect(ok.area?.contiguous === true && ok.area?.count === 10, `the data: ten contiguous cubes (${JSON.stringify(ok.area)})`);
+      ctx.expect(ok.problem === null, `two cubes side by side: accepted (${ok.problem})`);
       const corner = await check([cube(z.x, z.y), cube(z.x + (2 * grid), z.y + (2 * grid))]);
-      ctx.expect(corner.problem === "apart", `deux cubes qui ne se touchent que par un coin : refusés (${corner.problem})`);
+      ctx.expect(corner.problem === "apart", `two cubes touching only at a corner: refused (${corner.problem})`);
       const lone = await check([cube(z.x, z.y), cube(z.x + (2 * grid), z.y), cube(z.x + (8 * grid), z.y)]);
-      ctx.expect(lone.problem === "apart", `un cube isolé : refusé (${lone.problem})`);
+      ctx.expect(lone.problem === "apart", `an isolated cube: refused (${lone.problem})`);
       const c = await ctx.position(cleric);
       const far = await check([cube(c.x + (40 * grid), c.y), cube(c.x + (42 * grid), c.y)]);
-      ctx.expect(far.problem === "far", `un cube à 40 cases (200 ft) : hors de portée (${far.problem})`);
+      ctx.expect(far.problem === "far", `a cube 40 squares away (200 ft): out of range (${far.problem})`);
     });
 
     await part("Chaîne d'éclairs", async () => {
       await placeZombi(3);
       const near = await ctx.engine("chainCheck", { tokenId: cleric.id, itemId: ids.chain, targetIds: [zombi.id, cleric.id] });
-      ctx.expect(!near.outliers.length, `deuxième cible à 3 cases (15 ft) de la première : acceptée (${JSON.stringify(near.outliers)})`);
+      ctx.expect(!near.outliers.length, `second target 3 squares (15 ft) from the first: accepted (${JSON.stringify(near.outliers)})`);
       await placeZombi(8);
       const far = await ctx.engine("chainCheck", { tokenId: cleric.id, itemId: ids.chain, targetIds: [zombi.id, cleric.id] });
-      ctx.expect(far.outliers.includes("Clerc"), `deuxième cible à 8 cases (40 ft) de la première : signalée (${JSON.stringify(far.outliers)})`);
+      ctx.expect(far.outliers.includes("Clerc"), `second target 8 squares (40 ft) from the first: flagged (${JSON.stringify(far.outliers)})`);
     });
   }
 };

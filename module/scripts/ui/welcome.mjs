@@ -110,7 +110,7 @@ export const WelcomeApp = () => WelcomeClass ??= class WelcomeApp extends foundr
     el.querySelector("[data-action=close]")?.addEventListener("click", () => this.close());
   }
 
-  /** Changer de niveau : le MJ confirme, puis tout le monde recharge. */
+  /** Changing level: the GM confirms, then everyone reloads. */
   async #choose(level) {
     if ( !LEVELS.includes(level) ) return;
     const yes = await foundry.applications.api.DialogV2.confirm({
@@ -132,7 +132,7 @@ export const WelcomeApp = () => WelcomeClass ??= class WelcomeApp extends foundr
   }
 };
 
-/** Pour l'API : ouvrir l'accueil. */
+/** For the API: open the welcome window. */
 export const openWelcome = () => new (WelcomeApp())().render({ force: true });
 
 /**

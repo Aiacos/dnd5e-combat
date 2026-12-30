@@ -49,7 +49,7 @@ export function masteryEffect(mastery, { hit, damaged, melee, size, down, cleave
 /** Graze: the damage, equal to the modifier (nothing if it is zero or negative). */
 export const grazeDamage = mod => Math.max(0, Number(mod) || 0);
 
-/** Renversement : le DD de la sauvegarde de Constitution. */
+/** Topple: the DC of the Constitution save. */
 export const toppleDC = (mod, prof) => 8 + (Number(mod) || 0) + (Number(prof) || 0);
 
 /**
@@ -73,7 +73,7 @@ export function markExpires(kind, { moment, sourceTurn, turnKey, placedOn }) {
 }
 
 /* -------------------------------------------- */
-/*  Les bottes choisies (§222)                  */
+/*  The chosen weapon masteries (§222)          */
 /* -------------------------------------------- */
 
 /**
@@ -104,10 +104,10 @@ export function masterySources(items) {
   return out;
 }
 
-/** Le nombre de bottes que l'acteur peut choisir. */
+/** The number of weapon masteries the actor can choose. */
 export const masterySlots = sources => (sources ?? []).reduce((n, s) => n + s.count, 0);
 
-/** Le nombre de bottes qu'un Repos long laisse changer. */
+/** The number of weapon masteries a Long Rest lets one change. */
 export const restChanges = sources => (sources ?? []).reduce((n, s) => n + s.changes, 0);
 
 /** How many of the earlier masteries are no longer chosen. */

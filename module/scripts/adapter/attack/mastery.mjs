@@ -122,7 +122,7 @@ export function cleaveCandidates(attacker, first, activity) {
 export const cleaveSpent = actor => !!currentTurnKey() && (actor?.getFlag(MODULE_ID, "cleaveTurn") === currentTurnKey());
 
 /* -------------------------------------------- */
-/*  Les bottes choisies (§222)                  */
+/*  The chosen weapon masteries (§222)          */
 /* -------------------------------------------- */
 
 /**
@@ -134,7 +134,7 @@ export const MASTERY_REST_FLAG = "masteryRest";
 /** The chosen mastery properties, as recorded (not those an effect adds): `system.traits.weaponProf.mastery.value`. */
 export const chosenMasteries = actor => Array.from(actor?._source?.system?.traits?.weaponProf?.mastery?.value ?? []);
 
-/** Ce qu'un Repos long laisse encore changer. */
+/** What a Long Rest still lets one change. */
 export const restAllowanceOf = actor => Math.max(0, Number(actor?.getFlag?.(MODULE_ID, MASTERY_REST_FLAG)?.allowance) || 0);
 
 /**

@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Clerc", "Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Clerc, Guerrier or Zombi missing: not applicable"); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
@@ -25,7 +25,7 @@ export default {
     const cleanup = async () => {
       for ( const t of [cleric, fighter, zombi] ) {
         await ctx.removeEffectsNamed(t, pattern);
-        await ctx.removeEffectsFrom(t, "bless", "command", "hold-person", "sleet-storm");   // quelle que soit la langue
+        await ctx.removeEffectsFrom(t, "bless", "command", "hold-person", "sleet-storm");   // whatever the language
       }
       await ctx.removeStatusEffects(zombi, "paralyzed");
       await ctx.call("set-status", { tokenId: zombi.id, statusId: "paralyzed", active: false }).catch(() => {});
@@ -50,10 +50,10 @@ export default {
     for ( const [target, identifier] of [[zombi, "command"], [fighter, "command"], [fighter, "hold-person"]] ) {
       const c = await chance(target, identifier);
       const real = await realSave(target, identifier);
-      if ( !ctx.expect(!!c && (real.total !== null) && (real.die !== null), `${identifier} sur ${target.name} : calcul et vrai jet lus (${real.formula})`) ) continue;
-      ctx.expect(c.dc === real.dc, `${identifier} sur ${target.name} : DD calculé ${c.dc} = DD du plan ${real.dc}`);
-      ctx.expect(!c.dice.length && (c.bonus === real.total - real.die), `${identifier} sur ${target.name} : bonus calculé ${c.bonus >= 0 ? "+" : ""}${c.bonus} = vrai jet ${real.total} − dé ${real.die} (${real.formula})`);
-      ctx.log(`${identifier} sur ${target.name} : ${Math.round(c.fail * 100)} % d'échec (DD ${c.dc}, ${c.ability} ${c.bonus})`);
+      if ( !ctx.expect(!!c && (real.total !== null) && (real.die !== null), `${identifier} on ${target.name}: calculation and real roll read (${real.formula})`) ) continue;
+      ctx.expect(c.dc === real.dc, `${identifier} on ${target.name}: calculated DC ${c.dc} = plan's DC ${real.dc}`);
+      ctx.expect(!c.dice.length && (c.bonus === real.total - real.die), `${identifier} on ${target.name}: calculated bonus ${c.bonus >= 0 ? "+" : ""}${c.bonus} = real roll ${real.total} − die ${real.die} (${real.formula})`);
+      ctx.log(`${identifier} on ${target.name}: ${Math.round(c.fail * 100)} % chance of failure (DC ${c.dc}, ${c.ability} ${c.bonus})`);
     }
 
     // Bless: +1d4 in the computation, the chance of failing drops.
@@ -63,13 +63,13 @@ export default {
     for ( const until = Date.now() + 10000; (Date.now() < until) && !(await ctx.effectsFrom(fighter, "bless")).length; ) await pause(500);
     const blessed = await chance(fighter, "command");
     ctx.expect(blessed?.dice?.some(d => (d.faces === 4) && (d.sign !== -1)) && (blessed.fail < before.fail),
-      `Bénédiction : +1d4 compté, échec ${Math.round(before.fail * 100)} % → ${Math.round(blessed.fail * 100)} %`);
+      `Bénédiction: +1d4 counted, failure ${Math.round(before.fail * 100)} % → ${Math.round(blessed.fail * 100)} %`);
     await cleanup();
 
     // Paralyzed: Dexterity saving throw automatically failed.
     await ctx.call("set-status", { tokenId: zombi.id, statusId: "paralyzed", active: true });
     await pause(1000);
     const para = await chance(zombi, "sleet-storm");
-    ctx.expect(para?.autoFail === "paralyzed" && para.fail === 1, `Zombi Paralysé, Tempête de neige (Dex) : échec d'office, ${Math.round((para?.fail ?? 0) * 100)} %`);
+    ctx.expect(para?.autoFail === "paralyzed" && para.fail === 1, `Zombi Paralysé, Tempête de neige (Dex): automatic failure, ${Math.round((para?.fail ?? 0) * 100)} %`);
   }
 };

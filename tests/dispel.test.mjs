@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { autoDispelLevel, dispelPlan, dispelRule, reachesAreas } from "../module/scripts/core/spells/dispel.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
-describe("§37.2 : Dissipation de la magie", () => {
+describe("§37.2: Dispel Magic", () => {
   it("ends automatically up to level 3, or up to the slot's level", () => {
     expect(autoDispelLevel(3)).toBe(3);
     expect(autoDispelLevel(5)).toBe(5);
@@ -45,7 +45,7 @@ describe("§496 (B16): bounded dispelling", () => {
 });
 
 describe("§496 (B16): the `dispel` key is validated", () => {
-  it("true ou { upTo, beyond?, keepBySlot? }", () => {
+  it("true or { upTo, beyond?, keepBySlot? }", () => {
     expect(validateEntry({ dispel: true })).toEqual([]);
     expect(validateEntry({ dispel: { upTo: 3, beyond: "none", keepBySlot: true } })).toEqual([]);
     expect(validateEntry({ dispel: { upTo: 0 } })).toEqual([]);

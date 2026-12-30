@@ -636,7 +636,7 @@ async function castPicked({ targetIds=[], upgrade=false, ...args }) {
   return { used: !!results, usageMessageId: results?.message?.id ?? null };
 }
 
-/** Ce que `api.mcp` expose. */
+/** What `api.mcp` exposes. */
 /**
  * §421: the GM Queue — `{ mine, players, blocked, count, window, faded }` (`window`: is the panel open? `faded` (§568): open,
  * empty, hence faded).

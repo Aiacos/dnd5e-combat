@@ -20,7 +20,7 @@ describe("Naturally Stealthy: hidden by a larger creature", () => {
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 450, y: 50 }, cell(2, 2))).toBe(false);
     // The segment stops before the rectangle.
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 150, y: 50 }, cell(2, 0))).toBe(false);
-    // En diagonale.
+    // Diagonally.
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 450, y: 450 }, cell(2, 2))).toBe(true);
     expect(segmentCrossesRect({ x: 50, y: 50 }, { x: 450, y: 450 }, cell(4, 0))).toBe(false);
   });

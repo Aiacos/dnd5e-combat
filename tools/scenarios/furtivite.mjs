@@ -32,7 +32,7 @@ export default {
     await ctx.startCombat([mage, zombi]);
     let hide = null;
     for ( const until = Date.now() + 6000; !hide && (Date.now() < until); await sleep(400) ) hide = await engineItem("hide");
-    ctx.expect(!!hide, `Furtivité posée sur le Magicien (${hide?.name ?? "absente"})`);
+    ctx.expect(!!hide, `Furtivité applied to the Magicien (${hide?.name ?? "absent"})`);
     if ( !hide ) return;
 
     /** Hide until it succeeds (20 tries at most: Stealth +2 against DC 15, 40% success). */
@@ -56,13 +56,13 @@ export default {
     const hidden = await hideUntilHidden();
     // §185: the effect no longer carries the core's Invisible condition; the engine makes the token invisible to its enemies only.
     ctx.expect(!!hidden && !(hidden.statuses ?? []).includes("invisible"),
-      `caché : effet « ${hidden?.name ?? "absent"} », DD ${hidden?.flags?.[MODULE_ID]?.hidden?.dc ?? "?"}, sans l'état Invisible du cœur`);
+      `hidden: effect « ${hidden?.name ?? "absent"} », DC ${hidden?.flags?.[MODULE_ID]?.hidden?.dc ?? "?"}, without the core's Invisible state`);
     if ( hidden ) {
-      ctx.expect((await ctx.engine("sees", { observerId: zombi.id, targetId: mage.id })).sees === false, "le Zombi (ennemi) ne le voit plus");
+      ctx.expect((await ctx.engine("sees", { observerId: zombi.id, targetId: mage.id })).sees === false, "the Zombi (enemy) no longer sees it");
       const ally = await ctx.token("Guerrier").catch(() => null);
-      if ( ally ) ctx.expect((await ctx.engine("sees", { observerId: ally.id, targetId: mage.id })).sees === true, "le Guerrier (allié) le voit toujours");
+      if ( ally ) ctx.expect((await ctx.engine("sees", { observerId: ally.id, targetId: mage.id })).sees === true, "the Guerrier (ally) still sees it");
     }
-    ctx.expect((hidden?.flags?.[MODULE_ID]?.hidden?.dc ?? 0) >= 15, "le DD pour le localiser est le total du test (≥ 15)");
+    ctx.expect((hidden?.flags?.[MODULE_ID]?.hidden?.dc ?? 0) >= 15, "the DC to locate it is the check total (≥ 15)");
     if ( !hidden ) return;
 
     // 2. Attack: end of Hide.
@@ -70,15 +70,15 @@ export default {
     await ctx.settle(stab.usageMessageId).catch(() => null);
     let left = [hidden];
     for ( const until = Date.now() + 5000; left.length && (Date.now() < until); await sleep(400) ) left = await hiddenEffects();
-    ctx.expect(!left.length, "après le jet d'attaque, le Magicien n'est plus caché");
+    ctx.expect(!left.length, "after the attack roll, the Magicien is no longer hidden");
 
     // 3. Spell with a verbal component: end of Hide.
     const again = await hideUntilHidden();
-    ctx.expect(!!again, "de nouveau caché");
+    ctx.expect(!!again, "hidden again");
     if ( !again ) return;
     const ray = await ctx.use({ tokenId: mage.id, identifier: "ray-of-frost", activityType: "attack", targetTokenIds: [zombi.id], rollAttack: false });
     await sleep(1500);
     left = await hiddenEffects();
-    ctx.expect(!left.length, `après Rayon de givre (composante verbale), plus caché (${ray.used ? "sort lancé" : "sort non lancé"})`);
+    ctx.expect(!left.length, `after Rayon de givre (verbal component), no longer hidden (${ray.used ? "spell cast" : "spell not cast"})`);
   }
 };

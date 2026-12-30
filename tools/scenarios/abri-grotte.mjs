@@ -17,7 +17,7 @@ export default {
     const z = await ctx.position(zombi);
     const sx = (z.x >= a.x) ? 1 : -1;
     const sy = (z.y >= a.y) ? 1 : -1;
-    if ( Math.max(Math.abs(z.x - a.x), Math.abs(z.y - a.y)) < 2 * g ) { ctx.log("Ensorceleur trop près du Zombi : non applicable"); return; }
+    if ( Math.max(Math.abs(z.x - a.x), Math.abs(z.y - a.y)) < 2 * g ) { ctx.log("Ensorceleur too close to the Zombi: not applicable"); return; }
 
     // The corner of the Zombie's cell on the side opposite the Sorcerer, and a cut at 40% of a cell on each of the two edges.
     const c = { x: z.x + (sx > 0 ? g : 0), y: z.y + (sy > 0 ? g : 0) };
@@ -34,7 +34,7 @@ export default {
     const addWall = async coords => {
       const created = await ctx.call("create-walls", { walls: [{ c: coords }] });
       const id = (created?.walls ?? []).map(w => w.id ?? w._id).find(Boolean);
-      if ( !id ) throw new Error(`mur non créé (${JSON.stringify(created).slice(0, 200)})`);
+      if ( !id ) throw new Error(`wall not created (${JSON.stringify(created).slice(0, 200)})`);
       wallIds.push(id);
       await pause(800);
       return id;
@@ -43,18 +43,18 @@ export default {
 
     const open = await ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id });
     const label = c => c ? `${c.degree}${c.byCreature ? " (créature)" : " (mur)"}` : "aucun abri";
-    ctx.log(`sans mur : ${label(open)}`);
+    ctx.log(`without a wall: ${label(open)}`);
 
     await addWall(cut);
     const cave = await ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id });
-    ctx.log(`coin de la case coupé derrière le Zombi (${cut.join(", ")}) : ${label(cave)}`);
+    ctx.log(`corner of the square cut off behind the Zombi (${cut.join(", ")}): ${label(cave)}`);
     // Without §239, a line blocked by the wall: Half Cover "(mur)", even when a creature already gave one.
-    ctx.expect(label(cave) === label(open), `le coin dans la roche ne change rien (${label(open)} → ${label(cave)})`);
+    ctx.expect(label(cave) === label(open), `the corner in the rock changes nothing (${label(open)} → ${label(cave)})`);
 
     const id = await addWall(between);
     const walled = await ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id });
-    ctx.log(`mur entre les deux (${between.join(", ")}) : ${walled?.degree ?? "aucun abri"}`);
-    ctx.expect(walled?.degree === "total", "un vrai mur entre les deux : abri total");
+    ctx.log(`wall between the two (${between.join(", ")}): ${walled?.degree ?? "no cover"}`);
+    ctx.expect(walled?.degree === "total", "a real wall between the two: total cover");
     await ctx.call("delete-scene-object", { type: "Wall", objectId: id });
     wallIds.splice(wallIds.indexOf(id), 1);
   }

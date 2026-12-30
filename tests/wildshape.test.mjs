@@ -3,30 +3,30 @@ import { readFileSync } from "node:fs";
 import { knownFormsMax, formRefusal, formMustEnd, moonLevelsFormula, moonSpellLists, concentrationSync } from "../module/scripts/core/characters/wildshape.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 
-describe("formes connues", () => {
-  it("4 au niveau 2, 6 au niveau 4, 8 au niveau 8", () => {
+describe("known forms", () => {
+  it("4 at level 2, 6 at level 4, 8 at level 8", () => {
     expect([1, 2, 3, 4, 7, 8, 20].map(knownFormsMax)).toEqual([0, 4, 4, 6, 6, 8, 8]);
   });
 });
 
-describe("forme permise par le profil", () => {
+describe("form allowed by the profile", () => {
   const wolf = { cr: 0.25, type: "beast", fly: 0 };
   const owl = { cr: 0, type: "beast", fly: 60 };
   const bear = { cr: 1, type: "beast", fly: 0 };
   const imp = { cr: 1, type: "fiend", fly: 40 };
   const limits = { maxCr: 0.25, types: ["beast"], noMovement: ["fly"] };
-  it("FP, type, vol", () => {
+  it("CR, type, flying", () => {
     expect(formRefusal(wolf, limits)).toBe(null);
     expect(formRefusal(bear, limits)).toBe("cr");
     expect(formRefusal(owl, limits)).toBe("fly");
     expect(formRefusal(imp, { ...limits, maxCr: 2 })).toBe("type");
   });
-  it("sans limite de vol (niveau 8)", () => {
+  it("no flying limit (level 8)", () => {
     expect(formRefusal(owl, { maxCr: 1, types: ["beast"], noMovement: [] })).toBe(null);
   });
 });
 
-describe("fin de la forme", () => {
+describe("end of the form", () => {
   const incapacitating = ["incapacitated", "paralyzed", "stunned", "unconscious", "petrified"];
   it("0 HP or Incapacitated", () => {
     expect(formMustEnd({ hp: 0, statuses: [] }, incapacitating)).toBe(true);
@@ -42,7 +42,7 @@ describe("duration of a summon (summon.lasts)", () => {
   });
 });
 
-describe("§432 : Cercle de la Lune sous ses deux identifiants (Manuel des joueurs `moon`, dnd5e 6.1 `circle-moon`)", () => {
+describe("§432: Circle of the Moon under its two identifiers (Player's Handbook `moon`, dnd5e 6.1 `circle-moon`)", () => {
   const BOTH = "max(@subclasses.circle-moon.levels, @subclasses.moon.levels)";
   it("the dnd5e 6.1 preset also reads `moon`", () => {
     expect(moonLevelsFormula("(13 + @abilities.wis.mod) * sign(@subclasses.circle-moon.levels)"))

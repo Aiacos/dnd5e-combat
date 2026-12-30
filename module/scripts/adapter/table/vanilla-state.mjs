@@ -78,9 +78,9 @@ function messageVanilla(ref) {
  */
 export function isVanilla(x) {
   if ( !x || (typeof x !== "object") ) return false;
-  if ( x[ID]?.vanilla ) return true;                       // configuration d'utilisation
+  if ( x[ID]?.vanilla ) return true;                       // usage configuration
   if ( hasVanillaFlag(x) ) return true;                    // marked document, creation data
-  if ( hasVanillaFlag(x.data) ) return true;               // configuration de message (`data.flags`)
+  if ( hasVanillaFlag(x.data) ) return true;               // message configuration (`data.flags`)
   if ( pending.size && (isPending(x.uuid) || isPending(x.subject?.uuid)) ) return true;   // activity in progress, roll config
   const system = x.system ?? x.data?.system ?? null;
   const origin = system?.origin;

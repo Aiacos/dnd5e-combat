@@ -30,7 +30,7 @@ describe("Cloak of Displacement: when the attackers have Disadvantage", () => {
     "target.speedZero": want => speedZero === want,
     "target.hasStatus": id => incapacitated && (id === "incapacitated") });
 
-  it("porteur libre : oui", () => expect(holds(condition, wearer())).toBe(true));
+  it("free bearer: yes", () => expect(holds(condition, wearer())).toBe(true));
   it("Speed of 0 (Grappled, Restrained): no", () => expect(holds(condition, wearer({ speedZero: true }))).toBe(false));
   it("property suspended after damage: no", () => expect(holds(condition, wearer({ suppressed: true }))).toBe(false));
   it("Incapacitated (2014 text, same identifier): no", () => expect(holds(condition, wearer({ incapacitated: true }))).toBe(false));

@@ -76,7 +76,7 @@ describe("activity choice — free casting (§127)", () => {
     const two = [...sleep, { id: "free2", timed: true, slot: false, free: true }];
     expect(activityToUse({ activities: two, known: true, level: 2, slotLeft: true })).toBeNull();
   });
-  it("§230 : Appel de destrier — gratuite ordinaire seule valable (la volante demande le niveau 4)", () => {
+  it("§230: Find Steed — only the ordinary free one is valid (the flying one requires level 4)", () => {
     const steed = [{ id: "steed", timed: true, slot: true }, { id: "flying", timed: true, slot: true },
       { id: "steedFree", timed: true, slot: false, free: true }, { id: "flyingFree", timed: true, slot: false, free: false }];
     expect(activityToUse({ activities: steed, known: true, level: 2, slotLeft: true })).toBe("steedFree");

@@ -43,29 +43,29 @@ export default {
     };
     const matrix = async (observers, targets) => {
       const rows = (await ctx.engine("visionMatrix", { observerIds: observers.map(t => t.id), targetIds: targets.map(t => t.id) })).rows;
-      for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target} : voit ${r.rules.sees}, case connue ${r.rules.pinpoints} ; écran ${r.screen}`);
+      for ( const r of rows ) ctx.log(`  ${r.observer} → ${r.target}: sees ${r.rules.sees}, square known ${r.rules.pinpoints}; screen ${r.screen}`);
       return (observer, tgt) => rows.find(r => (r.observerId === observer.id) && (r.targetId === tgt.id));
     };
 
     // 1. Baseline: seen, and drawn.
     const before = (await matrix([human], [target]))(human, target);
     if ( !ctx.expect(before?.rules.sees === true && before?.screen === "seen",
-      `avant : l'Humain voit la Cible dans le noir, à l'écran aussi (règles ${before?.rules.sees}, écran ${before?.screen})`) ) return;
+      `before: the Humain sees the Cible in the dark, on screen too (rules ${before?.rules.sees}, screen ${before?.screen})`) ) return;
 
     // 2. Hidden from its enemies.
-    if ( !ctx.expect(await hide(target), "la Cible est cachée par l'effet de Furtivité du moteur, sans l'état Invisible du cœur") ) return;
+    if ( !ctx.expect(await hide(target), "the Cible is hidden by the engine's Furtivité effect, without the core's Invisible status") ) return;
     const row = await matrix([human, blind, vib], [target]);
     const h = row(human, target), b = row(blind, target), v = row(vib, target);
-    ctx.expect(h.rules.sees === false, "règles : l'Humain (ennemi) ne la voit plus");
-    ctx.expect(h.screen === "hidden", `écran : l'Humain ne la voit plus dessinée (écran : ${h.screen})`);
-    ctx.expect(b.rules.sees === false && b.screen === "hidden", `vision aveugle (une vue) : ni vue ni dessinée (écran : ${b.screen})`);
+    ctx.expect(h.rules.sees === false, "rules: the Humain (enemy) no longer sees it");
+    ctx.expect(h.screen === "hidden", `screen: the Humain no longer sees it drawn (screen: ${h.screen})`);
+    ctx.expect(b.rules.sees === false && b.screen === "hidden", `blindsight (a sight): neither seen nor drawn (screen: ${b.screen})`);
     ctx.expect(v.rules.pinpoints === true && v.screen === "outline",
-      `vibrations : sa case est connue, dessinée en contour (#107) (case ${v.rules.pinpoints}, écran : ${v.screen})`);
+      `tremorsense: its square is known, drawn as an outline (#107) (square ${v.rules.pinpoints}, screen: ${v.screen})`);
 
     // 3. Its allies still see a Hidden creature.
-    if ( !ctx.expect(await hide(human), "l'Humain se cache à son tour") ) return;
+    if ( !ctx.expect(await hide(human), "the Humain hides in turn") ) return;
     const ally = (await matrix([ranger], [human]))(ranger, human);
     ctx.expect(ally.rules.sees === true && ally.screen === "seen",
-      `le Rôdeur elfe (allié) voit l'Humain caché, à l'écran aussi (règles ${ally.rules.sees}, écran ${ally.screen})`);
+      `the Rôdeur elfe (ally) sees the hidden Humain, on screen too (rules ${ally.rules.sees}, screen ${ally.screen})`);
   }
 };

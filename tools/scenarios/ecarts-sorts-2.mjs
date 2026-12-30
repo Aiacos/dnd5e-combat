@@ -102,10 +102,10 @@ export default {
           const curse = t.actor.effects.find(e => e.name === "Cursed Attacks" || /Attaques maudites|Cursed Attacks/.test(e.name));
           return { duration: curse?.duration?.seconds ?? curse?.duration?.value ?? null, dependent: curse?.getFlag("dnd5e", "dependentOn") ?? null,
             concentrating: c.actor.effects.some(e => e.statuses.has("concentrating") && /Bestow|Malédiction/i.test(e.name)) };`);
-        ctx.expect(state?.concentrating === false, `Malédiction niveau 5 : le Lanceur ne se concentre pas (${JSON.stringify(state)})`);
-        ctx.expect(state?.duration === 28800, `la malédiction dure 8 heures (${state?.duration} s)`);
+        ctx.expect(state?.concentrating === false, `Malédiction level 5: the Lanceur does not concentrate (${JSON.stringify(state)})`);
+        ctx.expect(state?.duration === 28800, `the curse lasts 8 hours (${state?.duration} s)`);
       }
-      if ( !failed ) ctx.expect(false, "Malédiction : aucun échec en 20 essais");
+      if ( !failed ) ctx.expect(false, "Malédiction: no failure in 20 tries");
     }
 
     // ---- Freedom of Movement: Slow does not reduce Speed ----
@@ -119,7 +119,7 @@ export default {
       const changes = await script(ctx, `const t = canvas.scene.tokens.get("${target.id}");
         const e = t.actor.effects.find(x => x.name === "Slowed" || /Ralenti/.test(x.name)); return e ? (e.system?.changes ?? e.changes).map(c => c.key) : null;`);
       ctx.expect(Array.isArray(changes) && changes.length && !changes.some(k => k.includes("movement")),
-        `Liberté de mouvement : « Slowed » posé sans réduction de Vitesse (${JSON.stringify(changes)})`);
+        `Liberté de mouvement: « Slowed » placed without a Speed reduction (${JSON.stringify(changes)})`);
     }
 
     // ---- Jolt to Life: only at 0 HP ----
@@ -132,12 +132,12 @@ export default {
       const standing = await ctx.use({ tokenId: caster.id, identifier: "jolt-to-life", activityId: "xg84KvaBJVjFZQpV", targetTokenIds: [ally.id], rollDamage: true });
       const r1 = standing.usageMessageId ? await ctx.settle(standing.usageMessageId).catch(() => null) : null;
       const t1 = r1?.targets?.find(x => x.name === "Héros");
-      ctx.expect(!!t1?.unaffected, `Choc de vie sur une créature debout : non affectée (${JSON.stringify(t1?.unaffected ?? null)})`);
+      ctx.expect(!!t1?.unaffected, `Choc de vie on a standing creature: not affected (${JSON.stringify(t1?.unaffected ?? null)})`);
       await ctx.setHp(ally, 0);
       const down = await ctx.use({ tokenId: caster.id, identifier: "jolt-to-life", activityId: "xg84KvaBJVjFZQpV", targetTokenIds: [ally.id], rollDamage: true });
       const r2 = down.usageMessageId ? await ctx.settle(down.usageMessageId).catch(() => null) : null;
       const t2 = r2?.targets?.find(x => x.name === "Héros");
-      ctx.expect(!!t2 && !t2.unaffected, `à 0 PV : affectée (${t2 ? JSON.stringify(t2.unaffected) : "pas de cible"})`);
+      ctx.expect(!!t2 && !t2.unaffected, `at 0 HP: affected (${t2 ? JSON.stringify(t2.unaffected) : "no target"})`);
     }
 
     // ---- Steel Wind Strike: one attack per creature ----
@@ -150,10 +150,10 @@ export default {
       const run = await usingWith(ctx, () => ctx.use({ tokenId: caster.id, identifier: "steel-wind-strike", targetTokenIds: [target.id, other.id] }),
         d => ((d.buttons ?? []).some(b => b.action === "stay") ? { button: "stay" } : null), { tail: 30 });
       const usages = (await ctx.messagesSince(since)).filter(m => m.type === "usage" && /Steel Wind|vent d'acier/i.test(m.flavor ?? m.content ?? m.speakerItem ?? "") || (m.flags?.[MODULE_ID]?.projectileOf));
-      ctx.expect(!run.seen.some(d => /répartir|allocate/i.test(d.title ?? "")), `pas de fenêtre de répartition (${run.seen.map(d => d.title).join(" | ") || "aucune"})`);
+      ctx.expect(!run.seen.some(d => /répartir|allocate/i.test(d.title ?? "")), `no distribution window (${run.seen.map(d => d.title).join(" | ") || "none"})`);
       const chained = (await ctx.messagesSince(since)).filter(m => m.flags?.[MODULE_ID]?.projectileOf).length;
-      ctx.expect(chained === 1, `une seule attaque enchaînée pour la seconde créature (${chained})`);
-      ctx.log(`messages du lancement : ${usages.length}`);
+      ctx.expect(chained === 1, `a single attack chained for the second creature (${chained})`);
+      ctx.log(`messages of the cast: ${usages.length}`);
     }
 
     // ---- Conjure Minor Elementals: Difficult Terrain for enemies ----
@@ -169,9 +169,9 @@ export default {
         const r = canvas.scene.regions.find(x => x.getFlag("dnd5e", "item")?.includes?.("${caster.id}") || /Conjure Minor|élémentaires mineurs/i.test(x.name));
         if ( !r ) return null; const b = r.behaviors.find(x => x.type === "dnd5e.difficultTerrain");
         return { attached: r.attachment?.token ?? null, ignored: b ? [...b.system.ignoredDispositions] : null, disposition: c.disposition };`);
-      ctx.expect(!!zone, `Invocation d'élémentaires mineurs : une émanation posée (${JSON.stringify(u.reason ?? null)})`);
+      ctx.expect(!!zone, `Invocation d'élémentaires mineurs: an emanation placed (${JSON.stringify(u.reason ?? null)})`);
       if ( zone ) ctx.expect(Array.isArray(zone.ignored) && zone.ignored.includes(zone.disposition),
-        `terrain difficile, sauf pour la disposition du Lanceur (${JSON.stringify(zone)})`);
+        `difficult terrain, except for the Lanceur's disposition (${JSON.stringify(zone)})`);
     }
 
     // ---- Gust of Wind: toward the caster in the Line, double ----
@@ -193,12 +193,12 @@ export default {
       await ctx.call("move-token", { tokenId: target.id, x: p.x + 6 * grid, y: p.y, elevation: 0 });
       await turnTo(ctx, target);
       const before = await ctx.engine("budget", { tokenId: target.id });
-      await ctx.engine("move", { tokenId: target.id, point: { x: p.x + 4 * grid + grid / 2, y: p.y + grid / 2 } }).catch(err => ctx.log(`move : ${err.message}`));
+      await ctx.engine("move", { tokenId: target.id, point: { x: p.x + 4 * grid + grid / 2, y: p.y + grid / 2 } }).catch(err => ctx.log(`move: ${err.message}`));
       await pause(2000);
       const after = await ctx.engine("budget", { tokenId: target.id });
       const pos = await ctx.position(target);
-      ctx.log(`Cible : ${Math.round((p.x + 6 * grid - pos.x) / grid)} case(s) vers le Lanceur`);
-      ctx.expect(((after?.windward ?? 0) - (before?.windward ?? 0)) === 10, `Bourrasque : deux cases vers le Lanceur dans la Ligne → 10 ft de plus (${before?.windward ?? 0} → ${after?.windward ?? 0})`);
+      ctx.log(`Cible: ${Math.round((p.x + 6 * grid - pos.x) / grid)} square(s) towards the Lanceur`);
+      ctx.expect(((after?.windward ?? 0) - (before?.windward ?? 0)) === 10, `Bourrasque: two squares towards the Lanceur in the Line → 10 ft more (${before?.windward ?? 0} → ${after?.windward ?? 0})`);
       if ( fight?.id ) await endFight(ctx);
     }
 
@@ -221,10 +221,10 @@ export default {
         await pause(2000);
         placed = await lastingZone(ctx, u.regionId);
       }
-      ctx.expect(placed, "le Rayon de lune est posé sur le Lanceur");
+      ctx.expect(placed, "the Rayon de lune is placed on the Lanceur");
       const inside = await ctx.engine("issues", { tokenId: caster.id, itemId: poly, activityType: "transform" }).catch(err => [`erreur : ${err.message}`]);
-      ctx.expect(!before.some(l => /lumière|light/i.test(l)), `hors du Rayon : Métamorphose permise (${before.join(" | ") || "aucun souci"})`);
-      ctx.expect(inside.some(l => /forme|form/i.test(l)), `dans le Rayon de lune : Métamorphose refusée (${inside.join(" | ") || "aucun souci"})`);
+      ctx.expect(!before.some(l => /lumière|light/i.test(l)), `outside the Rayon: Métamorphose allowed (${before.join(" | ") || "no problem"})`);
+      ctx.expect(inside.some(l => /forme|form/i.test(l)), `in the Rayon de lune: Métamorphose refused (${inside.join(" | ") || "no problem"})`);
     }
 
     // ---- Symbol: the sphere lasts ----
@@ -241,8 +241,8 @@ export default {
       await pause(2500);
       const zone = await script(ctx, `const r = canvas.scene.regions.get("${u.regionId ?? ""}"); if ( !r ) return null;
         return { area: !!r.getFlag("${MODULE_ID}", "area")?.usage, expiresAt: r.getFlag("${MODULE_ID}", "expiresAt") ?? null, now: game.time.worldTime };`);
-      ctx.expect(!!zone?.area, `Symbole (Mort) : la sphère reste, zone qui dure (${JSON.stringify(zone)})`);
-      if ( zone?.expiresAt ) ctx.expect(Math.round(zone.expiresAt - zone.now) === 600, `fin dans 10 minutes (${Math.round(zone.expiresAt - zone.now)} s)`);
+      ctx.expect(!!zone?.area, `Symbole (Mort): the sphere stays, a lasting area (${JSON.stringify(zone)})`);
+      if ( zone?.expiresAt ) ctx.expect(Math.round(zone.expiresAt - zone.now) === 600, `ends in 10 minutes (${Math.round(zone.expiresAt - zone.now)} s)`);
     }
 
     // ---- Dispel Magic on an area ----
@@ -258,7 +258,7 @@ export default {
       const mb = await ctx.use({ tokenId: other.id, identifier: "moonbeam", activityType: "save", consume: false,
         area: { shape: "circle", x: p.x + 3 * grid, y: p.y + grid / 2, radius: grid } });
       if ( mb.usageMessageId ) await ctx.settle(mb.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-      ctx.expect(await lastingZone(ctx, mb.regionId), "le Rayon de lune de la Cible voisine est posé");
+      ctx.expect(await lastingZone(ctx, mb.regionId), "the neighbouring Cible's Rayon de lune is placed");
       const run = await usingWith(ctx, () => ctx.use({ tokenId: caster.id, identifier: "dispel-magic", targetTokenIds: [] }),
         d => {
           const zoneButton = (d.buttons ?? []).find(b => /Moonbeam|Rayon de lune/i.test(b.label ?? "") && /Cible voisine/.test(b.label ?? ""));
@@ -267,11 +267,11 @@ export default {
       await pause(1500);
       const still = await script(ctx, `return !!canvas.scene.regions.get("${mb.regionId ?? ""}");`);
       ctx.expect(run.seen.some(d => (d.buttons ?? []).some(b => /Moonbeam|Rayon de lune/i.test(b.label ?? ""))),
-        `Dissipation sans cible : la question propose le Rayon de lune (${run.seen.map(d => d.title).join(" | ") || "aucune fenêtre"})`);
-      ctx.expect(still === false, "le Rayon de lune choisi cesse (zone retirée)");
+        `Dissipation without a target: the question offers the Rayon de lune (${run.seen.map(d => d.title).join(" | ") || "no window"})`);
+      ctx.expect(still === false, "the chosen Rayon de lune ends (area removed)");
     }
 
-    // ---- Compulsion : direction, marche, puis sauvegarde ----
+    // ---- Compulsion: direction, walk, then save ----
     if ( wanted("compulsion") ) {
       await ctx.ensureItem(caster, PHB("phbsplCompulsion"));
       const home = await ctx.position(target);
@@ -289,34 +289,34 @@ export default {
         const r = await ctx.settle(u.usageMessageId).catch(() => null);
         failed = r?.targets?.find(x => x.name === "Cible")?.save?.success === false;
       }
-      if ( ctx.expect(failed, "Compulsion : la Cible rate sa sauvegarde (20 essais au plus)") ) {
+      if ( ctx.expect(failed, "Compulsion: the Cible fails its save (20 tries at most)") ) {
         await pause(1000);
         // The Target's turn without a direction: at its end, no save.
         await turnTo(ctx, target);
         const since = await ctx.lastMessageId();
         const toCaster = await usingWith(ctx, async () => { await ctx.nextTurn(); await pause(3000); }, d => {
-          if ( /Compulsion|Injonction/i.test(d.title ?? "") ) return { fields: { pick: "3" }, button: "list" };   // 3 : l'est
+          if ( /Compulsion|Injonction/i.test(d.title ?? "") ) return { fields: { pick: "3" }, button: "list" };   // 3: the east
           return null;
         }, { tail: 6 });
         // Only Compulsion's saves: the areas of the previous parts (Symbol…) stay placed until the end.
         const resaveEarly = (await ctx.messagesSince(since)).some(m => m.flags?.[MODULE_ID]?.resave && /Compulsion|Injonction/i.test(JSON.stringify(m)));
-        ctx.expect(!resaveEarly, "sans direction, la Cible ne refait pas sa sauvegarde en fin de tour");
-        ctx.expect(toCaster.seen.some(d => /Compulsion|Injonction/i.test(d.title ?? "")), `au tour du Lanceur, la question de la direction (${toCaster.seen.map(d => d.title).join(" | ") || "aucune"})`);
+        ctx.expect(!resaveEarly, "without a direction, the Cible does not repeat its save at the end of its turn");
+        ctx.expect(toCaster.seen.some(d => /Compulsion|Injonction/i.test(d.title ?? "")), `on the Lanceur's turn, the direction question (${toCaster.seen.map(d => d.title).join(" | ") || "none"})`);
         const start = await ctx.position(target);
         await ctx.nextTurn();   // the Target's turn: it walks
         await pause(5000);
         const walked = await ctx.position(target);
-        ctx.expect(walked.x > start.x && walked.y === start.y, `la Cible marche vers l'est (${Math.round((walked.x - start.x) / grid)} case(s))`);
+        ctx.expect(walked.x > start.x && walked.y === start.y, `the Cible walks east (${Math.round((walked.x - start.x) / grid)} square(s))`);
         const since2 = await ctx.lastMessageId();
-        await ctx.nextTurn();   // fin de son tour : la sauvegarde
+        await ctx.nextTurn();   // end of its turn: the save
         await pause(3000);
         const resave = (await ctx.messagesSince(since2)).some(m => m.flags?.[MODULE_ID]?.resave);
-        ctx.expect(resave, "après la marche, la Cible refait sa sauvegarde en fin de tour");
+        ctx.expect(resave, "after the walk, the Cible repeats its save at the end of its turn");
       }
       if ( fight?.id ) await endFight(ctx);
     }
 
-    // ---- Contre-Contresort ----
+    // ---- Counter-Counterspell ----
     if ( wanted("contre") ) {
       const enemy = await ctx.token("Ennemi au contact");
       await ctx.ensureItem(enemy, PHB("phbsplCounterspe"), { system: { method: "atwill" } });
@@ -332,9 +332,9 @@ export default {
           return /Lanceur/.test(d.title ?? "") ? { button: "use0" } : { button: "none" };
         }, { tail: 20 });
       const gates = (await ctx.messagesSince(since)).map(m => m.flags?.[MODULE_ID]?.gate).filter(g => g?.kind === "counterspell");
-      ctx.expect(run.seen.some(d => /Lanceur/.test(d.title ?? "")), `le Lanceur peut contrer le Contresort de l'Ennemi (${run.seen.map(d => d.title).join(" | ") || "aucune fenêtre"})`);
+      ctx.expect(run.seen.some(d => /Lanceur/.test(d.title ?? "")), `the Lanceur can counter the Ennemi's Contresort (${run.seen.map(d => d.title).join(" | ") || "no window"})`);
       ctx.expect(gates.some(g => /Counterspell|Contresort/i.test(g.spell ?? "") || (g.spell === "counterspell")),
-        `une carte de porte pour le Contresort contré ou tenu (${JSON.stringify(gates.map(g => ({ spell: g.spell, dissipated: g.dissipated })))})`);
+        `a gate card for the countered or held Contresort (${JSON.stringify(gates.map(g => ({ spell: g.spell, dissipated: g.dissipated })))})`);
     }
 
     // ---- Conjure Animals: the caster's Strength Advantage near the pack ----
@@ -351,14 +351,14 @@ export default {
       const has = async () => script(ctx, `const t = canvas.scene.tokens.get("${caster.id}"); return t.actor.effects.some(e => /Save Advantage|Avantage/i.test(e.name));`);
       let near = false;
       for ( let i = 0; (i < 10) && !near; i++ ) { await pause(800); near = await has(); }
-      ctx.expect(!!pack && near, `meute au contact : l'Avantage de Force sur le Lanceur (${pack?.name ?? "aucune invocation"})`);
+      ctx.expect(!!pack && near, `pack in contact: Strength Advantage on the Lanceur (${pack?.name ?? "no summon"})`);
       const others = await script(ctx, `return canvas.scene.tokens.filter(t => t.id !== "${caster.id}" && t.actor?.effects.some(e => /Save Advantage|Avantage/i.test(e.name))).map(t => t.name);`);
-      ctx.expect(!others?.length, `personne d'autre (${JSON.stringify(others)})`);
+      ctx.expect(!others?.length, `nobody else (${JSON.stringify(others)})`);
       if ( pack ) {
         await ctx.call("move-token", { tokenId: pack.id, x: p.x + 6 * grid, y: p.y + grid, elevation: 0 });
         let gone = false;
         for ( let i = 0; (i < 10) && !gone; i++ ) { await pause(800); gone = !(await has()); }
-        ctx.expect(gone, "meute éloignée : l'Avantage tombe");
+        ctx.expect(gone, "pack away: the Advantage drops");
       }
       if ( fight?.id ) await endFight(ctx);
     }
@@ -376,7 +376,7 @@ export default {
         await script(ctx, `const t = canvas.scene.tokens.get("${target.id}"); await t.actor.toggleStatusEffect("grappled", { active: false }); return true;`);
         await ctx.removeEffectsFrom(caster, "grasping-vine");
       });
-      if ( ctx.expect(!!vine, "Liane avide : la liane est posée") ) {
+      if ( ctx.expect(!!vine, "Liane avide: the vine is placed") ) {
         let hit = null;
         for ( let i = 0; (i < 20) && !hit; i++ ) {
           await ctx.call("move-token", { tokenId: target.id, x: home.x, y: home.y, elevation: 0 });
@@ -385,12 +385,12 @@ export default {
           const r = run.used?.usageMessageId ? await ctx.settle(run.used.usageMessageId).catch(() => null) : null;
           if ( r?.targets?.find(x => x.name === "Cible")?.hit === true ) hit = run;
         }
-        if ( ctx.expect(!!hit, "l'attaque de la liane touche (20 essais au plus)") ) {
+        if ( ctx.expect(!!hit, "the vine's attack hits (20 tries at most)") ) {
           await pause(1500);
           const pos = await ctx.position(target);
           const grappled = await script(ctx, `return canvas.scene.tokens.get("${target.id}").actor.statuses.has("grappled");`);
-          ctx.expect(hit.seen.some(d => /Pull|Tirer/i.test(d.title ?? "")), `la distance de traction est demandée (${hit.seen.map(d => d.title).join(" | ") || "aucune fenêtre"})`);
-          ctx.expect(Math.round((pos.x - home.x) / grid) === 3, `tirée jusqu'au contact de la liane (${Math.round((pos.x - home.x) / grid)} case(s) sur 4)`);
+          ctx.expect(hit.seen.some(d => /Pull|Tirer/i.test(d.title ?? "")), `the pull distance is asked (${hit.seen.map(d => d.title).join(" | ") || "no window"})`);
+          ctx.expect(Math.round((pos.x - home.x) / grid) === 3, `pulled into contact with the vine (${Math.round((pos.x - home.x) / grid)} square(s) out of 4)`);
           ctx.expect(grappled === true, "Agrippée");
         }
       }
@@ -414,16 +414,16 @@ export default {
         if ( ball ) await ctx.call("delete-scene-object", { type: "Token", objectId: ball.id }).catch(() => {});
         await ctx.removeEffectsFrom(caster, "flaming-sphere");
       });
-      if ( ctx.expect(!!ball, "Sphère de feu : la sphère est posée") ) {
+      if ( ctx.expect(!!ball, "Sphère de feu: the sphere is placed") ) {
         await pause(1500);
         const since = await ctx.lastMessageId();
         // In contact with the Target (the cell under it).
-        await ctx.engine("move", { tokenId: ball.id, point: { x: t.x + grid / 2, y: t.y + 1.5 * grid } }).catch(err => ctx.log(`move : ${err.message}`));
+        await ctx.engine("move", { tokenId: ball.id, point: { x: t.x + grid / 2, y: t.y + 1.5 * grid } }).catch(err => ctx.log(`move: ${err.message}`));
         await pause(3000);
         const pulsed = (await ctx.messagesSince(since)).some(m => m.flags?.[MODULE_ID]?.areaTick?.event === "pulse" || m.flags?.[MODULE_ID]?.areaTick);
         const stopped = await script(ctx, `const b = canvas.scene.tokens.get("${ball.id}"); return b.getFlag("${MODULE_ID}", "stoppedOn") ?? null;`);
-        ctx.expect(pulsed, "roulée au contact : la Cible fait la sauvegarde");
-        ctx.expect(!!stopped, `puis la sphère s'arrête pour le tour (${stopped})`);
+        ctx.expect(pulsed, "rolled into contact: the Cible makes the save");
+        ctx.expect(!!stopped, `then the sphere stops for the turn (${stopped})`);
       }
       if ( fight?.id ) await endFight(ctx);
     }
@@ -460,7 +460,7 @@ export default {
           seen.push(...r.seen);
         }
       }
-      ctx.expect(seen.some(d => /Storm|Tempête/i.test(d.title ?? "")), `au tour 3, la question des éclairs (${seen.map(d => d.title).join(" | ") || "aucune fenêtre"})`);
+      ctx.expect(seen.some(d => /Storm|Tempête/i.test(d.title ?? "")), `on turn 3, the lightning question (${seen.map(d => d.title).join(" | ") || "no window"})`);
       if ( fight?.id ) await endFight(ctx);
     }
 
@@ -470,6 +470,6 @@ export default {
     }
     await pause(600);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

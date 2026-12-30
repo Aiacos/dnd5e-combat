@@ -33,7 +33,7 @@ function onCreate(region) {
   if ( isThinWall(region) ) return thinRing(region);
 }
 
-/** §173 : le globe d'un mur fin (Mur de force, de glace, prismatique) : le disque devient un anneau fin. */
+/** §173: the globe of a thin wall (Wall of Force, Wall of Ice, Prismatic Wall): the disc becomes a thin ring. */
 async function thinRing(region) {
   const geometry = wallGeometryOf(region);
   if ( !geometry?.ring || region.shapes.some(s => s.type === "ring") ) return;

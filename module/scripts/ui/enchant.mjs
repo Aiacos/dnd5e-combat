@@ -8,7 +8,7 @@ import { isAttunement } from "../adapter/characters/attunement.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
 import { weaponCard, pickCard } from "./cards.mjs";
 
-/** Rend l'uuid de l'arme choisie, ou null. */
+/** Returns the uuid of the chosen weapon, or null. */
 export async function askEnchantWeapon(activity, actor) {
   const weapons = enchantableWeapons(activity, actor);
   const cards = weapons.map(weaponCard).join("");

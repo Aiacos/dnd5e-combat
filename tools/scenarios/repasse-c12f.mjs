@@ -27,7 +27,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Allié", "Cible", "Ennemi au contact", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, ally, target, enemy, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [caster, ally, target, enemy, hero];
     const homes = new Map();
@@ -60,7 +60,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const cast = async params => {
@@ -85,13 +85,13 @@ export default {
         if ( !r?.targets?.find(t => t.name === "Lanceur")?.hit ) continue;
         const lost = 999 - await ctx.hp(caster);
         const back = 999 - await ctx.hp(enemy);
-        ctx.log(`essai ${n + 1} : le Lanceur perd ${lost} PV, l'Ennemi ${back}`);
+        ctx.log(`try ${n + 1}: the Lanceur loses ${lost} HP, the Ennemi ${back}`);
         if ( back > 0 ) {
           done = true;
-          ctx.expect(back === lost, `sauvegarde ratée : l'Ennemi subit autant que le Lanceur (${back} = ${lost})`);
+          ctx.expect(back === lost, `failed save: the Ennemi takes as much as the Lanceur (${back} = ${lost})`);
         }
       }
-      ctx.expect(done, "un coup suivi d'une sauvegarde ratée (15 essais)");
+      ctx.expect(done, "a hit followed by a failed save (15 tries)");
     });
 
     await part("Désintégration", async () => {
@@ -105,10 +105,10 @@ export default {
         await pause(2500);
         const saved = r?.targets?.find(t => t.name === "Héros")?.save?.success;
         const st = await statuses(hero);
-        ctx.log(`essai ${n + 1} : sauvegarde ${saved ? "réussie" : "ratée"}, ${await ctx.hp(hero)} PV, ${st.join(", ") || "aucun état"}`);
+        ctx.log(`try ${n + 1}: save ${saved ? "succeeded" : "failed"}, ${await ctx.hp(hero)} HP, ${st.join(", ") || "no status"}`);
         if ( saved === false ) {
           dead = st.includes("dead");
-          ctx.expect(dead, `réduit à 0 PV par le sort : Mort (${st.join(", ")})`);
+          ctx.expect(dead, `reduced to 0 HP by the spell: Mort (${st.join(", ")})`);
           break;
         }
       }
@@ -125,24 +125,24 @@ export default {
       if ( own?.system?.activities?.stWL2fvcxsh0HFw2 ) {
         await cast({ tokenId: caster.id, itemId: touch, activityId: "stWL2fvcxsh0HFw2", targetTokenIds: [ally.id], consume: false });
       } else {
-        ctx.log("forme 3.0.0 : Main guérisseuse du niveau 6 (Mains guérisseuses)");
+        ctx.log("3.0.0 form: level 6 Main guérisseuse (Mains guérisseuses)");
         await lend(caster, `${PHB}.classes.Item.phbmnkMonk000000`, { "system.levels": 6 });
         const hand = await lend(caster, `${PHB}.classes.Item.phbmnkHandOfHeal`, { "system.uses.spent": 0 });
         await pause(800);
         await cast({ tokenId: caster.id, itemId: hand, activityId: "ugC7uePiAZLSL55l", targetTokenIds: [ally.id], consume: false });
       }
       await pause(2500);
-      ctx.expect(!(await statuses(ally)).includes("poisoned"), `l'Allié n'est plus Empoisonné (${(await statuses(ally)).join(", ") || "aucun état"})`);
+      ctx.expect(!(await statuses(ally)).includes("poisoned"), `the Allié is no longer Empoisonné (${(await statuses(ally)).join(", ") || "no status"})`);
     });
 
     await part("Modification de mémoire", async () => {
       const spell = await lend(caster, `${PHB}.spells.Item.phbsplModifyMemo`, { "system.method": "atwill" });
       await ctx.engine("placeItemEffect", { tokenId: target.id, casterId: caster.id, itemId: spell, effectId: "ayfixWGhTtaIUusk" });
       await pause(1200);
-      ctx.expect((await ctx.effectsFrom(target, "modify-memory")).length === 1, "la Cible est sous « Memory Modification »");
+      ctx.expect((await ctx.effectsFrom(target, "modify-memory")).length === 1, "the Cible is under « Memory Modification »");
       await ctx.engine("hurt", { tokenId: target.id, amount: 3 });
       await pause(2500);
-      ctx.expect((await ctx.effectsFrom(target, "modify-memory")).length === 0, "blessée, l'effet tombe");
+      ctx.expect((await ctx.effectsFrom(target, "modify-memory")).length === 0, "wounded, the effect drops");
     });
   }
 };

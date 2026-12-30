@@ -13,9 +13,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-dungeon-masters-guide.equipment") ) {
-      ctx.log("Guide du maître absent : non applicable"); return;
+      ctx.log("Dungeon Master's Guide missing: not applicable"); return;
     }
     const fighter = await ctx.token("Guerrier");
     const g = await ctx.gridSize();
@@ -27,12 +27,12 @@ export default {
     const check = itemId => ctx.engine("rangeCheck", { tokenId: fighter.id, itemId, targetIds: [zombi.id], activityType: "attack" });
 
     let p = await check(mangonel);
-    ctx.expect(p.some(x => x.issue === "tooClose"), `Mangonneau, Zombi à 4 cases : trop près (${JSON.stringify(p)})`);
+    ctx.expect(p.some(x => x.issue === "tooClose"), `Mangonneau, Zombi 4 squares away: too close (${JSON.stringify(p)})`);
     p = await check(bow);
-    ctx.expect(!p.some(x => x.issue === "tooClose"), `Arbalète légère, Zombi à 4 cases : pas de portée minimale (${JSON.stringify(p)})`);
+    ctx.expect(!p.some(x => x.issue === "tooClose"), `Arbalète légère, Zombi 4 squares away: no minimum range (${JSON.stringify(p)})`);
     await ctx.call("move-token", { tokenId: zombi.id, x: at.x + 14 * g, y: at.y, elevation: 0 });
     await new Promise(resolve => setTimeout(resolve, 800));
     p = await check(mangonel);
-    ctx.expect(!p.length, `Mangonneau, Zombi à 14 cases : à portée (${JSON.stringify(p)})`);
+    ctx.expect(!p.length, `Mangonneau, Zombi 14 squares away: in range (${JSON.stringify(p)})`);
   }
 };

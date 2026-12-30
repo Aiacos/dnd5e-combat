@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { forgetSettings } from "../module/scripts/adapter/settings.mjs";
-import "../module/scripts/adapter/content/content.mjs";   // ordre des imports circulaires des adaptateurs
+import "../module/scripts/adapter/content/content.mjs";   // order of the adapters' circular imports
 
 const { stealthRules, isHidden } = await import("../module/scripts/adapter/vision/stealth.mjs");
 

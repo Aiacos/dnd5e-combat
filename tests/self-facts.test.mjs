@@ -14,7 +14,7 @@ const BURNS = {
   rollDisadvantage: { on: ["check"], if: { "self.inSunlight": true } }
 };
 
-describe("§484 : validation", () => {
+describe("§484: validation", () => {
   it("a trait that burns its bearer at the start of its turn, and Disadvantage on checks: valid", () => {
     expect(validateEntry(BURNS, { facts })).toEqual([]);
   });
@@ -27,7 +27,7 @@ describe("§484 : validation", () => {
   it("`to: \"self\"` can replay the item's damage activity", () => {
     expect(validateEntry({ triggers: [{ on: "startOfTurn", do: [{ type: "damage", to: "self", activity: "abcdefghijklmnop" }] }] }, { facts })).toEqual([]);
   });
-  it("`rollDisadvantage` : jets connus, condition sur des faits connus", () => {
+  it("`rollDisadvantage`: known rolls, condition on known facts", () => {
     expect(validateEntry({ rollDisadvantage: { on: ["check", "save"] } }, { facts })).toEqual([]);
     expect(validateEntry({ rollDisadvantage: { on: ["attack"] } }, { facts }).join()).toMatch(/rollDisadvantage/);
     expect(validateEntry({ rollDisadvantage: { on: [] } }, { facts }).join()).toMatch(/rollDisadvantage/);
@@ -38,7 +38,7 @@ describe("§484 : validation", () => {
 
 /* -------------------------------------------- */
 
-describe("§484 : eau courante et faits `self.*`", () => {
+describe("§484: running water and `self.*` facts", () => {
   let inRunningWater, factsFor;
   beforeAll(async () => {
     globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
@@ -69,7 +69,7 @@ describe("§484 : eau courante et faits `self.*`", () => {
     expect(inRunningWater(tokenAt(sceneWith({ regionMarked: false }), 100))).toBe(false);
     expect(inRunningWater(tokenAt(sceneWith({ regionMarked: false, sceneMarked: true }), 900))).toBe(true);
   });
-  it("sans token : non", () => {
+  it("no token: no", () => {
     expect(inRunningWater(null)).toBe(false);
   });
   it("the facts look at the creature `self` (its given token)", () => {

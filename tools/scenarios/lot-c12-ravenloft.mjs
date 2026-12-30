@@ -20,9 +20,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Ensorceleur", "Occultiste", "Rôdeur", "Guerrier", "Bandit"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module absent: not applicable"); return; }
     // A weapon attack that misses by 1 would open the GM's "Success at a Cost" window and hide the retaliation: the setting is fixed here.
     const costBefore = (await ctx.engine("setting", { key: "successAtCost" }))?.now;
     await ctx.engine("setting", { key: "successAtCost", value: false });
@@ -69,28 +69,28 @@ export default {
     const place = async (t, dx, dy, ref) => { const p = await ctx.position(ref); await ctx.call("move-token", { tokenId: t.id, x: p.x + dx * grid, y: p.y + dy * grid, elevation: 0 }); };
     const changesOf = e => e.system?.changes ?? e.changes ?? [];
 
-    // 1. Forme ombrale.
+    // 1. Umbral Form.
     const sorcerer = T.Ensorceleur;
     await place(bandit, 2, 0, sorcerer);
     await ctx.ensureItem(sorcerer, "Compendium.dnd-players-handbook.classes.Item.phbscrInnateSorc");
     const umbral = await lend(sorcerer, "rhwSSUmbralForQw");
     const umbralItem = ((await actorOf(sorcerer)).items ?? []).find(i => i._id === umbral);
     ctx.expect((umbralItem?.system?.activities?.kkoILNOHSzVHTCZX?.effects ?? []).some(e => e._id === "vAfLEL8A1fNW5JWb"),
-      "Forme ombrale : l'activité porte l'effet de l'item (donnée corrigée à la création)");
-    await ctx.use({ tokenId: sorcerer.id, itemId: umbral, activityId: "kkoILNOHSzVHTCZX", targetTokenIds: [sorcerer.id] }).catch(err => ctx.log(`Forme ombrale : ${err.message}`));
+      "Forme ombrale: the activity carries the item's effect (data fixed at creation)");
+    await ctx.use({ tokenId: sorcerer.id, itemId: umbral, activityId: "kkoILNOHSzVHTCZX", targetTokenIds: [sorcerer.id] }).catch(err => ctx.log(`Forme ombrale: ${err.message}`));
     ctx.restore(() => ctx.removeEffectsNamed(sorcerer, /Umbral|ombral|Innate|innée/i));
     let shadow = null;
     for ( let w = 0; (w < 20) && !shadow; w++ ) { await pause(500); shadow = (await ctx.effects(sorcerer)).find(e => !e.disabled && /Umbral|ombral/i.test(e.name ?? "")); }
-    if ( ctx.expect(!!shadow, "Forme ombrale : l'effet est sur l'Ensorceleur") ) {
+    if ( ctx.expect(!!shadow, "Forme ombrale: the effect is on the Ensorceleur") ) {
       ctx.expect(changesOf(shadow).some(c => (c.key === "system.traits.dr.value") && (c.value === "slashing")) && (shadow.statuses ?? []).includes("transformed"),
-        "Forme ombrale : Résistances et état « transformé »");
+        "Forme ombrale: Resistances and « transformé » state");
       const bolt = await ctx.ensureItem(sorcerer, PHB + "phbsplFireBolt00", { system: { method: "atwill" } });
       await tough();
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: sorcerer.id, itemId: bolt, activityType: "attack", targetTokenIds: [bandit.id] }).catch(() => null);
       await pause(4000);
       const atk = (await ctx.messagesSince(since)).find(m => m.type === "attack");
-      ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === 1, `Trait de feu sous la Forme ombrale : l'Avantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
+      ctx.expect(atk?.rolls?.[0]?.options?.advantageMode === 1, `Trait de feu under Forme ombrale: the Advantage (mode ${atk?.rolls?.[0]?.options?.advantageMode})`);
     }
 
     // 2. Death's Touch: the Bandit resists necrotic.
@@ -105,14 +105,14 @@ export default {
         await pause(500);
         const before = await ctx.hp(bandit);
         const since = await ctx.lastMessageId();
-        const u = await use().catch(err => { ctx.log(`lancement : ${err.message}`); return null; });
+        const u = await use().catch(err => { ctx.log(`cast: ${err.message}`); return null; });
         await pause(1500);
         // A "cast" activity returns its own message: the one of the spell cast (its copy on the sheet) is the last use message.
         const usage = (await ctx.messagesSince(since)).filter(m => m.type === "usage").at(-1)?.id ?? u?.usageMessageId;
-        if ( !usage ) { ctx.log("aucun message d'utilisation"); return null; }
-        const r = await ctx.settle(usage, { timeoutMs: 45000 }).catch(err => { ctx.log(`issue non lue : ${err.message}`); return null; });
+        if ( !usage ) { ctx.log("no usage message"); return null; }
+        const r = await ctx.settle(usage, { timeoutMs: 45000 }).catch(err => { ctx.log(`outcome not read: ${err.message}`); return null; });
         if ( r?.targets?.find(t => t.name === "Bandit")?.hit !== true ) {
-          if ( n === 0 ) ctx.log(`  essai : rendu ${JSON.stringify(Object.keys(u ?? {}))}, message ${usage}${usage === u?.usageMessageId ? " (celui du lancement)" : ""}, cibles ${JSON.stringify(r?.targets ?? null)}`);
+          if ( n === 0 ) ctx.log(`  try: returned ${JSON.stringify(Object.keys(u ?? {}))}, message ${usage}${usage === u?.usageMessageId ? " (the one of the cast)" : ""}, targets ${JSON.stringify(r?.targets ?? null)}`);
           continue;
         }
         await pause(3000);
@@ -124,7 +124,7 @@ export default {
     };
     const chill = await ctx.ensureItem(warlock, PHB + "phbsplChillTouch", { system: { method: "atwill" } });
     const plain = await necroticHit(() => ctx.use({ tokenId: warlock.id, itemId: chill, activityType: "attack", targetTokenIds: [bandit.id] }));
-    if ( ctx.expect(!!plain, "Contact glacial du Manuel : un coup") ) ctx.expect(plain.dealt === Math.floor(plain.rolled / 2), `Résistance appliquée : ${plain.rolled} → ${plain.dealt} PV perdus`);
+    if ( ctx.expect(!!plain, "the Manual's Contact glacial: a hit") ) ctx.expect(plain.dealt === Math.floor(plain.rolled / 2), `Resistance applied: ${plain.rolled} → ${plain.dealt} HP lost`);
     const death = await lend(warlock, "rhwTouchofDeathA");
     // The copy of the spell that the "cast" activity creates on the sheet (`flags.dnd5e.cachedFor` = …Activity.UZVF…): the
     // casting uses it; the connector only rolls the roll of the activity it uses, so the copy's attack is used directly
@@ -135,17 +135,17 @@ export default {
       await pause(1500);
     }
     const copy = await cachedOf(warlock, "UZVFEmVZMhLRl5vD");
-    ctx.log(`Toucher de la mort : copie du sort ${copy ? `« ${copy.name} »` : "absente"}`);
+    ctx.log(`Toucher de la mort: copy of the spell ${copy ? `« ${copy.name} »` : "absent"}`);
     const viaFeat = copy ? await necroticHit(() => ctx.use({ tokenId: warlock.id, itemId: copy._id, activityType: "attack", targetTokenIds: [bandit.id] })) : null;
-    if ( ctx.expect(!!viaFeat, "Contact glacial lancé par Toucher de la mort : un coup") ) {
-      ctx.expect(viaFeat.dealt === viaFeat.rolled, `Toucher de la mort : la Résistance ignorée (${viaFeat.rolled} → ${viaFeat.dealt} PV perdus)`);
+    if ( ctx.expect(!!viaFeat, "Contact glacial cast through Toucher de la mort: a hit") ) {
+      ctx.expect(viaFeat.dealt === viaFeat.rolled, `Toucher de la mort: the Resistance ignored (${viaFeat.rolled} → ${viaFeat.dealt} HP lost)`);
     }
     // The same Manual spell, feature present: still reduced ("this spell only").
     const still = await necroticHit(() => ctx.use({ tokenId: warlock.id, itemId: chill, activityType: "attack", targetTokenIds: [bandit.id] }));
-    if ( still ) ctx.expect(still.dealt === Math.floor(still.rolled / 2), `Contact glacial du Manuel, don présent : réduit (${still.rolled} → ${still.dealt})`);
+    if ( still ) ctx.expect(still.dealt === Math.floor(still.rolled / 2), `the Manual's Contact glacial, feat present: reduced (${still.rolled} → ${still.dealt})`);
     await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { "delta.system.traits.dr.value": delta0.traits?.dr?.value ?? [] } });
 
-    // 3. Courroux sauvage.
+    // 3. Wild Wrath.
     const ranger = T["Rôdeur"];
     await place(bandit, 1, 0, ranger);
     await pause(800);
@@ -154,14 +154,14 @@ export default {
     ctx.restore(() => ctx.call("update-actor", { actorId: ranger.actorId, actorData: { "system.attributes.hp.tempmax": tempmax0 } }));
     const wrath = await lend(ranger, "rhwHWWrathofth3C");
     const since3 = await ctx.lastMessageId();
-    await ctx.engine("use", { tokenId: ranger.id, itemId: wrath, activityType: "enchant" }).catch(err => ctx.log(`transformation : ${err.message}`));
+    await ctx.engine("use", { tokenId: ranger.id, itemId: wrath, activityType: "enchant" }).catch(err => ctx.log(`transformation: ${err.message}`));
     await pause(4000);
     const enchanted = async () => ((await actorOf(ranger)).items ?? []).find(i => i._id === wrath)?.effects?.some(e => (e.type === "enchantment") && !e.disabled) ?? false;
-    ctx.log(`Courroux sauvage : enchantement ${await enchanted() ? "actif" : "absent"}`);
+    ctx.log(`Courroux sauvage: enchantment ${await enchanted() ? "active" : "absent"}`);
     const aura = (await ctx.messagesSince(since3)).find(m => (m.type === "usage") && (m.flags?.[MODULE_ID]?.areaTick?.moment === "atStart"));
-    if ( ctx.expect(!!aura, "Aura troublante dès la transformation (§447)") ) {
+    if ( ctx.expect(!!aura, "Aura troublante from the transformation on (§447)") ) {
       const r = await ctx.settle(aura.id, { timeoutMs: 45000 }).catch(() => null);
-      ctx.expect(r?.plan?.save?.ability === "wis" && (r?.targets ?? []).some(t => t.name === "Bandit"), `Sagesse du Bandit (${r?.targets?.map(t => t.name).join(", ")})`);
+      ctx.expect(r?.plan?.save?.ability === "wis" && (r?.targets ?? []).some(t => t.name === "Bandit"), `the Bandit's Wisdom (${r?.targets?.map(t => t.name).join(", ")})`);
     }
     // Ranger's Reprisal: the Bandit wounds them.
     let retaliated = null;
@@ -182,8 +182,8 @@ export default {
       const back = (window >= 0) && lines.slice(window).some(l => /attack \d+ → Bandit/.test(l));
       retaliated = { asked: !!asked, back: !!back };
     }
-    if ( ctx.expect(!!retaliated?.asked, "Représailles rôdeuses proposées quand le Bandit blesse le Rôdeur transformé") ) {
-      ctx.expect(retaliated.back, "Représailles rôdeuses : une attaque d'arme du Rôdeur contre le Bandit");
+    if ( ctx.expect(!!retaliated?.asked, "Représailles rôdeuses offered when the Bandit wounds the transformed Rôdeur") ) {
+      ctx.expect(retaliated.back, "Représailles rôdeuses: a weapon attack of the Rôdeur against the Bandit");
     }
     // Incapacitated: the form ends.
     if ( await enchanted() ) {
@@ -191,7 +191,7 @@ export default {
       ctx.restore(() => ctx.call("set-status", { tokenId: ranger.id, statusId: "incapacitated", active: false }).catch(() => {}));
       let ended = false;
       for ( let w = 0; (w < 16) && !ended; w++ ) { await pause(500); ended = !(await enchanted()); }
-      ctx.expect(ended, "Courroux sauvage : Neutralisé, la transformation cesse (§447)");
+      ctx.expect(ended, "Courroux sauvage: Neutralisé, the transformation ends (§447)");
       await ctx.call("set-status", { tokenId: ranger.id, statusId: "incapacitated", active: false });
     }
 
@@ -201,18 +201,18 @@ export default {
     ctx.restore(() => ctx.removeEffectsNamed(fighter, /Alter|apparence|concentr/i));
     // The spell copy on the sheet (`flags.dnd5e.cachedFor`): dnd5e removes from it the properties that the "cast" activity lists.
     const cached = ((await actorOf(fighter)).items ?? []).find(i => String(i.flags?.dnd5e?.cachedFor ?? "").endsWith("ZrjtFFSbJZTj8Cfm"));
-    ctx.log(`Seconde peau : copie du sort ${cached ? `« ${cached.name} », propriétés ${JSON.stringify(cached.system?.properties ?? [])}` : "absente"}`);
+    ctx.log(`Seconde peau: copy of the spell ${cached ? `« ${cached.name} », properties ${JSON.stringify(cached.system?.properties ?? [])}` : "absent"}`);
     // Alter Self has three activities (dnd5e asks which, in a list): the one of the copy's "Change Appearance".
     const appearance = Object.entries(cached?.system?.activities ?? {}).find(([, a]) => /Appearance|apparence/i.test(a.name ?? ""))?.[0];
     const sinceSkin = await ctx.lastMessageId();
-    if ( cached && appearance ) await ctx.use({ tokenId: fighter.id, itemId: cached._id, activityId: appearance, targetTokenIds: [fighter.id] }).catch(err => ctx.log(`Seconde peau : ${err.message}`));
-    else ctx.log("Seconde peau : activité « Change Appearance » de la copie introuvable");
+    if ( cached && appearance ) await ctx.use({ tokenId: fighter.id, itemId: cached._id, activityId: appearance, targetTokenIds: [fighter.id] }).catch(err => ctx.log(`Seconde peau: ${err.message}`));
+    else ctx.log("Seconde peau: « Change Appearance » activity of the copy not found");
     await pause(3000);
     const effects = await ctx.effects(fighter);
-    ctx.log(`Seconde peau : effets ${effects.map(e => e.name).join(", ") || "aucun"}`);
+    ctx.log(`Seconde peau: effects ${effects.map(e => e.name).join(", ") || "none"}`);
     const cast2 = (await ctx.messagesSince(sinceSkin)).some(m => m.type === "usage");
-    ctx.expect(cast2, "Seconde peau : Modification d'apparence lancée par le don (sa carte d'utilisation)");
+    ctx.expect(cast2, "Seconde peau: Modification d'apparence cast through the feat (its usage card)");
     const concentrating = effects.some(e => (e.statuses ?? []).includes("concentrating"));
-    ctx.expect(!concentrating, "Seconde peau : sans Concentration");
+    ctx.expect(!concentrating, "Seconde peau: without Concentration");
   }
 };

@@ -90,7 +90,7 @@ async function handleRequest({ actor: actorUuid, object, mode, user }, { user: s
 }
 
 /* -------------------------------------------- */
-/*  L'arme temporaire                           */
+/*  The temporary weapon                        */
 /* -------------------------------------------- */
 
 /** The Tavern Brawler feat (2024) grants proficiency with improvised weapons. */
@@ -134,7 +134,7 @@ async function asWeaponData(weaponId, { object }) {
   return data;
 }
 
-/** Retire les armes temporaires de cet acteur. */
+/** Removes this actor's temporary weapons. */
 async function dropTemporary(actor) {
   const ids = (actor?.items ?? []).filter(i => i.getFlag(MODULE_ID, FLAG)).map(i => i.id);
   if ( ids.length ) await actor.deleteEmbeddedDocuments("Item", ids);

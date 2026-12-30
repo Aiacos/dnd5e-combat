@@ -60,7 +60,7 @@ describe("level perceived according to the senses", () => {
   });
 });
 
-describe("obscurcissement", () => {
+describe("obscurement", () => {
   it("bright: nothing; dim: lightly obscured; Darkness: heavily obscured", () => {
     expect(obscurement(LIGHT.BRIGHT)).toEqual({ obscured: "none", perceptionDisadvantage: false, blinded: false });
     expect(obscurement(LIGHT.DIM)).toEqual({ obscured: "light", perceptionDisadvantage: true, blinded: false });

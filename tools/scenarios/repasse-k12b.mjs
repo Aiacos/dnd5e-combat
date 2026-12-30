@@ -24,8 +24,8 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
-    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual absent : non applicable"); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
+    if ( !JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => null)) ?? "").includes("dnd-monster-manual.actors") ) { ctx.log("Monster Manual missing: not applicable"); return; }
     const [caster, target, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const heroBefore = (await ctx.engine("stats", { tokenId: hero.id })) ?? {};
     const grid = ARENE_SORTS.grid;
@@ -85,12 +85,12 @@ export default {
     await beside(hero);
     const miasma = await lend(`${MM}.mmAdultGreenDrag.Item.mmNoxiousMiasma0`);
     const m = await untilFailed(miasma, "Blm8nddvCOH69bL8", true, hero);
-    if ( ctx.expect(!!m, "le Héros rate la sauvegarde du Miasme (20 essais au plus)") ) ctx.expect(m.after.ac === m.before.ac - 2, `Miasme, échec : CA ${m.before.ac} → ${m.after.ac} (−2 attendu)`);
+    if ( ctx.expect(!!m, "the Héros fails the Miasme save (20 tries at most)") ) ctx.expect(m.after.ac === m.before.ac - 2, `Miasme, failure: AC ${m.before.ac} → ${m.after.ac} (−2 expected)`);
     await clear();
 
     const hex = await lend(`${MM}.mmFomorian000000.Item.mmWarpingHex0000`);
     const h = await untilFailed(hex, "KaTc2c6hOHAqtywC", false, hero);
-    if ( ctx.expect(!!h, "le Héros rate la sauvegarde du Maléfice déformant (20 essais au plus)") ) ctx.expect(h.after.exhaustion === h.before.exhaustion + 1, `Maléfice, échec : Épuisement ${h.before.exhaustion} → ${h.after.exhaustion} (+1 attendu)`);
+    if ( ctx.expect(!!h, "the Héros fails the Maléfice déformant save (20 tries at most)") ) ctx.expect(h.after.exhaustion === h.before.exhaustion + 1, `Maléfice, failure: Exhaustion ${h.before.exhaustion} → ${h.after.exhaustion} (+1 expected)`);
     await beside(target);
 
     const visage = await lend(`${MM}.mmDoppelganger00.Item.mmUnsettlingVisa`);
@@ -105,6 +105,6 @@ export default {
       await pause(1500);
       if ( (await stats(target)).statuses?.includes("frightened") ) frightened = true;
     }
-    ctx.expect(!frightened, "Visage troublant : une Cible Aveuglée n'est jamais Effrayée (6 essais)");
+    ctx.expect(!frightened, "Visage troublant: an Aveuglée Cible is never Effrayée (6 tries)");
   }
 };

@@ -22,20 +22,20 @@ export default {
       flags: { [MODULE_ID]: { scenario: "antimagie-diagnostic" } }, items: [bless] } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur créé avec Bénédiction") ) return;
+    if ( !ctx.expect(!!actorId, "actor created with Bénédiction") ) return;
     const effectOf = async () => ((await ctx.call("get-actor", { actorId })).items ?? [])[0]?.effects?.[0] ?? null;
-    ctx.expect((await effectOf())?.system?.magical !== true, "l'effet de Bénédiction n'est pas marqué (fiche d'avant la migration)");
+    ctx.expect((await effectOf())?.system?.magical !== true, "the Bénédiction effect is not marked (sheet from before the migration)");
 
     const root = `Actor.${actorId}`;
     const scan = await api("diagnosticScan", { checks: ["magical-effects"] });
     const mine = (scan["magical-effects"] ?? []).filter(t => t.root?.uuid === root);
-    ctx.expect((mine.length === 1) && mine[0].fixable, `analyse : l'effet est trouvé (${mine.map(t => t.text).join(" | ") || "rien"})`);
+    ctx.expect((mine.length === 1) && mine[0].fixable, `analysis: the effect is found (${mine.map(t => t.text).join(" | ") || "nothing"})`);
     const repaired = await api("diagnosticRepair", { checks: ["magical-effects"], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, "une sauvegarde est faite avant la réparation");
-    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line).join(" | ") || "aucune"}`);
-    ctx.expect((await effectOf())?.system?.magical === true, "après réparation : l'effet est marqué magique");
+    ctx.expect(!!repaired.backup?.uuid, "a backup is made before the repair");
+    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line).join(" | ") || "none"}`);
+    ctx.expect((await effectOf())?.system?.magical === true, "after the repair: the effect is marked magical");
     const again = await api("diagnosticScan", { checks: ["magical-effects"] });
-    ctx.expect(!(again["magical-effects"] ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien");
+    ctx.expect(!(again["magical-effects"] ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing more");
   }
 };

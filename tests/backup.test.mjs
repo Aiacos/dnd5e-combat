@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backupName, restorePlan, rootFields, rootKey, uniqueRoots, verifyBackup } from "../module/scripts/core/diagnostic/backup.mjs";
 
-describe("sauvegardes du diagnostic (§177)", () => {
+describe("backups of the diagnostic (§177)", () => {
   it("restore plan: delete what was added, recreate what disappeared, put back the rest", () => {
     const current = [{ _id: "a" }, { _id: "b" }, { _id: "new" }];
     const saved = [{ _id: "a", name: "A" }, { _id: "b", name: "B" }, { _id: "gone", name: "G" }];

@@ -30,7 +30,7 @@ const [item] = await actor.createEmbeddedDocuments("Item", [{ name: args.name, t
       attack: { type: { value: "melee", classification: "weapon" } }, damage: { parts: [] } } } } }]);
 return { itemId: item.id, activity: item.system.activities.get(args.activity)?.uuid ?? null };
 `;
-/** La cible : PV, maximum en vigueur, Mort, effets de drain. `clean` : retire drain et Mort, remet PV temporaires et PV. */
+/** The target: HP, maximum in force, Dead, drain effects. `clean`: removes drain and Dead, restores Temporary Hit Points and HP. */
 const STATE = `
 const actor = canvas.scene.tokens.get(args.target).actor;
 if ( args.clean ) {
@@ -62,7 +62,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Zombi", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const zombie = await ctx.token("Zombi");
     const bandit = await ctx.token("Bandit");
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result ?? null;
@@ -75,7 +75,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`window « ${w.title} »: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -87,9 +87,9 @@ export default {
     ctx.restore(() => clean(start?.temp ?? 0, start?.hp ?? null).catch(() => {}));
     const lent = await script(SETUP, { attacker: zombie.id, identifier: IDENTIFIER, name: ITEM_NAME, activity: ACTIVITY, text: TEXT });
     ctx.restore(() => script(CLEANUP, { attacker: zombie.id, identifier: IDENTIFIER }).catch(() => {}));
-    if ( !ctx.expect(!!lent?.activity, `trait de drain prêté au Zombi (${JSON.stringify(lent)})`) ) return;
+    if ( !ctx.expect(!!lent?.activity, `draining trait lent to the Zombi (${JSON.stringify(lent)})`) ) return;
     const fresh = await clean(999);
-    if ( !ctx.expect(fresh.max >= 2 && !fresh.dead && fresh.temp === 999, `Bandit vivant, ${fresh.max} PV max, 999 PV temporaires`) ) return;
+    if ( !ctx.expect(fresh.max >= 2 && !fresh.dead && fresh.temp === 999, `Bandit alive, ${fresh.max} max HP, 999 temporary HP`) ) return;
 
     const hit = async value => {
       const since = await ctx.lastMessageId();
@@ -103,19 +103,19 @@ export default {
     try {
       const half = Math.floor(fresh.max / 2);
       const first = await hit(half);
-      ctx.expect(first.state.effectiveMax === fresh.max - half && first.state.drains === 1, `drain : maximum ${fresh.max} → ${first.state.effectiveMax} (attendu ${fresh.max - half})`);
-      ctx.expect(!first.state.dead && !first.cards.length, `pas de mort ni de carte avant 0 (${JSON.stringify(first)})`);
+      ctx.expect(first.state.effectiveMax === fresh.max - half && first.state.drains === 1, `drain: maximum ${fresh.max} → ${first.state.effectiveMax} (expected ${fresh.max - half})`);
+      ctx.expect(!first.state.dead && !first.cards.length, `no death nor card before 0 (${JSON.stringify(first)})`);
 
       const second = await hit(fresh.max - half);
-      ctx.expect(second.state.effectiveMax <= 0, `maximum drainé à 0 (${second.state.effectiveMax})`);
-      ctx.expect(second.state.dead === true, "le Bandit meurt");
+      ctx.expect(second.state.effectiveMax <= 0, `maximum drained to 0 (${second.state.effectiveMax})`);
+      ctx.expect(second.state.dead === true, "the Bandit dies");
       const card = second.cards[0] ?? null;
       ctx.expect(second.cards.length === 1 && card.kind === "hp" && String(card.actor).includes(`Token.${bandit.id}`),
-        `une carte « mort par drain » (${JSON.stringify(second.cards)})`);
+        `one « mort par drain » card (${JSON.stringify(second.cards)})`);
     } finally {
       await clean(0);
     }
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

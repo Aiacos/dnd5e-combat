@@ -49,12 +49,12 @@ export default {
       }
       hit = { target, death: await deathOf(ctx, guerrier), messages };
     }
-    if ( !ctx.expect(!!hit, "le Rayon de givre touche le Guerrier (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit, "the Rayon de givre hits the Guerrier (20 tries at most)") ) return;
     const expected = hit.target.critical ? 2 : 1;
     ctx.expect(hit.death.failure === expected,
-      `dégâts à 0 PV${hit.target.critical ? " (critique)" : ""} : ${hit.death.failure} échec(s) contre la mort, attendu ${expected}`);
+      `damage at 0 HP${hit.target.critical ? " (critical)" : ""}: ${hit.death.failure} death save failure(s), expected ${expected}`);
     const said = hit.messages.find(m => m.flags?.["dnd5e-combat"]?.death?.kind === "failure");
-    ctx.expect(!!said, `le chat le dit (${said ? "carte « échec »" : "aucune carte"})`);
+    ctx.expect(!!said, `the chat says so (${said ? "card « échec »" : "no card"})`);
 
     // 2. Start of its turn: the engine rolls its death saving throw.
     await resetDeath();
@@ -68,6 +68,6 @@ export default {
       // A natural 20 restores 1 HP and resets the counters to zero: it is also a roll made.
       if ( ((death.success + death.failure) > 0) || ((await ctx.hp(guerrier)) > 0) ) rolled = death;
     }
-    ctx.expect(!!rolled, `au début de son tour, un jet contre la mort a été lancé (${rolled ? `${rolled.success} réussite / ${rolled.failure} échec` : "rien"})`);
+    ctx.expect(!!rolled, `at the start of its turn, a death save was rolled (${rolled ? `${rolled.success} success / ${rolled.failure} failure` : "nothing"})`);
   }
 };

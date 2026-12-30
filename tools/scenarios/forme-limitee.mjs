@@ -81,7 +81,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien requis (point de pose) : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien required (placement point): not applicable"); return; }
     const mage = tokens.find(t => t.name === "Magicien");
     const grid = await ctx.gridSize();
     const script = async (code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 20000 }))?.result ?? null;
@@ -94,7 +94,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`« ${w.title} » window: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -107,9 +107,9 @@ export default {
     });
     const advance = async seconds => { await ctx.engine("advanceTime", { seconds }); await pause(2500); await sweep(300); };
 
-    // --- Acteurs, token, surcouche ------------------------------------------------------------------------------------------
+    // --- Actors, token, overlay ---------------------------------------------------------------------------------------------
     const setup = await script(SETUP, { druid: DRUID, mound: MOUND, item: ITEM, near: { x: mage.x, y: mage.y }, grid });
-    if ( !ctx.expect(!!setup?.tokenId, `acteurs d'essai et token du druide posés (${JSON.stringify(setup)})`) ) return;
+    if ( !ctx.expect(!!setup?.tokenId, `test actors and the druid's token placed (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => script(CLEANUP, setup).catch(() => {}));
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE_AUTO });
     ctx.restore(() => ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: before }).catch(() => {}));
@@ -141,59 +141,59 @@ export default {
     };
     const part = async (label, fn) => {
       try { await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await sweep(300);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 
-    await part("retour automatique", async () => {
+    await part("automatic revert", async () => {
       await write(20, 1);
       const { state, since } = await transform();
-      if ( !ctx.expect(state?.actorId === setup.moundId && state.name === MOUND, `le token devient le tertre (${JSON.stringify(state)})`) ) return;
-      ctx.expect(state.hp === 20, `PV gardés : 20 (${state.hp})`);
-      ctx.expect(state.slot === 2 && state.slotMax === 4, `emplacements partagés : 2 sur 4 (${state.slot} sur ${state.slotMax})`);
+      if ( !ctx.expect(state?.actorId === setup.moundId && state.name === MOUND, `the token becomes the mound (${JSON.stringify(state)})`) ) return;
+      ctx.expect(state.hp === 20, `HP kept: 20 (${state.hp})`);
+      ctx.expect(state.slot === 2 && state.slotMax === 4, `shared slots: 2 of 4 (${state.slot} of ${state.slotMax})`);
       ctx.expect(state.revert?.actorId === setup.druidId && state.revert.expiresAt === state.worldTime + 60 && state.revert.auto === true,
-        `forme d'origine notée, retour dans 60 s (${JSON.stringify(state.revert && { actorId: state.revert.actorId, expiresAt: state.revert.expiresAt, auto: state.revert.auto })}, temps ${state.worldTime})`);
+        `original form noted, revert in 60 s (${JSON.stringify(state.revert && { actorId: state.revert.actorId, expiresAt: state.revert.expiresAt, auto: state.revert.auto })}, time ${state.worldTime})`);
       const card = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.secondPhase)?.flags?.[MODULE_ID]?.secondPhase ?? null;
-      ctx.expect(Number.isFinite(card?.until), `carte du changement de forme, avec son terme (${JSON.stringify(card)})`);
+      ctx.expect(Number.isFinite(card?.until), `shape change card, with its end (${JSON.stringify(card)})`);
 
       await write(15, 1);
       await advance(30);
       const mid = await read();
-      ctx.expect(mid?.actorId === setup.moundId, `après 30 s : toujours le tertre (${mid?.name})`);
+      ctx.expect(mid?.actorId === setup.moundId, `after 30 s: still the mound (${mid?.name})`);
       const sinceBack = await ctx.lastMessageId();
       await advance(30);
       const back = await waitDruid();
-      if ( !ctx.expect(back?.actorId === setup.druidId && back.name === DRUID, `après 60 s : le druide revient (${JSON.stringify(back)})`) ) return;
-      ctx.expect(back.hp === 15, `PV de la forme quittée gardés : 15 (${back.hp})`);
-      ctx.expect(back.slot === 0 && back.slotMax === 3, `emplacements dépensés sous le tertre : 0 sur 3 (${back.slot} sur ${back.slotMax})`);
-      ctx.expect(!back.revert, "drapeau de retour retiré");
+      if ( !ctx.expect(back?.actorId === setup.druidId && back.name === DRUID, `after 60 s: the druid returns (${JSON.stringify(back)})`) ) return;
+      ctx.expect(back.hp === 15, `HP of the form left kept: 15 (${back.hp})`);
+      ctx.expect(back.slot === 0 && back.slotMax === 3, `slots spent as the mound: 0 of 3 (${back.slot} of ${back.slotMax})`);
+      ctx.expect(!back.revert, "revert flag removed");
       const reverted = (await ctx.messagesSince(sinceBack)).find(m => m.flags?.[MODULE_ID]?.formReverted)?.flags?.[MODULE_ID]?.formReverted ?? null;
-      ctx.expect(reverted?.token?.endsWith(setup.tokenId) === true, `carte du retour (${JSON.stringify(reverted)})`);
+      ctx.expect(reverted?.token?.endsWith(setup.tokenId) === true, `revert card (${JSON.stringify(reverted)})`);
     });
 
-    await part("retour à la main", async () => {
+    await part("revert by hand", async () => {
       await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE_MANUAL });
       await pause(500);
       await write(20, 1);
       const { state } = await transform();
-      if ( !ctx.expect(state?.actorId === setup.moundId && state.revert?.auto === false, `le token devient le tertre, retour non automatique (${JSON.stringify(state)})`) ) return;
+      if ( !ctx.expect(state?.actorId === setup.moundId && state.revert?.auto === false, `the token becomes the mound, revert not automatic (${JSON.stringify(state)})`) ) return;
       ctx.expect(state.hp !== 20, `SUM-120 contrary: keepHp not declared — the druid's 20 HP are not kept (${state.hp})`);
       ctx.expect(!((state.slot === 2) && (state.slotMax === 4)), `SUM-120 contrary: shareSpellSlots not declared — the druid's spent slots are not carried over (${state.slot} of ${state.slotMax})`);
       const since = await ctx.lastMessageId();
       await advance(12);
       await pause(1500);
       const after = await read();
-      ctx.expect(after?.actorId === setup.moundId, `durée écoulée : le tertre reste (${after?.name})`);
+      ctx.expect(after?.actorId === setup.moundId, `duration elapsed: the mound stays (${after?.name})`);
       const due = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.formRevertDue) ?? null;
-      ctx.expect(!!due, "rappel au MJ envoyé");
+      ctx.expect(!!due, "reminder sent to the GM");
       const { labels } = await ctx.engine("menu", { tokenId: setup.tokenId, targetId: setup.tokenId });
       const entry = labels.find(l => /normal form|Reprendre sa forme/i.test(l)) ?? null;
-      if ( !ctx.expect(!!entry, `entrée « Reprendre sa forme » au menu du token (${labels.join(" | ")})`) ) return;
+      if ( !ctx.expect(!!entry, `« Reprendre sa forme » entry in the token menu (${labels.join(" | ")})`) ) return;
       await ctx.engine("menu", { tokenId: setup.tokenId, targetId: setup.tokenId, run: entry });
       const back = await waitDruid();
-      ctx.expect(back?.actorId === setup.druidId && !back.revert, `par le menu : le druide revient (${JSON.stringify(back)})`);
+      ctx.expect(back?.actorId === setup.druidId && !back.revert, `from the menu: the druid returns (${JSON.stringify(back)})`);
     });
   }
 };

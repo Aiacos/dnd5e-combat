@@ -6,13 +6,13 @@ import fs from "node:fs";
 
 const en = JSON.parse(fs.readFileSync(new URL("../module/lang/en.json", import.meta.url), "utf8"));
 
-describe("§364 : gmAlert", () => {
+describe("§364: gmAlert", () => {
   it("accepts a key, a text, activities, a list", () => {
     expect(validateEntry({ gmAlert: { key: "Titan" } })).toEqual([]);
     expect(validateEntry({ gmAlert: { text: "Au MJ", activities: ["6WJ08JWazu3OZign"] } })).toEqual([]);
     expect(validateEntry({ gmAlert: [{ key: "Titan" }, { text: "x" }] })).toEqual([]);
   });
-  it("refuse les formes fautives", () => {
+  it("refuses the malformed forms", () => {
     for ( const bad of [{}, { key: "a b" }, { key: "A", text: "B" }, { text: "" }, { key: "A", activities: ["court"] }, { key: "A", other: 1 }, []] ) {
       expect(validateEntry({ gmAlert: bad }).length, JSON.stringify(bad)).toBeGreaterThan(0);
     }
@@ -44,7 +44,7 @@ describe("§366: breaksOnOrigin and handing back the shares left to the GM", () 
   });
 });
 
-describe("§367 : endActivity, teleport.maxLight, noRangedWeapons", () => {
+describe("§367: endActivity, teleport.maxLight, noRangedWeapons", () => {
   it("validates the keys", () => {
     expect(validateEntry({ endActivity: { fzN2X69eyByhtaYu: { activity: "abooAkpLL09oe1T8", radius: 5, units: "ft" } } })).toEqual([]);
     expect(validateEntry({ endActivity: { fzN2X69eyByhtaYu: { activity: "abooAkpLL09oe1T8" } } }).length).toBeGreaterThan(0);

@@ -31,7 +31,7 @@ export default {
   async run(ctx) {
     const names = ["Lanceur", "Cible", "Héros"];
     const { tokens } = await ctx.scene();
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis (tools/arene-sorts.mjs) : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required (tools/arene-sorts.mjs): not applicable`); return; }
     const [caster, target, hero] = await Promise.all(names.map(n => ctx.token(n)));
     const grid = ARENE_SORTS.grid;
     const homes = new Map();
@@ -67,7 +67,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -101,26 +101,26 @@ export default {
       await lend(hero, `${PHB}.classes.Item.phbbrbRecklessAt`);
       await lend(hero, `${PHB}.classes.Item.phbbrbBrutalStri`);
       const axe = await ctx.itemId(hero.id, "greataxe");
-      if ( !ctx.expect(await fight(hero, target), "combat : au tour du Héros") ) return;
+      if ( !ctx.expect(await fight(hero, target), "combat: on the Héros's turn") ) return;
       let a = null;
       for ( let i = 0; i < 12; i++ ) {
         await ctx.call("update-actor", { actorId: hero.actorId, actorData: { "flags.dnd5e-combat.brutalTurn": null } });
         a = await attack(hero, axe, target, { reckless: true, brutal: ["hamstring"] });
-        ctx.expect(a.mode !== 1, `essai ${i + 1} : le jet n'a pas l'Avantage (mode ${a.mode})`);
+        ctx.expect(a.mode !== 1, `try ${i + 1}: the roll does not have Advantage (mode ${a.mode})`);
         if ( a.hit ) break;
       }
-      if ( !ctx.expect(a?.hit === true, "le Coup brutal touche (12 essais)") ) return;
-      ctx.log(`dégâts : ${a.damage}`);
+      if ( !ctx.expect(a?.hit === true, "the Coup brutal hits (12 tries)") ) return;
+      ctx.log(`damage: ${a.damage}`);
       await pause(1500);
       const effects = await ctx.effects(target);
-      ctx.expect(effects.some(e => changesOf(e).includes("system.attributes.movement.speed") || /Hamstrung|handicap/i.test(e.name)), `la Cible porte « Hamstrung » (${effects.map(e => e.name).join(", ")})`);
+      ctx.expect(effects.some(e => changesOf(e).includes("system.attributes.movement.speed") || /Hamstrung|handicap/i.test(e.name)), `the Cible carries « Hamstrung » (${effects.map(e => e.name).join(", ")})`);
       // The mark drops on resolution, on the active GM: awaited (6 s at most) rather than a fixed pause.
       let dropped = false;
       for ( let n = 0; (n < 12) && !dropped; n++ ) { dropped = !(await ctx.effects(hero)).some(e => e.flags?.[MODULE_ID]?.brutalStrike); if ( !dropped ) await pause(500); }
-      ctx.expect(dropped, "la marque du Coup brutal tombe après l'attaque");
+      ctx.expect(dropped, "the Coup brutal mark drops after the attack");
       // Without Brutal Strike, Recklessness does give Advantage.
       const b = await attack(hero, axe, target, { reckless: true, brutal: false });
-      ctx.expect(b.mode === 1, `attaque suivante, sans Coup brutal : Avantage de la Témérité (mode ${b.mode})`);
+      ctx.expect(b.mode === 1, `next attack, without Coup brutal: Advantage from Témérité (mode ${b.mode})`);
     });
 
     await part("Tactiques défensives", async () => {
@@ -131,12 +131,12 @@ export default {
       const before = await ctx.engine("attackReasons", { attackerId: caster.id, targetId: target.id, itemId: club });
       let a = null;
       for ( let i = 0; (i < 12) && !a?.hit; i++ ) a = await attack(caster, club, target);
-      if ( !ctx.expect(a?.hit === true, "le Lanceur touche la Cible (12 essais)") ) return;
+      if ( !ctx.expect(a?.hit === true, "the Lanceur hits the Cible (12 tries)") ) return;
       await pause(1500);
       const after = await ctx.engine("attackReasons", { attackerId: caster.id, targetId: target.id, itemId: club });
-      ctx.expect(after.disadvantage.length > before.disadvantage.length, `après le coup : Désavantage contre la Cible (${after.disadvantage.join(", ") || "rien"})`);
+      ctx.expect(after.disadvantage.length > before.disadvantage.length, `after the hit: Disadvantage against the Cible (${after.disadvantage.join(", ") || "nothing"})`);
       const other = await ctx.engine("attackReasons", { attackerId: hero.id, targetId: target.id, itemId: await ctx.itemId(hero.id, "greataxe") });
-      ctx.expect(!other.disadvantage.some(d => after.disadvantage.includes(d) && !before.disadvantage.includes(d)), "un autre attaquant n'a pas ce Désavantage");
+      ctx.expect(!other.disadvantage.some(d => after.disadvantage.includes(d) && !before.disadvantage.includes(d)), "another attacker does not have that Disadvantage");
     });
 
     await part("Maléfice occulte", async () => {
@@ -145,35 +145,35 @@ export default {
       await ctx.engine("placeItemEffect", { tokenId: target.id, casterId: caster.id, itemId: hex, effectId: "k2569xtIeXKRReLU" });
       await pause(1200);
       const plain = (await ctx.effects(target)).find(e => /Hex|Maléfice/i.test(e.name));
-      ctx.expect(!!plain && !changesOf(plain).includes(wisKey), `sans Maléfice occulte : pas de Désavantage de sauvegarde (${plain ? changesOf(plain).join(", ") : "effet absent"})`);
+      ctx.expect(!!plain && !changesOf(plain).includes(wisKey), `without Maléfice occulte: no save Disadvantage (${plain ? changesOf(plain).join(", ") : "effect missing"})`);
       if ( plain ) await ctx.call("remove-embedded-effect", { documentType: "Actor", id: target.actorId, effectId: plain._id }).catch(() => {});
       await lend(caster, `${PHB}.classes.Item.phbwlkEldritchHe`);
       await ctx.engine("placeItemEffect", { tokenId: target.id, casterId: caster.id, itemId: hex, effectId: "k2569xtIeXKRReLU" });
       await pause(1200);
       const cursed = (await ctx.effects(target)).find(e => /Hex|Maléfice/i.test(e.name));
-      ctx.expect(!!cursed && changesOf(cursed).includes(wisKey), `avec Maléfice occulte : Désavantage aux sauvegardes de Sagesse (${cursed ? changesOf(cursed).join(", ") : "effet absent"})`);
+      ctx.expect(!!cursed && changesOf(cursed).includes(wisKey), `with Maléfice occulte: Disadvantage on Wisdom saves (${cursed ? changesOf(cursed).join(", ") : "effect missing"})`);
     });
 
     await part("Mot de pouvoir étourdissant", async () => {
       const stun = await lend(caster, `${PHB}.spells.Item.phbsplPowerWordS`, { "system.method": "atwill" });
       await ctx.setHp(target, 100);
       await pause(800);
-      if ( !ctx.expect(await fight(caster, target), "combat : au tour du Lanceur") ) return;
+      if ( !ctx.expect(await fight(caster, target), "combat: on the Lanceur's turn") ) return;
       const used = await ctx.use({ tokenId: caster.id, itemId: stun, targetTokenIds: [target.id], consume: false });
       if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(2000);
       const stunned = async () => ((await ctx.engine("stats", { tokenId: target.id }))?.statuses ?? []).includes("stunned");
-      if ( !ctx.expect(await stunned(), "la Cible à 100 PV est Étourdie") ) return;
-      await ctx.nextTurn(); await pause(2000);   // tour de la Cible
+      if ( !ctx.expect(await stunned(), "the Cible at 100 HP is Étourdie") ) return;
+      await ctx.nextTurn(); await pause(2000);   // the Cible's turn
       const since = await ctx.lastMessageId();
-      await ctx.nextTurn(); await pause(6000);   // fin de son tour
+      await ctx.nextTurn(); await pause(6000);   // end of its turn
       const msgs = await ctx.messagesSince(since);
       const card = msgs.find(m => m.flags?.[MODULE_ID]?.resave);
-      ctx.expect(!!card, "à la fin de son tour, la sauvegarde est rejouée");
+      ctx.expect(!!card, "at the end of its turn, the save is repeated");
       const save = msgs.find(m => (m.type === "save") || (m.flags?.dnd5e?.roll?.type === "save"));
       const ability = save?.flags?.dnd5e?.roll?.ability ?? save?.rolls?.[0]?.options?.ability ?? null;
-      ctx.expect(!save || (ability === "con") || (ability === null), `sauvegarde de Constitution (${ability ?? "caractéristique non lue"})`);
-      ctx.log(`après la sauvegarde : ${(await stunned()) ? "toujours Étourdie" : "plus Étourdie"}`);
+      ctx.expect(!save || (ability === "con") || (ability === null), `Constitution save (${ability ?? "ability not read"})`);
+      ctx.log(`after the save: ${(await stunned()) ? "still Étourdie" : "no longer Étourdie"}`);
     });
 
     await part("Fragilisation occulte", async () => {
@@ -184,18 +184,18 @@ export default {
       await pause(800);
       let a = null;
       for ( let i = 0; (i < 12) && !a?.hit; i++ ) a = await attack(caster, club, target);
-      if ( !ctx.expect(a?.hit === true, "le Lanceur touche la Cible d'une arme (12 essais)") ) return;
+      if ( !ctx.expect(a?.hit === true, "the Lanceur hits the Cible with a weapon (12 tries)") ) return;
       await pause(1500);
       const marked = async () => (await ctx.effects(target)).some(e => e.flags?.[MODULE_ID]?.eldritchStrike);
-      ctx.expect(await marked(), "la Cible porte la marque de Fragilisation occulte");
+      ctx.expect(await marked(), "the Cible carries the Fragilisation occulte mark");
       const since = await ctx.lastMessageId();
       const used = await ctx.use({ tokenId: caster.id, itemId: flame, activityType: "save", targetTokenIds: [target.id], consume: false });
       if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(2000);
       const save = (await ctx.messagesSince(since)).find(m => m.flags?.dnd5e?.roll?.type === "save" || m.type === "save");
       const mode = save?.rolls?.[0]?.options?.advantageMode ?? null;
-      ctx.expect(mode === -1, `la sauvegarde contre la Flamme sacrée a le Désavantage (mode ${mode})`);
-      ctx.expect(!(await marked()), "la marque est consommée");
+      ctx.expect(mode === -1, `the save against Flamme sacrée has Disadvantage (mode ${mode})`);
+      ctx.expect(!(await marked()), "the mark is consumed");
     });
 
     await part("Vision ombreuse", async () => {
@@ -212,8 +212,8 @@ export default {
       await lend(target, `${PHB}.classes.Item.phbrgrUmbralSigh`);
       await pause(1200);
       const after = await ctx.engine("sees", { observerId: caster.id, targetId: target.id });
-      ctx.expect(before.sees === true, `sans Vision ombreuse, le Lanceur (vision dans le noir) voit la Cible dans l'obscurité (${before.sees})`);
-      ctx.expect(after.sees === false, `avec Vision ombreuse, il ne la voit plus (${after.sees})`);
+      ctx.expect(before.sees === true, `without Vision ombreuse, the Lanceur (darkvision) sees the Cible in darkness (${before.sees})`);
+      ctx.expect(after.sees === false, `with Vision ombreuse, it no longer sees it (${after.sees})`);
     });
   }
 };

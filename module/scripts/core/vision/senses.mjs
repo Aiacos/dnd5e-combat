@@ -77,7 +77,7 @@ export function senseVerdict(sense, { distance, walled, matches, wards, blind=fa
   return sense.kind;
 }
 
-/** Le plus fort de plusieurs verdicts, ou null. */
+/** The strongest of several verdicts, or null. */
 export function bestVerdict(verdicts) {
   let best = -1;
   for ( const verdict of verdicts ) best = Math.max(best, SENSE_VERDICTS.indexOf(verdict));

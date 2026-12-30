@@ -20,7 +20,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Bandit missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
 
@@ -48,9 +48,9 @@ export default {
     const weapon = ((await ctx.call("get-actor", { actorId: fighter.actorId })).items ?? [])
       .find(i => (i.type === "weapon") && !i.flags?.[MODULE_ID]?.basicAction
         && Object.values(i.system?.activities ?? {}).some(a => (a.type === "attack") && (a.attack?.type?.value === "melee")))?._id ?? null;
-    if ( !ctx.expect(!!weapon, "le Guerrier a une arme de corps à corps") ) return;
+    if ( !ctx.expect(!!weapon, "the Guerrier has a melee weapon") ) return;
 
-    // --- Combat : Guerrier puis Bandit -----------------------------------------------------------------------------------
+    // --- Combat: Guerrier then Bandit ------------------------------------------------------------------------------------
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     await ctx.startCombat([fighter, bandit]);
@@ -59,7 +59,7 @@ export default {
       await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat });
     }
     for ( let i = 0; (i < 3) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( !ctx.expect((await current()) === fighter.id, "combat : au tour du Guerrier") ) return;
+    if ( !ctx.expect((await current()) === fighter.id, "combat: on the Guerrier's turn") ) return;
 
     const known = async () => (await ctx.call("list-dialogs", {})).windows.map(w => w.id);
     /** The next Reaction window (button `use0`), within `ms`. */
@@ -84,31 +84,31 @@ export default {
 
     // --- 1. No attack: no window ---------------------------------------------------------------------------------------
     let d = await endFighterTurn(6000);
-    ctx.expect(!d, `sans attaque, le Guerrier finit son tour : aucune fenêtre${d ? ` (« ${d.title} »)` : ""}`);
+    ctx.expect(!d, `without an attack, the Guerrier ends its turn: no window${d ? ` (« ${d.title} »)` : ""}`);
     await backToFighter();
-    if ( !ctx.expect((await current()) === fighter.id, "round 2 : au tour du Guerrier") ) return;
+    if ( !ctx.expect((await current()) === fighter.id, "round 2: on the Guerrier's turn") ) return;
 
     // --- 2. A melee attack: the window opens ---------------------------------------------------------------------------
     const a = await ctx.use({ tokenId: fighter.id, itemId: weapon, activityType: "attack", targetTokenIds: [bandit.id] });
     const res = a.usageMessageId ? await ctx.settle(a.usageMessageId, { timeoutMs: 30000 }).catch(() => null) : null;
-    ctx.expect(["done", "missed", "applied"].includes(res?.step), `l'attaque du Guerrier se résout (étape ${res?.step ?? "?"})`);
+    ctx.expect(["done", "missed", "applied"].includes(res?.step), `the Guerrier's attack resolves (step ${res?.step ?? "?"})`);
     await pause(1000);
     const noted = await ctx.engine("attacksThisTurn", { sourceId: fighter.id, targetId: bandit.id });
     ctx.expect(JSON.stringify(noted.kinds) === JSON.stringify(["melee"]),
-      `le registre du tour note une attaque au corps à corps du Guerrier contre le Bandit (${JSON.stringify(noted.kinds)}, tour ${noted.turn})`);
+      `the turn record notes a melee attack by the Guerrier against the Bandit (${JSON.stringify(noted.kinds)}, turn ${noted.turn})`);
     await ctx.setHp(bandit, hp);   // the Bandit must be standing to react
     d = await endFighterTurn(15000);
-    ctx.expect(!!d, `le Guerrier finit son tour après l'avoir attaqué : le MJ peut faire réagir le Bandit${d ? ` (« ${d.title} »)` : ""}`);
+    ctx.expect(!!d, `the Guerrier ends its turn after attacking it: the GM can have the Bandit react${d ? ` (« ${d.title} »)` : ""}`);
     await backToFighter();
-    if ( !ctx.expect((await current()) === fighter.id, "round 3 : au tour du Guerrier") ) return;
+    if ( !ctx.expect((await current()) === fighter.id, "round 3: on the Guerrier's turn") ) return;
 
     // --- 3. The next turn, without attack: no more window ---------------------------------------------------------------
     const fresh = await ctx.engine("attacksThisTurn", { sourceId: fighter.id, targetId: bandit.id });
-    ctx.expect(!(fresh.kinds ?? []).length, `nouveau tour : le registre ne compte plus l'attaque d'avant (${JSON.stringify(fresh.kinds)})`);
+    ctx.expect(!(fresh.kinds ?? []).length, `new turn: the record no longer counts the earlier attack (${JSON.stringify(fresh.kinds)})`);
     d = await endFighterTurn(6000);
-    ctx.expect(!d, `le tour suivant, sans attaque : aucune fenêtre${d ? ` (« ${d.title} »)` : ""}`);
+    ctx.expect(!d, `the next turn, with no attack: no window${d ? ` (« ${d.title} »)` : ""}`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

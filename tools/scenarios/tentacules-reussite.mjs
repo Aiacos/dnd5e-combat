@@ -31,18 +31,18 @@ export default {
           const lost = 999 - await ctx.hp(tok);
           if ( t.save.success ) {
             seen.success = true;
-            ctx.expect(lost === 0, `${uuid.split(".")[1]} : ${t.name} réussit (${t.save.total ?? "?"}) → ${lost} PV perdus (0 attendu)`);
+            ctx.expect(lost === 0, `${uuid.split(".")[1]}: ${t.name} succeeds (${t.save.total ?? "?"}) → ${lost} HP lost (0 expected)`);
           }
           else {
             seen.failure = true;
-            ctx.expect((lost > 0) && (lost === t.damage?.applied), `${uuid.split(".")[1]} : ${t.name} rate → ${lost} PV perdus, ${t.damage?.applied} consignés`);
+            ctx.expect((lost > 0) && (lost === t.damage?.applied), `${uuid.split(".")[1]}: ${t.name} fails → ${lost} HP lost, ${t.damage?.applied} recorded`);
           }
         }
         // The attempt's area: removed before the next one (it would replay its saving throw on entry).
         const { objects } = await ctx.call("list-scene-objects", { types: ["Region"] });
         for ( const reg of objects.Region ?? [] ) await ctx.call("delete-scene-object", { type: "Region", objectId: reg.id }).catch(() => {});
       }
-      ctx.expect(seen.success && seen.failure, `${uuid.split(".")[1]} : une réussite et un échec vus en 15 essais`);
+      ctx.expect(seen.success && seen.failure, `${uuid.split(".")[1]}: one success and one failure seen in 15 tries`);
       for ( const t of [target, other] ) { await ctx.removeStatusEffects(t, "restrained").catch(() => {}); await ctx.setHp(t, 999); }
     }
   }

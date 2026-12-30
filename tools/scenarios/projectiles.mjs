@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     await ctx.cast({ [VICTIM]: "mmBanditCaptain0" }, { near: "Kaalisti" });
     const { tokens } = await ctx.scene();
-    if ( !["Bramo", "Kaalisti", VICTIM].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Bramo, Kaalisti ou la cible absent : non applicable"); return; }
+    if ( !["Bramo", "Kaalisti", VICTIM].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Bramo, Kaalisti or the target absent: not applicable"); return; }
     const bramo = await ctx.token("Bramo");
     const kaalisti = await ctx.token("Kaalisti");
     const victim = await ctx.token(VICTIM);
@@ -35,7 +35,7 @@ export default {
         announced = (await ctx.engineLog()).map(l => l.match(/: (\d+) projectile\(s\), (\d+) (?:enchaîné|chained)/)).filter(Boolean).at(-1);
       }
       const count = announced ? Number(announced[1]) : null;
-      ctx.expect(count >= 2, `${identifier} : ${count ?? "?"} projectile(s) annoncé(s)`);
+      ctx.expect(count >= 2, `${identifier}: ${count ?? "?"} projectile(s) announced`);
       if ( !count ) continue;
       let chained = [];
       for ( const until = Date.now() + 45000; Date.now() < until; await sleep(1000) ) {
@@ -44,9 +44,9 @@ export default {
         const steps = chained.map(m => (m.flags?.[MODULE_ID] ?? m.flags)?.resolution?.step);
         if ( (chained.length >= count - 1) && steps.every(s => ["done", "missed"].includes(s)) ) break;
       }
-      ctx.expect(chained.length === count - 1, `${identifier} : ${chained.length} rayon(s) enchaîné(s) après le premier (attendu ${count - 1})`);
+      ctx.expect(chained.length === count - 1, `${identifier}: ${chained.length} ray(s) chained after the first (expected ${count - 1})`);
       const spent = chained.map(m => (m.flags?.[MODULE_ID] ?? m.flags)?.spent).filter(Boolean);
-      ctx.expect(!spent.length, `${identifier} : les rayons enchaînés ne dépensent rien`);
+      ctx.expect(!spent.length, `${identifier}: the chained rays spend nothing`);
     }
 
     // Magic Missile: each missile is a separate cast, with its own damage.
@@ -60,9 +60,9 @@ export default {
       const steps = darts.map(m => (m.flags?.[MODULE_ID] ?? m.flags)?.resolution?.step);
       if ( (darts.length >= 2) && steps.every(s => s === "done") ) break;
     }
-    ctx.expect(!!first.damageRoll && (first.targets[0]?.damage?.applied > 0), `1er projectile : ses dégâts (${first.targets[0]?.damage?.applied})`);
-    ctx.expect(darts.length === 2, `Projectile magique (niveau 1) : 2 projectiles enchaînés après le premier (${darts.length})`);
+    ctx.expect(!!first.damageRoll && (first.targets[0]?.damage?.applied > 0), `1st projectile: its damage (${first.targets[0]?.damage?.applied})`);
+    ctx.expect(darts.length === 2, `Projectile magique (level 1): 2 projectiles chained after the first (${darts.length})`);
     const applied = darts.map(m => (m.flags?.[MODULE_ID] ?? m.flags)?.resolution?.targets?.[0]?.damage?.applied);
-    ctx.expect(applied.every(v => v > 0), `chacun ses dégâts : ${applied.join(", ")}`);
+    ctx.expect(applied.every(v => v > 0), `each its damage: ${applied.join(", ")}`);
   }
 };

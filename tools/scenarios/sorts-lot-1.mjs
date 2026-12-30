@@ -32,7 +32,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Clerc", "Guerrier", "Bandit", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -83,10 +83,10 @@ export default {
     const part = async (label, fn) => {
       if ( process.env.PART && !label.includes(process.env.PART) ) return;
       try { await reset(); await place(); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /**
      * Casts a Cleric spell; returns the resolution and the messages produced. `roll`: the healing or damage roll that the engine
@@ -113,39 +113,39 @@ export default {
       const heal = msgs.find(m => m.type === "healing");
       const gained = await healed(fighter, 1);
       const expected = Math.min(rollTotal(heal), (await maxHp(fighter)) - 1);
-      ctx.expect(!!heal && (gained === expected), `Soins : jet ${rollTotal(heal)} (${rollFormula(heal)}), ${gained} PV regagnés (attendu ${expected})`);
+      ctx.expect(!!heal && (gained === expected), `Soins: roll ${rollTotal(heal)} (${rollFormula(heal)}), ${gained} HP regained (expected ${expected})`);
     });
 
     await part("Lueur d'espoir", async () => {
       await cast("beacon", { targetTokenIds: [fighter.id] });
-      ctx.expect((await added(fighter)).length > 0, "Lueur d'espoir posée sur le Guerrier");
+      ctx.expect((await added(fighter)).length > 0, "Lueur d'espoir placed on the Guerrier");
       await hurt(fighter);
       const { msgs } = await cast("cure", { roll: true, targetTokenIds: [fighter.id] });
       const heal = msgs.find(m => m.type === "healing");
       const gained = await healed(fighter, 1);
       const expected = Math.min(maxOf(rollFormula(heal)), (await maxHp(fighter)) - 1);
-      ctx.expect(!!heal && (gained === expected), `sous Lueur d'espoir : ${gained} PV regagnés, le maximum de « ${rollFormula(heal)} » (${expected})`);
+      ctx.expect(!!heal && (gained === expected), `under Lueur d'espoir: ${gained} HP regained, the maximum of « ${rollFormula(heal)} » (${expected})`);
       // The Fighter has few HP: the cap can mask the maximum; the engine's trace says so.
       const maxed = (await ctx.engineLog()).slice(-20).some(l => /soin au maximum|maximum healing/.test(l));
-      ctx.expect(maxed, "le moteur a soigné au maximum (trace « soin au maximum »)");
+      ctx.expect(maxed, "the engine healed at the maximum (trace « soin au maximum »)");
     });
 
     await part("Prière de guérison", async () => {
       await hurt(fighter);
       await cast("prayer", { roll: true, targetTokenIds: [fighter.id] });
       const first = await healed(fighter, 1);
-      ctx.expect(first > 0, `Prière : le Guerrier regagne ${first} PV`);
+      ctx.expect(first > 0, `Prière: the Guerrier regains ${first} HP`);
       await hurt(fighter);
       const again = await cast("prayer", { roll: true, targetTokenIds: [fighter.id] });
       const second = await healed(fighter, 1);
       const t = again.r?.targets?.find(x => x.name === fighter.name || x.name === "Guerrier");
-      ctx.expect(second === 0, `relancée sur le même : rien (${second} PV ; ${JSON.stringify(t?.unaffected ?? t?.reason ?? null)})`);
+      ctx.expect(second === 0, `recast on the same target: nothing (${second} HP; ${JSON.stringify(t?.unaffected ?? t?.reason ?? null)})`);
     });
 
     await part("Charme-personne", async () => {
       const onZombi = await cast("charm", { activityType: "save", targetTokenIds: [zombi.id] });
       const z = onZombi.r?.targets?.find(x => x.name === "Zombi");
-      ctx.expect(!(await added(zombi)).length, `le Zombi (mort-vivant) n'est pas charmé (${JSON.stringify(z?.unaffected ?? z?.save ?? null)})`);
+      ctx.expect(!(await added(zombi)).length, `the Zombi (Undead) is not charmed (${JSON.stringify(z?.unaffected ?? z?.save ?? null)})`);
       const seen = { failed: false, saved: false };
       for ( let n = 1; (n <= 15) && !(seen.failed && seen.saved); n++ ) {
         await clearNew(bandit);
@@ -154,9 +154,9 @@ export default {
         if ( !t?.save ) continue;
         const charmed = (await added(bandit)).some(e => (e.statuses ?? []).includes("charmed"));
         seen[t.save.success ? "saved" : "failed"] = true;
-        ctx.expect(charmed === !t.save.success, `Bandit : sauvegarde ${t.save.total} ${t.save.success ? "réussie" : "ratée"}, Charmé ${charmed}`);
+        ctx.expect(charmed === !t.save.success, `Bandit: save ${t.save.total} ${t.save.success ? "successful" : "failed"}, Charmé ${charmed}`);
       }
-      ctx.expect(seen.failed, "une sauvegarde ratée du Bandit vue (15 essais au plus)");
+      ctx.expect(seen.failed, "a failed Bandit save seen (15 tries at most)");
     });
 
     await part("Apaisement des émotions", async () => {
@@ -172,8 +172,8 @@ export default {
         for ( const id of regions.splice(0) ) await ctx.call("delete-scene-object", { type: "Region", objectId: id }).catch(() => {});
         if ( r?.targets?.find(x => x.name === "Bandit")?.save?.success === false ) posed = await added(bandit);
       }
-      if ( !ctx.expect(!!posed, "le Bandit rate sa sauvegarde (15 essais au plus)") ) return;
-      ctx.expect(posed.length === 1 && /Indiff/i.test(posed[0].name ?? ""), `un seul effet, le choisi (${posed.map(e => e.name).join(", ")})`);
+      if ( !ctx.expect(!!posed, "the Bandit fails its save (15 tries at most)") ) return;
+      ctx.expect(posed.length === 1 && /Indiff/i.test(posed[0].name ?? ""), `a single effect, the chosen one (${posed.map(e => e.name).join(", ")})`);
     });
 
     await part("Couteau de glace", async () => {
@@ -183,7 +183,7 @@ export default {
       for ( const stop = Date.now() + 15000; !save && (Date.now() < stop); await pause(800) ) {
         save = (await ctx.messagesSince(msgs[0]?.id ?? null)).find(m => (m.type === "save") && (m.alias === "Bandit"));
       }
-      ctx.expect(!!save, `l'éclat fait sauvegarder le Bandit (${rollFormula(save)} = ${rollTotal(save)})`);
+      ctx.expect(!!save, `the burst makes the Bandit save (${rollFormula(save)} = ${rollTotal(save)})`);
     });
 
     await part("Chauffer le métal", async () => {
@@ -194,7 +194,7 @@ export default {
       await pause(1500);
       const damage = (await ctx.messagesSince(msgs[0]?.id ?? null)).concat(msgs).find(m => m.type === "damage");
       const lost = before - (await ctx.hp(bandit));
-      ctx.expect(!!damage && (lost > 0), `dégâts à la pose : ${rollFormula(damage)} = ${rollTotal(damage)}, ${lost} PV perdus`);
+      ctx.expect(!!damage && (lost > 0), `damage at placement: ${rollFormula(damage)} = ${rollTotal(damage)}, ${lost} HP lost`);
     });
 
     await part("Croissance d'épines", async () => {
@@ -212,14 +212,14 @@ export default {
       for ( const stop = Date.now() + 15000; !tick && (Date.now() < stop); await pause(800) ) {
         tick = (await ctx.messagesSince(since)).find(m => (m.type === "damage") && /\d+d4/.test(rollFormula(m)));
       }
-      ctx.expect(!!tick && /4d4/.test(rollFormula(tick)), `deux cases dans les épines : ${rollFormula(tick) || "aucun jet"}`);
+      ctx.expect(!!tick && /4d4/.test(rollFormula(tick)), `two squares into the thorns: ${rollFormula(tick) || "no roll"}`);
     });
 
     await part("Vision dans le noir", async () => {
       await cast("darkvision", { targetTokenIds: [fighter.id] });
       const fx = await added(fighter);
       const change = fx.flatMap(e => e.system?.changes ?? e.changes ?? []).find(c => /darkvision/.test(c.key ?? ""));
-      ctx.expect(!!change, `effet posé sur le Guerrier (${fx.map(e => e.name).join(", ")}) : ${change?.key} = ${change?.value}`);
+      ctx.expect(!!change, `effect placed on the Guerrier (${fx.map(e => e.name).join(", ")}): ${change?.key} = ${change?.value}`);
     });
   }
 };

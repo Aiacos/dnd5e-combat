@@ -193,7 +193,7 @@ describe("circulation 4 — applyDamage receives typed damage", () => {
 });
 
 /* -------------------------------------------- */
-/*  5. Le niveau de lancement d'un message : `system.scaling`
+/*  5. The casting level of a message: `system.scaling`
 /* -------------------------------------------- */
 
 /**
@@ -206,7 +206,7 @@ describe("circulation 4 — applyDamage receives typed damage", () => {
 const MESSAGE_SCALING_FLAG = /\b(?:message|msg|m|usage|usageMessage|carrier|origin|originMessage|card|attackMessage)\??\.(?:getFlag\??\.?\(\s*"dnd5e"\s*,\s*"scaling"|flags\??\.dnd5e\??\.scaling)/g;
 
 describe("circulation 5 — a message's scaling is read in system.scaling", () => {
-  it("aucun message n'est lu par flags.dnd5e.scaling", () => {
+  it("no message is read through flags.dnd5e.scaling", () => {
     const bad = [];
     for ( const file of FILES ) {
       const text = code(file);
@@ -235,7 +235,7 @@ describe("circulation 5 — a message's scaling is read in system.scaling", () =
 });
 
 /* -------------------------------------------- */
-/*  6. La carte d'origine par son id : `_source.system.origin`
+/*  6. The originating card by its id: `_source.system.origin`
 /* -------------------------------------------- */
 
 /**
@@ -303,7 +303,7 @@ describe("circulation 7 — an item is recognized by identifierOf", () => {
  * client/canvas/geometry/shapes/source-polygon.mjs:187 `cfg.level ??= canvas.level`): the Cover, line of sight, hearing and A*
  * of a creature on another floor would be judged on the wrong plane (SPEC §14.2, §41.3). Every `testCollision` passes `level`.
  */
-describe("circulation 8 — un lancer de rayon passe le niveau", () => {
+describe("circulation 8 — a raycast passes the level", () => {
   it("every testCollision passes `level` (in its arguments or in the configuration built by its function)", () => {
     const bad = FILES.filter(f => !/testing/.test(f)).flatMap(file => callsIn(file, /testCollision/)
       .filter(c => !/\blevel\b/.test(c.args) && !/\blevel\b/.test(c.fn.body.slice(0, c.fn.body.indexOf("testCollision"))))
@@ -357,7 +357,7 @@ describe("circulation 9 — friend or foe by factions", () => {
  * `token.move(…, { action })` (`displace`, `blink`, `climb`…).
  */
 describe("circulation 10 — a token moves through move()", () => {
-  it("aucun update({ x | y | elevation }) dans adapter/ ni runtime/", () => {
+  it("no update({ x | y | elevation }) in adapter/ or runtime/", () => {
     const bad = [];
     for ( const file of FILES.filter(f => /^(adapter|runtime)\//.test(f) && !/testing/.test(f)) ) {
       const text = code(file);

@@ -28,14 +28,14 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Ensorceleur", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombie = await ctx.token("Zombi");
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: sorc.id });
-    if ( !tok.actorLink ) { ctx.log("Ensorceleur non lié : non applicable (le trait prêté irait à l'acteur de base)"); return; }
+    if ( !tok.actorLink ) { ctx.log("Ensorceleur unlinked: not applicable (the lent trait would go to the base actor)"); return; }
 
     const fireBolt = await ctx.itemId(sorc.id, "fire-bolt").catch(() => null);
-    if ( !ctx.expect(!!fireBolt, `Trait de feu sur la fiche de l'Ensorceleur (${fireBolt})`) ) return;
+    if ( !ctx.expect(!!fireBolt, `Trait de feu on the Ensorceleur's sheet (${fireBolt})`) ) return;
     const bless = await ctx.ensureItem(sorc, PHB + "phbsplBless00000", { system: { method: "atwill" } });
     await ctx.call("upsert-actor-item", { actorId: tok.actorId, itemData: ITEM, match: { path: "system.identifier", value: IDENTIFIER } });
     const lent = await ctx.itemId(sorc.id, IDENTIFIER);
@@ -48,20 +48,20 @@ export default {
     const issues = (itemId, activityType) => ctx.engine("issues", { tokenId: sorc.id, itemId, activityType });
 
     const blessBefore = await issues(bless);
-    ctx.expect(!blessBefore.some(l => REFUSED.test(l)), `avant le trait, Bénédiction n'est pas limitée (${blessBefore.join(" ; ") || "aucun souci"})`);
+    ctx.expect(!blessBefore.some(l => REFUSED.test(l)), `before the trait, Bénédiction is not restricted (${blessBefore.join(" ; ") || "no issue"})`);
 
     const used = await ctx.use({ tokenId: sorc.id, itemId: lent, activityType: "utility", consume: false });
-    ctx.expect(!!used?.used, "trait utilisé (action Bonus)");
+    ctx.expect(!!used?.used, "trait used (Bonus Action)");
     await pause(1800);
     const budget = await ctx.engine("budget", { tokenId: sorc.id });
-    ctx.expect(budget?.onlyCantrips?.castTime === "action", `restriction posée pour le tour (${JSON.stringify(budget?.onlyCantrips)})`);
+    ctx.expect(budget?.onlyCantrips?.castTime === "action", `restriction set for the turn (${JSON.stringify(budget?.onlyCantrips)})`);
 
     const blessAfter = await issues(bless);
-    ctx.expect(blessAfter.some(l => REFUSED.test(l)), `Bénédiction refusée : ${blessAfter.join(" ; ") || "aucun souci"}`);
+    ctx.expect(blessAfter.some(l => REFUSED.test(l)), `Bénédiction refused: ${blessAfter.join(" ; ") || "no issue"}`);
     const boltAfter = await issues(fireBolt, "attack");
-    ctx.expect(!boltAfter.some(l => REFUSED.test(l)), `Trait de feu permis (${boltAfter.join(" ; ") || "aucun souci"})`);
+    ctx.expect(!boltAfter.some(l => REFUSED.test(l)), `Trait de feu allowed (${boltAfter.join(" ; ") || "no issue"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

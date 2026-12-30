@@ -25,12 +25,12 @@ export default {
       const used = await ctx.use({ tokenId: mage.id, identifier: "hold-person", activityType: "save", targetTokenIds: [guerrier.id] });
       const r = await ctx.settle(used.usageMessageId);
       const target = r.targets.find(t => t.name === "Guerrier");
-      if ( !target?.save ) { ctx.expect(false, "le Guerrier n'a pas fait de sauvegarde"); return; }
+      if ( !target?.save ) { ctx.expect(false, "the Guerrier made no save"); return; }
       if ( !target.save.success ) held = { r, target };
     }
-    if ( !held ) { ctx.expect(false, "aucun échec en 20 essais"); return; }
+    if ( !held ) { ctx.expect(false, "no failure in 20 tries"); return; }
     const paralyzed = (await ctx.effects(guerrier)).find(e => (e.statuses ?? []).includes("paralyzed"));
-    ctx.expect(!!paralyzed, `échec (${held.target.save.total} < DD ${held.r.plan.save.dc}) : Paralysé posé sur le Guerrier`);
+    ctx.expect(!!paralyzed, `failure (${held.target.save.total} < DC ${held.r.plan.save.dc}): Paralysé applied to the Guerrier`);
     if ( !paralyzed ) return;
 
     await ctx.startCombat([mage, guerrier]);
@@ -50,14 +50,14 @@ export default {
       if ( !t?.save || (resaves && (resave.id === ctx._lastResave)) ) continue;
       ctx._lastResave = resave.id;
       resaves++;
-      ctx.expect(r.plan.effects.length === 0 && r.plan.damage === null, "le rejeu ne demande que la sauvegarde (ni effet ni dégâts)");
-      ctx.expect(t.save.success === (t.save.total >= r.plan.save.dc), `sauvegarde répétée ${t.save.total} contre DD ${r.plan.save.dc} : ${t.save.success ? "réussie" : "ratée"}`);
+      ctx.expect(r.plan.effects.length === 0 && r.plan.damage === null, "the replay only asks for the save (no effect, no damage)");
+      ctx.expect(t.save.success === (t.save.total >= r.plan.save.dc), `repeated save ${t.save.total} against DC ${r.plan.save.dc}: ${t.save.success ? "succeeded" : "failed"}`);
       await new Promise(res => setTimeout(res, 800));
       const still = (await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("paralyzed"));
-      if ( t.save.success ) { ctx.expect(!still, "réussie : Paralysé retiré du Guerrier"); removed = !still; }
-      else ctx.expect(still, "ratée : Paralysé toujours là");
+      if ( t.save.success ) { ctx.expect(!still, "succeeded: Paralysé removed from the Guerrier"); removed = !still; }
+      else ctx.expect(still, "failed: Paralysé still there");
     }
-    ctx.expect(resaves > 0, `au moins une sauvegarde répétée jouée (${resaves})`);
-    ctx.expect(removed, "l'effet a fini par tomber sur une réussite (en 30 tours au plus)");
+    ctx.expect(resaves > 0, `at least one repeated save played (${resaves})`);
+    ctx.expect(removed, "the effect ended up falling on a success (within 30 turns at most)");
   }
 };

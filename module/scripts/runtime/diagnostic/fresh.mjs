@@ -16,7 +16,7 @@ export class VanishedError extends Error {
   }
 }
 
-/** Le document relu, ou `null` s'il n'existe plus. */
+/** The document read again, or `null` if it no longer exists. */
 function reread(doc) {
   // A token's own actor is re-read through its token (its uuid alone does not return the own actor, seen in play);
   // its items, through it.

@@ -13,7 +13,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier et Zombi requis : non applicable"); return; }
+    if ( ["Guerrier", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Guerrier and Zombi required: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const zombie = await ctx.token("Zombi");
     const before = await ctx.engine("setting", { key: "theaterOfMind" });
@@ -30,13 +30,13 @@ export default {
     await ctx.engine("setting", { key: "theaterOfMind", value: true });
     await pause(1500);
     const tool = await ctx.engine("controls", {}).catch(() => null);
-    if ( tool ) ctx.expect(tool.theater?.active === true, `bouton dans la barre des jetons, allumé (${JSON.stringify(tool.theater)})`);
+    if ( tool ) ctx.expect(tool.theater?.active === true, `button in the token controls bar, lit (${JSON.stringify(tool.theater)})`);
     const off = await resolved();
-    ctx.expect(off === 0, `Théâtre de l'esprit actif : aucune résolution du moteur (${off})`);
+    ctx.expect(off === 0, `Theater of the mind on: no resolution by the engine (${off})`);
 
     await ctx.engine("setting", { key: "theaterOfMind", value: false });
     await pause(1500);
     const on = await resolved();
-    ctx.expect(on > 0, `rétabli : l'attaque est résolue par le moteur (${on})`);
+    ctx.expect(on > 0, `restored: the attack is resolved by the engine (${on})`);
   }
 };

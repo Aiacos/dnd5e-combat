@@ -5,7 +5,7 @@ import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { eligibleReactions } from "../module/scripts/core/engine/reaction.mjs";
 import { SHIPPED } from "../module/scripts/content/index.mjs";
 
-describe("§129 : Sauvagerie martiale", () => {
+describe("§129: Savage Attacker", () => {
   it("each dice term rolled twice, the best kept; the modifier does not move", () => {
     expect(twiceKeepHighest("1d12 + @mod")).toBe("{1d12,1d12}kh + @mod");
     expect(twiceKeepHighest("2d6min3 + 3")).toBe("{2d6min3,2d6min3}kh + 3");
@@ -33,7 +33,7 @@ describe("§129: Healer", () => {
   });
 });
 
-describe("§129 : Vigilant", () => {
+describe("§129: Alert", () => {
   const me = { id: "a", disposition: 1, initiative: 12 };
   it("allies on the same side who have their Initiative, neither Incapacitated nor prone", () => {
     const others = [me, { id: "b", disposition: 1, initiative: 18 }, { id: "c", disposition: -1, initiative: 20 },
@@ -77,7 +77,7 @@ describe("§129: a `free` window does not ask for the Reaction", () => {
   });
 });
 
-describe("§129 : fusion", () => {
+describe("§129: merging", () => {
   it("the feats' keys survive the merge of the shipped content", () => {
     expect(SHIPPED["savage-attacker"].savageAttacker).toBe(true);
     expect(SHIPPED["alert"].initiativeSwap).toBe(true);
@@ -89,7 +89,7 @@ describe("§129 : fusion", () => {
 
 import { effectHolds, sameChanges } from "../module/scripts/core/characters/feats.mjs";
 
-describe("§130 : effets de don conditionnels", () => {
+describe("§130: conditional feat effects", () => {
   const facts = (o={}) => ({ armor: null, weapons: [], inCombat: false, abilities: { dex: 14 }, ...o });
   it("Defense: only in armor", () => {
     const rule = SHIPPED["defense"].effectWhile.W0ObItz7sS8ZJ09Y.if;
@@ -121,7 +121,7 @@ describe("§130 : effets de don conditionnels", () => {
 
 import { rangedFeatsFor, coverLeft } from "../module/scripts/core/characters/feats.mjs";
 
-describe("§131 : dons de tir", () => {
+describe("§131: ranged feats", () => {
   const ss = SHIPPED["sharpshooter"].rangedFeat, ce = SHIPPED["crossbow-expert"].rangedFeat, sp = SHIPPED["spell-sniper"].rangedFeat;
   const bow = { weapon: true, ranged: true, crossbow: false, spell: false };
   const handXbow = { weapon: true, ranged: true, crossbow: true, spell: false };
@@ -136,11 +136,11 @@ describe("§131 : dons de tir", () => {
     expect(rangedFeatsFor([ce], handXbow)).toMatchObject({ closeCombat: true, offhandModifier: true, longRange: false });
     expect(rangedFeatsFor([ce], bow).closeCombat).toBe(false);
   });
-  it("Sniper de sorts : jets d'attaque de sort", () => {
+  it("Spell Sniper: spell attack rolls", () => {
     expect(rangedFeatsFor([sp], bolt)).toMatchObject({ cover: true, closeCombat: true, spellRange: { value: 60, units: "ft" } });
     expect(rangedFeatsFor([sp], bow).cover).toBe(false);
   });
-  it("l'abri total reste", () => {
+  it("Total Cover stays", () => {
     expect(coverLeft({ degree: "half", bonus: 2 }, true)).toBeNull();
     expect(coverLeft({ degree: "threeQuarters", bonus: 5 }, true)).toBeNull();
     expect(coverLeft({ degree: "total", bonus: null }, true)).toEqual({ degree: "total", bonus: null });
@@ -154,7 +154,7 @@ describe("§131 : dons de tir", () => {
 
 import { oneMoreKeepBest } from "../module/scripts/core/characters/feats.mjs";
 
-describe("§132 : coups", () => {
+describe("§132: hits", () => {
   it("Piercer: one more die, the best kept; a pool or a \"kh\" left alone", () => {
     expect(oneMoreKeepBest("1d8 + @mod")).toBe("2d8kh1 + @mod");
     expect(oneMoreKeepBest("2d6min3")).toBe("3d6min3kh2");
@@ -182,7 +182,7 @@ describe("§133: feat reactions", () => {
 
 import { standUpCost } from "../module/scripts/core/turn/turn.mjs";
 
-describe("§134 : le reste", () => {
+describe("§134: the rest", () => {
   it("Athlete: standing up for 1.50 m (at most half the Speed)", () => {
     expect(standUpCost({ speed: 30, remaining: 30, fixed: 5 }).cost).toBe(5);
     expect(standUpCost({ speed: 30, remaining: 30 }).cost).toBe(15);

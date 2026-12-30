@@ -8,8 +8,8 @@ const spells = {
 };
 
 describe("slotLeft", () => {
-  it("un emplacement de ce niveau ou plus haut", () => {
-    expect(slotLeft(spells, 1)).toBe(true);    // le 3e niveau reste
+  it("a slot of this level or higher", () => {
+    expect(slotLeft(spells, 1)).toBe(true);    // the 3rd level is left
     expect(slotLeft(spells, 3)).toBe(true);
     expect(slotLeft(spells, 4)).toBe(false);
   });
@@ -27,7 +27,7 @@ describe("slotLeft", () => {
     expect(slotLeft({ pact: { value: 0, max: 2, level: 3 } }, 1)).toBe(false);
   });
 
-  it("sans fiche de sorts : rien", () => {
+  it("without a spell sheet: nothing", () => {
     expect(slotLeft(null, 1)).toBe(false);
   });
 });

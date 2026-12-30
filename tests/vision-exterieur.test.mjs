@@ -52,7 +52,7 @@ describe("issue #42: the targeting line of sight ignores the edges of the Darkne
   // Seeing the target is `canSee`'s business; these "line of sight" tests must count only walls and floors.
   const files = ["module/scripts/adapter/vision/vision.mjs", "module/scripts/adapter/movement/movement.mjs"];
   for ( const file of files ) {
-    it(`${file} : chaque hasLineOfSight passe throughDarkness`, () => {
+    it(`${file}: every hasLineOfSight passes throughDarkness`, () => {
       const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
       const calls = source.split("\n").filter(line => line.includes("hasLineOfSight(") && !/^(import|export function)/.test(line.trim()));
       expect(calls.length).toBeGreaterThan(0);

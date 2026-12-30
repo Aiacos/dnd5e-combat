@@ -322,7 +322,7 @@ export async function vanish(token, { reason="at 0 HP", text={ key: "Retour.Disp
   if ( token.parent?.tokens?.has(token.id) ) await token.delete();
 }
 
-/** F8 C: a summoned creature at 0 HP whose item says it vanishes there (called once its fortitude save has failed). MJ actif. */
+/** F8 C: a summoned creature at 0 HP whose item says it vanishes there (called once its fortitude save has failed). Active GM. */
 export async function vanishIfAtZero(actor) {
   const token = actor?.token ?? actor?.getActiveTokens?.(false, true)?.[0] ?? null;
   const origin = token ? summonItemOf(token) : null;
@@ -413,7 +413,7 @@ export const REST_QUERY = `${MODULE_ID}.restSummons`;
 /** §305: active GM side — on the actor's Long Rest, their `endsOnLongRest` summons go (Wild Companion). */
 async function handleRestSummons({ actor: actorUuid }, { user=null }={}) {
   const actor = await fromUuid(actorUuid ?? "");
-  // §472 : d'un joueur, seulement les invocations de son propre acteur.
+  // §472: from a player, only the summons of their own actor.
   if ( !actor || !actsFor(user, actor) ) { if ( actor ) console.warn(`${MODULE_ID} | restSummons query from ${user.name} refused: ${actor.name} is not theirs`); return false; }
   for ( const token of summonsOfWith(actor, "endsOnLongRest") ) {
     log(`${token.name}: ${actor.name} finished a Long Rest, the summon leaves`);

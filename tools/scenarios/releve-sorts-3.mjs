@@ -19,7 +19,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Zombi", "Bandit"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, zombi, bandit] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, zombi, bandit];
     const grid = await ctx.gridSize();
@@ -63,7 +63,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
@@ -83,12 +83,12 @@ export default {
     const cast = async (id, target, activityType="save") => {
       const itemId = await ctx.ensureItem(mage, PHB + id, { system: { method: "atwill" } });
       await tough(target);
-      if ( !ctx.expect(await fight([mage, target]), `${id} : tour du Magicien`) ) return null;
+      if ( !ctx.expect(await fight([mage, target]), `${id}: the Magicien's turn`) ) return null;
       const b = await ctx.box(target);
       const used = await ctx.use({ tokenId: mage.id, itemId, activityType, consume: false,
         area: { shape: "circle", x: b.x + b.width / 2, y: b.y + b.height / 2, radius: b.width * 0.6 } });
       if ( used.regionId ) regions.push(used.regionId);
-      ctx.expect(!!used.regionId, `${id} : zone posée`);
+      ctx.expect(!!used.regionId, `${id}: area placed`);
       const r = used.usageMessageId ? await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null) : null;
       await pause(1500);
       return { used, r };
@@ -110,28 +110,28 @@ export default {
       const hp = await ctx.hp(target);
       const since = await ctx.lastMessageId();
       await next();                              // target's turn (start: turnStart)
-      if ( at === "turnEnd" ) await next();       // fin de son tour
+      if ( at === "turnEnd" ) await next();       // end of its turn
       const t = await replayOf(since, target);
-      if ( !ctx.expect(!!t && !t.none, `${label} : la zone rejoue au ${at === "turnStart" ? "début" : "fin"} du tour de la cible`) ) return;
+      if ( !ctx.expect(!!t && !t.none, `${label}: the area replays at the ${at === "turnStart" ? "start" : "end"} of the target's turn`) ) return;
       if ( status ) {
         const has = (await statuses(target)).includes(status);
-        ctx.expect(has === (t.save?.success === false), `${label} : sauvegarde ${t.save?.total} ${t.save?.success ? "réussie" : "ratée"} → ${has ? status : `pas ${status}`}`);
+        ctx.expect(has === (t.save?.success === false), `${label}: save ${t.save?.total} ${t.save?.success ? "success" : "failure"} → ${has ? status : `not ${status}`}`);
       }
       if ( after ) await after({ t, hp, target });
     });
 
     await zoneCase("Graisse", "phbsplGrease0000", zombi, { at: "turnEnd", status: "prone" });
     await zoneCase("Toile d'araignée", "phbsplWeb0000000", zombi, { at: "turnStart", status: "restrained", after: async ({ t, hp, target }) => {
-      ctx.expect((await ctx.hp(target)) === hp, `Toile d'araignée : pas de dégâts de feu au rejeu (${hp} → ${await ctx.hp(target)})`);
+      ctx.expect((await ctx.hp(target)) === hp, `Toile d'araignée: no fire damage on the replay (${hp} → ${await ctx.hp(target)})`);
       if ( t.save?.success === false ) {
         const own = (await ctx.engine("endings", { tokenId: target.id })).own ?? [];
-        ctx.expect(own.some(e => e.roll === "check" && Number.isFinite(e.dc)), `Toile d'araignée : un test pour se libérer (${own.map(e => `${e.name} DD ${e.dc}`).join(", ") || "aucun"})`);
+        ctx.expect(own.some(e => e.roll === "check" && Number.isFinite(e.dc)), `Toile d'araignée: a check to break free (${own.map(e => `${e.name} DD ${e.dc}`).join(", ") || "none"})`);
       }
     } });
     await zoneCase("Tentacules noirs d'Evard", "phbsplEvardsBlac", zombi, { at: "turnEnd", after: async ({ t, target }) => {
       if ( t.save?.success !== false ) return;
       const own = (await ctx.engine("endings", { tokenId: target.id })).own ?? [];
-      ctx.expect(own.some(e => e.roll === "check" && Number.isFinite(e.dc)), `Tentacules : Entravé, un test pour se libérer (${own.map(e => `${e.name} DD ${e.dc}`).join(", ") || "aucun"})`);
+      ctx.expect(own.some(e => e.roll === "check" && Number.isFinite(e.dc)), `Tentacules: Entravé, a check to break free (${own.map(e => `${e.name} DD ${e.dc}`).join(", ") || "none"})`);
     } });
     await zoneCase("Fléau d'insectes", "phbsplInsectPlag", zombi, { at: "turnEnd" });
     await zoneCase("Barrière de lames", "phbsplBladeBarri", zombi, { at: "turnEnd" });
@@ -150,20 +150,20 @@ export default {
       const since = await ctx.lastMessageId();
       await next(); await next();   // end of the Zombie's turn (replay), then start of the Wizard's turn (drift)
       const t = await replayOf(since, zombi);
-      ctx.expect(!!t && !t.none, "Brume mortelle : la zone rejoue à la fin du tour du Zombi");
+      ctx.expect(!!t && !t.none, "Brume mortelle: the area replays at the end of the Zombi's turn");
       const after = await centre();
       const moved = Math.hypot(after.x - before.x, after.y - before.y) / grid;
-      ctx.expect(Math.abs(moved - 2) < 0.3, `Brume mortelle : la zone s'éloigne du Magicien de ${moved.toFixed(2)} case(s) (attendu 2)`);
+      ctx.expect(Math.abs(moved - 2) < 0.3, `Brume mortelle: the area moves ${moved.toFixed(2)} square(s) away from the Magicien (expected 2)`);
     });
 
     await part("Tempête radieuse de Jallarzi", async () => {
       const c = await cast("phbsplJallarzisS", zombi);
       if ( !c?.used?.regionId ) return;
       const blind = async () => (await statuses(zombi)).includes("blinded");
-      ctx.expect(await blind(), "Jallarzi : Aveuglé dans la zone");
+      ctx.expect(await blind(), "Jallarzi: Aveuglé in the area");
       await ctx.call("move-token", { tokenId: zombi.id, x: homes.get(zombi.id).pos.x - 4 * grid, y: homes.get(zombi.id).pos.y, elevation: 0 });
       await pause(2500);
-      ctx.expect(!(await blind()), "Jallarzi : plus Aveuglé hors de la zone");
+      ctx.expect(!(await blind()), "Jallarzi: no longer Aveuglé outside the area");
     });
 
     await part("Nuage nauséabond", async () => {
@@ -177,16 +177,16 @@ export default {
         const since = await ctx.lastMessageId();
         await next();   // start of the Bandit's turn: the save
         const t = await replayOf(since, bandit);
-        if ( !t || t.none ) { ctx.expect(false, "Nuage nauséabond : pas de rejeu au début du tour du Bandit"); return; }
+        if ( !t || t.none ) { ctx.expect(false, "Nuage nauséabond: no replay at the start of the Bandit's turn"); return; }
         const b = await ctx.engine("budget", { tokenId: bandit.id });
         if ( t.save?.success === false ) {
-          ctx.expect((b?.action === 0) && (b?.bonus === 0), `Nuage nauséabond : ratée → action ${b?.action}, action Bonus ${b?.bonus}`);
+          ctx.expect((b?.action === 0) && (b?.bonus === 0), `Nuage nauséabond: failure → action ${b?.action}, Bonus action ${b?.bonus}`);
           return;
         }
-        ctx.log(`Nuage nauséabond : réussie (${t.save?.total}), action ${b?.action}`);
-        await next();   // tour du Magicien
+        ctx.log(`Nuage nauséabond: success (${t.save?.total}), action ${b?.action}`);
+        await next();   // the Magicien's turn
       }
-      ctx.log("Nuage nauséabond : six réussites, branche ratée non exercée");
+      ctx.log("Nuage nauséabond: six successes, failure branch not exercised");
     });
   }
 };

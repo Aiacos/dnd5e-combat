@@ -17,7 +17,7 @@ const MIST_FR = `<p><em>Touché :</em> 10 (2d6 + 3) dégâts nécrotiques. La ci
 const MIST_2014 = `<p><em>Hit:</em> 10 (2d6 + 3) necrotic damage. The target must succeed on a DC 13 Constitution saving throw or its hit point maximum is reduced by an amount equal to the damage taken, and the mist regains hit points equal to that amount.</p>`;
 const PLAIN_BITE = `<p>[[/attack extended]]. [[/damage average extended]].</p>`;
 
-describe("drain du maximum de PV (M8)", () => {
+describe("drain of the HP maximum (M8)", () => {
   it("reads the form of the drain", () => {
     expect(readDrain(LIFE_DRAIN)).toEqual({ equal: true, type: null, regains: false, fixed: null, onFailedSave: false, ability: null, floor: null });
     expect(readDrain(VAMPIRE_BITE)).toEqual({ equal: true, type: "necrotic", regains: true, fixed: null, onFailedSave: false, ability: null, floor: null });
