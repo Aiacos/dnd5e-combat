@@ -56,7 +56,7 @@ export const FEATURE_LEVELS = Object.freeze({
   registerAfterSneak: F, registerAfterCast: F, registerSpellSaveRules: F, registerAfterItem: F, registerOnSummon: F, registerAmmunitionHit: F, registerHpMoments: F, registerFearWindows: F, registerBloodiedWindows: F, registerFaerunF8AEndings: F, registerWeaponAbility: F, registerChosenResistance: F, registerCantrips: F, registerTemplateExpiry: F, registerEndings: F, registerTypedResistance: F, registerItemUsesSpent: F, registerActionEnd: F, registerBarbarian: F,
   registerSwallow: F, registerMount: F, registerFamiliars: F, registerBreaks: F, registerChosenOrigin: F, registerCure: F, registerBlink: F, registerWalls: F, registerWallSide: F, registerElevationSpells: F, registerPotions: F, registerPotionChoice: A, registerHitInstead: A, registerOil: F, registerScatter: F, registerFlammable: F,
   registerSkillAid: F, registerLights: F, registerWildShape: F, registerEnchant: F, registerTether: F, registerDefenses: F,
-  registerSize: F, registerOrders: F, registerCompulsion: F, registerControl: F, registerCatalyst: F, registerVigor: F, registerCureUi: F, registerWallSideUi: F, registerKindleUi: F, registerStandingMasteryUi: F, registerSkillAidUi: F, registerBoons: F, registerTerror: F
+  registerSize: F, registerOrders: F, registerCompulsion: F, registerControl: F, registerCatalyst: F, registerVigor: F, registerCureUi: F, registerWallSideUi: F, registerKindleUi: F, registerStandingMasteryUi: F, registerSkillAidUi: F, registerLuckRollUi: F, registerBoons: F, registerTerror: F
 });
 
 /** The minimum level of a function (absent from the table: Full, to be safe). */

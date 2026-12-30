@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1028 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1036 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -104,6 +104,7 @@ la sélection sans rien jouer.
 | `arcana-c7-soutien` |  |  | soutien et inspiration : Arcane Safeguard (Sheltering Aid), Arcane Artist, Arcane Undertaker |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
+| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command (Core#513) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-mastered-slot-count` | Arène des refus |  | a mastered school's at-will spell does not count as a spell cast with a slot |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
@@ -455,6 +456,9 @@ la sélection sans rien jouer.
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
+| `heroic-before-verdict-climb` | Escalade |  | Heroic Inspiration before the verdict: the climbing check of the house rules, asked of the player |
+| `heroic-before-verdict-contest` |  |  | Heroic Inspiration before the verdict: a contest, on the target's side and on the author's |
+| `heroic-before-verdict-escape` |  |  | Heroic Inspiration before the verdict: freeing a creature, getting out of a swallower, hiding under the BG3 rules |
 | `heroic-before-verdict` |  | §282 | Heroic Inspiration before the verdict: reading a scroll, Dispel Magic's check, Hide (player and GM) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
@@ -531,6 +535,7 @@ la sélection sans rien jouer.
 | `issue-488-inspiring-smite` |  |  | Inspiring Smite: the paladin divides the Temporary Hit Points |
 | `issue-491-poisoned-attack` | Arène des refus | §820 | Poisoned, Heavily Encumbered, 2014 Exhaustion: Disadvantage on attack rolls |
 | `issue-492-text-ending-wins` |  | §840 | the ending read from the text wins over the item's one-turn expiry (Spell Arena) |
+| `issue-510-plain-word-status-ending` |  | §840 | the ending of a curse's or a mark's own text holds (Spell Arena) |
 | `issue-519-bladesong-grip-rolls` |  |  | Bladesong and a Versatile weapon with real attack rolls, GM and player clients |
 | `issue-519-bladesong-grip-window` |  |  | Bladesong ends on the grip rolled in dnd5e's attack window |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
@@ -542,6 +547,7 @@ la sélection sans rien jouer.
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes-fenetre-joueur` | Arène des refus |  | requested roll: dnd5e's window on the player's screen closes when the GM rolls for them, not once the dice are leaving |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
+| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once (Core#514) |
 | `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-flamme-tenue` |  | §640 §567 §554 §75 | Flame Blade with Produce Flame's flame and a sword in hand: the flame is one of the hand choices, put away it ends (Core §640, §567, Combat UI §76) |
@@ -568,6 +574,9 @@ la sélection sans rien jouer.
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
 | `los-between-levels` | keep |  | a target seen from a rampart is not refused as out of sight (Discord, Kai) |
 | `lot-c12-ravenloft` |  | §447 | Forme ombrale, Toucher de la mort, Courroux sauvage (aura, Représailles, fin), Seconde peau |
+| `lucky-before-return` |  |  | Lucky before the roll: the point of a requested roll that does not count comes back, once (#468) |
+| `lucky-before-save` |  |  | Lucky before the roll: a saving throw asked by a spell, on the player's client (#468) |
+| `lucky-before-window` |  |  | Lucky before the roll: the button in dnd5e's roll window, GM's side and player's side (#468) |
 | `lumiere-vive-scene` |  |  | la case de l'illumination globale dans la configuration de scène |
 | `lumieres-duree` |  | §121 | durée, extinction, huile, torche consumée |
 | `lumieres` |  | §52 §121 | lampe, lanterne sourde, torche par la boîte à amadou |
@@ -967,6 +976,8 @@ la sélection sans rien jouer.
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
 | `thrown-click-beyond-reach` | Arène des refus | §16.29 | thrown in a targeting, walked up to with the plain click (javelin, dagger, handaxe) |
+| `tides-of-chaos-wait-player` |  |  | Tides of Chaos, from the player's client: the attack follows the answer without a wait (Core#515) |
+| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait (Core#515) |
 | `time-stop-edits` |  |  | previous turn, removed combatants, death and end of combat during the turns in a row |
 | `time-stop-ends-early` |  |  | ended early by the GM: no leftover turns in a later round |
 | `time-stop-once-per-turn` |  | §664 | once per turn comes back on each turn in a row (Savage Attacker) |
@@ -1043,10 +1054,7 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
-| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
-| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |

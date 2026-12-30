@@ -100,6 +100,24 @@ export function expiryFromText(html, statuses=[], { alone=false, fallback=false 
 }
 
 /**
+ * The expiry written in an effect's OWN description.
+ * #510: "marked", "cursed" and the like are statuses, not conditions of the rules. The texts write them in plain letters, or not at all
+ * (Guiding Bolt's mark), so no reference ties a sentence to them. An effect that carries only such statuses is read like one without a
+ * status: the single ending of its description is its own. Not when that description names a condition of the rules: the ending may then be
+ * that condition's, not the mark's or the curse's.
+ * A condition of the rules that is not named by reference stays unread, as before: in the older sheets "you" is the victim
+ * ("You are poisoned until the start of your next turn"), and the ending would be put on the wrong creature's turn.
+ * @param {string} html
+ * @param {string[]} statuses
+ * @param {(id: string) => boolean} isCondition  is this status a condition of the rules?
+ */
+export function expiryFromOwnText(html, statuses, isCondition) {
+  const loose = statuses.length && !statuses.some(isCondition) && !namesStatus(html, statuses)
+    && ![...plainText(html).matchAll(/«(\w+)»/g)].some(m => isCondition(m[1].toLowerCase()));
+  return expiryFromText(html, loose ? [] : statuses, { alone: true });
+}
+
+/**
  * #492 (§840): what an effect's stored length is worth against an ending written in a text.
  *  - "none": no length, no expiry: the text gives it;
  *  - "turn": the core's "1 turn", which does not say whose turn (§77): the text wins, even by its fallback reading (§79);

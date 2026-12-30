@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-191 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+192 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -61,6 +61,7 @@ avec l'interrupteur « Règles maison ».
 | `fumbleTable` | Table d'échecs critiques | world | String | `""` |  | règle maison | `runtime/attack/criticals.mjs` |
 | `heroicInspiration` | Inspiration héroïque (ce poste) | client | String | `"on"` | on, failure, off | simple | `runtime/rolls/heroic.mjs` |
 | `legendaryResistance` | Résistance légendaire (PNJ) | world | String | `"ask"` | ask, always, never | avancé | `runtime/turn/basics.mjs` |
+| `luckBeforeRoll` | Chanceux : point de chance avant le jet | world | Boolean | `false` |  | avancé | `ui/luck-roll.mjs` |
 | `masteryRules` | Bottes d'arme : nombre et changements | world | Boolean | `true` |  | avancé | `runtime/attack/mastery-choices.mjs` |
 | `npcChoices` | Choix des créatures du MJ | world | String | `"max"` | max, ask | avancé | `runtime/turn/basics.mjs` |
 | `npcSaveChoice` | Sauvegarde au choix de la cible (PNJ) | world | String | `"ask"` | ask, best | avancé | `runtime/turn/basics.mjs` |

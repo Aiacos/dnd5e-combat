@@ -82,6 +82,18 @@ export function deadFollowsWrite({ reason, written, gm, leftAlone }) {
 }
 
 /**
+ * Core#514: does the damage that has just been applied set Dead by itself? A rule that kills at 0 HP (Disintegrate) must then not
+ * set it too: Dead has a fixed id and the server refuses the second one. Yes for a death the damage itself brings (`killed`: instant
+ * death, third failure — `markDead` or the HP write) and for a creature that dies at 0 HP, whose HP write sets it (`ensureDowned`).
+ * No for one that makes death saves, survives at 0 or is left to another rule, nor for one already at 0 (nothing is written).
+ * @param {{killed?: boolean, before: number, saves: boolean, survives: boolean, leftAlone: boolean}} damage  `before`: HP before it.
+ */
+export function deadComesFromDamage({ killed=false, before, saves, survives, leftAlone }) {
+  if ( killed ) return true;
+  return (before > 0) && !saves && !survives && !leftAlone;
+}
+
+/**
  * Is the creature dead? The Dead condition, or 0 HP for a creature that does not make death saves (the condition
  * may be missing for a moment: it is set after the HP write).
  * @param {{hp: number, saves: boolean, statuses: string[]}} state

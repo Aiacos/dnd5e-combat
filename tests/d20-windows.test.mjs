@@ -1,4 +1,4 @@
-import { ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/engine/triggers.mjs";
+import { opensResolution, ownReactionSettlesFirst, targetWindowContext } from "../module/scripts/core/engine/triggers.mjs";
 import { describe, it, expect } from "vitest";
 import { activityOffered, riderActivity, rerollOffered, rollBonusAnswers, turnedToSuccess } from "../module/scripts/core/rolls/reroll.mjs";
 import { keepsAllConcentration, validateKeepsConcentration } from "../module/scripts/core/spells/concentration.mjs";
@@ -185,6 +185,21 @@ describe("ownReactionSettlesFirst (Arcana bench C3, Martialist's Quarterstaff Tr
     expect(ownReactionSettlesFirst({ own: false, message: "EYQm8xqBdcyVtRpl" })).toBe(false);
     expect(ownReactionSettlesFirst({ own: true, message: null })).toBe(false);
     expect(ownReactionSettlesFirst()).toBe(false);
+  });
+});
+
+describe("opensResolution (Core#515: nothing to wait for on a card that rolls nothing)", () => {
+  const target = { token: "Scene.s.Token.t" };
+  it("a use the engine does not read (utility with no effect: Tides of Chaos): no resolution", () => {
+    expect(opensResolution(null)).toBe(false);
+  });
+  it("a save on designated targets (Martialist's Trip), or an attack: a resolution", () => {
+    expect(opensResolution({ targets: [target], plan: { save: { dc: 13 } } })).toBe(true);
+    expect(opensResolution({ targets: [], plan: { attack: true } })).toBe(true);
+  });
+  it("no target and no attack: nothing to resolve, unless an area is still to be placed", () => {
+    expect(opensResolution({ targets: [], plan: { save: { dc: 13 } } })).toBe(false);
+    expect(opensResolution({ targets: [], area: true, plan: { save: { dc: 13 } } })).toBe(true);
   });
 });
 

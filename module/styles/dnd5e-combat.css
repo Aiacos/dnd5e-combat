@@ -353,6 +353,9 @@ body[data-dnd5e-combat-cursor="invalid"] #board { cursor: var(--dnd5e-combat-cur
 .dnd5e-combat-aids .dnd5e-combat-aid[data-status="refused"] { opacity: 0.5; text-decoration: line-through; }
 .dnd5e-combat-aids .dnd5e-combat-aid[data-status="taken"] { opacity: 0.4; }
 
+/* ---- #468: the Luck Point in the d20 roll window, on its own line under dnd5e's three buttons ---- */
+.dnd5e-combat-luck { flex: 1 0 100%; }
+
 /* ---------- Big DAS windows (§177): since design lot 2 (2026-11-28) they wear the suite's theme (`das-themed`, tokens at the end of
  * this sheet). The site's palette (anthracite, fuchsia) stays only for a `das-screen` window that is not themed (the group-roll
  * tracker, lot 7); the logo gradient stays everywhere (Welcome keeps the site's banner, user's decision). ---------- */
