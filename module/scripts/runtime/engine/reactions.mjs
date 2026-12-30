@@ -4,7 +4,7 @@ import { opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStri
 import { alertGM } from "../table/gm-alert.mjs";
 import { REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
-import { combatantFor, readBudget, distanceBetween, positionOf as position, turnKeyAt } from "../../adapter/turn/turn.mjs";
+import { combatantFor, readBudget, distanceBetween, positionOf as position } from "../../adapter/turn/turn.mjs";
 import { readUnitFactors, lengthIn } from "../../adapter/movement/units.mjs";
 import { followBlockerOf } from "../../adapter/movement/follow.mjs";
 import { hasLineOfEffect } from "../../adapter/attack/cover.mjs";
@@ -35,7 +35,6 @@ import { samePlane } from "../../adapter/vision/plane.mjs";
 import { offerCombatInspirationDefense, hasCombatInspiration } from "../../adapter/characters/inspiration.mjs";
 import { targetDescriptorsOf } from "../../adapter/areas/pick-targets.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
-import { resaveChosen } from "../rolls/resave-choice.mjs";
 import { forceReroll } from "../attack/forced-reroll.mjs";
 import { settledResolution } from "../../adapter/engine/messages.mjs";
 import { areaShapeOf, sparedFromArea } from "../../core/areas/area-shield.mjs";
@@ -47,6 +46,7 @@ import { attackDamageTypes } from "../../adapter/characters/smite.mjs";
 import { reduceParts, hurtsWith } from "../../core/summons/summon-source.mjs";
 import { ownDamageOptions, grantTypedResistance } from "../damage/typed-resistance.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
+import { onEnemyTurnEnd } from "../turn/turn-end-reaction.mjs";
 import { caughtAround } from "../areas/bursts.mjs";
 import { burstCaught, explosionRadius, explosionScaling } from "../../core/areas/burst.mjs";
 import { explodeAround } from "../../adapter/areas/areas.mjs";
@@ -62,10 +62,10 @@ export function hamperedBy(actor) {
 }
 
 /** The Reactions an actor can offer in a window, according to the registry. `publish`: the moment really takes place. */
-function reactionsOf(actor, window, context={}, { publish=false }={}) {
+export function reactionsOf(actor, window, context={}, { publish=false, moment=null }={}) {
   const full = { actor, ...context };
   if ( publish ) announce(window, full);
-  return isObjectToken({ actor }) ? [] : reactionOptions(actor, window, matching(window, full));   // REA-117: a trap takes no reaction
+  return isObjectToken({ actor }) ? [] : reactionOptions(actor, window, matching(window, full), { moment });   // REA-117: a trap takes no reaction
 }
 
 /** Does this creature have anything to react with if hit? Consulted before opening a window: with no candidate, no waiting. */
@@ -813,38 +813,6 @@ export function windowIsMissed(tokenUuids, sourceToken, sourceName, { activity=n
     extra: resolution ? { resolution } : {} });
 }
 
-/**
- * §19.6: "an enemy ends its turn" window — every creature hostile to the one whose turn ends can react against it
- * (an enemy that ends its turn within 5 feet of the creature). Active GM, without waiting.
- */
-function onEnemyTurnEnd(combat, prior) {
-  const ended = combat.combatants.get(prior?.combatantId)?.token;
-  if ( !ended?.actor || !ended.parent ) return;
-  // §492: the "this turn" facts (`source.attackedSelfThisTurn`) speak of the turn that just ended, not the one that begins.
-  const endedKey = turnKeyAt(combat, prior);
-  for ( const other of ended.parent.tokens ) {
-    const actor = other.actor;
-    if ( !actor || (other === ended) || isObjectToken(other) || !areEnemies(other, ended) ) continue;
-    if ( (actor.system.attributes?.hp?.value ?? 0) <= 0 ) continue;
-    // §485: `self` — the reactor, for what it carries (`self.hasSavableEffect`: Indomitable).
-    const options = reactionsOf(actor, "enemyTurnEnd",
-      { source: ended.actor, target: actor, sourceToken: ended, targetToken: other, self: actor, selfToken: other, turnKey: endedKey },
-      { publish: true });
-    if ( !options.length ) continue;
-    log(`${ended.name} ends their turn: ${actor.name} can react (${options.map(o => o.name).join(", ")})`);
-    askReaction(actor, {
-      actor: actor.uuid,
-      prompt: { key: "ReactionFinDeTour", data: { attacker: ended.name } },
-      options,
-      target: options.some(o => o.targetSource) ? ended.uuid : null
-    }).then(result => {
-      // §485: the Reaction taken replays the save of a carried effect — the rule re-read in the options sent, not in the response.
-      const taken = result ? options.find(o => o.resave && (o.activity === result.used)) : null;
-      return taken ? resaveChosen(actor, other, taken.resave, taken.name) : null;
-    }).catch(err => console.error(`${MODULE_ID} | "enemy's end of turn" window interrupted`, err));
-  }
-}
-
 /* -------------------------------------------- */
 /*  Opportunity Attack                          */
 /* -------------------------------------------- */
@@ -1142,7 +1110,7 @@ export function registerReactions() {
   route("dnd5e.rollAttackV2", (rolls, { subject }={}) => {
     if ( subject?.uuid && noteReactionAttack(subject.uuid) ) log(`riposte: ${subject.item?.name ?? subject.name} — the promised die drops (a new attack)`);
   }, { label: "riposte: die not dropped after a miss" });
-  route("combatTurnChange", (combat, prior) => onEnemyTurnEnd(combat, prior), { executor: true, label: "\"enemy's end of turn\" window not opened" });
+  route("combatTurnChange", onEnemyTurnEnd, { executor: true, label: "\"enemy's end of turn\" window not opened" });
   // On every client: the one that reacts is the one that answers the query.
   CONFIG.queries[REACTION_QUERY] = handleReactionQuery;
   setReactionApproach(reactionApproach);

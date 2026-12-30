@@ -60,7 +60,7 @@ describe.each([
     await combat.nextTurn();
     await wait(90);
     expect(combat.seen).toEqual([`1:${last.id}`, "2:a"]);
-    expect(combat.turns[2].budget).toEqual({ reaction: 1 });
+    expect(combat.turns[2].budget).toMatchObject({ reaction: 1 });
   });
   it("opposite: the turn moved by hand during the wait, it is not moved again", async () => {
     for ( const register of [registerTurn, registerPilot, registerSkipDefeated] ) register();

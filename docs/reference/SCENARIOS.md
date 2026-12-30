@@ -542,6 +542,8 @@ la sélection sans rien jouer.
 | `issue-510-plain-word-status-ending` |  | §840 | the ending of a curse's or a mark's own text holds (Spell Arena) |
 | `issue-519-bladesong-grip-rolls` |  |  | Bladesong and a Versatile weapon with real attack rolls, GM and player clients |
 | `issue-519-bladesong-grip-window` |  |  | Bladesong ends on the grip rolled in dnd5e's attack window |
+| `issue-531-enemy-turn-end-player` |  |  | a Reaction at the end of an enemy's turn never takes the one of the character's new turn |
+| `issue-531-enemy-turn-end-reaction` |  |  | a Reaction at the end of an enemy's turn never takes the one of the reactor's new turn |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |

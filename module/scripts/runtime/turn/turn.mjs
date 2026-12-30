@@ -4,11 +4,13 @@ import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effecti
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
 import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
-  distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../../adapter/turn/turn.mjs";
+  distanceBetween, usageTokenOf as usageToken, currentTurnKey, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
 import { resetting } from "./turn-reset.mjs";
+import { resetBudget, undoTurnBegun, turnEndSettled, paidAtTurnEnd } from "./turn-end-reaction.mjs";
+import { refundAcrossRenewal } from "../../core/turn/reaction-renewal.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
 import { banOfUse } from "../../adapter/turn/basic-bans.mjs";
@@ -39,7 +41,7 @@ import { freesMovement } from "../../adapter/attack/opportunity.mjs";
 import { takePendingAttack } from "../engine/actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "../summons/pilot.mjs";
 import { route } from "../router.mjs";
-import { log, loc, sleep, viaActiveGM, logQuiet } from "../shared.mjs";
+import { log, loc, sleep, viaActiveGM } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../../core/engine/forced.mjs";
@@ -859,6 +861,8 @@ async function onUsageMessage(message) {
   const summonReactor = reactor ? null : message.getFlag(MODULE_ID, "summonReaction");
   if ( summonReactor ) await spendSummonReaction(summonReactor, activity);
   if ( !activity || !combatant ) return;
+  const settled = turnEndSettled(message);
+  if ( settled ) await settled;   // #531; any other use is read and written at once
   const before = readBudget(combatant);
   // Basic action through its item (§15.2): the action is spent and the turn state set (Dash doubles movement…).
   // The others (unarmed attack…) cost what their activation says, like any item.
@@ -898,6 +902,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
+  if ( request?.cost === "reaction" ) after = paidAtTurnEnd(message, before, after);   // #531
   after = servedMarks(after, request);   // §90: the order is served; Song of Victory: so is the permission
   // §211: the readied action is released — the plan is served with the Reaction (written here, in a single write,
   // so that writes do not cross).
@@ -979,15 +984,9 @@ async function onUsageCancelled(message) {
   const spent = message.getFlag(MODULE_ID, "spent");
   const combatant = spent ? game.combat?.combatants.get(spent.combatant) : null;
   if ( !combatant ) return;
-  await writeBudget(combatant, refundUse(readBudget(combatant), spent.before, spent.after));
+  await writeBudget(combatant, refundAcrossRenewal(readBudget(combatant), spent.before, spent.after));
   if ( spent.command ) await refundCommand(combatant, spent.command);
   log(`${combatant.name}: spending refunded (action cancelled before any roll)`);
-}
-
-async function resetBudget(combatant) {
-  if ( combatant ) await writeBudget(combatant, freshBudgetFor(combatant));
-  // K12 (§333): locked legendary actions return at the start of its turn.
-  if ( combatant?.actor?.getFlag(MODULE_ID, "legendaryLocked") ) await combatant.actor.unsetFlag(MODULE_ID, "legendaryLocked").catch(logQuiet);
 }
 
 /* -------------------------------------------- */
@@ -1035,7 +1034,8 @@ export function registerTurn() {
     { executor: true, label: "budget: spending refunded on cancel" });
 
   // The Reaction and the rest are recovered at the start of the combatant's turn.
-  route("combatTurnChange", resetting((combat, prior, current) => resetBudget(combat.combatants.get(current.combatantId))),
+  route("combatTurnChange", resetting((combat, prior, current) => Promise.all([undoTurnBegun(combat, prior, current),
+    resetBudget(combat.combatants.get(current.combatantId), { combat, prior, current })])),
     { executor: true, label: "budget: turn reset" });
-  route("combatStart", combat => Promise.all(combat.combatants.map(resetBudget)), { executor: true, label: "budget: combat reset" });
+  route("combatStart", combat => Promise.all(combat.combatants.map(c => resetBudget(c))), { executor: true, label: "budget: combat reset" });
 }
