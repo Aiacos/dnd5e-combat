@@ -828,6 +828,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.postAttackRollConfiguration`
 
 1. attack roll range _(stop)_
+2. effect end on a two-handed attack: not played
 
 ### `dnd5e.postBuildDamageRollConfig`
 
@@ -968,7 +969,6 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 7. standing mastery not applied _(stop)_
 8. Martial Arts: Dexterity with a Monk weapon (attack) _(stop)_
 9. weapon ability: the offered ability not used _(stop)_
-10. effect end on a two-handed attack: not played _(stop)_
 
 ### `dnd5e.preRollConcentrationV2`
 
