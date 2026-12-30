@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1006 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1008 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -966,6 +966,8 @@ la sélection sans rien jouer.
 | `type-degats-choisi-declaration` |  | §661 | activity.dealsType and damageType "weapon" read the picked type (Core#356, §661) |
 | `type-degats-choisi` |  |  | the chosen damage type counts: Elemental Adept, Conjure Minor Elementals' 2d8 (Core#321) |
 | `types-immunites` |  | §16.8 | pas un humanoïde, immunisé contre l'Épuisement, contre Empoisonné |
+| `ui53-free-casting-bar-player` |  |  | a spell with a free casting in the bar of a player without spell slots left, in combat |
+| `ui53-free-casting-bar` |  |  | a spell with a free casting is active in the bar of a character without spell slots, and a click makes it |
 | `une-cible-2` |  |  | the one-target part: halved by its target's save, reduced by its Resistance, named on the card (Core#358) |
 | `une-cible` |  |  | bonus damage for one target only: Radiant Soul and Celestial Revelation (Core#358) |
 | `usage-lifecycle` |  | §636 | begin at the click, end cancelled on Escape, end used at the card (§636) |

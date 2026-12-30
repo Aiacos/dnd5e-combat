@@ -75,7 +75,9 @@ export function missingResources(activity, usageConfig=null, { recast=false }={}
   const spell = item.type === "spell";
   // Ritual possible (outside combat, §139): no slot needed, the ritual window decides afterwards.
   const ritual = spell && (ritualModeOf(activity) !== "none");
-  const needsSlot = spell && !linked && !ritual && !!activity.requiresSpellSlot && !!activity.consumption?.spellSlot
+  // Combat UI#53: nor the free casting itself (the "forward" activity dnd5e adds to a granted spell), read before its use by an
+  // interface: its data still says "spends a slot", but ForwardActivity#use casts with `spellSlot: false`. Its uses are judged below.
+  const needsSlot = spell && !linked && !ritual && (activity.type !== "forward") && !!activity.requiresSpellSlot && !!activity.consumption?.spellSlot
     && (usageConfig?.consume !== false) && (usageConfig?.consume?.spellSlot !== false);
   const level = (Number(item.system.level) || 0) + (Number(usageConfig?.scaling) || 0);
   const left = needsSlot ? slotLeft(actor.system?.spells, level, usageConfig?.spell?.slot ?? null) : true;
