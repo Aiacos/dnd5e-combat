@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1035 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1038 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -890,6 +890,9 @@ la sélection sans rien jouer.
 | `sauvagerie-decochee` |  |  | Savage Attacker unticked in the On hit window (GM and player, in and out of combat) |
 | `sauvegarde-repetee` |  | §16 §16.8 | Immobilisation de personne, fin de tour du Guerrier |
 | `sauvegarde-zone` |  |  | Mains brûlantes sur un Zombi |
+| `save-mode-both-sides-player` |  |  | the player's window opens on Normal (#526) |
+| `save-mode-both-sides` |  |  | the GM's window opens on Normal (#526) |
+| `save-own-modifier` |  |  | with Advantage, Portent and cover, alone and together (#526) |
 | `scene-supprimee-vue` |  | §603 | deleted scene viewed by an absent player: world time changes throw nothing once the launcher drops it (Simple Timekeeping) |
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |

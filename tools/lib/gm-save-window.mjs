@@ -11,8 +11,9 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * Body of a script (GM) or of a player's page: notes every dnd5e roll window (`window.__dasSaves.windows`: whose, when opened and closed,
- * how many save cards the chat held at that moment) and does `args.act` with it: "none", "close", or a button of the window
- * ("advantage", "normal", "disadvantage"). Any engine question (DialogV2: a reaction…) is noted and closed.
+ * how many save cards the chat held at that moment, the button it opened on, its formula) and does `args.act` with it: "none", "close",
+ * "default" (the button it opened on) or a button of the window ("advantage", "normal", "disadvantage"). Any engine question
+ * (DialogV2: a reaction…) is noted and closed.
  */
 export const WATCH = `
   for ( const [h, id] of window.__dasSaves?.hooks ?? [] ) Hooks.off(h, id);
@@ -22,8 +23,11 @@ export const WATCH = `
   on("renderRollConfigurationDialog", app => {
     if ( w.windows.some(x => x.id === app.id) ) return;
     const subject = app.config?.subject;
-    w.windows.push({ id: app.id, title: String(app.title ?? ""), who: subject?.token?.name ?? subject?.name ?? null, actorId: subject?.id ?? null, opened: Date.now(), closed: null, savesBefore: saves() });
+    w.windows.push({ id: app.id, title: String(app.title ?? ""), who: subject?.token?.name ?? subject?.name ?? null, actorId: subject?.id ?? null,
+      opened: Date.now(), closed: null, savesBefore: saves(), preselected: app.element?.querySelector("button[autofocus]")?.dataset.action ?? null,
+      formula: app.rolls?.[0]?.formula ?? null });
     if ( w.act === "close" ) setTimeout(() => app.close(), 700);
+    else if ( w.act === "default" ) setTimeout(() => app.element?.querySelector("button[autofocus]")?.click(), 700);
     else if ( w.act !== "none" ) setTimeout(() => app.element?.querySelector('button[data-action="' + w.act + '"]')?.click(), 700);
   });
   on("closeRollConfigurationDialog", app => { const x = w.windows.find(x => x.id === app.id); if ( x ) x.closed = Date.now(); });
