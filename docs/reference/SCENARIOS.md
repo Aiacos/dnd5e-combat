@@ -219,6 +219,8 @@ la sélection sans rien jouer.
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
 | `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
+| `death-save-once-limits` |  |  | one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517) |
+| `death-save-once-per-turn` |  |  | one Death Saving Throw per turn: a player's window answered after the GM's page rolled, sheet, GM's choice, turn passed back (PR #517) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |

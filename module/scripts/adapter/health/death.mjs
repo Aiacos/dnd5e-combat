@@ -18,10 +18,14 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
-import { makesDeathSaves, damageAtZero, needsDeathSave, deathSaveCounts, statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize } from "../../core/health/death.mjs";
+import {
+  makesDeathSaves, damageAtZero, needsDeathSave, deathSaveTurn, deathSaveRolledThisTurn, withDeathSaveTurn, deathSaveCounts,
+  statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize
+} from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
-import { closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
+import { answerWaitMs, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { combatantFor, turnKeyAt } from "../turn/turn.mjs";
 import { transformsAtZero, standsAtZero } from "../monsters/coven.mjs";
 import { regenerationOf } from "../monsters/regeneration.mjs";
 import { relentlessAtZero } from "../characters/rage.mjs";
@@ -40,7 +44,6 @@ import { quietOr } from "../../quiet.mjs";
 export const AFTER_ZERO_HP_MS = 400;
 
 export const DEATH_QUERY = `${MODULE_ID}.deathSave`;
-const DEATH_TIMEOUT = 40000;
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Mort.${key}`, data ?? {});
 
@@ -322,32 +325,62 @@ export function deathSaveVoid(actor) {
   return !deathSaveCounts({ hp: actor?.system?.attributes?.hp?.value ?? 0 });
 }
 
-/** Must the creature roll a death saving throw? */
-export function deathSaveDue(actor) {
+/** Actor flag: the turns of its last Death Saving Throws (`turnKeyAt`). */
+const DEATH_SAVE_TURNS_FLAG = "deathSaveTurns";
+
+/** The turns whose Death Saving Throw this creature already made (last ones only). */
+const deathSaveTurnsMade = actor => actor?.getFlag?.(MODULE_ID, DEATH_SAVE_TURNS_FLAG) ?? [];
+
+/**
+ * The key of the turn a Death Saving Throw asked for now belongs to, or null outside a fight. Read once, when the save is asked for, then
+ * carried by the roll (`config["dnd5e-combat"].turn`): answered a round later, it is still the save of that turn, not of the new one.
+ */
+export function deathSaveKey(actor) {
+  const combatant = combatantFor(actor);
+  if ( !combatant ) return null;
+  const { round, turn, turns } = game.combat;
+  return turnKeyAt(game.combat, deathSaveTurn({ round, turn, own: turns.findIndex(c => c.id === combatant.id) }));
+}
+
+/** Has the creature already rolled the Death Saving Throw of this turn? */
+export function deathSaveRolled(actor, turn=deathSaveKey(actor)) {
+  return deathSaveRolledThisTurn({ turn, made: deathSaveTurnsMade(actor) });
+}
+
+/** `dnd5e.rollDeathSaveV2`: the turn goes out in the same write as the result (`updates`), so no client reads one without the other. */
+export function markDeathSaveTurn(actor, updates, turn) {
+  if ( !updates ) return;
+  if ( turn === undefined ) turn = deathSaveKey(actor);
+  if ( turn ) updates[`flags.${MODULE_ID}.${DEATH_SAVE_TURNS_FLAG}`] = withDeathSaveTurn(deathSaveTurnsMade(actor), turn);
+}
+
+/** Must the creature roll the death saving throw of this turn? */
+export function deathSaveDue(actor, turn=deathSaveKey(actor)) {
   const hp = actor?.system?.attributes?.hp;
   const death = actor?.system?.attributes?.death;
   if ( !hp || !death ) return false;
   return needsDeathSave({ hp: hp.value, saves: savesOf(actor), statuses: Array.from(actor.statuses),
-    failures: death.failure ?? 0, successes: death.success ?? 0 });
+    failures: death.failure ?? 0, successes: death.success ?? 0, rolled: deathSaveRolled(actor, turn) });
 }
 
 /**
  * Player side: the death saving throw window opens on THEIR screen; it is their dice. The roll is not
  * optional: window closed or timeout elapsed, it goes without a window, always on their client.
+ * `turn`: the turn the GM's page asks this save for.
  */
-export async function handleDeathSaveQuery({ actor: actorUuid }, { user=null }={}) {
+export async function handleDeathSaveQuery({ actor: actorUuid, turn }, { user=null }={}) {
   // §472: only the GM sends this request in play; from a player, it is dropped (security refusal, not forceable).
   if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | deathSave query from ${user.name} refused: only a GM sends it`); return false; }
   const actor = await fromUuid(actorUuid);
-  if ( !actor?.isOwner || !deathSaveDue(actor) ) return false;
+  if ( !actor?.isOwner || !deathSaveDue(actor, turn) ) return false;
   ui.notifications.info(t("DemandeJoueur", { name: actor.name }));
   // §401: in turn in the queue of this station's windows.
   let rolls = await inLine(async () => {
     const cancel = closeRollDialogAfter(actor, () => {}, null, { awaiting: "roll" });
-    try { return await actor.rollDeathSave({}, { configure: true }); }
+    try { return await actor.rollDeathSave({ [MODULE_ID]: { turn } }, { configure: true }); }
     finally { cancel(); }
   });
-  if ( !rolls?.length && deathSaveDue(actor) ) rolls = await actor.rollDeathSave({}, { configure: false });
+  if ( !rolls?.length && deathSaveDue(actor, turn) ) rolls = await actor.rollDeathSave({ [MODULE_ID]: { turn } }, { configure: false });
   return !!rolls?.length;
 }
 
@@ -355,19 +388,22 @@ export async function handleDeathSaveQuery({ actor: actorUuid }, { user=null }={
  * At the start of the turn: the connected player who owns the creature rolls on their side; otherwise (important NPC, PC without a
  * player, a player who does not respond) the engine rolls. Active GM only.
  * #363: `ask`, the roll window opens first when no player rolls for the creature.
+ * `turn`: the turn that starts. The player is waited for as long as their own window lasts (`answerWaitMs`): at the end of its delay
+ * their client rolls by itself, so the engine only takes the die of a client that no longer answers.
  */
-export async function requestDeathSave(actor, { ask=false }={}) {
+export async function requestDeathSave(actor, { ask=false, turn=deathSaveKey(actor) }={}) {
+  const config = () => ({ [MODULE_ID]: { turn } });
   const userId = rollerFor(actor);
   if ( userId ) {
-    const rolled = await queryPlayer(game.users.get(userId), DEATH_QUERY, { actor: actor.uuid }, { timeout: DEATH_TIMEOUT, actor, label: waitLabel("Mort") })
-      .catch(quietOr(false));
-    if ( rolled || !deathSaveDue(actor) ) return "player";
+    const rolled = await queryPlayer(game.users.get(userId), DEATH_QUERY, { actor: actor.uuid, turn },
+      { timeout: answerWaitMs(), actor, label: waitLabel("Mort") }).catch(quietOr(false));
+    if ( rolled || !deathSaveDue(actor, turn) ) return "player";
   } else if ( ask ) {
     // Healed or stabilized while the window waits: nothing left to roll.
-    await rollInWindow(actor, configure => (deathSaveDue(actor) ? actor.rollDeathSave({}, { configure }) : null));
+    await rollInWindow(actor, configure => (deathSaveDue(actor, turn) ? actor.rollDeathSave(config(), { configure }) : null));
     return "engine";
   }
-  await actor.rollDeathSave({}, { configure: false });
+  await actor.rollDeathSave(config(), { configure: false });
   return "engine";
 }
 

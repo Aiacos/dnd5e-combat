@@ -826,6 +826,7 @@
   "DND5ECOMBAT.Mort.Stabilise": "{name}: three successful Death Saving Throws, now Stable.",
   "DND5ECOMBAT.Mort.StabiliseSoins": "{name} is stabilized by {by} ({tool}): now Stable.",
   "DND5ECOMBAT.Mort.DemandeJoueur": "Start of {name}'s turn: Death Saving Throw.",
+  "DND5ECOMBAT.Mort.DejaLance": "{name} has already rolled this turn's Death Saving Throw.",
   "DND5ECOMBAT.Furtivite.Effet": "Hidden (DC {dc} to find you)",
   "DND5ECOMBAT.Furtivite.Reussie": "{name} hides ({total}): invisible to their enemies while Hide lasts.",
   "DND5ECOMBAT.Furtivite.Rate": "{name} fails to hide ({total} against DC 15).",
