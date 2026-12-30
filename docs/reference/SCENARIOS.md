@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1049 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1051 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -549,7 +549,9 @@ la sélection sans rien jouer.
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
-| `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |
+| `jet-automatique-application` |  |  | damage applied or validated by the GM, side by side, older values kept (#455) |
+| `jet-automatique-attaque` |  |  | each attack and damage switch is obeyed, on and off, whatever the browser had stored (#455) |
+| `jet-automatique-chanceux` |  |  | the Lucky box, every ray of a spell, an attack held by a question (#455) |
 | `jet-automatique-degats` | Arène des refus |  | damage on click for the GM's creatures only: GM dialog, player automatic (#455) |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
@@ -747,12 +749,12 @@ la sélection sans rien jouer.
 | `reglages-fichier-stocke` |  |  | export then import keeps each setting's value and its stored-or-not state (padlocks) (#424 A3) |
 | `reglages-fichier` |  | §630 | export to a JSON file and import back, with the confirmation window (§630) |
 | `reglages-imposes-clic` |  |  | the GM's « Players » tab by real clicks (SET-36) |
-| `reglages-imposes-defauts` |  |  | the imposed value comes before the automatic roll table's default (SET-40) |
+| `reglages-imposes-defauts` |  |  | the imposed value comes before the level's default (SET-40) |
 | `reglages-imposes-ecran` |  |  | the player's greyed row, the GM's « Players » tab (SET-36, SET-39) |
 | `reglages-imposes-voisin` |  |  | a neighbour's key, Loot & Trade's clickToLoot (SET-35, step 2) |
 | `reglages-imposes` |  |  | kept aside, imposed, given back; the GM's value untouched (SET-37, SET-38) |
 | `reglages-jet-automatique-ecran` |  |  | the Automatic roll table in en, fr, pt-BR, light and dark, and what a player sees (#455) |
-| `reglages-jet-automatique` |  |  | the Automatic roll table: five rows, damage switches keep validation, Custom level display (#455) |
+| `reglages-jet-automatique` |  |  | the Automatic roll table: rows, damage switches, Lucky box, levels, defaults, older worlds (#455) |
 | `reglages-joueur` |  |  | the GM-only client settings are hidden on a player's client, shown on the GM's (#425) |
 | `reglages-recherche` |  |  | the search finds a setting from everyday words, the automatic roll table too (#525) |
 | `reglages-vue-note` |  |  | one-time note on the simple view, clickable hidden-changed reminder, view memory out of file and defaults (#386 step 3) |

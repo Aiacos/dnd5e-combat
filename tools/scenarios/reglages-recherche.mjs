@@ -75,11 +75,11 @@ export default {
     ctx.expect(plain(cover.rows[0]?.name ?? "").includes(plain(cover.query)), `1. « ${cover.query} »: the first result has it in its name (${cover.rows[0]?.name})`);
     ctx.expect(cover.rows.some(r => r.key === id("cover")) && !cover.table, "1. the Cover setting is found, no automatic roll table among them");
     ctx.expect(auto.table && (auto.under === id("automationLevel")), `2. « ${auto.query} » shows the table under the automation level (${auto.under})`);
-    ctx.expect(auto.rows[0]?.key === id("automationLevel") && auto.tableTag, `2. it comes first, the table tagged « Advanced » (${auto.rows[0]?.key}, ${auto.tableTag})`);
+    ctx.expect(auto.rows[0]?.key === id("automationLevel") && !auto.tableTag, `2. it comes first, the table without the « Advanced » tag (always in its tab) (${auto.rows[0]?.key}, ${auto.tableTag})`);
     ctx.expect(g.clicked?.npc === !auto.npc && (g.clicked?.query === auto.query), `2. a switch clicked flips and the search stays (${auto.npc} → ${g.clicked?.npc})`);
     ctx.expect((await stored()) === before, `2. closed unsaved: the world setting is unchanged (${before})`);
     const on = await gm(SEARCH, { advanced: true, queries: [AUTO] });
-    ctx.expect(on?.searches?.[0]?.table && !on.searches[0].tableTag, "2. « Advanced » on: the table is there without its tag");
+    ctx.expect(on?.searches?.[0]?.table && !on.searches[0].tableTag, "2. « Advanced » on: the table is there, still without a tag");
 
     // 3. The player.
     const p = await ctx.asPlayer(SEARCH, { advanced: false, queries: [STACKS, AUTO] });
