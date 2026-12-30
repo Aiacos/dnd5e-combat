@@ -135,7 +135,10 @@ async function pass(asked) {
   return true;
 }
 
-/** The turn was written (by the GM's client, or otherwise) or the fight is over: nothing is waited for any more, nor asked. */
+/**
+ * The turn was written (by the GM's client, or otherwise) or the fight is over: nothing is waited for any more, nor asked. Heard on
+ * `combatTurnChange` too: when the combatant whose turn ends is removed, the core moves the turn without an `updateCombat`.
+ */
 function onTurnGone() {
   const gone = asked => !stillAt(placeOf(game.combats.get(asked.combatId)), asked);
   for ( const [key, asked] of waiting ) if ( gone(asked) ) waiting.delete(key);
@@ -223,8 +226,9 @@ async function askEach(combat, asked, hold) {
   for ( const combatant of candidatesOf(combat) ) {
     for ( let times = 1; ; times++ ) {
       if ( !stillAt(placeOf(combat), asked) ) return;
-      const options = optionsOf(combatant);   // read again: the action of the creature before may have changed it
-      if ( !options.length ) break;
+      // Read again: the question or the action of the creature before may have changed it (Stunned, dead, out of the fight, nothing left).
+      if ( !candidatesOf(combat).includes(combatant) ) break;
+      const options = optionsOf(combatant);
       const option = await askLegendaryAction(combat, asked, combatant, options);
       if ( !option || !stillAt(placeOf(combat), asked) ) break;
       const played = { combatant, outcome: null, pressed: false };
@@ -338,6 +342,7 @@ export function registerLegendaryAsk() {
   CONFIG.queries[QUERY] = holdTurn;
   route("preUpdateCombat", onPreUpdateCombat, { cancellable: true, label: "legendary actions: turn not held" });
   route("updateCombat", onTurnGone, { label: "legendary actions: wait not cleared" });
+  route("combatTurnChange", onTurnGone, { label: "legendary actions: wait not cleared (combatant removed)" });
   route(`${MODULE_ID}.usage`, onUsage, { label: "legendary actions: use not followed" });
   route(`${MODULE_ID}.resolution`, onResolution, { label: "legendary actions: resolution not followed" });
   route("combatTurnChange", onTurnBack, { executor: true, label: "legendary actions: wait not cleared (previous turn)" });
