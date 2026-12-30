@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
-import { opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
+import { againstOthers, opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
 import { REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
@@ -419,8 +419,10 @@ export function fireTargetWindow(window, tokenUuids, sourceToken, sourceName, { 
     // §487: `hostile` — only against another creature hostile to it (the save imposed by an ally opens nothing).
     if ( hostile && (!attackerToken || (attackerToken === tokenDocument) || !areEnemies(tokenDocument, attackerToken)) ) return;
     const used = activity ? await fromUuid(activity) : null;
-    const options = await playSilentReactions(actor, reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument, source: attackerToken?.actor ?? null,
-      sourceToken: attackerToken, activity: used, extra }), { publish: true }), { promptKey, sourceName, what });
+    // #533: hurt by its own spell, a creature is not offered to strike itself back.
+    const own = (window === "isDamaged") && (attackerToken?.actor === actor);
+    const options = await playSilentReactions(actor, againstOthers(reactionsOf(actor, window, targetWindowContext({ actor, token: tokenDocument,
+      source: attackerToken?.actor ?? null, sourceToken: attackerToken, activity: used, extra }), { publish: true }), own), { promptKey, sourceName, what });
     if ( !options.length ) return;
     log(`${actor.name} is ${what}: reaction window (${options.map(o => o.name).join(", ")})`);
     const answer = await askReaction(actor, {
