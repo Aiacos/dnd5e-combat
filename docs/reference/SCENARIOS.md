@@ -104,6 +104,7 @@ la sélection sans rien jouer.
 | `arcana-c7-soutien` |  |  | soutien et inspiration : Arcane Safeguard (Sheltering Aid), Arcane Artist, Arcane Undertaker |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
+| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command (Core#513) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-mastered-slot-count` | Arène des refus |  | a mastered school's at-will spell does not count as a spell cast with a slot |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
@@ -1043,7 +1044,6 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
-| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
