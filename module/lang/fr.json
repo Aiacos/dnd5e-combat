@@ -2447,6 +2447,7 @@
   "DND5ECOMBAT.Reglages.Menu.NomVoisin": "Réglages",
   "DND5ECOMBAT.Reglages.Menu.AideVoisin": "Tous les réglages du module, rangés par onglets : ceux de la table (MJ) et ceux de votre poste.",
   "DND5ECOMBAT.Reglages.Recherche": "Rechercher un réglage (nom ou aide)…",
+  "DND5ECOMBAT.Reglages.RechercheIgnores": "a le la les l un une des du de d au aux en dans pour sur mon ma mes je j veux voudrais ne n pas plus comment ou est sont desactiver activer couper enlever retirer supprimer arreter reglage reglages option options",
   "DND5ECOMBAT.Reglages.Cadenas.OuvertTable": "Suit le tableau « Jet automatique » du MJ : rien n'est enregistré, c'est le tableau qui donne la valeur par défaut (le niveau {level} sert de base) ; cliquer pour garder la valeur affichée quoi que dise le tableau.",
   "DND5ECOMBAT.Reglages.Cadenas.FermeTable": "Valeur gardée : elle est enregistrée et ne suit plus le tableau « Jet automatique » du MJ ; cliquer pour suivre de nouveau le tableau.",
   "DND5ECOMBAT.Reglages.JetAuto.Titre": "Jet automatique",

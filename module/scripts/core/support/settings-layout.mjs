@@ -233,13 +233,6 @@ export function validateWindow(def) {
   return problems;
 }
 
-/** Does a setting match the search? Name and help, ignoring case and accents. */
-export function matchesQuery(query, ...texts) {
-  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const q = fold(query).trim();
-  return !q || fold(texts.join(" ")).includes(q);
-}
-
 /**
  * §291: a suite module is recognized by its public title, "DAS · …" (user's decision, 2026-10-05) — the engine does not
  * name any neighbour. The middle dot may be surrounded by any spaces.
