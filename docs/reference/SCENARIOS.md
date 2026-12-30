@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1006 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1008 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -219,6 +219,7 @@ la sélection sans rien jouer.
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
 | `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
+| `death-save-once-per-turn` |  |  | one Death Saving Throw per turn: a player's window answered after the GM's page rolled, sheet, GM's choice, turn passed back (PR #517) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
@@ -1024,6 +1025,7 @@ la sélection sans rien jouer.
 | `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
+| `death-save-once-limits` |  |  | one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517) |
 | `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
