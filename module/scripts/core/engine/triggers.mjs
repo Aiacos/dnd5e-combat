@@ -162,6 +162,17 @@ export function ownReactionSettlesFirst({ own=false, message=null }={}) {
 }
 
 /**
+ * Will this use open a resolution on its usage card? `usage`: what `readUsage` made of it (null: nothing the engine reads, a
+ * utility feature with no effect: Tides of Chaos). A card that opens none never gets a settled state: waiting for one runs the
+ * whole limit (Core#515). Same rule as `openingFor` (no attack and no target: nothing to resolve), plus the area that is still to
+ * be placed. Pure.
+ * @param {{area?: boolean, targets?: object[], plan?: {attack?: boolean}}|null} usage
+ */
+export function opensResolution(usage) {
+  return !!usage && ((usage.area === true) || (usage.plan?.attack === true) || !!usage.targets?.length);
+}
+
+/**
  * Arcana bench C3 (Martialist's Quarterstaff, Trip Save): the context of a window fired for a creature about another one (`attackHits`,
  * `isMissed`, `savesAgainst`…): the creature that may react is the window's `target` and also its `self` — without `self`, a condition
  * on the reactor (`self.hasEffect`: the Trip mark on the attacker) never held. `extra` comes last (a window's own facts). Pure.

@@ -33,7 +33,7 @@ import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
 import { summonItemOfActor } from "../../adapter/summons/summon-item.mjs";
-import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../../adapter/summons/pilot.mjs";
+import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith, commandsCaster } from "../../adapter/summons/pilot.mjs";
 import { summonZoneCarrier } from "../../adapter/summons/summon-source.mjs";
 import { freesMovement } from "../../adapter/attack/opportunity.mjs";
 import { takePendingAttack } from "../engine/actions.mjs";
@@ -257,7 +257,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const budget = combatant ? readBudget(combatant) : null;
   const own = combatant ? isOwnTurn(combatant) : true;
   let request = requestFor(activity, forcedCost, { attackMode, linked: !!usageConfig?.cause?.activity });
-  if ( pilot ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
+  if ( pilot && commandsCaster(activity) ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
   // §16.21: recast without a slot; §164: at the rule's cost (Swift Quiver: a Bonus Action).
   const recastCost = contentOf(activity.item).entry?.recastCost ?? null;
   if ( recast ) request = { ...request, usesSpellSlot: false, ...(recastCost ? { cost: recastCost } : {}) };
@@ -849,7 +849,7 @@ async function onUsageMessage(message) {
   const activity = message.getAssociatedActivity?.();
   // §16.15: a piloted object is paid for from its caster's budget, per command (runtime/summons/pilot.mjs).
   const pilot = pilotOfActor(message.getAssociatedActor?.());
-  if ( pilot ) return activity ? pilotUsage(message, pilot) : undefined;
+  if ( pilot ) return (activity && commandsCaster(activity)) ? pilotUsage(message, pilot) : undefined;
   const ordered = spellCommandOf(activity);
   if ( ordered ) return spellCommandUsage(message, ordered);
   // Arcana lot 9 (6b): a summon's reaction with its summoner's activity (`reactor`: Intercept Attack) — the summon's Reaction is spent;

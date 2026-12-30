@@ -15,7 +15,7 @@ describe("Initiative of a summoned creature (§16.13)", () => {
   });
 });
 
-import { planCommand, castCommand, currentCommand, nextPlayableTurn, travelAfter } from "../module/scripts/core/summons/pilot.mjs";
+import { planCommand, castCommand, currentCommand, nextPlayableTurn, travelAfter, isCommandGesture } from "../module/scripts/core/summons/pilot.mjs";
 
 describe("controlled object (§16.15, B19): commands", () => {
   const T = "c.2.0";
@@ -336,5 +336,15 @@ describe("summonCountFormula (§387, Arcana Unleashed Undead Thralls)", async ()
   it("@scaling at the cast level: increase = levels above the spell's, value = increase + 1", () => {
     expect(summonCountFormula("x", null, 5, 3).scaling).toEqual({ increase: 2, value: 3 });
     expect(summonCountFormula("x", null, 3, 3).scaling).toEqual({ increase: 0, value: 1 });
+  });
+});
+
+describe("isCommandGesture (Core#513: the save repeated at a turn boundary is not a command)", () => {
+  it("a turn-boundary activation (Illusory Dragon's repeated save) is not a command of the caster", () => {
+    expect(isCommandGesture("turnEnd")).toBe(false);
+    expect(isCommandGesture("turnStart")).toBe(false);
+  });
+  it("every other activation still is: it costs the caster what a command costs", () => {
+    for ( const type of ["bonus", "action", "special", "", undefined] ) expect(isCommandGesture(type)).toBe(true);
   });
 });
