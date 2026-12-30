@@ -23,7 +23,7 @@ import {
   statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize
 } from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
-import { closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
+import { answerWaitMs, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { combatantFor, turnKeyAt } from "../turn/turn.mjs";
 import { transformsAtZero, standsAtZero } from "../monsters/coven.mjs";
@@ -44,7 +44,6 @@ import { quietOr } from "../../quiet.mjs";
 export const AFTER_ZERO_HP_MS = 400;
 
 export const DEATH_QUERY = `${MODULE_ID}.deathSave`;
-const DEATH_TIMEOUT = 40000;
 
 const t = (key, data) => game.i18n.format(`DND5ECOMBAT.Mort.${key}`, data ?? {});
 
@@ -389,14 +388,15 @@ export async function handleDeathSaveQuery({ actor: actorUuid, turn }, { user=nu
  * At the start of the turn: the connected player who owns the creature rolls on their side; otherwise (important NPC, PC without a
  * player, a player who does not respond) the engine rolls. Active GM only.
  * #363: `ask`, the roll window opens first when no player rolls for the creature.
- * `turn`: the turn that starts.
+ * `turn`: the turn that starts. The player is waited for as long as their own window lasts (`answerWaitMs`): at the end of its delay
+ * their client rolls by itself, so the engine only takes the die of a client that no longer answers.
  */
 export async function requestDeathSave(actor, { ask=false, turn=deathSaveKey(actor) }={}) {
   const config = () => ({ [MODULE_ID]: { turn } });
   const userId = rollerFor(actor);
   if ( userId ) {
     const rolled = await queryPlayer(game.users.get(userId), DEATH_QUERY, { actor: actor.uuid, turn },
-      { timeout: DEATH_TIMEOUT, actor, label: waitLabel("Mort") }).catch(quietOr(false));
+      { timeout: answerWaitMs(), actor, label: waitLabel("Mort") }).catch(quietOr(false));
     if ( rolled || !deathSaveDue(actor, turn) ) return "player";
   } else if ( ask ) {
     // Healed or stabilized while the window waits: nothing left to roll.

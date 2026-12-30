@@ -16,6 +16,7 @@ const queryPlayer = vi.fn(async () => true);
 vi.mock("../module/scripts/adapter/table/player-wait.mjs", async orig => ({ ...(await orig()), queryPlayer: (...args) => queryPlayer(...args) }));
 const rollerFor = vi.fn(() => null);
 vi.mock("../module/scripts/adapter/spells/concentration.mjs", async orig => ({ ...(await orig()), rollerFor: (...args) => rollerFor(...args) }));
+vi.mock("../module/scripts/adapter/table/dialogs.mjs", async orig => ({ ...(await orig()), answerWaitMs: () => 56000 }));
 
 let death;
 beforeAll(async () => {
@@ -208,14 +209,15 @@ describe("one Death Saving Throw per turn: asked for at the start of the turn", 
   afterAll(() => rollerFor.mockReturnValue(null));
   const table = actor => { fight(actor); game.users = new Map([["player", { id: "player" }]]); };
 
-  it("the player's page receives the turn", async () => {
+  it("the player's page receives the turn, and is waited for as long as its window lasts", async () => {
     const actor = dying();
     table(actor);
     queryPlayer.mockResolvedValueOnce(true);
     expect(await death.requestDeathSave(actor, { turn: asked })).toBe("player");
-    const [, query, data] = queryPlayer.mock.calls[0];
+    const [, query, data, options] = queryPlayer.mock.calls[0];
     expect(query).toBe(death.DEATH_QUERY);
     expect(data.turn).toBe(asked);
+    expect(options.timeout).toBe(56000);
     expect(actor.rollDeathSave).not.toHaveBeenCalled();
   });
 
