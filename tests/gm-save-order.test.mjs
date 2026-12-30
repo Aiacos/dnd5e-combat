@@ -47,7 +47,7 @@ beforeEach(() => {
   globalThis.fromUuid = async uuid => tokens.get(uuid) ?? null;
   globalThis.fromUuidSync = uuid => tokens.get(uuid) ?? null;
   globalThis.game = { users: new Map([["ann", { id: "ann", rolls: true }], ["bob", { id: "bob", rolls: false }]]), i18n: { format: k => k, localize: k => k } };
-  globalThis.CONFIG = { DND5E: { abilities: {} }, Dice: { BasicRoll: { constructParts: () => ({ parts: [], data: {} }) } } };
+  globalThis.CONFIG = { DND5E: { abilities: {} }, Dice: { BasicRoll: { constructParts: () => ({ parts: [], data: {} }), replaceFormulaData: formula => formula } } };
   globalThis.ChatMessage = { getSpeaker: () => ({}), implementation: { create: async ({ system }) => { log.push(`request card: ${system.targets.map(t => t.user)}`); } } };
 });
 
