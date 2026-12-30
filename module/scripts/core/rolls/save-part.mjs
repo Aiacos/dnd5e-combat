@@ -19,7 +19,7 @@ export function saveRollPart(bonus, { advantage=false, disadvantage=false, foret
     ...(advantage ? { advantage: true } : {}),
     ...(disadvantage ? { disadvantage: true } : {})
   };
-  // Without a bonus, its data stay out: they are the author's (their `@mod`, their `@prof`) and would replace the creature's.
+  // dnd5e copies this data over the saver's own: the bonus must arrive already read, never with the author's `mod` or `prof` (#528).
   const added = bonus.parts.length ? bonus : null;
   if ( !Object.keys(options).length ) return added;
   return { ...added, options };

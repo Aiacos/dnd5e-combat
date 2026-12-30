@@ -2,7 +2,7 @@
  * PR #526: a save asked by the engine is rolled with the modifier of the creature that saves, never the caster's, whatever the engine adds
  * to it. « Arène de test »: the Ensorceleur casts a Dexterity save spell on the Zombi, rolled without a window; each of these alone and
  * together: Magic Resistance (the engine's Advantage), a d20 foretold by the Magicien (Portent, 7), Half Cover from the Guerrier (+2).
- * Not checked, only logged: an activity with a save bonus of its own, whose data are still the caster's.
+ * Each combination twice: without and with a save bonus of +1 on the activity (PR #534, issue #528).
  * Put back: the Guerrier's place, the lent items, the noted d20s.
  */
 import { MODULE_ID, pause, prepare, noErrors } from "../lib/gm-save-window.mjs";
@@ -10,7 +10,7 @@ import { MAGIC_RESISTANCE, lendTo, lendSpell, numbersOf, rolledSaves } from "../
 import { coveringCell } from "./abri.mjs";
 
 export default {
-  name: "a save asked by the engine keeps the saver's own modifier — with Advantage, Portent and cover, alone and together (#526)",
+  name: "a save asked by the engine keeps the saver's own modifier — with Advantage, Portent and cover, alone and together, with and without an activity bonus (#526, #528)",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
@@ -37,25 +37,26 @@ export default {
       await pause(600);
       return rolledSaves(ctx, since, target);
     };
-    const row = async cover => {
+    const row = async (cover, itemId, bonus) => {
       for ( const resists of [false, true] ) {
         const takeBack = resists ? await lendTo(ctx, target, MAGIC_RESISTANCE) : null;
         for ( const foretold of [false, true] ) {
-          const label = [resists && "Magic Resistance", foretold && "Portent", cover && "Half Cover"].filter(Boolean).join(" + ") || "nothing added";
-          const saves = await roll(spell, foretold);
-          const expected = own + (cover ? 2 : 0);
+          const label = [bonus && "activity bonus +1", resists && "Magic Resistance", foretold && "Portent", cover && "Half Cover"].filter(Boolean).join(" + ") || "nothing added";
+          const saves = await roll(itemId, foretold);
+          const expected = own + bonus + (cover ? 2 : 0);
           ctx.expect((saves.length === 1) && (saves[0].modifier === expected), `${label}: modifier ${expected} (${JSON.stringify(saves)})`);
           ctx.expect((saves[0]?.mode === (resists ? 1 : 0)) && (!foretold || (saves[0]?.d20 === 7)), `${label}: mode ${resists ? 1 : 0}${foretold ? ", 7 on the d20" : ""}`);
         }
         await takeBack?.();
       }
     };
-    await row(false);
     const withBonus = await lendSpell(ctx, sorcerer, { bonus: "1" });
-    ctx.log(`activity save bonus +1, not checked: expected ${own + 1}, rolled ${JSON.stringify(await roll(withBonus, false))}`);
+    await row(false, spell, 0);
+    await row(false, withBonus, 1);
     await place(cell);
     await pause(800);
-    await row(true);
+    await row(true, spell, 0);
+    await row(true, withBonus, 1);
     await noErrors(ctx);
   }
 };
