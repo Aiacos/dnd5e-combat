@@ -25,7 +25,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit", "Clerc", "Druide"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const cleric = await ctx.token("Clerc");
@@ -39,7 +39,7 @@ export default {
       if ( !(await ctx.effects(t)).some(e => (e.statuses ?? []).includes("prone")) ) continue;
       await ctx.removeStatusEffects(t, "prone");
       ctx.restore(() => ctx.call("set-status", { tokenId: t.id, statusId: "prone", active: true }).catch(() => {}));
-      ctx.log(`${t.name} relevé le temps du scénario (À terre dans le monde)`);
+      ctx.log(`${t.name} stood up for the duration of the scenario (À terre in the world)`);
     }
     // Restored Keep, column x = 3080: the Cleric and the Druid at 4760 and 4900 (9 m from the Bandit), the Fighter at 5040, the
     // Bandit at 5180.
@@ -66,11 +66,11 @@ export default {
     ctx.restore(remettre);
     const part = async (name, fn) => {
       if ( process.env.PART && !name.includes(process.env.PART) ) return;
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     /** The Bandit attacks the Fighter, Reaction taken automatically; returns the roll formula and the cards produced. */
     const banditAttacks = async () => {
@@ -90,7 +90,7 @@ export default {
       const remove = await lend(fighter, CLASSES, "phbrgrShadowyDod");
       const { formula, msgs } = await banditAttacks();
       const reacted = msgs.some(m => (m.type === "usage") && (m.alias === fighter.name || m.alias === "Guerrier"));
-      ctx.expect(reacted && /dis|kl/.test(formula), `le Guerrier réagit (${reacted}) ; jet du Bandit : ${formula}`);
+      ctx.expect(reacted && /dis|kl/.test(formula), `the Guerrier reacts (${reacted}); Bandit's roll: ${formula}`);
       await remove();
     });
 
@@ -98,7 +98,7 @@ export default {
       const remove = await lend(cleric, CLASSES, "phbclcWardingFla");
       const { formula, msgs } = await banditAttacks();
       const reacted = msgs.some(m => (m.type === "usage") && /Clerc/.test(m.alias ?? ""));
-      ctx.expect(reacted && /dis|kl/.test(formula), `le Clerc réagit (${reacted}) ; jet du Bandit : ${formula}`);
+      ctx.expect(reacted && /dis|kl/.test(formula), `the Clerc reacts (${reacted}); Bandit's roll: ${formula}`);
       await remove();
     });
 
@@ -107,7 +107,7 @@ export default {
       const { formula, msgs } = await banditAttacks();
       const woe = msgs.find(m => (m.rolls ?? []).some(r => /^1d6$/.test(r.formula)) && /Druide/.test(m.alias ?? ""));
       const n = woe?.rolls?.[0]?.total;
-      ctx.expect(!!woe && formula.includes(`- ${n}`), `le Druide réagit : 1d6 = ${n} ; jet du Bandit : ${formula}`);
+      ctx.expect(!!woe && formula.includes(`- ${n}`), `the Druide reacts: 1d6 = ${n}; Bandit's roll: ${formula}`);
       await remove();
     });
 
@@ -127,9 +127,9 @@ export default {
       const formula = attack?.rolls?.[0]?.formula ?? "";
       const weal = msgs.find(m => (m.rolls ?? []).some(r => /^1d6$/.test(r.formula)) && /Druide/.test(m.alias ?? ""));
       const n = weal?.rolls?.[0]?.total;
-      ctx.expect(!!weal && formula.includes(`+ ${n}`), `le Druide réagit : 1d6 = ${n} ; jet du Guerrier : ${formula}`);
+      ctx.expect(!!weal && formula.includes(`+ ${n}`), `the Druide reacts: 1d6 = ${n}; Guerrier's roll: ${formula}`);
       const reactions = msgs.filter(m => (m.type === "usage") && /Druide/.test(m.alias ?? ""));
-      ctx.expect(reactions.length === 1, `une seule réaction du Druide (${reactions.length})`);
+      ctx.expect(reactions.length === 1, `a single reaction from the Druide (${reactions.length})`);
       await remove();
     });
   }

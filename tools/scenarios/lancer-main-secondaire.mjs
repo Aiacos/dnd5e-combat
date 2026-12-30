@@ -30,7 +30,7 @@ export default {
     const daggerId = await ctx.itemId(mage.id, "dagger");
     const dagger = () => ctx.call("get-actor", { actorId: mage.actorId }).then(a => (a.items ?? []).find(i => i._id === daggerId));
     const d0 = await dagger();
-    if ( !d0?.system?.properties?.includes?.("thr") || !d0.system.properties.includes("lgt") ) { ctx.log("Dague sans Légère + Lancer : non applicable"); return; }
+    if ( !d0?.system?.properties?.includes?.("thr") || !d0.system.properties.includes("lgt") ) { ctx.log("Dague without Light + Thrown: not applicable"); return; }
     const setDagger = itemData => ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData, match: { path: "_id", value: daggerId } });
     // dnd5e keeps the item's last attack mode (`flags.dnd5e.last`): we give it back, like the quantity.
     ctx.restore(async () => {
@@ -51,7 +51,7 @@ export default {
     const home = { x: mage.x, y: mage.y };
     const moveMage = async (x, y) => {
       const r = await ctx.call("move-token", { tokenId: mage.id, x, y });
-      if ( !r?.moved ) throw new Error(`Magicien non déplacé en ${x},${y}`);
+      if ( !r?.moved ) throw new Error(`Magicien not moved to ${x},${y}`);
       await sleep(500);
     };
     ctx.restore(() => moveMage(home.x, home.y));
@@ -80,18 +80,18 @@ export default {
     const stab = await ctx.use({ tokenId: mage.id, identifier: "dagger", activityType: "attack", targetTokenIds: [zombi.id], usageConfig: { attackMode: "oneHanded" } });
     await ctx.settle(stab.usageMessageId).catch(() => null);
     const s1 = await spentOn(stab.usageMessageId);
-    ctx.expect(s1?.after?.lightAttack === true, `Dague au contact : attaque d'arme Légère consignée (lightAttack ${s1?.after?.lightAttack})`);
+    ctx.expect(s1?.after?.lightAttack === true, `Dague in contact: Light weapon attack recorded (lightAttack ${s1?.after?.lightAttack})`);
 
     // 2. Three cells farther: the menu.
     const far = { x: zombi.x + (3 * size), y: zombi.y };
     await moveMage(far.x, far.y);
     const name = d0.name;
     const { labels } = await ctx.engine("menu", { tokenId: mage.id, targetId: zombi.id });
-    ctx.log(`menu du Zombi : ${labels.join(" | ")}`);
+    ctx.log(`the Zombi's menu: ${labels.join(" | ")}`);
     const offThrow = labels.find(l => labelsOf("LancerMainSecondaire", name).includes(l));
-    ctx.expect(!!offThrow, `« Lancer (main secondaire) : ${name} » au menu`);
+    ctx.expect(!!offThrow, `« Lancer (main secondaire) : ${name} » in the menu`);
     ctx.expect(labels.some(l => labelsOf("Lancer", name).includes(l)) && labels.some(l => labelsOf("MainSecondaire", name).includes(l)),
-      "le lancer et la main secondaire y restent");
+      "the throw and the off hand stay in it");
     if ( !offThrow ) return;
 
     // §241: with no equipped weapon, the base attack is the unarmed strike (the other weapons unequipped during the reading).
@@ -101,12 +101,12 @@ export default {
     const others = armed.filter(i => i._id !== d0._id);
     for ( const i of others ) await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: { "system.equipped": false }, match: { path: "_id", value: i._id } });
     const alone = await ctx.engine("reachCheck", { tokenId: mage.id, targetId: zombi.id });
-    ctx.expect(alone.weapon === name, `attaque de base : la Dague équipée (${alone.weapon})`);
+    ctx.expect(alone.weapon === name, `base attack: the equipped Dague (${alone.weapon})`);
     for ( const i of armed ) await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: { "system.equipped": false }, match: { path: "_id", value: i._id } });
     const unarmed = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => i.system?.identifier === "unarmed-strike");
     const empty = await ctx.engine("reachCheck", { tokenId: mage.id, targetId: zombi.id });
     for ( const i of armed ) await ctx.call("upsert-actor-item", { actorId: mage.actorId, itemData: { "system.equipped": true }, match: { path: "_id", value: i._id } });
-    ctx.expect(!!unarmed && (empty.weapon === unarmed.name), `aucune arme équipée : attaque de base à mains nues (${empty.weapon})`);
+    ctx.expect(!!unarmed && (empty.weapon === unarmed.name), `no weapon equipped: unarmed base attack (${empty.weapon})`);
 
     // 3. The entry played.
     const since = await ctx.lastMessageId();
@@ -120,13 +120,13 @@ export default {
       usage = (await ctx.messagesSince(since)).find(m => (m.flags?.[MODULE_ID]?.spent ?? m.flags?.spent)?.offhand === true) ?? null;
     }
     const spent = usage?.flags?.[MODULE_ID]?.spent ?? usage?.flags?.spent;
-    ctx.expect(!!spent, "lancer de la main secondaire : dépense consignée en main secondaire");
+    ctx.expect(!!spent, "off-hand throw: spending recorded as off hand");
     ctx.expect(spent?.after?.bonus === 0 && spent?.after?.action === spent?.before?.action,
-      `action Bonus ${spent?.before?.bonus} → ${spent?.after?.bonus}, action inchangée (${spent?.before?.action} → ${spent?.after?.action})`);
+      `Bonus Action ${spent?.before?.bonus} → ${spent?.after?.bonus}, action unchanged (${spent?.before?.action} → ${spent?.after?.action})`);
     const pos = await ctx.position(mage);
-    ctx.expect((pos.x === far.x) && (pos.y === far.y), `sans s'approcher (${pos.x},${pos.y})`);
+    ctx.expect((pos.x === far.x) && (pos.y === far.y), `without moving closer (${pos.x},${pos.y})`);
     const mode = Object.values((await dagger())?.flags?.dnd5e?.last ?? {}).map(v => v?.attackMode).find(Boolean);
-    ctx.expect(mode === "thrown-offhand", `mode retenu par dnd5e : ${mode}`);
+    ctx.expect(mode === "thrown-offhand", `mode kept by dnd5e: ${mode}`);
     if ( usage ) await ctx.settle(usage.id).catch(() => null);
   }
 };

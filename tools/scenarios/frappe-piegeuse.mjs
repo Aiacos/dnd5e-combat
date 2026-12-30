@@ -22,9 +22,9 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Paladin", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const grid = await ctx.gridSize();
@@ -90,12 +90,12 @@ export default {
     };
     ctx.restore(remettre);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       if ( ctx.ownCombat ) { await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; }
       await remettre();
       await pause(1000);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${name} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${name}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
@@ -159,40 +159,40 @@ export default {
       return { t: r?.targets?.[0], restrained, formula: rolled?.rolls?.[0]?.formula ?? null };
     };
 
-    await part("Frappe piégeuse au corps à corps", async () => {
+    await part("Frappe piégeuse in melee", async () => {
       await tough(); await place(bandit, g.x + grid, g.y);
       await setSlots({ ...slots0, spell1: 1 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await smiteHit(/piégeuse|Ensnaring/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
       const asked = res.asked.flatMap(d => d.buttons ?? []);
-      ctx.expect(asked.some(b => /piégeuse|Ensnaring/i.test(b)), `la Frappe piégeuse est proposée après le coup (${asked.join(" / ")})`);
-      ctx.expect((await slots()).spell1 === 0, `emplacement de niveau 1 dépensé (${(await slots()).spell1})`);
+      ctx.expect(asked.some(b => /piégeuse|Ensnaring/i.test(b)), `the Frappe piégeuse is offered after the hit (${asked.join(" / ")})`);
+      ctx.expect((await slots()).spell1 === 0, `level 1 slot spent (${(await slots()).spell1})`);
       const { t, restrained, formula } = await saveOf(res);
-      ctx.expect(!!t?.save && (restrained === !t.save.success), `Force ${t?.save?.total} (${t?.save?.success ? "réussie" : "ratée"}), Entravé ${restrained}`);
-      ctx.expect(!/adv|kh/.test(formula ?? ""), `Bandit de taille Moyenne : pas d'Avantage (${formula})`);
+      ctx.expect(!!t?.save && (restrained === !t.save.success), `Force ${t?.save?.total} (${t?.save?.success ? "succeeded" : "failed"}), Entravé ${restrained}`);
+      ctx.expect(!/adv|kh/.test(formula ?? ""), `Medium-sized Bandit: no Advantage (${formula})`);
     });
 
-    await part("Frappe piégeuse contre une créature Grande", async () => {
+    await part("Frappe piégeuse against a Large creature", async () => {
       await tough(); await setSize("lg"); await place(bandit, g.x + grid, g.y);
       await setSlots({ ...slots0, spell1: 1 });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await smiteHit(/piégeuse|Ensnaring/i);
-      if ( !ctx.expect(!!res, "l'épée longue touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the longsword hits the Bandit (10 tries at most)") ) return;
       const { t, formula } = await saveOf(res);
-      ctx.expect(!!t?.save && /adv|kh/.test(formula ?? ""), `Bandit Grand : jet de Force avec l'Avantage (${formula})`);
+      ctx.expect(!!t?.save && /adv|kh/.test(formula ?? ""), `Large Bandit: Force roll with Advantage (${formula})`);
     });
 
-    await part("Frappe piégeuse à distance", async () => {
-      if ( !javelin ) { ctx.log("pas de javeline : partie sautée"); return; }
+    await part("Frappe piégeuse at range", async () => {
+      if ( !javelin ) { ctx.log("no javelin: part skipped"); return; }
       await tough(); await place(bandit, g.x + 4 * grid, g.y);
       await setSlots({ ...slots0, spell1: 1 });
       await ctx.call("upsert-actor-item", { actorId: pal.actorId, itemData: { "system.quantity": 3 }, match: { path: "_id", value: javelin } });
-      if ( !ctx.expect(await fight(), "combat : au tour du Paladin") ) return;
+      if ( !ctx.expect(await fight(), "combat: on the Paladin's turn") ) return;
       const res = await smiteHit(/piégeuse|Ensnaring/i, { item: javelin, usage: { attackMode: "thrown" } });
-      if ( !ctx.expect(!!res, "la javeline touche le Bandit (10 essais au plus)") ) return;
+      if ( !ctx.expect(!!res, "the javelin hits the Bandit (10 tries at most)") ) return;
       const asked = res.asked.flatMap(d => d.buttons ?? []);
-      ctx.expect(asked.some(b => /piégeuse|Ensnaring/i.test(b)), `proposée après un coup à distance (${asked.join(" / ")})`);
+      ctx.expect(asked.some(b => /piégeuse|Ensnaring/i.test(b)), `offered after a ranged hit (${asked.join(" / ")})`);
     });
   }
 };

@@ -32,15 +32,15 @@ export default {
     };
     const items = [await entry("phbmnkUnarmedStr"), await entry("phbmnkEmpoweredS"), await entry("phbrgeCunningStr"),
       await entry("phbrgeEnvenomWea")];
-    if ( items.some(i => !i) ) { ctx.log("Manuel des joueurs 3.0.0 absent (aptitudes introuvables) : non applicable"); return; }
+    if ( items.some(i => !i) ) { ctx.log("Player's Handbook 3.0.0 missing (features not found): not applicable"); return; }
     const modifies = items.filter(i => Object.values(i.system?.advancement ?? {}).some(a => a.type === "ModifyItem"));
-    if ( !ctx.expect(modifies.length === 2, `deux aptitudes à progression ModifyItem (${modifies.map(i => i.name).join(", ")})`) ) return;
+    if ( !ctx.expect(modifies.length === 2, `two features with a ModifyItem advancement (${modifies.map(i => i.name).join(", ")})`) ) return;
 
     const created = await ctx.call("create-actor", { actorData: { name: "Enchantements (diagnostic)", type: "character",
       flags: { [MODULE_ID]: { scenario: "diagnostic-enchantements-aptitudes" } }, items } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur créé avec ses quatre objets") ) return;
+    if ( !ctx.expect(!!actorId, "actor created with its four items") ) return;
 
     const sheet = async () => (await ctx.call("get-actor", { actorId })).items ?? [];
     const byIdent = (list, ident) => list.find(i => i.system?.identifier === ident);
@@ -50,20 +50,20 @@ export default {
     const fist0 = byIdent(before, "unarmed-strike");
     const cunning0 = byIdent(before, "cunning-strike");
     ctx.expect(!marked(fist0, byIdent(before, "empowered-strikes")).length && !marked(cunning0, byIdent(before, "envenom-weapons")).length,
-      "avant : aucun enchantement posé (aptitudes posées sans leur progression)");
+      "before: no enchantment placed (features placed without their advancement)");
     const activities0 = Object.keys(cunning0?.system?.activities ?? {}).length;
 
     const root = `Actor.${actorId}`;
     const scan = await api("diagnosticScan", { checks: [CHECK] });
     const mine = (scan[CHECK] ?? []).filter(t => t.root?.uuid === root);
-    ctx.log(`analyse : ${mine.map(t => t.text).join(" | ") || "rien"}`);
-    ctx.expect((mine.length === 1) && mine[0].fixable, "analyse : une tâche pour la fiche, réparable");
-    ctx.expect((mine[0]?.text.match(/✨/g) ?? []).length === 2, "deux enchantements manquants : mains nues et Frappe rusée");
+    ctx.log(`analysis: ${mine.map(t => t.text).join(" | ") || "nothing"}`);
+    ctx.expect((mine.length === 1) && mine[0].fixable, "analysis: one task for the sheet, repairable");
+    ctx.expect((mine[0]?.text.match(/✨/g) ?? []).length === 2, "two missing enchantments: unarmed strike and Frappe rusée");
 
     const repaired = await api("diagnosticRepair", { checks: [CHECK], roots: [root] });
     if ( repaired.backup?.uuid ) backups.push(repaired.backup.uuid);
-    ctx.expect(!!repaired.backup?.uuid, "une sauvegarde est faite avant la réparation");
-    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `réparation : ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "aucune"}`);
+    ctx.expect(!!repaired.backup?.uuid, "a backup is made before the repair");
+    ctx.expect((repaired.results.length === 1) && repaired.results.every(r => r.ok), `repair: ${repaired.results.map(r => r.line ?? r.error).join(" | ") || "none"}`);
 
     const after = await sheet();
     const empowered = byIdent(after, "empowered-strikes");
@@ -72,20 +72,20 @@ export default {
     const cunning = byIdent(after, "cunning-strike");
     const onFist = marked(fist, empowered);
     const onCunning = marked(cunning, envenom);
-    ctx.log(`après : mains nues ${onFist.map(e => `${e.name}/${e.type}/transfer=${e.transfer}`).join(", ") || "rien"} ; Frappe rusée ${onCunning.map(e => `${e.name}/${e.type}`).join(", ") || "rien"}`);
-    ctx.expect((onFist.length === 1) && (onFist[0].type === "enchantment") && onFist[0].transfer, "l'attaque à mains nues porte l'enchantement de Frappes renforcées");
-    ctx.expect((onFist[0]?.system?.origin?.item ?? "").endsWith(`Item.${empowered?._id}`), "son origine est l'aptitude");
-    ctx.expect(onCunning.length === 1, "Frappe rusée porte l'enchantement d'Armes empoisonnées");
+    ctx.log(`after: unarmed strike ${onFist.map(e => `${e.name}/${e.type}/transfer=${e.transfer}`).join(", ") || "nothing"}; Frappe rusée ${onCunning.map(e => `${e.name}/${e.type}`).join(", ") || "nothing"}`);
+    ctx.expect((onFist.length === 1) && (onFist[0].type === "enchantment") && onFist[0].transfer, "the unarmed attack carries the Frappes renforcées enchantment");
+    ctx.expect((onFist[0]?.system?.origin?.item ?? "").endsWith(`Item.${empowered?._id}`), "its origin is the feature");
+    ctx.expect(onCunning.length === 1, "Frappe rusée carries the Armes empoisonnées enchantment");
     const riderActs = Object.values(cunning?.system?.activities ?? {}).filter(a => a.flags?.dnd5e?.dependentOn === onCunning[0]?._id);
     ctx.expect((riderActs.length === 1) && (Object.keys(cunning?.system?.activities ?? {}).length === activities0 + 1),
-      `dnd5e a créé le rider : l'activité « ${riderActs[0]?.name ?? "?"} » sur Frappe rusée`);
+      `dnd5e created the rider: the « ${riderActs[0]?.name ?? "?"} » activity on Frappe rusée`);
     const advOf = feature => Object.values(feature?.system?.advancement ?? {}).find(a => a.type === "ModifyItem");
     const noted = advOf(envenom)?.value?.modified ?? [];
     ctx.expect((noted.length === 1) && (noted[0].item === cunning?._id) && (noted[0].riders ?? []).some(r => r.includes(".Activity.")),
-      "la progression d'Armes empoisonnées note l'enchantement et son rider (une redescente de niveau les retire)");
-    ctx.expect((advOf(empowered)?.value?.modified ?? []).length === 1, "la progression de Frappes renforcées note l'enchantement");
+      "the Armes empoisonnées advancement records the enchantment and its rider (going down a level removes them)");
+    ctx.expect((advOf(empowered)?.value?.modified ?? []).length === 1, "the Frappes renforcées advancement records the enchantment");
 
     const again = await api("diagnosticScan", { checks: [CHECK] });
-    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "une nouvelle analyse ne trouve plus rien");
+    ctx.expect(!(again[CHECK] ?? []).some(t => t.root?.uuid === root), "a new analysis finds nothing any more");
   }
 };

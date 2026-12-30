@@ -1,6 +1,7 @@
 /**
  * §258: generic ends of a spell or of an effect (`endsWhen`, CAT / CPR audit of 2026-10-28) — what decides, without Foundry:
- *  - `armor`: the bearer dons armor ("any": Mage Armor) or heavy armor ("heavy": Rage);
+ *  - `armor`: the bearer dons armor ("any": Mage Armor), heavy armor ("heavy": Rage) or armor of one of the listed
+ *    weights (`["medium", "heavy"]`: the 2014 Bladesong);
  *  - `apart`: the bearer and the caster are separated by more than the distance (Warding Bond: 18 m; Compelled Duel: 9 m at the
  *    end of the caster's turn);
  *  - `zeroHp`: the bearer and/or the caster drops to 0 HP (`true` = either; `"caster"`: Warding Bond, issue #150) ;
@@ -18,10 +19,14 @@ import { isMagicalUse } from "../spells/antimagic.mjs";
 /** The armor weights of dnd5e (`system.type.value` of an equipment item), from lightest to heaviest. */
 export const ARMOR_WEIGHTS = Object.freeze(["light", "medium", "heavy"]);
 
-/** Does armor of this weight, just donned, end the effect? `rule`: "any" or "heavy". */
+/**
+ * Does armor of this weight, just donned, end the effect? `rule`: "any", "heavy", or a list of weights
+ * (`["medium", "heavy"]`: the 2014 Bladesong, which light armor does not end; issue #472).
+ */
 export function armorEnds(rule, weight) {
   if ( !ARMOR_WEIGHTS.includes(weight) ) return false;
   if ( rule === "any" ) return true;
+  if ( Array.isArray(rule) ) return rule.includes(weight);
   return (rule === "heavy") && (weight === "heavy");
 }
 

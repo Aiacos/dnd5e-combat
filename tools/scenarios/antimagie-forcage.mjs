@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Bandit"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, bandit] = await Promise.all(names.map(n => ctx.token(n)));
     const homes = new Map();
     for ( const t of [mage, bandit] ) homes.set(t.id, { pos: await ctx.position(t), hp: await ctx.hp(t),
@@ -65,7 +65,7 @@ export default {
     for ( const r of used.regions ?? [] ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: r.id }).catch(() => {}));
     if ( used.messageId ) await ctx.settle(used.messageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(2500);
-    if ( !ctx.expect((await statuses(mage)).has("antimagic"), "le Magicien porte le statut « antimagic »") ) return;
+    if ( !ctx.expect((await statuses(mage)).has("antimagic"), "the Magicien carries the « antimagic » status") ) return;
 
     const bolt = await lend("phbsplFireBolt00");
     const alerts = messages => messages.filter(msg => msg.flags?.[MODULE_ID]?.gmAlert);
@@ -91,13 +91,13 @@ export default {
       return ctx.messagesSince(since);
     };
     const forced = async (label, after) => {
-      if ( !ctx.expect(!!after, `${label} : la fenêtre se rouvre`) ) return;
+      if ( !ctx.expect(!!after, `${label}: the window opens again`) ) return;
       const reasons = usages(after)[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-      if ( !reasons.length ) ctx.log(`messages : ${after.map(x => `${x.type}:${Object.keys(x.flags?.[MODULE_ID] ?? {}).join("+")}`).join(" | ")}`);
-      ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `${label}, forcé : la carte porte la raison du champ (${reasons.join(" | ")})`);
+      if ( !reasons.length ) ctx.log(`messages: ${after.map(x => `${x.type}:${Object.keys(x.flags?.[MODULE_ID] ?? {}).join("+")}`).join(" | ")}`);
+      ctx.expect(reasons.some(r => FIELD_REASON.test(r)), `${label}, forced: the card carries the field's reason (${reasons.join(" | ")})`);
       const text = alerts(after)[0]?.flags?.[MODULE_ID]?.gmAlert?.text ?? "";
-      ctx.expect(FIELD_REASON.test(text), `${label}, forcé : alerte au MJ avec la raison du champ (${text})`);
-      ctx.expect((await statuses(mage)).has("antimagic"), `${label} : le Magicien porte toujours le statut après le forçage`);
+      ctx.expect(FIELD_REASON.test(text), `${label}, forced: alert to the GM with the field's reason (${text})`);
+      ctx.expect((await statuses(mage)).has("antimagic"), `${label}: the Magicien still carries the status after forcing`);
       const card = usages(after)[0];
       if ( card ) await ctx.settle(card._id ?? card.id, { timeoutMs: 30000 }).catch(() => null);
     };
@@ -105,26 +105,26 @@ export default {
     // 2. From the Combat UI bar.
     const probe = await ctx.call("call-module-api", { moduleId: "darsh-dnd-ui", fn: "barUse", args: { tokenId: mage.id, ref: "Item.none" } })
       .then(() => null).catch(err => err.message);
-    const ui = ctx.expect(!probe, `la Barre de Combat UI répond (api.mcp.barUse)${probe ? ` — ${probe}` : ""}`);
+    const ui = ctx.expect(!probe, `the Combat UI Bar answers (api.mcp.barUse)${probe ? ` — ${probe}` : ""}`);
     if ( ui ) {
       const bar = () => ctx.call("call-module-api", { moduleId: "darsh-dnd-ui", fn: "barUse", args: { tokenId: mage.id, ref: `Item.${bolt}`, targetIds: [bandit.id] } });
       let after = await attempt(bar, "cancel");
-      if ( ctx.expect(!!after, "Barre : Trait de feu dans le champ ouvre la fenêtre « le faire quand même »") ) {
-        ctx.expect(!usages(after).length && !alerts(after).length, `Barre, renoncé : ni carte, ni alerte (${after.length} message(s))`);
+      if ( ctx.expect(!!after, "Bar: Trait de feu in the field opens the « le faire quand même » window") ) {
+        ctx.expect(!usages(after).length && !alerts(after).length, `Bar, given up: no card, no alert (${after.length} message(s))`);
       }
       await forced("Barre", await attempt(bar, "go"));
-    } else ctx.log("DAS · Combat UI sans `api.mcp.barUse` : la Barre n'est pas jouée");
+    } else ctx.log("DAS · Combat UI without `api.mcp.barUse`: the Bar is not played");
 
     // 3. From the sheet.
     const sheet = () => ctx.engine("sheetUse", { tokenId: mage.id, itemId: bolt, targetIds: [bandit.id] });
     let after = await attempt(sheet, "cancel");
-    if ( ctx.expect(!!after, "Fiche : Trait de feu dans le champ ouvre la fenêtre « le faire quand même »") ) {
+    if ( ctx.expect(!!after, "Sheet: Trait de feu in the field opens the « le faire quand même » window") ) {
       ctx.expect(!usages(after).length && !alerts(after).length && (itemCards(after).length === 1),
-        `Fiche, renoncé : la carte de l'item seule, comme dnd5e (${itemCards(after).length} carte(s) d'item, ${alerts(after).length} alerte(s))`);
+        `Sheet, given up: the item card alone, as dnd5e does (${itemCards(after).length} item card(s), ${alerts(after).length} alert(s))`);
     }
     await forced("Fiche", await attempt(sheet, "go"));
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(x => x.message ?? x.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

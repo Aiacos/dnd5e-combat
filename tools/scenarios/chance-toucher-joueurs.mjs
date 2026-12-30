@@ -25,7 +25,7 @@ export default {
     const { data: mtok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
     const weapon = ((await ctx.call("get-actor", { actorId: mtok.actorId })).items ?? []).find(i => (i.type === "weapon")
       && i.system?.equipped && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Mage a une arme équipée (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Mage has a weapon equipped (${weapon?.name})`) ) return;
     const weaponUuid = `Actor.${mtok.actorId}.Item.${weapon._id}`;
 
     // World settings: restored as they were at the end.
@@ -45,8 +45,8 @@ export default {
       if ( before !== true ) await game.settings.set("${MODULE_ID}", "hitChance", true);
       return { gm: game.user.isGM, owner: !!item?.isOwner, active: !!game.modules.get("${MODULE_ID}")?.api?.active, before };`,
       { scene: sceneId, weapon: weaponUuid });
-    ctx.log(`client joueur : ${JSON.stringify(who)}`);
-    if ( !ctx.expect(!who.gm && who.owner && who.active, "un client joueur propriétaire du Mage, le Core actif") ) return;
+    ctx.log(`player client: ${JSON.stringify(who)}`);
+    if ( !ctx.expect(!who.gm && who.owner && who.active, "a player client owning the Mage, the Core active") ) return;
     if ( who.before !== true ) {
       ctx.restorePlayer(`await game.settings.set("${MODULE_ID}", "hitChance", ${JSON.stringify(who.before)}); return true;`);
     }
@@ -71,34 +71,34 @@ export default {
       await ctx.engine("setting", { key: "hitChancePlayers", value: level });
       await pause(1500);
       const b = await badge();
-      ctx.log(`${label} : ${JSON.stringify(b)}`);
-      if ( b.error ) throw new Error(`aperçu chez le joueur : ${b.error}`);
+      ctx.log(`${label}: ${JSON.stringify(b)}`);
+      if ( b.error ) throw new Error(`preview at the player's: ${b.error}`);
       return b;
     };
     const kinds = b => b.lines.map(l => l.kind);
     const colour = b => b.classes.some(c => ["good", "fair", "poor"].includes(c));
     const acLine = b => b.lines.some(l => (l.kind === "detail") && /\b(AC|CA)\b/.test(l.text));
 
-    const full = await at("full", "pourcentage et CA");
+    const full = await at("full", "percentage and AC");
     ctx.expect(full.shown && kinds(full).includes("percent") && acLine(full),
-      `« pourcentage et CA » : le pourcentage et la CA (${JSON.stringify(full.lines)})`);
+      `« pourcentage et CA »: the percentage and the AC (${JSON.stringify(full.lines)})`);
 
-    const percent = await at("percent", "pourcentage seul");
+    const percent = await at("percent", "percentage only");
     ctx.expect(percent.shown && kinds(percent).includes("percent") && !acLine(percent),
-      `« pourcentage seul » : le pourcentage, pas la CA (${JSON.stringify(percent.lines)})`);
+      `« pourcentage seul »: the percentage, not the AC (${JSON.stringify(percent.lines)})`);
 
-    const quiet = await at("advantage", "avantage et désavantage seuls, sans raison");
-    ctx.expect(!quiet.shown, `« avantage et désavantage seuls », rien à dire : aucune pastille (${JSON.stringify(quiet.lines)})`);
+    const quiet = await at("advantage", "advantage and disadvantage only, without a reason");
+    ctx.expect(!quiet.shown, `« avantage et désavantage seuls », nothing to say: no badge (${JSON.stringify(quiet.lines)})`);
 
     await ctx.call("set-status", { tokenId: mage.id, statusId: "prone", active: true });
     await pause(1500);
-    const prone = await at("advantage", "avantage et désavantage seuls, À terre");
+    const prone = await at("advantage", "advantage and disadvantage only, À terre");
     ctx.expect(prone.shown && kinds(prone).includes("disadvantage"),
-      `« avantage et désavantage seuls », À terre : la ligne Désavantage (${JSON.stringify(prone.lines)})`);
+      `« avantage et désavantage seuls », À terre: the Disadvantage line (${JSON.stringify(prone.lines)})`);
     ctx.expect(!kinds(prone).includes("percent") && !acLine(prone) && !colour(prone),
-      `… sans pourcentage, sans CA, sans couleur (${JSON.stringify(prone.classes)})`);
+      `… no percentage, no AC, no color (${JSON.stringify(prone.classes)})`);
 
-    const off = await at("off", "rien, À terre");
-    ctx.expect(!off.shown, `« rien » : aucune pastille, même À terre (${JSON.stringify(off.lines)})`);
+    const off = await at("off", "nothing, À terre");
+    ctx.expect(!off.shown, `« rien »: no badge, even À terre (${JSON.stringify(off.lines)})`);
   }
 };

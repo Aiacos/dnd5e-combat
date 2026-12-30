@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Alara", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara ou le Zombi absent : non applicable"); return; }
+    if ( !["Alara", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara or the Zombi missing: not applicable"); return; }
     const alara = await ctx.token("Alara");
     const zombi = await ctx.token("Zombi");
     const hp0 = await ctx.hp(zombi);
@@ -40,7 +40,7 @@ export default {
 
     // 1. Magic Resistance.
     const plain = await flame();
-    ctx.expect(/^1d20/.test(formula(plain.save)), `sans Résistance à la magie : 1d20 (${formula(plain.save)})`);
+    ctx.expect(/^1d20/.test(formula(plain.save)), `without Magic Resistance: 1d20 (${formula(plain.save)})`);
     const { data: balor } = await ctx.call("get-compendium-entry", { uuid: BALOR });
     const { _id, folder, ownership, _stats, ...itemData } = balor.items.find(i => i.system?.identifier === "magic-resistance");
     const up = await ctx.call("upsert-actor-item", { actorId: tok.actorId, itemData, match: { path: "system.identifier", value: "magic-resistance" } });
@@ -48,27 +48,27 @@ export default {
     const removeMr = () => ctx.call("remove-embedded-item", { documentType: "Actor", id: tok.actorId, itemId }).catch(() => {});
     ctx.restore(removeMr);
     const resisted = await flame();
-    ctx.expect(/^2d20/.test(formula(resisted.save)), `avec Résistance à la magie : avantage (${formula(resisted.save)})`);
+    ctx.expect(/^2d20/.test(formula(resisted.save)), `with Magic Resistance: advantage (${formula(resisted.save)})`);
     await removeMr();
 
     // 2. Legendary Resistance.
     await ctx.call("update-scene-object", { type: "Token", objectId: zombi.id, data: { "delta.system.resources.legres": { max: 2, spent: 0 } } });
     const spent = async () => (await ctx.call("get-scene-object", { type: "Token", objectId: zombi.id })).data.delta?.system?.resources?.legres?.spent ?? 0;
 
-    ctx.log(`Résistances légendaires posées : dépensées ${await spent()}`);
+    ctx.log(`Legendary Resistances placed: spent ${await spent()}`);
     let kept = null;
     for ( let i = 0; (i < 20) && !(kept?.target?.save && !kept.target.save.success); i++ ) kept = await flame({ legendary: "never" });
-    if ( ctx.expect(kept?.target?.save?.success === false, `consigne « never » : sauvegarde ratée (${kept?.target?.save?.total} contre DD ${kept?.r?.plan?.save?.dc})`) ) {
-      ctx.expect((kept.target.damage?.applied ?? 0) > 0, `les dégâts passent (${kept.target.damage?.applied})`);
-      ctx.expect((await spent()) === 0, "aucune résistance dépensée");
+    if ( ctx.expect(kept?.target?.save?.success === false, `instruction « never »: failed save (${kept?.target?.save?.total} against DC ${kept?.r?.plan?.save?.dc})`) ) {
+      ctx.expect((kept.target.damage?.applied ?? 0) > 0, `the damage goes through (${kept.target.damage?.applied})`);
+      ctx.expect((await spent()) === 0, "no resistance spent");
     }
 
     let saved = null;
     for ( let i = 0; (i < 20) && !saved?.target?.save?.resisted; i++ ) saved = await flame({ legendary: "always" });
-    if ( ctx.expect(saved?.target?.save?.resisted === true, `consigne « always » : l'échec (${saved?.target?.save?.total} contre DD ${saved?.r?.plan?.save?.dc}) devient une réussite`) ) {
-      ctx.expect(saved.target.save.success === true, "la résolution compte la sauvegarde réussie");
-      ctx.expect(!(saved.target.damage?.applied > 0), `Flamme sacrée : pas de dégâts (${saved.target.damage?.applied ?? 0})`);
-      ctx.expect((await spent()) === 1, `une résistance dépensée (${await spent()})`);
+    if ( ctx.expect(saved?.target?.save?.resisted === true, `instruction « always »: the failure (${saved?.target?.save?.total} against DC ${saved?.r?.plan?.save?.dc}) becomes a success`) ) {
+      ctx.expect(saved.target.save.success === true, "the resolution counts the save as successful");
+      ctx.expect(!(saved.target.damage?.applied > 0), `Flamme sacrée: no damage (${saved.target.damage?.applied ?? 0})`);
+      ctx.expect((await spent()) === 1, `one resistance spent (${await spent()})`);
     }
   }
 };

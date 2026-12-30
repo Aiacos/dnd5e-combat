@@ -14,13 +14,13 @@ export default {
     const first = await bright();
     const before = first.saved;
     ctx.restore(() => ctx.call("update-scene", { sceneId, sceneData: { "environment.globalLight.bright": before } }).catch(() => {}));
-    ctx.expect(first.present, "la case « Lumière vive » est dans la configuration de la scène");
-    ctx.expect(first.checked === before, `elle montre la valeur de la scène (${first.checked} / ${before})`);
+    ctx.expect(first.present, "the « Lumière vive » box is in the scene configuration");
+    ctx.expect(first.checked === before, `it shows the scene's value (${first.checked} / ${before})`);
     const on = await bright({ check: true });
-    ctx.expect(on.saved === true, `cochée puis enregistrée : la scène passe en lumière vive (${on.saved})`);
+    ctx.expect(on.saved === true, `ticked then saved: the scene goes to bright light (${on.saved})`);
     const off = await bright({ check: false });
-    ctx.expect(off.saved === false, `décochée puis enregistrée : lumière faible (${off.saved})`);
+    ctx.expect(off.saved === false, `unticked then saved: dim light (${off.saved})`);
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

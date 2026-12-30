@@ -28,13 +28,13 @@ export default {
       const lent = await ctx.ensureItem(ranger, CORDON).catch(() => null);
       if ( lent ) { caster = ranger; itemId = lent; }
     }
-    if ( !caster ) { ctx.log("aucun lanceur du Cordon de flèches sur la scène, ni Player's Handbook pour le prêter : non applicable"); return; }
+    if ( !caster ) { ctx.log("no Cordon de flèches caster on the scene, nor Player's Handbook to lend it: not applicable"); return; }
     // The targets: five hostile SRD 2024 Bandits, placed for the scenario — the engine spares the caster's allies
     // (seen on 2026-11-14: with the Test Arena characters as targets, no save).
     const names = [1, 2, 3, 4, 5].map(n => `Cible du cordon ${n}`);
     const cast = await ctx.cast(Object.fromEntries(names.map(n => [n, "mmBandit00000000"])), { near: caster.name, disposition: -1 });
     const others = names.map(n => cast[n]).filter(Boolean);
-    if ( others.length < 5 ) { ctx.log("pas de fiche de Bandit pour les cinq cibles : non applicable"); return; }
+    if ( others.length < 5 ) { ctx.log("no Bandit sheet for the five targets: not applicable"); return; }
     const grid = await ctx.gridSize();
     const at = await ctx.position(caster);
     const center = { x: at.x + (grid / 2), y: at.y + (grid / 2) };
@@ -50,12 +50,12 @@ export default {
     await api("use", { tokenId: caster.id, itemId, activityType: "utility" }, 500);
     await sleep(1500);
     const placed = (await api("placeRegionAt", center)).result;
-    ctx.expect(placed?.placed, `la sphère du Cordon est posée sur ${caster.name} (${JSON.stringify(placed)})`);
+    ctx.expect(placed?.placed, `the Cordon's sphere is placed on ${caster.name} (${JSON.stringify(placed)})`);
     await sleep(2500);
     const zone = (await regions()).find(r => !before.has(r.id));
-    if ( !ctx.expect(!!zone, "la zone reste sur la scène") ) return;
+    if ( !ctx.expect(!!zone, "the area stays on the scene") ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: zone.id }).catch(() => {}));
-    ctx.expect(!(await ctx.messagesSince(since)).some(m => /Dextérité|Dexterity/i.test(m.flavor ?? "")), "à la pose : aucun projectile");
+    ctx.expect(!(await ctx.messagesSince(since)).some(m => /Dextérité|Dexterity/i.test(m.flavor ?? "")), "at placement: no projectile");
 
     // Five entries: four projectiles, then nothing more.
     const saves = [];
@@ -65,12 +65,12 @@ export default {
       await sleep(5000);
       const save = (await ctx.messagesSince(s0)).find(m => /Dextérité|Dexterity/i.test(m.flavor ?? ""));
       saves.push(!!save);
-      ctx.log(`${t.name} entre : ${save ? `sauvegarde ${save.rolls?.[0]?.total}` : "rien"}`);
-      if ( n === 3 ) ctx.expect(!(await regions()).some(r => r.id === zone.id), "au 4e projectile, la zone prend fin");
+      ctx.log(`${t.name} enters: ${save ? `save ${save.rolls?.[0]?.total}` : "nothing"}`);
+      if ( n === 3 ) ctx.expect(!(await regions()).some(r => r.id === zone.id), "at the 4th projectile, the area ends");
     }
-    ctx.expect(saves.slice(0, 4).every(Boolean), `les quatre premières entrées : une sauvegarde de Dextérité chacune (${saves.join(", ")})`);
-    ctx.expect(!saves[4], "la cinquième : plus de projectile");
+    ctx.expect(saves.slice(0, 4).every(Boolean), `the first four entries: one Dexterity save each (${saves.join(", ")})`);
+    ctx.expect(!saves[4], "the fifth: no projectile left");
     const damage = (await ctx.messagesSince(since)).filter(m => /dégâts|damage/i.test(m.flavor ?? "") && /Cordon/i.test(m.flavor ?? ""));
-    ctx.log(`dégâts : ${damage.map(m => (m.rolls ?? []).map(r => `${r.formula}=${r.total}`).join(" | ")).join(" ; ") || "aucun message (toutes réussies ?)"}`);
+    ctx.log(`damage: ${damage.map(m => (m.rolls ?? []).map(r => `${r.formula}=${r.total}`).join(" | ")).join(" ; ") || "no message (all succeeded?)"}`);
   }
 };

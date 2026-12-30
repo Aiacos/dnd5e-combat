@@ -14,7 +14,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Zombi", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi ou Kaalisti absent : non applicable"); return; }
+    if ( !["Zombi", "Kaalisti"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi or Kaalisti missing: not applicable"); return; }
     const zombie = await ctx.token("Zombi");
     const warlock = await ctx.token("Kaalisti");
     const hp0 = await ctx.hp(zombie);
@@ -30,7 +30,7 @@ export default {
       const up = await ctx.call("upsert-actor-item", { actorId: tok.actorId, itemData, match: { path: "system.identifier", value: "undead-fortitude" } });
       const itemId = up.itemId ?? up.id ?? up.item?._id ?? (await ctx.itemId(zombie.id, "undead-fortitude"));
       ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: tok.actorId, itemId }).catch(() => {}));
-      ctx.log("capacité prêtée depuis le Zombi du Monster Manual");
+      ctx.log("ability lent from the Monster Manual Zombi");
     }
 
     const statuses = async () => new Set((await ctx.effects(zombie)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []));
@@ -57,21 +57,21 @@ export default {
       if ( target.critical ) {
         if ( seenCritical ) continue;
         seenCritical = true;
-        ctx.expect(!save, "coup critique : pas de sauvegarde");
-        ctx.expect((hp === 0) && st.has("dead"), `coup critique : Mort à 0 PV (${hp} PV, ${[...st].join(", ") || "aucun état"})`);
+        ctx.expect(!save, "critical hit: no save");
+        ctx.expect((hp === 0) && st.has("dead"), `critical hit: Mort at 0 HP (${hp} HP, ${[...st].join(", ") || "no status"})`);
         continue;
       }
       seenPlain = true;
-      if ( !ctx.expect(!!save, "touché sans critique : une sauvegarde de Robustesse de la non-vie") ) return;
+      if ( !ctx.expect(!!save, "hit without a critical: one Robustesse de la non-vie save") ) return;
       const { dc } = save.flags["dnd5e-combat"].fortitude;
       const total = save.rolls?.[0]?.total;
       const damage = (messages.find(m => m.type === "damage")?.rolls ?? []).reduce((n, x) => n + (x.total ?? 0), 0);
-      ctx.expect(/constitution|con/i.test(JSON.stringify(save)), "sauvegarde de Constitution");
-      if ( damage ) ctx.expect(dc === 5 + damage, `DD 5 + dégâts subis (${dc}, ${damage} dégâts)`);
+      ctx.expect(/constitution|con/i.test(JSON.stringify(save)), "Constitution save");
+      if ( damage ) ctx.expect(dc === 5 + damage, `DC 5 + damage taken (${dc}, ${damage} damage)`);
       if ( total >= dc ) ctx.expect((hp === 1) && !st.has("dead") && !st.has("unconscious"),
-        `réussie (${total} contre DD ${dc}) : reste à 1 PV, debout (${hp} PV, ${[...st].join(", ") || "aucun état"})`);
-      else ctx.expect((hp === 0) && st.has("dead"), `ratée (${total} contre DD ${dc}) : Mort à 0 PV (${hp} PV, ${[...st].join(", ") || "aucun état"})`);
+        `succeeded (${total} against DC ${dc}): stays at 1 HP, standing (${hp} HP, ${[...st].join(", ") || "no status"})`);
+      else ctx.expect((hp === 0) && st.has("dead"), `failed (${total} against DC ${dc}): Mort at 0 HP (${hp} HP, ${[...st].join(", ") || "no status"})`);
     }
-    ctx.expect(seenPlain, "un Trait de feu touche sans critique (20 essais au plus)");
+    ctx.expect(seenPlain, "a Trait de feu hits without a critical (20 tries at most)");
   }
 };

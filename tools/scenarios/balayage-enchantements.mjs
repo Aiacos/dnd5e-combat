@@ -26,7 +26,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur absent : lancer tools/arene-sorts.mjs"); return; }
+    if ( !tokens.some(t => t.name === "Lanceur") ) { ctx.log("Lanceur missing: run tools/arene-sorts.mjs"); return; }
     const caster = await ctx.token("Lanceur");
     // The target designated before casting: a creature (True Polymorph) or the weapon's bearer (Elemental Weapon, Magic Weapon).
     const target = await ctx.token(tokens.some(t => t.name === "Héros") ? "Héros" : (tokens.some(t => t.name === "Allié") ? "Allié" : "Lanceur"));
@@ -66,7 +66,7 @@ export default {
         }
       }
     }
-    ctx.log(`${items.length} objet(s) à enchantement ou transformation à plusieurs profils`);
+    ctx.log(`${items.length} item(s) with enchantment or transformation with several profiles`);
     const report = [];
 
     for ( const { uuid, data, type } of items ) {
@@ -80,7 +80,7 @@ export default {
         const label = `${id} [${path}]`;
         const started = await ctx.engine("castFromBar", { tokenId: caster.id, itemId, type, sheet: path === "sans-empl.", targetIds: [target.id],
           slot: (spell && (path === "barre") && (level > 0)) ? `spell${level}` : null, x: at.x + ARENE_SORTS.grid, y: at.y }).catch(err => ({ error: err.message }));
-        if ( started.error ) { report.push(`${label} : ${started.error}`); ctx.log(`${label} : ${started.error}`); continue; }
+        if ( started.error ) { report.push(`${label} : ${started.error}`); ctx.log(`${label}: ${started.error}`); continue; }
         let chose = null;
         let saw = false;
         const seen = new Set();
@@ -130,11 +130,11 @@ export default {
           .filter(e => !/boss-loot-assets-premium/.test(String(e.text ?? "")));
         if ( errors.length ) problems.push(`erreur console : ${String(errors[0].text).slice(0, 120)}`);
         const note = used ? `profil reçu ${got === chose ? "= choisi" : got}` : `suite attendue (fenêtres : ${[...seen].join(" | ") || "aucune"})`;
-        ctx.expect(!problems.length, `${label} : ${problems.length ? problems.join(" ; ") : note}`);
+        ctx.expect(!problems.length, `${label}: ${problems.length ? problems.join(" ; ") : note}`);
         report.push(`${label} : ${problems.length ? problems.join(" ; ") : "ok"}`);
         await tidy();
       }
     }
-    ctx.log(`rapport : ${report.filter(r => !r.endsWith(": ok")).length} ligne(s) en défaut sur ${report.length}`);
+    ctx.log(`report: ${report.filter(r => !r.endsWith(": ok")).length} faulty line(s) out of ${report.length}`);
   }
 };

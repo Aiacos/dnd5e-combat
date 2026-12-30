@@ -26,9 +26,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const phb = await ctx.call("run-script", { code: `return !!game.modules.get("dnd-players-handbook")?.active;` });
-    if ( phb?.result !== true ) { ctx.log("dnd-players-handbook inactif : non applicable"); return; }
+    if ( phb?.result !== true ) { ctx.log("dnd-players-handbook inactive: not applicable"); return; }
     const wizard = await ctx.token("Magicien");
     const grid = await ctx.gridSize();
     const home = await ctx.position(wizard);
@@ -49,7 +49,7 @@ export default {
         .catch(err => ({ error: err.message }));
       await pause(3000);
       const tok = s?.tokens?.[0] ?? null;
-      if ( !ctx.expect(!!tok, `${label} niveau ${level} : invoqué (${s?.error ?? tok?.name})`) ) continue;
+      if ( !ctx.expect(!!tok, `${label} level ${level}: summoned (${s?.error ?? tok?.name})`) ) continue;
       const r = (await ctx.call("run-script", { code: `
         const { multiattackOf } = await import("/modules/dnd5e-combat/scripts/adapter/monsters/multiattack.mjs");
         const a = canvas.tokens.get(args.t)?.actor;
@@ -59,12 +59,12 @@ export default {
         // Plan keys (name:rend, id:<item id>, kind:attack): an id key is shown with its item's name.
         const names = first.map(g => [g.n, (g.refs ?? []).map(k => k.startsWith("id:") ? (a.items.get(k.slice(3))?.name ?? k) : k).join("|")]);
         return { level: a.flags.dnd5e?.summon?.level ?? null, hasPlan: !!plan, groups: names };`, args: { t: tok.id } }))?.result ?? null;
-      ctx.log(`${label} niveau ${level} (${tok.name}) : ${JSON.stringify(r)}`);
-      ctx.expect(r?.level === level, `${label} niveau ${level} : flags.dnd5e.summon.level = ${r?.level}`);
-      if ( !ctx.expect(r?.hasPlan, `${label} niveau ${level} : le moteur lit un plan d'Attaques multiples`) ) continue;
+      ctx.log(`${label} level ${level} (${tok.name}): ${JSON.stringify(r)}`);
+      ctx.expect(r?.level === level, `${label} level ${level}: flags.dnd5e.summon.level = ${r?.level}`);
+      if ( !ctx.expect(r?.hasPlan, `${label} level ${level}: the engine reads a Multiattack plan`) ) continue;
       // The group of the summon-level count: the one whose item matches (Rend, Slam), or the first one.
       const group = (ref ? r.groups.find(([, n]) => ref.test(n)) : null) ?? r.groups[0];
-      ctx.expect(group?.[0] === want, `${label} niveau ${level} : ${want} attaque(s)${ref ? ` (${ref.source})` : ""} (${JSON.stringify(group)})`);
+      ctx.expect(group?.[0] === want, `${label} level ${level}: ${want} attack(s)${ref ? ` (${ref.source})` : ""} (${JSON.stringify(group)})`);
     }
   }
 };

@@ -57,7 +57,7 @@ export default {
     ctx.expect(!!target, `the Zombi is the target of the replay (${r.targets.map(t => t.name).join(", ")})`);
     if ( !target ) return;
     const { dc } = r.plan.save;
-    ctx.expect(target.save?.total !== null && target.save?.success === (target.save?.total >= dc), `save ${target.save?.total} against DC ${dc}: ${target.save?.success ? "réussie" : "ratée"}`);
+    ctx.expect(target.save?.total !== null && target.save?.success === (target.save?.total >= dc), `save ${target.save?.total} against DC ${dc}: ${target.save?.success ? "succeeded" : "failed"}`);
     const after = await ctx.hp(zombi);
     const total = atCast + (target.damage?.applied ?? 0);
     ctx.expect(hp1 - after === total, `HP read on the token ${hp1} → ${after}, = ${atCast} (placing) + ${target.damage?.applied ?? 0} (replay)`);

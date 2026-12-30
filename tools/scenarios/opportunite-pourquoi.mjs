@@ -32,7 +32,7 @@ export default {
     // 1. The reason, without saying anything.
     const silent = await ctx.engine("missedOpportunities", { tokenId: rogue.id, point: away });
     const z = silent.find(m => m.name === zombi.name);
-    ctx.expect(z?.reason === "notHostile" && z.notice === true, `Zombi Neutre : raison « notHostile », à dire au MJ (${JSON.stringify(silent)})`);
+    ctx.expect(z?.reason === "notHostile" && z.notice === true, `Zombi Neutre: reason « notHostile », to be told to the GM (${JSON.stringify(silent)})`);
 
     // 2. Like a real movement: the GM alert, only once.
     const count = () => script(`return game.messages.contents.filter(m => { const a = m.flags?.["dnd5e-combat"]?.gmAlert;
@@ -41,11 +41,11 @@ export default {
     await ctx.engine("missedOpportunities", { tokenId: rogue.id, point: away, explain: true });
     await pause(1500);
     const after = await count();
-    ctx.expect(after === before + 1, `une alerte MJ nomme le Roublard et le Zombi (${before} → ${after})`);
+    ctx.expect(after === before + 1, `a GM alert names the Roublard and the Zombi (${before} → ${after})`);
     await ctx.engine("missedOpportunities", { tokenId: rogue.id, point: away, explain: true });
     await pause(1500);
     const again = await count();
-    ctx.expect(again === after, `rejoué dans le même combat : pas de seconde alerte (${after} → ${again})`);
+    ctx.expect(again === after, `replayed in the same combat: no second alert (${after} → ${again})`);
 
     // 3. Hostile: the attack is offered, no reason is given.
     await script(`await canvas.scene.tokens.get(args.id).update({ disposition: -1 }); return true;`, { id: zombi.id });
@@ -53,6 +53,6 @@ export default {
     const threats = await ctx.engine("threats", { tokenId: rogue.id, point: away });
     const hostile = await ctx.engine("missedOpportunities", { tokenId: rogue.id, point: away });
     ctx.expect(threats.includes(zombi.name) && !hostile.some(m => m.name === zombi.name),
-      `Zombi Hostile : il menace, sans raison donnée (menaces : ${threats.join(", ") || "aucune"} ; raisons : ${JSON.stringify(hostile)})`);
+      `Zombi Hostile: it threatens, with no reason given (threats: ${threats.join(", ") || "none"}; reasons: ${JSON.stringify(hostile)})`);
   }
 };

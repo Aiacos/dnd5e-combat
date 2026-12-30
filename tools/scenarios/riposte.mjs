@@ -40,7 +40,7 @@ export default {
     await pause(800);
     const items = (await ctx.call("get-actor", { actorId: zombi.actorId })).items ?? [];
     const weapon = items.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Zombi a une attaque au corps à corps (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Zombi has a melee attack (${weapon?.name})`) ) return;
 
     /** The Zombie strikes until it hits; returns the resolution and the messages that followed. */
     const strike = async prepare => {
@@ -64,15 +64,15 @@ export default {
     await ctx.settle(cast.usageMessageId).catch(() => null);
     await pause(1200);
     const shields = await newEffects();
-    ctx.expect(shields.length === 1, `un seul bouclier posé sur le Magicien (${shields.map(e => e.name).join(", ")})`);
+    ctx.expect(shields.length === 1, `a single shield placed on the Magicien (${shields.map(e => e.name).join(", ")})`);
     const hit = await strike(() => ctx.setHp(mage, mageHp));
-    if ( !ctx.expect(!!hit, "le Zombi touche le Magicien (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit, "the Zombi hits the Magicien (20 tries at most)") ) return;
     const card = hit.messages.find(m => m.flags?.["dnd5e-combat"]?.retaliation?.item === "fire-shield");
-    ctx.expect(!!card, `carte de riposte du Bouclier de feu (${card ? "présente" : "absente"})`);
+    ctx.expect(!!card, `Bouclier de feu riposte card (${card ? "present" : "missing"})`);
     const lost = zombiHp - hit.zombi;
-    ctx.expect(lost >= 2 && lost <= 16, `le Zombi subit 2d8 de feu : ${lost} PV perdus`);
+    ctx.expect(lost >= 2 && lost <= 16, `the Zombi takes 2d8 fire: ${lost} HP lost`);
     const logged = (hit.r.log ?? []).find(l => l.kind === "retaliation");
-    ctx.expect(!!logged, "la riposte est journalisée dans la résolution de l'attaque (annulable avec elle)");
+    ctx.expect(!!logged, "the riposte is logged in the attack's resolution (undoable with it)");
     await clearNew();
     await pause(600);
 
@@ -91,15 +91,15 @@ export default {
     };
     await armor();
     const trace = (await newEffects()).find(e => e.flags?.["dnd5e-combat"]?.trace);
-    ctx.expect(!!trace, `trace posée sur le Magicien (${trace?.name ?? "aucune"}, durée ${trace?.duration?.value ?? "?"} s)`);
+    ctx.expect(!!trace, `mark placed on the Magicien (${trace?.name ?? "none"}, duration ${trace?.duration?.value ?? "?"} s)`);
     const hit2 = await strike(armor);
-    if ( !ctx.expect(!!hit2, "le Zombi touche le Magicien sous l'Armure (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!hit2, "the Zombi hits the Magicien under the Armure (20 tries at most)") ) return;
     const card2 = hit2.messages.find(m => m.flags?.["dnd5e-combat"]?.retaliation?.item === "armor-of-agathys");
-    ctx.expect(!!card2, `carte de riposte de l'Armure d'Agathys (${card2 ? "présente" : "absente"})`);
-    ctx.expect(zombiHp - hit2.zombi === 5, `le Zombi subit 5 dégâts de froid (${zombiHp - hit2.zombi})`);
+    ctx.expect(!!card2, `Armure d'Agathys riposte card (${card2 ? "present" : "missing"})`);
+    ctx.expect(zombiHp - hit2.zombi === 5, `the Zombi takes 5 cold damage (${zombiHp - hit2.zombi})`);
     const temp = await tempOf();
     const still = (await newEffects()).some(e => e.flags?.["dnd5e-combat"]?.trace);
-    ctx.expect(still === (temp > 0), `trace ${still ? "toujours là" : "tombée"}, PV temporaires restants : ${temp}`);
+    ctx.expect(still === (temp > 0), `mark ${still ? "still there" : "dropped"}, temporary HP left: ${temp}`);
 
     // 3. Armor of Agathys at level 3 (session feedback, 2026-10-08): "the Temporary Hit Points and the cold damage increase
     // by 5 for each spell slot level above 1st" — 15 damage. The level goes through the spell slot (`spell.slot`,
@@ -117,9 +117,9 @@ export default {
     };
     await armor3();
     const trace3 = (await newEffects()).find(e => e.flags?.["dnd5e-combat"]?.trace);
-    ctx.expect(trace3?.flags?.dnd5e?.scaling === 2, `trace au niveau 3 (scaling ${trace3?.flags?.dnd5e?.scaling ?? "?"})`);
+    ctx.expect(trace3?.flags?.dnd5e?.scaling === 2, `mark at level 3 (scaling ${trace3?.flags?.dnd5e?.scaling ?? "?"})`);
     const hit3 = await strike(armor3);
-    if ( !ctx.expect(!!hit3, "le Zombi touche le Magicien sous l'Armure de niveau 3 (20 essais au plus)") ) return;
-    ctx.expect(zombiHp - hit3.zombi === 15, `le Zombi subit 15 dégâts de froid (${zombiHp - hit3.zombi})`);
+    if ( !ctx.expect(!!hit3, "the Zombi hits the Magicien under the level 3 Armure (20 tries at most)") ) return;
+    ctx.expect(zombiHp - hit3.zombi === 15, `the Zombi takes 15 cold damage (${zombiHp - hit3.zombi})`);
   }
 };

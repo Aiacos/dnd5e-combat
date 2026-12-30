@@ -24,7 +24,7 @@ export default {
     const spellId = await ctx.ensureItem(mage, "Compendium.dnd-players-handbook.spells.Item.phbsplSpiritGuar");
     const spell = ((await ctx.call("get-actor", { actorId: mage.actorId })).items ?? []).find(i => (i._id === spellId) || (i.system?.identifier === "spirit-guardians"));
     const v3 = !!spell?.system?.activities?.tevaatMC9LZxVPLS;
-    if ( v3 ) ctx.log("forme 3.0.0 : zone posée par « Cast Spell », sauvegarde rejouée à la pose");
+    if ( v3 ) ctx.log("form 3.0.0: zone placed by « Cast Spell », save replayed on placement");
     const mPos = await ctx.position(mage);
     await ctx.call("move-token", { tokenId: zombi.id, x: mPos.x - 2 * grid, y: mPos.y, elevation: mPos.elevation });
     await ctx.setHp(zombi, 100);
@@ -32,7 +32,7 @@ export default {
     const center = { x: mPos.x + grid / 2, y: mPos.y + grid / 2 };
     const used = await ctx.use({ tokenId: mage.id, identifier: "spirit-guardians", ...(v3 ? { activityId: "tevaatMC9LZxVPLS" } : { activityType: "save" }), consume: false,
       area: { shape: "circle", ...center, radius: 3.5 * grid } });
-    ctx.expect(used.used && !!used.regionId, "Esprits gardiens posés");
+    ctx.expect(used.used && !!used.regionId, "Esprits gardiens placed");
     if ( used.regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: used.regionId }).catch(() => {}));
     ctx.restore(async () => {
       const actor = await ctx.call("get-actor", { actorId: mage.actorId });
@@ -54,11 +54,11 @@ export default {
       await new Promise(r => setTimeout(r, 2500));
       replayed = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && (m.flags?.["dnd5e-combat"]?.areaTick?.event === "turnEnd"));
     }
-    ctx.expect(!!replayed, "fin du tour du Zombi dans l'émanation : l'activité rejoue");
+    ctx.expect(!!replayed, "end of the Zombi's turn in the emanation: the activity replays");
     if ( !replayed ) return;
     const r = await ctx.settle(replayed.id);
     const t = r.targets.find(x => x.name === "Zombi");
-    ctx.expect(!!t?.save && (t.save.success === (t.save.total >= r.plan.save.dc)), `sauvegarde ${t?.save?.total} contre DD ${r.plan.save.dc}`);
+    ctx.expect(!!t?.save && (t.save.success === (t.save.total >= r.plan.save.dc)), `save ${t?.save?.total} against DC ${r.plan.save.dc}`);
     // The caster's own allies are spared on every replay (§16.23).
     ctx.expect(!r.targets.some(x => (x.name === "Magicien") || ["Guerrier", "Paladin", "Clerc", "Roublard", "Occultiste", "Ensorceleur"].includes(x.name)),
       `neither the caster nor an ally is affected (${r.targets.map(x => x.name).join(", ")})`);

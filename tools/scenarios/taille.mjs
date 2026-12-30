@@ -16,7 +16,7 @@ export default {
   async run(ctx) {
     await ctx.cast({ [VICTIM]: "mmBanditCaptain0" }, { near: "Kaalisti" });
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Kaalisti") || !tokens.some(t => t.name === VICTIM) ) { ctx.log("Kaalisti ou la cible absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Kaalisti") || !tokens.some(t => t.name === VICTIM) ) { ctx.log("Kaalisti or the target absent: not applicable"); return; }
     const kaalisti = await ctx.token("Kaalisti");
     const victim = await ctx.token(VICTIM);
     const grid = await ctx.gridSize();
@@ -55,7 +55,7 @@ export default {
         felled = (await ctx.hp(victim)) === 0;
       }
     }
-    ctx.expect(felled, `${VICTIM} tombe sous l'épée de Kaalisti${felled ? " — la visée « Taille » s'ouvre à l'écran du MJ" : ""}`);
+    ctx.expect(felled, `${VICTIM} falls to Kaalisti's sword${felled ? " — the « Taille » aim opens on the GM's screen" : ""}`);
     if ( !felled ) return;
 
     await ctx.setHp(victim, 50);
@@ -63,7 +63,7 @@ export default {
       usageConfig: { [MODULE_ID]: { cost: "bonus" } } });
     await ctx.settle(hew.usageMessageId).catch(() => null);
     const spent = await spentOn(hew.usageMessageId);
-    ctx.expect((spent?.before?.bonus === 1) && (spent?.after?.bonus === 0), `Taille : action Bonus ${spent?.before?.bonus} → ${spent?.after?.bonus}`);
-    ctx.expect(spent?.after?.action === spent?.before?.action, `l'action n'est pas débitée une seconde fois (${spent?.before?.action} → ${spent?.after?.action})`);
+    ctx.expect((spent?.before?.bonus === 1) && (spent?.after?.bonus === 0), `Taille: Bonus action ${spent?.before?.bonus} → ${spent?.after?.bonus}`);
+    ctx.expect(spent?.after?.action === spent?.before?.action, `the action is not charged a second time (${spent?.before?.action} → ${spent?.after?.action})`);
   }
 };

@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Alara", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Bramo or the Zombi missing: non applicable"); return; }
+    if ( !["Alara", "Bramo", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Alara, Bramo or the Zombi missing: not applicable"); return; }
     const alara = await ctx.token("Alara");
     const bramo = await ctx.token("Bramo");
     const zombi = await ctx.token("Zombi");

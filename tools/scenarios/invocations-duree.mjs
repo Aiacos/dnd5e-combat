@@ -12,7 +12,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Paladin"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Paladin requis : non applicable"); return; }
+    if ( !["Magicien", "Paladin"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Paladin required: not applicable"); return; }
     await ctx.closeWindowsAfter();   // « Look of the summon » (DAS Animations) opens for the hand and the steed
     const [mage, paladin] = await Promise.all(["Magicien", "Paladin"].map(n => ctx.token(n)));
     const hand = await ctx.ensureItem(mage, SPELLS + "phbsplMageHand00");
@@ -32,25 +32,25 @@ export default {
 
     const h = await ctx.engine("summonAt", { tokenId: mage.id, itemId: hand, x: pos.x + grid, y: pos.y + grid });
     const ht = h.tokens?.[0];
-    if ( !ctx.expect(!!ht, "la Main du mage est invoquée") ) return;
+    if ( !ctx.expect(!!ht, "the Main du mage is summoned") ) return;
     summoned.push(ht.id);
     await pause(1500);
     const at = await expiresAt(ht.id);
-    ctx.expect(at === t0 + 60, `heure de fin notée : dans ${at === null ? "—" : at - t0} s (attendu 60)`);
+    ctx.expect(at === t0 + 60, `end time noted: in ${at === null ? "—" : at - t0} s (expected 60)`);
     await ctx.engine("advanceTime", { seconds: 30 });
     await pause(1500);
-    ctx.expect(await present(ht.id), "30 secondes plus tard, elle est là");
+    ctx.expect(await present(ht.id), "30 seconds later, it is there");
     await ctx.engine("advanceTime", { seconds: 31 });
     await pause(2500);
-    ctx.expect(!(await present(ht.id)), "61 secondes plus tard, elle est partie");
+    ctx.expect(!(await present(ht.id)), "61 seconds later, it is gone");
 
-    if ( !steed ) { ctx.log("Paladin sans Appel de destrier : partie monture sautée"); return; }
+    if ( !steed ) { ctx.log("Paladin without Appel de destrier: mount part skipped"); return; }
     const ppos = await ctx.position(paladin);
     const s = await ctx.engine("summonAt", { tokenId: paladin.id, itemId: steed, x: ppos.x + (2 * grid), y: ppos.y });
     const st = s.tokens?.[0];
-    if ( !ctx.expect(!!st, "la monture est invoquée") ) return;
+    if ( !ctx.expect(!!st, "the mount is summoned") ) return;
     summoned.push(st.id);
     await pause(1500);
-    ctx.expect((await expiresAt(st.id)) === null, "la monture (durée instantanée) n'a pas d'heure de fin");
+    ctx.expect((await expiresAt(st.id)) === null, "the mount (instantaneous duration) has no end time");
   }
 };

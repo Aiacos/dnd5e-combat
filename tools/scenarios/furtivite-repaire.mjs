@@ -28,7 +28,7 @@ export default {
     const near = t => Math.hypot(t.x - 1250, t.y - 1350);
     const bandits = tokens.filter(t => t.name === "Bandit").sort((a, b) => near(a) - near(b)).slice(0, 2);
     const mage = tokens.find(t => t.name === "Magicien");
-    if ( !mage || (bandits.length < 2) ) { ctx.log("Magicien ou les deux Bandits absents : non applicable"); return; }
+    if ( !mage || (bandits.length < 2) ) { ctx.log("Magicien or the two Bandits missing: not applicable"); return; }
     for ( const [i, b] of bandits.entries() ) {
       const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: b.id });
       ctx.restore(() => ctx.call("move-token", { tokenId: b.id, x: data.x, y: data.y, elevation: data.elevation ?? 0 }));
@@ -64,17 +64,17 @@ export default {
     // 1. At the back of the dark room.
     await st("set", { on: true });
     let s = await go(corner);
-    ctx.expect(s.hidden && !s.spottedBy.length, `au fond de la pièce sombre : caché, pas repéré (lumière ${s.light})`);
-    ctx.expect((await seen()).every(v => v === false), "les Bandits ne le voient pas");
+    ctx.expect(s.hidden && !s.spottedBy.length, `at the back of the dark room: hidden, not spotted (light ${s.light})`);
+    ctx.expect((await seen()).every(v => v === false), "the Bandits do not see them");
 
     // 2. Facing them, in complete darkness: they cannot see in the dark.
     s = await go(facing);
-    ctx.expect(s.light === 0, `face aux portes : noir complet (lumière ${s.light})`);
-    ctx.expect(!s.spottedBy.length && !Object.keys(s.views ?? {}).length, `dans le noir complet : aucun test (${JSON.stringify(s.views)})`);
+    ctx.expect(s.light === 0, `facing the doors: total darkness (light ${s.light})`);
+    ctx.expect(!s.spottedBy.length && !Object.keys(s.views ?? {}).length, `in total darkness: no test (${JSON.stringify(s.views)})`);
 
     // 3. In the corridor, in Dim Light: a check on each entry into their view.
     s = await go(corridor);
-    ctx.expect(s.light === 1, `le couloir : lumière faible (lumière ${s.light})`);
+    ctx.expect(s.light === 1, `the corridor: dim light (light ${s.light})`);
     if ( !s.spottedBy.length ) s = await go(corner);
     // A doubt (one failure) from a Bandit, seen at an earlier entry or at the moment it spots the Wizard (two failures).
     let entries = 0, doubted = false;
@@ -83,11 +83,11 @@ export default {
       if ( Object.values(s.views ?? {}).some(v => (v.fails ?? 0) >= 1) ) doubted = true;
       if ( !s.spottedBy.length ) s = await go(corner);
     }
-    ctx.log(`entrées : ${entries}, lumière ${s.light}, état ${JSON.stringify(s.views)}`);
+    ctx.log(`entries: ${entries}, light ${s.light}, state ${JSON.stringify(s.views)}`);
     const tested = Object.values(s.views ?? {}).some(v => v.inView || (v.fails ?? 0) > 0) || doubted || s.spottedBy.length;
-    ctx.expect(tested, "dans le couloir : sa présence est testée (doute ou repérage)");
-    if ( s.spottedBy.length ) ctx.expect(doubted, `repéré (${s.spottedBy.join(", ")}) seulement après un premier doute`);
-    else ctx.log("quatorze entrées sans deux échecs : la Discrétion a tenu (cohérent)");
+    ctx.expect(tested, "in the corridor: their presence is tested (doubt or spotting)");
+    if ( s.spottedBy.length ) ctx.expect(doubted, `spotted (${s.spottedBy.join(", ")}) only after a first doubt`);
+    else ctx.log("fourteen entries without two failures: Discrétion held (consistent)");
 
     // 4. Under the lamp, in front of them: mode reset, spotted at once.
     await st("set", { on: false });
@@ -95,12 +95,12 @@ export default {
     await face(0);
     await st("set", { on: true });
     s = await go(lamp);
-    ctx.expect(s.light === 2, `sous la lampe : pleine lumière (lumière ${s.light})`);
-    ctx.expect(s.spottedBy.length > 0, `devant eux en pleine lumière : repéré aussitôt (${s.spottedBy.join(", ") || "personne"})`);
+    ctx.expect(s.light === 2, `under the lamp: bright light (light ${s.light})`);
+    ctx.expect(s.spottedBy.length > 0, `in front of them in bright light: spotted at once (${s.spottedBy.join(", ") || "nobody"})`);
 
     // 5. Leaving the mode clears the spottings.
     await st("set", { on: false });
     s = await st("state");
-    ctx.expect(!s.hidden && !s.spottedBy.length, "hors du mode furtif : plus caché, plus repéré");
+    ctx.expect(!s.hidden && !s.spottedBy.length, "out of stealth mode: no longer hidden, no longer spotted");
   }
 };

@@ -24,8 +24,8 @@ export default {
       const res = await ctx.call("get-compendium-entry", { uuid: u }).catch(() => null);
       if ( res?.data ) { uuid = u; data = res.data; break; }
     }
-    if ( !data ) { ctx.log("Sanctuaire de dame Nature introuvable (ni Manuel ni SRD 6.1) : non applicable"); return; }
-    ctx.log(`source : ${uuid}`);
+    if ( !data ) { ctx.log("Sanctuaire de dame Nature not found (neither Handbook nor SRD 6.1): not applicable"); return; }
+    ctx.log(`source: ${uuid}`);
     const actors = [];
     ctx.restore(() => api("diagnosticForget", { uuids: [], dropPack: false, actors }));
     const setting = await api("setting", { key: "dataFixes" });
@@ -34,7 +34,7 @@ export default {
 
     const { _id, folder, ownership, _stats, ...itemData } = JSON.parse(JSON.stringify(data));
     itemData._stats = { compendiumSource: uuid };
-    ctx.expect(!(itemData.effects ?? []).length, `la donnée du compendium n'a aucun effet (${(itemData.effects ?? []).length})`);
+    ctx.expect(!(itemData.effects ?? []).length, `the compendium data has no effect (${(itemData.effects ?? []).length})`);
     const brutal = await ctx.call("get-compendium-entry", { uuid: BRUTAL }).catch(() => null);
     const items = [itemData];
     if ( brutal?.data ) {
@@ -54,7 +54,7 @@ export default {
       flags: { [MODULE_ID]: { scenario: "donnees-sanctuaire-nature" } }, items } });
     const actorId = created.id ?? created.actorId ?? created.actor?._id;
     if ( actorId ) actors.push(actorId);
-    if ( !ctx.expect(!!actorId, "acteur créé avec l'aptitude") ) return;
+    if ( !ctx.expect(!!actorId, "actor created with the feature") ) return;
 
     let item = null;
     for ( let i = 0; i < 40; i++ ) {
@@ -63,14 +63,14 @@ export default {
       if ( (item?.effects ?? []).length >= 4 ) break;
     }
     const effects = item?.effects ?? [];
-    ctx.log(`effets : ${effects.map(e => `${e.name} [${(e.statuses ?? []).join(",")}] ${(e.system?.changes ?? []).map(c => c.value).join(",")}`).join(" | ") || "aucun"}`);
-    ctx.expect(effects.length === 4, `quatre effets « Nature's Ward » recréés (${effects.length})`);
+    ctx.log(`effects: ${effects.map(e => `${e.name} [${(e.statuses ?? []).join(",")}] ${(e.system?.changes ?? []).map(c => c.value).join(",")}`).join(" | ") || "none"}`);
+    ctx.expect(effects.length === 4, `four « Nature's Ward » effects recreated (${effects.length})`);
     for ( const [activity, [effectId, type]] of Object.entries(LANDS) ) {
       const effect = effects.find(e => e._id === effectId);
       ctx.expect(!!effect && (effect.statuses ?? []).includes("coverHalf") && (effect.system?.changes ?? []).some(c => c.value === type),
-        `${effect?.name ?? effectId} : abri partiel et Résistance (${type})`);
+        `${effect?.name ?? effectId}: partial cover and Resistance (${type})`);
       const ids = (item?.system?.activities?.[activity]?.effects ?? []).map(e => e._id);
-      ctx.expect((ids.length === 1) && (ids[0] === effectId), `l'activité ${item?.system?.activities?.[activity]?.name ?? activity} ne pose que son effet (${ids.join(", ")})`);
+      ctx.expect((ids.length === 1) && (ids[0] === effectId), `the ${item?.system?.activities?.[activity]?.name ?? activity} activity places only its effect (${ids.join(", ")})`);
     }
     if ( brutal?.data ) {
       let strike = null;
@@ -80,7 +80,7 @@ export default {
         await pause(500);
       }
       const ids = (strike?.system?.activities?.MP1qQsApCj19F2M5?.effects ?? []).map(e => e._id);
-      ctx.expect((ids.length === 1) && (ids[0] === "Q0ou16II1WEcCdyW"), `Coup brutal : « Sundering Blow » ne cite plus que « Sundered » (${ids.join(", ")})`);
+      ctx.expect((ids.length === 1) && (ids[0] === "Q0ou16II1WEcCdyW"), `Coup brutal: « Sundering Blow » now cites only « Sundered » (${ids.join(", ")})`);
     }
     {
       let all = [];
@@ -92,14 +92,14 @@ export default {
       }
       const shell = all.find(it => it.system?.identifier === "antilife-shell");
       const dispel = all.find(it => it.system?.identifier === "dispel-evil-and-good");
-      if ( shell ) ctx.expect((shell.effects ?? []).some(e => e._id === "IrE5td3goSQtcc0U"), "Coquille antivie : son effet recréé");
-      if ( dispel ) ctx.expect(!(dispel.system?.activities?.["0vS3We98acymzUXC"]?.effects ?? []).length, "Dissipation du mal et du bien : « Cast » ne cite plus d'effet absent");
+      if ( shell ) ctx.expect((shell.effects ?? []).some(e => e._id === "IrE5td3goSQtcc0U"), "Coquille antivie: its effect recreated");
+      if ( dispel ) ctx.expect(!(dispel.system?.activities?.["0vS3We98acymzUXC"]?.effects ?? []).length, "Dissipation du mal et du bien: « Cast » no longer cites a missing effect");
     }
     if ( uuid.includes("dnd-players-handbook") ) {
       const scan = await api("diagnosticScan", { checks: ["phb3-items"] });
       const mine = (scan["phb3-items"] ?? []).filter(t => t.root?.uuid === `Actor.${actorId}`);
-      ctx.log(`phb3-items : ${mine.map(t => t.text).join(" | ") || "rien"}`);
-      ctx.expect(!mine.length, "« Aptitudes et sorts du Manuel 3.0.0 » ne propose pas de remplacer les objets corrigés");
+      ctx.log(`phb3-items: ${mine.map(t => t.text).join(" | ") || "nothing"}`);
+      ctx.expect(!mine.length, "« Aptitudes et sorts du Manuel 3.0.0 » does not offer to replace the corrected items");
     }
   }
 };

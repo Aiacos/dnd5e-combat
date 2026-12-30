@@ -17,9 +17,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Magicien", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Clerc ou Zombi absent : non applicable"); return; }
+    if ( !["Magicien", "Clerc", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Magicien, Clerc or Zombi missing: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const mage = await ctx.token("Magicien");
     const clerc = await ctx.token("Clerc");
@@ -55,12 +55,12 @@ export default {
 
     // 1. Tasha's Hideous Laughter, the Player's Handbook one: replayed on damage.
     const hl = await until(laughter, { targetTokenIds: [zombi.id] });
-    if ( ctx.expect(!!hl, "Fou rire de Tasha (PHB) : le Zombi rate sa sauvegarde (20 essais au plus)") ) {
+    if ( ctx.expect(!!hl, "Fou rire de Tasha (PHB): the Zombi fails its save (20 tries at most)") ) {
       const since = await ctx.lastMessageId();
       await ctx.engine("hurt", { tokenId: zombi.id, amount: 1 });
       await pause(3000);
       const resave = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.resave?.moment === "isDamaged");
-      ctx.expect(!!resave, "blessé, le Zombi rejoue sa sauvegarde (message « resave », moment isDamaged)");
+      ctx.expect(!!resave, "hurt, the Zombi repeats its save (« resave » message, moment isDamaged)");
       if ( resave ) await ctx.settle(resave.id).catch(() => null);
     }
     await endConcentration();
@@ -70,10 +70,10 @@ export default {
     // 2. Slow: replayed at the end of each of the target's turns.
     const box = await ctx.box(zombi);
     const sl = await until(slow, { targetTokenIds: [zombi.id], area: { shape: "rectangle", ...box } });
-    if ( ctx.expect(!!sl, "Lenteur : le Zombi rate sa sauvegarde (20 essais au plus)") ) {
+    if ( ctx.expect(!!sl, "Lenteur: the Zombi fails its save (20 tries at most)") ) {
       // The spell's own effect, by its name: in combat, other effects (turn statuses) appear on the Zombi.
       const slowed = async () => (await newEffects(zombi)).some(e => /Slowed|Ralenti|Lent/i.test(e.name ?? ""));
-      ctx.expect(await slowed(), "le Zombi porte l'effet de Lenteur");
+      ctx.expect(await slowed(), "the Zombi carries the Lenteur effect");
       await ctx.startCombat([mage, zombi]);
       const since = sl.origin;
       let resaves = 0;
@@ -91,10 +91,10 @@ export default {
         resaves++;
         await pause(800);
         const still = await slowed();
-        if ( t.save.success ) { ctx.expect(!still, `fin de tour, sauvegarde réussie (${t.save.total}) : la Lenteur tombe`); removed = !still; }
-        else ctx.expect(still, `fin de tour, sauvegarde ratée (${t.save.total}) : la Lenteur reste`);
+        if ( t.save.success ) { ctx.expect(!still, `end of turn, save succeeded (${t.save.total}): the Lenteur drops`); removed = !still; }
+        else ctx.expect(still, `end of turn, save failed (${t.save.total}): the Lenteur stays`);
       }
-      ctx.expect(resaves > 0, `au moins une sauvegarde rejouée en fin de tour (${resaves})`);
+      ctx.expect(resaves > 0, `at least one save repeated at the end of a turn (${resaves})`);
       await ctx.endCombat();   // waits for the effects V14 expired: the cleanup below must not delete them a second time
     }
     await endConcentration();
@@ -108,11 +108,11 @@ export default {
     if ( cast.usageMessageId ) await ctx.settle(cast.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
     await pause(1500);
     const warded = async () => (await newEffects(clerc)).some(e => /Warded|Protégé|Sanctua/i.test(e.name ?? ""));
-    if ( ctx.expect(await warded(), "Sanctuaire : le Clerc porte l'effet du sort") ) {
+    if ( ctx.expect(await warded(), "Sanctuaire: the Clerc carries the spell's effect") ) {
       const attack = await ctx.use({ tokenId: clerc.id, identifier: "mace", activityType: "attack", targetTokenIds: [zombi.id] });
       await ctx.settle(attack.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2000);
-      ctx.expect(!(await warded()), "le Clerc fait un jet d'attaque : le Sanctuaire cesse");
+      ctx.expect(!(await warded()), "the Clerc makes an attack roll: the Sanctuaire ends");
     }
   }
 };
