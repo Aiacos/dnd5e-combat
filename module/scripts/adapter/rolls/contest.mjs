@@ -21,11 +21,12 @@ const skillBonuses = actor => Object.fromEntries(Object.entries(actor?.system?.s
  * An actor's skill check, with no dialog (the best among `skills`). Returns `{ skill, total }`, or null.
  * @param {Actor5e} actor
  * @param {string[]} skills
+ * @param {(roll: Function) => Promise<Roll[]>} [settle]  Makes the roll and gives it back once what follows the die is over (ROL-190).
  */
-export async function rollContestSkill(actor, skills) {
+export async function rollContestSkill(actor, skills, settle=roll => roll()) {
   const skill = bestSkill(skillBonuses(actor), skills);
   if ( !actor || !skill ) return null;
-  const rolls = await actor.rollSkill({ skill }, { configure: false });
+  const rolls = await settle(() => actor.rollSkill({ skill }, { configure: false }));
   const total = rolls?.[0]?.total;
   return Number.isFinite(total) ? { skill, total } : null;
 }

@@ -3120,6 +3120,7 @@
   "DND5ECOMBAT.Attente.Quoi.Presage": "Présage",
   "DND5ECOMBAT.Attente.Quoi.Heroique": "Inspiration héroïque",
   "DND5ECOMBAT.Attente.Quoi.Choix": "Choix : {item}",
+  "DND5ECOMBAT.Attente.Quoi.Opposition": "Opposition : {item}",
   "DND5ECOMBAT.Attente.Quoi.Fouille": "Fouille : ajouter un dé ?",
   "DND5ECOMBAT.Attente.Avis": "Réponse forcée par le MJ",
   "DND5ECOMBAT.Attente.Menu": "Forcer la réponse de {name} ({what})",

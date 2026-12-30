@@ -9,7 +9,7 @@ export const show = v => JSON.stringify(v);
 
 /**
  * `args`: `faces` (the next d20s), `pattern` (the log lines to note), `answer` (`pick0` keeps the roll, `pick1` rerolls the die, null
- * leaves the window alone), `leave` (the page leaves the game instead of answering).
+ * leaves the window alone), `leave` (the page leaves the game instead of answering), `hold` (how long the window stays open first, ms).
  */
 export const WATCH = `
   window.__dasLate?.stop?.();
@@ -32,7 +32,7 @@ export const WATCH = `
       job.answered = Date.now();
       if ( args.leave ) return game.socket.disconnect();
       if ( args.answer ) app.element.querySelector('button[data-action="' + args.answer + '"]')?.click();
-    }, ${HOLD_MS});
+    }, args.hold ?? ${HOLD_MS});
   } }, 100);
   job.stop = () => { clearInterval(timer); console.log = write; CONFIG.Dice.randomUniform = dice; };
 `;
@@ -69,10 +69,10 @@ export async function heroicStage(ctx, { settings=[] }={}) {
    * One check. `rolls` and `judges`: the client that rolls the die and the one that logs the verdict (`gm` or `player`); the window is the
    * player's. `start` launches the check. Returns what the player saw and the verdict's lines.
    */
-  const play = async ({ pattern, faces, answer="pick0", leave=false, rolls, judges, start, ms=45000 }) => {
+  const play = async ({ pattern, faces, answer="pick0", leave=false, hold=HOLD_MS, rolls, judges, start, ms=45000 }) => {
     const on = async (client, opts) => client(`${WATCH} return true;`, { pattern, faces: [], answer: null, ...opts });
     await on(gm, { faces: (rolls === gm) ? faces : [] });
-    await on(player, { faces: (rolls === player) ? faces : [], answer, leave });
+    await on(player, { faces: (rolls === player) ? faces : [], answer, leave, hold });
     await start();
     let verdict = null;
     for ( const stop = Date.now() + ms; Date.now() < stop; await pause(400) ) {
