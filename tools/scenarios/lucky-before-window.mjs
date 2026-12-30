@@ -10,7 +10,7 @@
  *  5. Normal clicked: a plain d20, nothing spent, Lucky offered after the roll as before. Window closed: nothing rolled, nothing spent.
  * Scene, actors, messages and settings are put back.
  */
-import { luckStage, noErrors, show } from "../lib/luck-window.mjs";
+import { luckStage, noErrors, pause, show } from "../lib/luck-window.mjs";
 
 const KINDS = ["skill", "ability", "save", "tool", "attack"];
 
@@ -82,8 +82,9 @@ export default {
       await without("death save", { kind: "death" });
       await stage.gm(`await game.actors.get(args.id).update({ "system.attributes.hp.value": 200 }); return true;`, { id: stage.s[who].actor });
 
-      // Fallen at 0 hit points: Prone would give the attack below Disadvantage.
-      for ( const condition of ["unconscious", "prone"] ) await status(who, condition, false);
+      // Fallen at 0 hit points: Prone stays once healed (the engine removes Unconscious itself) and would give the attack below Disadvantage.
+      await pause(1500);
+      await status(who, "prone", false);
 
       // 5. The other ways out of the window.
       for ( const kind of ["skill", "attack"] ) {
