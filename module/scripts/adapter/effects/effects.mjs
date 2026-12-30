@@ -7,7 +7,7 @@
 import { contentOf } from "../content/content.mjs";
 import { originItemOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { englishDescription } from "../monsters/multiattack.mjs";
-import { expiryFromText, namesStatus, nativeLength, startsElsewhere } from "../../core/effects/durations.mjs";
+import { expiryFromOwnText, expiryFromText, namesStatus, nativeLength, startsElsewhere } from "../../core/effects/durations.mjs";
 
 /** On the creation of an effect (`preCreateActiveEffect`, on the client that writes it). Returns the expiration set, or null. */
 export function setRestExpiry(effect) {
@@ -17,6 +17,12 @@ export function setRestExpiry(effect) {
   if ( !rest || effect.duration?.expiry ) return null;
   effect.updateSource({ "duration.expiry": rest });
   return rest;
+}
+
+/** A condition of the rules (Poisoned…), not one of dnd5e's other statuses: "marked", "ethereal", or "cursed", listed as a pseudo-condition. */
+function isRulesCondition(id) {
+  const condition = CONFIG.DND5E.conditionTypes[id];
+  return !!condition && !condition.pseudo;
 }
 
 /**
@@ -29,6 +35,7 @@ export function setRestExpiry(effect) {
  * #492 (§840): so does it over a native length of one round ("1 round", "6 seconds"), when the text ties an ending to the effect; and the
  * start is set again when the effect brings one from elsewhere (a compendium copy: time 0, no combat), or dnd5e ends it at the first turn
  * change, whoever's turn it is (`isExpiryEvent`: no `start.combat`, any turn edge will do).
+ * #510: a status that is not a condition of the rules (marked, cursed) does not stop the effect's own description from being read.
  */
 export function setTextExpiry(effect) {
   if ( effect.parent?.documentName !== "Actor" ) return null;
@@ -54,13 +61,13 @@ export function setTextExpiry(effect) {
   }
   const statuses = Array.from(effect.statuses ?? []);
   // The description of the effect that names its condition is authoritative, even without a duration; otherwise the item.
-  let expiry = namesStatus(effect.description, statuses)
-    ? expiryFromText(effect.description, statuses, { alone: true })
-    : (expiryFromText(effect.description, statuses, { alone: true })
-      ?? expiryFromText(englishDescription(item), statuses)
-      ?? expiryFromText(item.system?.description?.value, statuses));
+  const named = namesStatus(effect.description, statuses);
+  let expiry = expiryFromOwnText(effect.description, statuses, isRulesCondition);
+  if ( !expiry && !named ) {
+    expiry = expiryFromText(englishDescription(item), statuses) ?? expiryFromText(item.system?.description?.value, statuses);
+  }
   // §79: the generic duration is already wrong — the item's text, if it only writes a duration, is worth more than it.
-  if ( !expiry && generic && !namesStatus(effect.description, statuses) ) {
+  if ( !expiry && generic && !named ) {
     expiry = expiryFromText(englishDescription(item), statuses, { fallback: true });
   }
   if ( !expiry ) return null;
