@@ -454,6 +454,7 @@ la sélection sans rien jouer.
 | `furtivite-localisee` | Arène de la vision |  | vibrations : case connue d'une créature cachée, non vue, toujours cachée (#107) |
 | `furtivite-repaire` | Redbrand Hideout [30x20] | §184 §186 | BG3 dans le repaire : pièce sombre, doute puis repéré, pièce éclairée |
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
+| `group-roll-forced-mode-player` | Arène des refus |  | requested roll: a forced Advantage or Disadvantage wins over the opposite mode of the sheet, GM side and player side |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
@@ -1061,6 +1062,5 @@ la sélection sans rien jouer.
 | `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `group-roll-forced-mode-player` | Arène des refus |  | requested roll: a forced Advantage or Disadvantage wins over the opposite mode of the sheet, GM side and player side |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |

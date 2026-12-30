@@ -28,7 +28,7 @@ import { actsFor, fromTrusted } from "../../core/engine/requests.mjs";
 import { normalizeRequest, visibleTo } from "../../core/rolls/group-roll.mjs";
 import { luckDue, rollLost } from "../../core/rolls/luck-before.mjs";
 import {
-  GROUP_FLAG, GROUP_HANDLER, rollArguments, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
+  GROUP_FLAG, GROUP_HANDLER, rollArguments, imposeForcedMode, rollMethodOf, canRoll, testTitle, keyLabel, breakdownOf, requestOf, viewOf, systemModeOf,
   CLOSED_FLAG, isClosed
 } from "../../adapter/rolls/group-roll.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
@@ -638,6 +638,8 @@ export function registerGroupRoll() {
   // The dnd5e card button calls `CONFIG.DND5E.requests[handler](actor, message, data, { event })` (request-message-data.mjs:136);
   // `CONFIG.DND5E` is set by the system's `init`, which runs before the modules'.
   if ( CONFIG.DND5E?.requests ) CONFIG.DND5E.requests[GROUP_HANDLER] = handleCardButton;
+  // The last hook before dnd5e chooses the dice, after those of each roll type, where the engine's rules write their mode.
+  route("dnd5e.preRollV2", (config, dialog, message) => { imposeForcedMode(config, message); }, { always: true, label: "group roll: forced mode not applied" });
   route("dnd5e.postRollConfiguration", onRollConfigured, { always: true, label: "group roll: dice leaving not seen" });
   // Outside, Theater of the Mind included: it is a GM tool, not a rule.
   route("createChatMessage", message => {

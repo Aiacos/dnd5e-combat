@@ -8,7 +8,7 @@
  *  4. the Disadvantage of a Core rule (Frightened), Advantage forced;
  *  5. Combat UI's own window, on the player's client, when that module is on: « Disadvantage » clicked, then the dice.
  * Noted in the log, not checked: Disadvantage ASKED (not forced) against the sheet's Advantage — a plain roll; the button dnd5e's window opens on.
- * Written before its fix. Restores: the effect on both sheets, the cards and rolls, the settings, Combat UI's window, the hooks.
+ * Restores: the effect on both sheets, the cards and rolls, the settings, Combat UI's window, the hooks.
  */
 const MODULE_ID = "dnd5e-combat";
 const EFFECT = "Sheet mode (scenario)";
