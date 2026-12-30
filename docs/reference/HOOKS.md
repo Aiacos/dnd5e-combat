@@ -1159,6 +1159,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 1. teleport: destination _(stop)_
 
+### `dnd5e.transformActorV2`
+
+1. premium data: reaches of a form not fixed
+
 ### `dropCanvasData`
 
 1. factions: token drop _(stop)_
