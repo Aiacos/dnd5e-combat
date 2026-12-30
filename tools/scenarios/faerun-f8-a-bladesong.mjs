@@ -6,7 +6,7 @@
  *  - Bladework (Intelligence for weapon attacks and damage, only when it is the higher): a proficient finesse weapon, Intelligence 8 against
  *    Dexterity 16 (the Dexterity is used), raised to 18 while the song runs (Intelligence), equal (same modifier), lowered again (Dexterity).
  *  - #519: a Versatile weapon alone in hand is not taken in two hands by the engine while the song runs (`api.ui.grip`); both hands once it is over.
- * Not played: the two-handed weapon attack end, and the use regained with Arcane Recovery (a Short Rest window: wired, not played); the
+ * The two-handed attack end is played by issue-519-bladesong-grip-rolls and -window. Not played: the use regained with Arcane Recovery (a Short Rest window: wired, not played); the
  * attack and damage rolls themselves (the activity's ability, to-hit label and `@mod` are read instead).
  * Restores: lent items, the Shield, class level, effects, setting.
  */
