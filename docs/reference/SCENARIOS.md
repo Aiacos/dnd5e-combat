@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1011 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1012 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -602,11 +602,12 @@ la sélection sans rien jouer.
 | `mislead-concentration` |  |  | Mislead: the caster's Invisible ends with his concentration (SUM-19) |
 | `modes` | keep | §17.4 | vol, marche, fouissement : élévation cohérente |
 | `moine` |  | §24 | Arts martiaux, Déluge de coups, main ouverte, Frappe étourdissante, Défense patiente, Pas du vent, Parade |
-| `monster-reach-data` |  |  | Core#523: a missing reach is filled at creation and by the diagnostic, a reach typed by hand stays |
+| `monster-reach-data` |  |  | Core#523: a missing or wrong reach is fixed at creation and by the diagnostic, a reach typed by hand stays |
 | `monster-reach-empty` |  |  | Core#523: dragons whose reach is missing in the compendium attack from their printed reach |
 | `monster-reach-forms` |  |  | Core#523: a form whose reach is missing in the compendium attacks from its printed reach (Wild Shape, Polymorph, dnd5e's transformation) |
 | `monster-reach-others` |  |  | Core#523: the other monsters whose reach is missing in the compendium attack from their printed reach |
 | `monster-reach-right` |  |  | Core#523, controls: monsters whose reach is right attack from their printed reach (Tarrasque, Dragon Turtle's Tail) |
+| `monster-reach-wrong` |  |  | Core#523: monsters whose reach is wrong in the compendium attack from their printed reach |
 | `monstres-toucher` |  | §18.4 | porte de taille (M3) et sauvegarde sœur (M2) |
 | `monture` |  | §490 | monter, déplacement commun, monture contrôlée et ordre, chute (§490, B08) |
 | `morsure-agrippe` |  | §504 | au lieu d'infliger les dégâts, l'attaquant agrippe la cible (DD 11 pour s'échapper) ; ou il inflige les dégâts, sans empoignade (§504, brique B24) |

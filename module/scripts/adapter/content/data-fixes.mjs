@@ -30,7 +30,7 @@ export function dataFixPlanOf(item) {
   // casts it declares for that activity (Wand of Fear: "Fear (18 m Cone)").
   const own = castFixes(contentOf(item).entry?.dataFixes, spellFixesFor(item));
   const source = item.toObject();
-  // Core#523: a monster's attack whose reach is missing, by creature.
+  // Core#523: a monster's attack whose reach is missing or wrong, by creature.
   const fixes = [...(own ?? []), ...((item.actor ? reachFixes(MONSTER_REACHES, source, creatureKeys(item.actor)) : null) ?? [])];
   if ( !fixes.length ) return null;
   const plan = dataFixPlan(source, fixes);
@@ -38,7 +38,7 @@ export function dataFixPlanOf(item) {
 }
 
 /**
- * Core#523: the items of a form (source data), with the reaches missing from its creature. A transformed actor keeps no trace of the
+ * Core#523: the items of a form (source data), with the reaches of its creature missing or wrong in the compendium. A transformed actor keeps no trace of the
  * creature it became: nothing can be fixed once it exists.
  * @param {object[]} items
  * @param {Actor} creature  The creature whose form is taken.
@@ -54,7 +54,7 @@ export function withFormReaches(items, creature) {
   return changed ? fixed : items;
 }
 
-/** Core#523: the creature to transform into — a copy in memory, never written, when one of its reaches is missing. */
+/** Core#523: the creature to transform into — a copy in memory, never written, when one of its reaches is missing or wrong. */
 export function formWithReaches(creature) {
   if ( !dataFixesOn() ) return creature;
   const { items } = creature.toObject();

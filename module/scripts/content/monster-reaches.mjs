@@ -1,10 +1,12 @@
 /**
  * Core#523: melee attacks of Monster Manual creatures (`dnd-monster-manual`, and `actors24` of dnd5e, which shares its ids) whose
- * reach is missing from the compendium while the stat block prints more than 5 ft. dnd5e reads a missing reach as 5 ft: the monster
- * walked next to its target. Only the missing reaches that are wrong are here: a missing reach is most often really 5 ft.
+ * reach is not the one their stat block prints. Most have none at all: dnd5e reads a missing reach as 5 ft, and the monster walked next to
+ * its target. Only the missing reaches that are wrong are here: a missing reach is most often really 5 ft.
  *
- * Keyed by creature ("actor id.item id"), never by identifier: "rend" and "bite" are shared by dozens of creatures. Value: feet.
- * Written only where the field is still empty (adapter/content/data-fixes.mjs).
+ * Keyed by creature ("actor id.item id"), never by identifier: "rend" and "bite" are shared by dozens of creatures. Value, in feet:
+ *   the printed reach                     where the compendium has none; written only while the field is empty
+ *   { wrong, feet }                       where it has another one; written only while the field is still `wrong`
+ * (adapter/content/data-fixes.mjs). A reach typed by hand stays, unless it is the compendium's own wrong value.
  */
 export const MONSTER_REACHES = Object.freeze({
   // Dragons
@@ -28,5 +30,12 @@ export const MONSTER_REACHES = Object.freeze({
   "mmPitFiend000000.mmBite0000000000": 10,
   "mmSpiritNaga0000.mmBite0000000000": 10,
   "mmUmberHulk00000.mmRend0000000000": 10,
-  "mmYuantiMalison2.mmBite0000000000": 10
+  "mmYuantiMalison2.mmBite0000000000": 10,
+  // Another reach than the printed one
+  "mmAboleth0000000.mmTentacle000000": { wrong: 10, feet: 15 },
+  "mmDao00000000000.mmEarthenMaul000": { wrong: 10, feet: 5 },
+  "mmGiantOctopus00.mmTentacles00000": { wrong: 5, feet: 10 },
+  "mmKraken00000000.mmTentacle000000": { wrong: 10, feet: 30 },
+  "mmMimic000000000.mmPseudopod00000": { wrong: 30, feet: 5 },    // dnd5e's own compendium only
+  "mmTyrannosaurusR.mmTail0000000000": { wrong: 10, feet: 15 }    // the Monster Manual only
 });

@@ -17,11 +17,20 @@ const REND = "mmRend0000000000", BITE = "mmBite0000000000";
 
 describe("the table", () => {
   it("names one creature and one item each time, and a reach longer than 5 ft", () => {
-    for ( const [key, feet] of Object.entries(MONSTER_REACHES) ) {
-      expect(key).toMatch(/^[A-Za-z0-9]{16}\.[A-Za-z0-9]{16}$/);
-      expect([10, 15]).toContain(feet);
+    const missing = Object.entries(MONSTER_REACHES).filter(([, v]) => typeof v === "number");
+    for ( const key of Object.keys(MONSTER_REACHES) ) expect(key).toMatch(/^[A-Za-z0-9]{16}\.[A-Za-z0-9]{16}$/);
+    for ( const [, feet] of missing ) expect([10, 15]).toContain(feet);
+    expect(missing).toHaveLength(19);
+  });
+
+  it("a wrong reach says which value it replaces, and another one", () => {
+    const wrong = Object.values(MONSTER_REACHES).filter(v => typeof v !== "number");
+    for ( const v of wrong ) {
+      expect(Object.keys(v).sort()).toEqual(["feet", "wrong"]);
+      expect(v.wrong).toBeGreaterThan(0);
+      expect(v.feet).not.toBe(v.wrong);
     }
-    expect(Object.keys(MONSTER_REACHES)).toHaveLength(19);
+    expect(wrong).toHaveLength(6);
   });
 });
 
@@ -56,6 +65,21 @@ describe("the fix of an attack", () => {
 
   it("an attack put back on the creature with a new id is known by its source", () => {
     expect(written(attack("newId00000000000", { source: BITE }), { source: CREATURE("mmPitFiend000000") })).toBe(10);
+  });
+
+  it("a wrong reach (Kraken, 10 instead of 30): replaced while it is the compendium's, in feet or metres; any other value stays", () => {
+    const kraken = { source: CREATURE("mmKraken00000000") }, TENTACLE = "mmTentacle000000";
+    expect(written(attack(TENTACLE, { reach: 10 }), kraken)).toBe(30);
+    expect(written(attack(TENTACLE, { reach: 3, units: "m" }), kraken)).toBe(9);
+    for ( const reach of [null, 5, 20, 30] ) expect(written(attack(TENTACLE, { reach }), kraken)).toBe(null);
+    expect(written(attack(TENTACLE, { reach: 10 }), { source: CREATURE("mmRoper0000000000") })).toBe(null);
+  });
+
+  it("a reach too long is brought back; the same creature of the other compendium, already right, stays", () => {
+    const mimic = { source: "Compendium.dnd5e.actors24.Actor.mmMimic000000000" };
+    expect(written(attack("mmPseudopod00000", { reach: 30 }), mimic)).toBe(5);
+    expect(written(attack("mmPseudopod00000"), { source: CREATURE("mmMimic000000000") })).toBe(null);
+    expect(written(attack("mmTail0000000000", { reach: 15 }), { source: "Compendium.dnd5e.actors24.Actor.mmTyrannosaurusR" })).toBe(null);
   });
 
   it("only a weapon", () => {

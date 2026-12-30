@@ -4,7 +4,9 @@
  *  2. contrary: the Wolf's Bite (same item id, really 5 ft) stays empty; a reach typed by hand before creation stays;
  *  3. creatures already in a world (created with the setting off): the world diagnostic lists the one with an empty reach, not the one whose
  *     reach was typed by hand; it repairs it, loses nothing, and finds nothing left;
- *  4. the compendium is never written.
+ *  4. a wrong reach (the Kraken's Tentacle, 10 ft instead of 30): replaced at creation, and by the diagnostic on a creature already there;
+ *     another value typed by hand stays;
+ *  5. the compendium is never written.
  * Puts back: the creatures created, the setting, the diagnostic's backup.
  */
 import { MM } from "../lib/creature-stage.mjs";
@@ -14,7 +16,7 @@ const GOLD = "Compendium.dnd5e.actors24.Actor.mmAncientGoldDra";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default {
-  name: "Core#523: a missing reach is filled at creation and by the diagnostic, a reach typed by hand stays",
+  name: "Core#523: a missing or wrong reach is fixed at creation and by the diagnostic, a reach typed by hand stays",
 
   async run(ctx) {
     const script = async (code, args={}) => (await ctx.call("run-script", { waitMs: 30000, args, code }))?.result;
@@ -72,8 +74,26 @@ export default {
     ctx.expect(!(await tasksOf(old)).length, "3. nothing left to fix");
     ctx.expect(Math.abs((await read(hand))[BITE]) !== 10, "3. the reach typed by hand is still there");
 
-    // 4. The compendium.
+    // 4. A wrong reach.
+    const TENTACLE = "mmTentacle000000";
+    const kraken = await read(await make(MM("mmKraken00000000")));
+    ctx.expect(kraken[TENTACLE] === 30, `4. Kraken, Tentacle: 30 ft (${kraken[TENTACLE]})`);
+    const krakenHand = await make(MM("mmKraken00000000"), TENTACLE, 25);
+    ctx.expect((await read(krakenHand))[TENTACLE] === 25, "4. a Kraken whose Tentacle was typed at 25 keeps it");
+    await api("setting", { key: "dataFixes", value: false });
+    const krakenOld = await make(MM("mmKraken00000000"));
+    await api("setting", { key: "dataFixes", value: true });
+    ctx.expect((await read(krakenOld))[TENTACLE] === 10, "4. setting off at creation: the wrong reach stays");
+    ctx.expect(!(await tasksOf(krakenHand)).length, "4. the reach typed by hand is not listed by the diagnostic");
+    const second = await api("diagnosticRepair", { checks: ["data-fixes"], roots: [`Actor.${krakenOld}`] });
+    const backup2 = second?.backup?.uuid ?? second?.backup ?? null;
+    if ( typeof backup2 === "string" ) ctx.restore(() => api("diagnosticForget", { uuids: [backup2], dropPack: true, actors: [] }));
+    await pause(1500);
+    ctx.expect((await read(krakenOld))[TENTACLE] === 30, "4. repaired by the diagnostic: 30 ft");
+    ctx.expect(!(await tasksOf(krakenOld)).length, "4. nothing left to fix");
+
+    // 5. The compendium.
     const pack = await script(`const d = await fromUuid(args.uuid); return d.items.get(args.i)._source.system.range.reach ?? null;`, { uuid: MM("mmPitFiend000000"), i: BITE });
-    ctx.expect(pack === null, `4. the compendium is left as it is (${pack})`);
+    ctx.expect(pack === null, `5. the compendium is left as it is (${pack})`);
   }
 };
