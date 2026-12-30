@@ -26,6 +26,18 @@ export function eligibleReactions(declared, window, { reactionAvailable, incapac
 }
 
 /**
+ * #533: the reactions to damage a creature dealt to itself (its own spell's area). One turned against the source (Hellish Rebuke) would strike the
+ * reactor: not offered. The others stay — they protect it (Absorb Elements) or move it, whoever dealt the damage.
+ * @template {{targetSource?: boolean}} T
+ * @param {T[]} options
+ * @param {boolean} ownDamage  Is the source of the damage the reactor itself?
+ * @returns {T[]}
+ */
+export function againstOthers(options, ownDamage) {
+  return ownDamage ? options.filter(o => !o.targetSource) : options;
+}
+
+/**
  * Core#465: does playing this reaction leave the Reaction? A `free` declaration (Lucky, Ring of Feather Falling) or step (§489: a
  * Parry's riposte) does, unless the step names its own cost (Curving Shot: a Bonus Action), which is then the one paid.
  * @param {{free?: boolean}} declared

@@ -17,6 +17,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { levelHidden } from "./level-gate.mjs";
 import { offersReaction } from "../../core/engine/flow.mjs";
 import { reactionAvailable } from "../../core/turn/turn.mjs";
+import { reactionAvailableAt } from "../../core/turn/reaction-renewal.mjs";
 import { eligibleReactions, attributeTargetsAffordable, costsNoReaction } from "../../core/engine/reaction.mjs";
 import { stepsOf } from "../../core/engine/triggers.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
@@ -69,11 +70,12 @@ export function opportunityBlocked(actor) {
   });
 }
 
-/** Outside combat the Reaction is always available; in combat, the budget says so. */
-export function reactionState(actor) {
+/** Outside combat the Reaction is always available; in combat, the budget says so. `moment` (#531): at the end of a turn, not now. */
+export function reactionState(actor, { moment=null }={}) {
   const combatant = combatantFor(actor);
+  const budget = combatant ? readBudget(combatant) : null;
   return {
-    reactionAvailable: combatant ? reactionAvailable(readBudget(combatant), currentTurnKey()) : true,
+    reactionAvailable: !budget || (moment ? reactionAvailableAt(budget, moment) : reactionAvailable(budget, currentTurnKey())),
     // "Cannot react": Incapacitated, dead, or an effect that forbids it. §501: `reactions.loseOne` — Incapacitated or the effect
     // took only one reaction from it (runtime/turn/reaction-loss.mjs); dead, Unconscious or Petrified, it does not react.
     incapacitated: cannotReact({ statuses: Array.from(actor.statuses ?? []), blocked: reactionsBlocked(actor), loseOne: losesOnlyOneReaction(actor) })
@@ -83,10 +85,10 @@ export function reactionState(actor) {
 /**
  * The reactions an actor can offer, among declarations already retained for the window
  * (runtime/engine/triggers.mjs). One option per `use` step: the item's reaction activity, or the one
- * the step names; `targetSource` = the reaction targets whoever caused the window.
+ * the step names; `targetSource` = the reaction targets whoever caused the window. `moment` (#531): the turn end the window is about.
  */
-export function reactionOptions(actor, window, declarations) {
-  const eligible = eligibleReactions(declarations, window, reactionState(actor));
+export function reactionOptions(actor, window, declarations, { moment=null }={}) {
+  const eligible = eligibleReactions(declarations, window, reactionState(actor, { moment }));
   // Arcana lot 9 (6b): a reduction rolled from a formula, without an activity, paid with the Reaction alone (Heat Tolerant, carried by an
   // effect: the effect's item has no activity of its own for it).
   // Heroes of Faerun F5: a `passive` reduction is no reaction: runtime/damage/passive-reductions.mjs takes it off before the window.
