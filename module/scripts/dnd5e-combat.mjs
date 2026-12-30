@@ -154,6 +154,7 @@ import { registerKindleUi } from "./ui/kindle.mjs";
 import { registerStandingMasteryUi } from "./ui/standing-mastery.mjs";
 import { registerSkillAid } from "./runtime/rolls/skill-aid.mjs";
 import { registerSkillAidUi } from "./ui/skill-aid.mjs";
+import { registerLuckRollUi } from "./ui/luck-roll.mjs";
 import { registerGroupRoll, rollsApi } from "./runtime/rolls/group-roll.mjs";
 import { registerGroupRollUI, openGroupRoll } from "./ui/group-roll.mjs";
 import { registerInlineChecks } from "./ui/inline-check.mjs";
@@ -703,6 +704,7 @@ Hooks.once("init", () => {
   gated(registerKindleUi);   // §52: tinderbox
   gated(registerStandingMasteryUi);   // §537: standing weapon mastery (Tactical Master)
   gated(registerSkillAidUi);   // §113: "Aids" section of a check's roll window
+  gated(registerLuckRollUi);   // #468: « Advantage (Luck Point) » in the d20 roll window
   gated(registerGroupRollUI);   // §242: request window, toolbar die, token HUD, card
   gated(registerSuccessAtCostUI);   // issue #32: GM badge, card buttons and marks
   gated(registerPlayerWaitsUI);   // §290: GM tracking window (who they are waiting for, force)

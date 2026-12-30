@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-179 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+180 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -361,14 +361,15 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 28. effect ending on the caster's action not removed _(MJ)_
 29. help _(MJ)_
 30. group roll: result not processed
-31. tether: not recorded _(MJ)_
-32. single card: roll not folded
-33. GM alert: not posted _(MJ)_
-34. HP cost: not paid _(MJ)_
-35. GM alert: banner not shown
-36. chat log purge _(MJ)_
-37. visual feedback: effect ending
-38. group roll: tracker not opened
+31. group roll: Luck Point not given back _(MJ)_
+32. tether: not recorded _(MJ)_
+33. single card: roll not folded
+34. GM alert: not posted _(MJ)_
+35. HP cost: not paid _(MJ)_
+36. GM alert: banner not shown
+37. chat log purge _(MJ)_
+38. visual feedback: effect ending
+39. group roll: tracker not opened
 
 ### `createCombat`
 
@@ -851,7 +852,8 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 
 ### `dnd5e.postRollConfiguration`
 
-1. group roll: dice leaving not seen
+1. Lucky chosen in the roll window: Luck Point not spent
+2. group roll: dice leaving not seen
 
 ### `dnd5e.postSummon`
 
@@ -1365,15 +1367,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 30. climbing: out-of-combat checks
 31. armor training: shield AC not updated _(MJ)_
 32. granted speed not synced _(MJ)_
-33. combat launch: pause message not shown
-34. combat launch: pending launch not cleared
-35. single card
-36. light chat log
-37. summon permissions: GM alert
-38. chat log purge on load _(MJ)_
-39. floating texts: system texts muted
-40. debug report: errors raised during loading not shown
-41. settings window: late settings taken from Foundry's list
+33. group roll: Luck Point not given back _(MJ)_
+34. combat launch: pause message not shown
+35. combat launch: pending launch not cleared
+36. single card
+37. light chat log
+38. summon permissions: GM alert
+39. chat log purge on load _(MJ)_
+40. floating texts: system texts muted
+41. debug report: errors raised during loading not shown
+42. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 
@@ -1396,6 +1399,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `renderCombatTracker`
 
 1. budget in the tracker
+
+### `renderD20RollConfigurationDialog`
+
+1. Lucky not offered in the roll window
 
 ### `renderItemSheet5e`
 
@@ -1532,10 +1539,11 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. targets released
 3. chained projectiles
 4. GM queue: not refreshed (message changed)
-5. group roll: progress not announced
-6. visual feedback above tokens
-7. success at a cost: card refresh
-8. group roll: tracker not refreshed
+5. group roll: Luck Point not given back _(MJ)_
+6. group roll: progress not announced
+7. visual feedback above tokens
+8. success at a cost: card refresh
+9. group roll: tracker not refreshed
 
 ### `updateCombat`
 

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1033 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1036 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -577,6 +577,9 @@ la sélection sans rien jouer.
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
 | `los-between-levels` | keep |  | a target seen from a rampart is not refused as out of sight (Discord, Kai) |
 | `lot-c12-ravenloft` |  | §447 | Forme ombrale, Toucher de la mort, Courroux sauvage (aura, Représailles, fin), Seconde peau |
+| `lucky-before-return` |  |  | Lucky before the roll: the point of a requested roll that does not count comes back, once (#468) |
+| `lucky-before-save` |  |  | Lucky before the roll: a saving throw asked by a spell, on the player's client (#468) |
+| `lucky-before-window` |  |  | Lucky before the roll: the button in dnd5e's roll window, GM's side and player's side (#468) |
 | `lumiere-vive-scene` |  |  | la case de l'illumination globale dans la configuration de scène |
 | `lumieres-duree` |  | §121 | durée, extinction, huile, torche consumée |
 | `lumieres` |  | §52 §121 | lampe, lanterne sourde, torche par la boîte à amadou |
