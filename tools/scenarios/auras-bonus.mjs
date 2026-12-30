@@ -20,7 +20,7 @@ export default {
     // Missing from `dnd-6`: placed for the scenario from their sheet (Monster Manual 2024, otherwise the dnd5e SRD 2024).
     await ctx.cast({ "Loup": "mmWolf0000000000", "Ours brun": "mmBrownBear00000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
-    if ( !["Loup", "Zombi", "Ours brun", "Alara", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun, Alara ou Bramo absent : non applicable"); return; }
+    if ( !["Loup", "Zombi", "Ours brun", "Alara", "Bramo"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Loup, Zombi, Ours brun, Alara or Bramo missing: not applicable"); return; }
     const wolf = await ctx.token("Loup");
     const zombi = await ctx.token("Zombi");
     const bear = await ctx.token("Ours brun");

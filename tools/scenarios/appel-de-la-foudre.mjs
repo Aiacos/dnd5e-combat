@@ -20,7 +20,7 @@ export default {
       const i = (a.items ?? []).find(x => x.system?.identifier === "call-lightning");
       if ( i ) { caster = t; item = i; break; }
     }
-    if ( !caster || !zombieRef ) { ctx.log("ni lanceur d'Appel de la foudre ni Zombi : non applicable"); return; }
+    if ( !caster || !zombieRef ) { ctx.log("no caster of Appel de la foudre or no Zombi: not applicable"); return; }
     const zombie = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
     const z = await ctx.position(zombie);
@@ -39,28 +39,28 @@ export default {
     await api("use", { tokenId: caster.id, itemId: item._id, extra: { stormy: true } }, 500);
     await sleep(1500);
     const cloudPlaced = (await api("placeRegionAt", center)).result;
-    ctx.expect(cloudPlaced?.placed, `le nuage est posé sur le Zombi (${JSON.stringify(cloudPlaced)})`);
+    ctx.expect(cloudPlaced?.placed, `the cloud is placed on the Zombi (${JSON.stringify(cloudPlaced)})`);
     await sleep(2500);
     let state = (await api("storm", { tokenId: caster.id, itemId: item._id })).result;
-    ctx.expect(!!state?.cloud, `le nuage reste sur la scène (${state?.cloud?.id ?? "aucun"})`);
-    ctx.expect(state?.cloud?.stormy === true, "« orage déjà là » noté sur le nuage");
-    ctx.log("habillage du nuage :", JSON.stringify({ visibility: state?.cloud?.visibility, behaviors: state?.cloud?.behaviors }));
-    ctx.expect(state?.aiming === true, "la visée de l'éclair est ouverte");
+    ctx.expect(!!state?.cloud, `the cloud stays on the scene (${state?.cloud?.id ?? "none"})`);
+    ctx.expect(state?.cloud?.stormy === true, "« orage déjà là » noted on the cloud");
+    ctx.log("cloud dressing:", JSON.stringify({ visibility: state?.cloud?.visibility, behaviors: state?.cloud?.behaviors }));
+    ctx.expect(state?.aiming === true, "the lightning aim is open");
 
     // 2. The bolt on the Zombie.
     const hp0 = await ctx.hp(zombie);
     const struck = (await api("stormStrike", center)).result;
-    ctx.expect(struck?.struck, "l'éclair est posé");
+    ctx.expect(struck?.struck, "the lightning bolt is placed");
     await sleep(7000);
     let messages = await ctx.messagesSince(since);
     const save = messages.find(m => /Dextérité|Dexterity/i.test(m.flavor ?? "") && (m.alias === "Zombi"));
-    ctx.expect(!!save, "le Zombi fait sa sauvegarde de Dextérité");
+    ctx.expect(!!save, "the Zombi makes its Dexterity save");
     const damage = messages.find(m => /dégâts|damage/i.test(m.flavor ?? "") && /Appel|Lightning/i.test(m.flavor ?? ""));
     const formula = JSON.stringify(damage?.rolls ?? []);
-    ctx.expect(formula.includes("3d10 + 1d10"), `dégâts 3d10 + 1d10 de l'orage (${formula.slice(0, 160)})`);
-    ctx.log(`Zombi : ${hp0} → ${await ctx.hp(zombie)} PV`);
+    ctx.expect(formula.includes("3d10 + 1d10"), `3d10 damage + 1d10 from the storm (${formula.slice(0, 160)})`);
+    ctx.log(`Zombi: ${hp0} → ${await ctx.hp(zombie)} HP`);
     state = (await api("storm", { tokenId: caster.id, itemId: item._id })).result;
-    ctx.expect(!!state?.cloud && !state.aiming, "après l'éclair, le nuage est toujours là, la visée fermée");
+    ctx.expect(!!state?.cloud && !state.aiming, "after the lightning bolt, the cloud is still there, the aim closed");
 
     // 3. The recast: no new cloud, a new bolt.
     const cloudId = state?.cloud?.id;
@@ -68,17 +68,17 @@ export default {
     await api("use", { tokenId: caster.id, itemId: item._id }, 500);
     await sleep(2500);
     state = (await api("storm", { tokenId: caster.id, itemId: item._id })).result;
-    ctx.expect(state?.cloud?.id === cloudId, "relancé : le même nuage");
-    ctx.expect(state?.aiming === true, "relancé : la visée de l'éclair s'ouvre, sans pose de nuage");
+    ctx.expect(state?.cloud?.id === cloudId, "cast again: the same cloud");
+    ctx.expect(state?.aiming === true, "cast again: the lightning aim opens, with no cloud placement");
     await api("stormStrike", { x: center.x + (2 * grid), y: center.y });
     await sleep(6000);
     messages = await ctx.messagesSince(since);
-    ctx.expect(messages.some(m => (m.type === "usage") && JSON.stringify(m.flags ?? {}).includes("recast")), "la relance est notée (sans emplacement)");
+    ctx.expect(messages.some(m => (m.type === "usage") && JSON.stringify(m.flags ?? {}).includes("recast")), "the recast is noted (no slot)");
 
     // 4. Once the concentration is over, the cloud goes away.
     await endConcentration();
     await sleep(2500);
     state = (await api("storm", { tokenId: caster.id, itemId: item._id })).result;
-    ctx.expect(!state?.cloud, "la concentration finie, le nuage est retiré");
+    ctx.expect(!state?.cloud, "concentration over, the cloud is removed");
   }
 };

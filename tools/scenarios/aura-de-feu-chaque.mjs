@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Zombi absent : non applicable"); return; }
+    if ( !["Guerrier", "Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Zombi missing: not applicable"); return; }
     const warrior = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
     const grid = await ctx.gridSize();
@@ -43,9 +43,9 @@ export default {
     for ( const c of CREATURES ) {
       const cast = await ctx.cast({ [c.name]: c.id }, { near: "Guerrier", disposition: -1 });
       const beast = cast[c.name];
-      if ( !beast ) { ctx.log(`${c.name} : aucune fiche, non applicable`); continue; }
+      if ( !beast ) { ctx.log(`${c.name}: no sheet, not applicable`); continue; }
       const e = await auraEntry(beast.id);
-      ctx.expect(e?.found && (e.identifier === c.identifier), `${c.name} : son Aura de feu est lue comme ${c.identifier} (${e?.identifier})`);
+      ctx.expect(e?.found && (e.identifier === c.identifier), `${c.name}: its Aura de feu is read as ${c.identifier} (${e?.identifier})`);
 
       // The creature in the middle, the Fighter on its left, the Zombie on its right (in contact with its edge, whatever its size).
       const x0 = wHome.x + (4 * grid), y0 = wHome.y;
@@ -63,15 +63,15 @@ export default {
         await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
       }
       for ( let i = 0; (i < 3) && ((await current()) !== beast.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1200); }
-      if ( !ctx.expect((await current()) === beast.id, `${c.name} : son tour`) ) continue;
+      if ( !ctx.expect((await current()) === beast.id, `${c.name}: its turn`) ) continue;
       const mark = await ctx.lastMessageId();
       await ctx.nextTurn();
       let card = null;
       for ( let w = 0; (w < 16) && !card; w++ ) { await pause(500); card = (await emanations(mark))[0] ?? null; }
-      if ( ctx.expect(!!card, `${c.name} : fin de son tour, une carte d'Aura de feu`) ) {
+      if ( ctx.expect(!!card, `${c.name}: end of its turn, one Aura de feu card`) ) {
         const on = ((await ctx.settle(card.id).catch(() => null))?.targets ?? []).map(t => String(t.token ?? ""));
-        ctx.expect(on.some(u => u.endsWith(warrior.id)), `${c.name} : le Guerrier (ennemi, au contact) est visé`);
-        ctx.expect(on.some(u => u.endsWith(zombi.id)), `${c.name} : le Zombi (allié, au contact) aussi — « chaque créature » (${on.length} cible(s))`);
+        ctx.expect(on.some(u => u.endsWith(warrior.id)), `${c.name}: the Guerrier (enemy, adjacent) is targeted`);
+        ctx.expect(on.some(u => u.endsWith(zombi.id)), `${c.name}: the Zombi (ally, adjacent) too — « chaque créature » (${on.length} target(s))`);
       }
       await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
       ctx.ownCombat = null;

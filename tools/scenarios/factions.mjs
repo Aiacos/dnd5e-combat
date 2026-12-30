@@ -11,7 +11,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Zombi", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi, Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Zombi", "Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi, Guerrier or Bandit missing: not applicable"); return; }
     const zombi = await ctx.token("Zombi");
     const guerrier = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
@@ -44,41 +44,41 @@ export default {
     // 1. Nothing set: the disposition decides (two Hostiles = same side).
     const before = await f({ op: "between", aId: bandit.id, bId: zombi.id });
     const pc = (await f({ op: "between", aId: guerrier.id, bId: zombi.id })).relation;
-    ctx.expect(before.relation === "allied", `sans faction réglée : Bandit et Zombi « ${before.relation} » (attendu allied)`);
-    ctx.expect(!(await threatened()), "sans faction réglée : le Zombi ne menace pas le Bandit qui s'éloigne");
+    ctx.expect(before.relation === "allied", `with no faction set: Bandit and Zombi « ${before.relation} » (expected allied)`);
+    ctx.expect(!(await threatened()), "with no faction set: the Zombi does not threaten the Bandit moving away");
 
     // 2. Bandits' faction, hostile to the Undead (the Zombie is in it by the type rule).
     const { id } = await f({ op: "add", name: "Bandits (test)" });
     await f({ op: "assign", tokenIds: [bandit.id], faction: id });
     const state = await f({ tokenIds: [bandit.id, zombi.id, guerrier.id] });
     ctx.expect(state.tokens[0].faction === id && state.tokens[1].faction === "undead" && state.tokens[2].faction === "party",
-      `factions : ${state.tokens.map(t => `${t.name} = ${t.faction}`).join(", ")}`);
-    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "allied", "faction posée sans relation : toujours la disposition");
+      `factions: ${state.tokens.map(t => `${t.name} = ${t.faction}`).join(", ")}`);
+    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "allied", "faction set with no relation: still the disposition");
     await f({ op: "relation", a: id, b: "undead", relation: "hostile" });
-    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "hostile", "matrice bandits ↔ morts-vivants hostile : ennemis");
-    ctx.expect(await threatened(), "le Zombi menace maintenant le Bandit qui s'éloigne (attaque d'opportunité)");
-    ctx.expect((await f({ op: "between", aId: guerrier.id, bId: zombi.id })).relation === pc, `Guerrier ↔ Zombi inchangé (${pc})`);
+    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "hostile", "bandits ↔ undead matrix hostile: enemies");
+    ctx.expect(await threatened(), "the Zombi now threatens the Bandit moving away (opportunity attack)");
+    ctx.expect((await f({ op: "between", aId: guerrier.id, bId: zombi.id })).relation === pc, `Guerrier ↔ Zombi unchanged (${pc})`);
 
     // 3. Neutral; the Bandit hits the Zombie: grudge, they become hostile again on this scene.
     await f({ op: "relation", a: id, b: "undead", relation: "neutral" });
-    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "neutral", "matrice neutre : neutres");
-    ctx.expect(!(await threatened()), "neutres : pas d'attaque d'opportunité");
+    ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "neutral", "neutral matrix: neutral");
+    ctx.expect(!(await threatened()), "neutral: no opportunity attack");
     const used = await ctx.use({ tokenId: bandit.id, identifier: "scimitar", activityType: "attack", targetTokenIds: [zombi.id] }).catch(err => ({ error: err.message }));
     if ( used.used ) {
       await ctx.settle(used.usageMessageId).catch(() => null);
       let grudges = [];
       for ( let i = 0; (i < 20) && !grudges.length; i++ ) { await pause(300); grudges = (await f({ op: "grudges" })).grudges; }
-      ctx.expect(grudges.some(g => g.includes(id) && g.includes("undead")), `rancune notée : ${JSON.stringify(grudges)}`);
-      ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "hostile", "après l'attaque : hostiles (rancune)");
+      ctx.expect(grudges.some(g => g.includes(id) && g.includes("undead")), `grudge noted: ${JSON.stringify(grudges)}`);
+      ctx.expect((await f({ op: "between", aId: bandit.id, bId: zombi.id })).relation === "hostile", "after the attack: hostile (grudge)");
       await f({ op: "grudges", clear: true });
     }
-    else ctx.log(`attaque du Bandit impossible (${used.error ?? "pas d'activité scimitar"}) : rancune non vérifiée`);
+    else ctx.log(`Bandit's attack impossible (${used.error ?? "no scimitar activity"}): grudge not checked`);
 
     // 4. Explicit relation with the PCs: the Bandit's disposition follows.
     await f({ op: "relation", a: id, b: "party", relation: "neutral" });
     await pause(500);
     const after = await f({ tokenIds: [bandit.id] });
-    ctx.expect(after.tokens[0].disposition === 0, `bandits ↔ PJ neutres : disposition du Bandit ${after.tokens[0].disposition} (attendu 0)`);
-    ctx.expect((await f({ op: "between", aId: guerrier.id, bId: bandit.id })).relation === "neutral", "Guerrier ↔ Bandit neutres");
+    ctx.expect(after.tokens[0].disposition === 0, `bandits ↔ PCs neutral: Bandit's disposition ${after.tokens[0].disposition} (expected 0)`);
+    ctx.expect((await f({ op: "between", aId: guerrier.id, bId: bandit.id })).relation === "neutral", "Guerrier ↔ Bandit neutral");
   }
 };

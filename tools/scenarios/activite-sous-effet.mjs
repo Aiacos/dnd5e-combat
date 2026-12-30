@@ -33,7 +33,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi requis : non applicable"); return; }
+    if ( !["Zombi"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Zombi required: not applicable"); return; }
     const zombie = await ctx.token("Zombi");
     const lent = [];
     ctx.restore(async () => { for ( const id of lent ) await ctx.call("remove-embedded-item", { documentType: "Actor", id: zombie.actorId, itemId: id }).catch(() => {}); });
@@ -53,7 +53,7 @@ export default {
     const actor = await ctx.call("get-actor", { actorId: zombie.actorId });
     const form = (actor.items ?? []).find(i => i._id === formId);
     const effectId = form?.effects?.[0]?._id;
-    if ( !ctx.expect(!!effectId, `effet « Essai : forme bestiale » sur le don (${effectId ?? "absent"})`) ) return;
+    if ( !ctx.expect(!!effectId, `effect « Essai : forme bestiale » on the feat (${effectId ?? "missing"})`) ) return;
 
     const clawId = await put(weapon("Essai : griffes", "b07-essai-griffes", CLAW_ACTIVITY, { whileEffect: [effectId] }), "b07-essai-griffes");
     const clubId = await put(weapon("Essai : gourdin", "b07-essai-gourdin", CLUB_ACTIVITY, { unlessEffect: "b07-essai-forme" }), "b07-essai-gourdin");
@@ -68,8 +68,8 @@ export default {
     // 1. Effect off.
     let claw = await issues(clawId);
     let club = await issues(clubId);
-    ctx.expect(claw.some(needs), `effet éteint : griffes refusées (${claw.join(" ; ") || "aucun souci"})`);
-    ctx.expect(!club.some(barred), `effet éteint : gourdin permis (${club.join(" ; ") || "aucun souci"})`);
+    ctx.expect(claw.some(needs), `effect off: claws refused (${claw.join(" ; ") || "no problem"})`);
+    ctx.expect(!club.some(barred), `effect off: club allowed (${club.join(" ; ") || "no problem"})`);
 
     // 2. Effect on.
     await toggle(true);
@@ -77,8 +77,8 @@ export default {
     await pause(1000);
     claw = await issues(clawId);
     club = await issues(clubId);
-    ctx.expect(!claw.some(needs), `effet allumé : griffes permises (${claw.join(" ; ") || "aucun souci"})`);
-    ctx.expect(club.some(barred), `effet allumé : gourdin refusé (${club.join(" ; ") || "aucun souci"})`);
+    ctx.expect(!claw.some(needs), `effect on: claws allowed (${claw.join(" ; ") || "no problem"})`);
+    ctx.expect(club.some(barred), `effect on: club refused (${club.join(" ; ") || "no problem"})`);
 
     // 3. Force: effect off, the "do it anyway" window opens; give up, then override (card marked, GM alert).
     await toggle(false);
@@ -106,20 +106,20 @@ export default {
     const usages = m => m.filter(x => (x.type === "usage") && x.flags?.[MODULE_ID]?.overridden?.length);
     const alerts = m => m.filter(x => x.flags?.[MODULE_ID]?.gmAlert);
     let after = await attempt("cancel");
-    if ( ctx.expect(!!after, "griffes sans l'effet : fenêtre « le faire quand même »") ) {
-      ctx.expect(!usages(after).length && !alerts(after).length, `renoncé : ni carte, ni alerte (${after.length} message(s))`);
+    if ( ctx.expect(!!after, "claws without the effect: « le faire quand même » window") ) {
+      ctx.expect(!usages(after).length && !alerts(after).length, `given up: no card, no alert (${after.length} message(s))`);
     }
     after = await attempt("go");
-    if ( ctx.expect(!!after, "la fenêtre se rouvre") ) {
+    if ( ctx.expect(!!after, "the window opens again") ) {
       const reasons = usages(after)[0]?.flags?.[MODULE_ID]?.overridden ?? [];
-      ctx.expect(reasons.some(needs), `forcé : la carte porte la raison (${reasons.join(" | ") || "aucune"})`);
+      ctx.expect(reasons.some(needs), `forced: the card carries the reason (${reasons.join(" | ") || "none"})`);
       const text = alerts(after)[0]?.flags?.[MODULE_ID]?.gmAlert?.text ?? "";
-      ctx.expect(/forme bestiale/i.test(text), `forcé : le MJ est prévenu (${text || "aucune alerte"})`);
+      ctx.expect(/forme bestiale/i.test(text), `forced: the GM is warned (${text || "no alert"})`);
       const card = usages(after)[0];
       if ( card ) await ctx.settle(card._id ?? card.id, { timeoutMs: 30000 }).catch(() => null);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

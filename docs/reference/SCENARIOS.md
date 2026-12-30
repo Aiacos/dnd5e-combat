@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1006 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1025 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -107,6 +107,7 @@ la sélection sans rien jouer.
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-mastered-slot-count` | Arène des refus |  | a mastered school's at-will spell does not count as a spell cast with a slot |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
+| `area-choice-placed` |  |  | the caster is asked (#476) |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
 | `armes-a-deux-mains-des-de-l-arme` |  | §654 | the weapon's own extra dice raised, a spell's dice left alone (§654) |
 | `armes-de-sort-mains-pleines` |  | §641 §640 §567 §76 | Spell weapons chained with both hands full: the new one takes the hand of the one put away and inherits its object (Core §641, §640, §567, Combat UI §76) |
@@ -219,6 +220,8 @@ la sélection sans rien jouer.
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
 | `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
+| `death-save-once-limits` |  |  | one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517) |
+| `death-save-once-per-turn` |  |  | one Death Saving Throw per turn: a player's window answered after the GM's page rolled, sheet, GM's choice, turn passed back (PR #517) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
@@ -528,6 +531,8 @@ la sélection sans rien jouer.
 | `issue-488-inspiring-smite` |  |  | Inspiring Smite: the paladin divides the Temporary Hit Points |
 | `issue-491-poisoned-attack` | Arène des refus | §820 | Poisoned, Heavily Encumbered, 2014 Exhaustion: Disadvantage on attack rolls |
 | `issue-492-text-ending-wins` |  | §840 | the ending read from the text wins over the item's one-turn expiry (Spell Arena) |
+| `issue-519-bladesong-grip-rolls` |  |  | Bladesong and a Versatile weapon with real attack rolls, GM and player clients |
+| `issue-519-bladesong-grip-window` |  |  | Bladesong ends on the grip rolled in dnd5e's attack window |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
@@ -602,6 +607,12 @@ la sélection sans rien jouer.
 | `mislead-concentration` |  |  | Mislead: the caster's Invisible ends with his concentration (SUM-19) |
 | `modes` | keep | §17.4 | vol, marche, fouissement : élévation cohérente |
 | `moine` |  | §24 | Arts martiaux, Déluge de coups, main ouverte, Frappe étourdissante, Défense patiente, Pas du vent, Parade |
+| `monster-reach-data` |  |  | Core#523: a missing or wrong reach is fixed at creation and by the diagnostic, a reach typed by hand stays |
+| `monster-reach-empty` |  |  | Core#523: dragons whose reach is missing in the compendium attack from their printed reach |
+| `monster-reach-forms` |  |  | Core#523: a form whose reach is missing in the compendium attacks from its printed reach (Wild Shape, Polymorph, dnd5e's transformation) |
+| `monster-reach-others` |  |  | Core#523: the other monsters whose reach is missing in the compendium attack from their printed reach |
+| `monster-reach-right` |  |  | Core#523, controls: monsters whose reach is right attack from their printed reach (Tarrasque, Dragon Turtle's Tail) |
+| `monster-reach-wrong` |  |  | Core#523: monsters whose reach is wrong in the compendium attack from their printed reach |
 | `monstres-toucher` |  | §18.4 | porte de taille (M3) et sauvegarde sœur (M2) |
 | `monture` |  | §490 | monter, déplacement commun, monture contrôlée et ordre, chute (§490, B08) |
 | `morsure-agrippe` |  | §504 | au lieu d'infliger les dégâts, l'attaquant agrippe la cible (DD 11 pour s'échapper) ; ou il inflige les dégâts, sans empoignade (§504, brique B24) |
@@ -722,6 +733,7 @@ la sélection sans rien jouer.
 | `reglages-jet-automatique-ecran` |  |  | the Automatic roll table in en, fr, pt-BR, light and dark, and what a player sees (#455) |
 | `reglages-jet-automatique` |  |  | the Automatic roll table: five rows, damage switches keep validation, Custom level display (#455) |
 | `reglages-joueur` |  |  | the GM-only client settings are hidden on a player's client, shown on the GM's (#425) |
+| `reglages-recherche` |  |  | the search finds a setting from everyday words, the automatic roll table too (#525) |
 | `reglages-vue-note` |  |  | one-time note on the simple view, clickable hidden-changed reminder, view memory out of file and defaults (#386 step 3) |
 | `reglages-vue-simple` |  |  | Advanced and House rules switches, search finds everything, defaults only what is shown (#386) |
 | `regle-forcee-discrete` | Arène des refus |  | dérogations visibles par toute la table, pas celles du MJ, MJ seulement (issue #178) |
@@ -905,6 +917,9 @@ la sélection sans rien jouer.
 | `sphere-otiluke` |  | §232 | cible consentante, rien ne traverse |
 | `spirit-guardians-allies-player` |  |  | a player's ally walks in unslowed, an enemy or an area without DAS is dnd5e's (#476) |
 | `spirit-guardians-allies` |  |  | the halved Speed spares the caster and its allies (#476) |
+| `spirit-guardians-choice-player` |  |  | cast by a player, the choice opens at the player's (#476) |
+| `spirit-guardians-choice-settings` |  |  | the choice: no answer, setting never / mixed / always, area gone (#476) |
+| `spirit-guardians-choice` |  | §401 | the caster chooses who is affected, saves and halved Speed follow (#476) |
 | `srd61-barbare` |  | §434 §433 | Coup brutal du SRD 6.1 : handicapant, puissant, chancelant, fendant, deux effets |
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
 | `srd61-roublard` |  | §434 §433 | Frappe rusée (Poison) et Frappes sournoises (Assommer) du SRD 6.1 : effet commun, sauvegarde rejouée, fin sur dégâts |
@@ -931,7 +946,9 @@ la sélection sans rien jouer.
 | `summons-spec-wildshape` |  |  | Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, 123, T1, T2) |
 | `summons-spec-windows` |  |  | the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30, 31) |
 | `taille` |  | §16.26 | Taille |
+| `tashas-bladesong-2014` |  |  | Bladesong kept in light armor, Song of Defense and Song of Victory tied to it (issue #472) |
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
+| `tashas-namesakes-2014` |  |  | Tasha's 2014 Hand of Harm and Glorious Defense, told apart from the 2024 features of the same name (issue #518) |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
@@ -966,6 +983,8 @@ la sélection sans rien jouer.
 | `type-degats-choisi-declaration` |  | §661 | activity.dealsType and damageType "weapon" read the picked type (Core#356, §661) |
 | `type-degats-choisi` |  |  | the chosen damage type counts: Elemental Adept, Conjure Minor Elementals' 2d8 (Core#321) |
 | `types-immunites` |  | §16.8 | pas un humanoïde, immunisé contre l'Épuisement, contre Empoisonné |
+| `ui53-free-casting-bar-player` |  |  | a spell with a free casting in the bar of a player without spell slots left, in combat |
+| `ui53-free-casting-bar` |  |  | a spell with a free casting is active in the bar of a character without spell slots, and a click makes it |
 | `une-cible-2` |  |  | the one-target part: halved by its target's save, reduced by its Resistance, named on the card (Core#358) |
 | `une-cible` |  |  | bonus damage for one target only: Radiant Soul and Celestial Revelation (Core#358) |
 | `usage-lifecycle` |  | §636 | begin at the click, end cancelled on Escape, end used at the card (§636) |

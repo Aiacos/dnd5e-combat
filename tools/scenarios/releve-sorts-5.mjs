@@ -22,7 +22,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const names = ["Magicien", "Clerc", "Guerrier", "Paladin", "Zombi"];
-    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} requis : non applicable`); return; }
+    if ( !names.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${names.join(", ")} required: not applicable`); return; }
     const [mage, cleric, fighter, pal, zombi] = await Promise.all(names.map(n => ctx.token(n)));
     const all = [mage, cleric, fighter, pal, zombi];
     const homes = new Map();
@@ -68,7 +68,7 @@ export default {
     };
     ctx.restore(reset);
     const part = async (name, fn) => {
-      try { await fn(); } catch ( err ) { ctx.expect(false, `${name} : ${err.message}`); }
+      try { await fn(); } catch ( err ) { ctx.expect(false, `${name}: ${err.message}`); }
       await reset();
     };
     const lend = (t, id) => ctx.ensureItem(t, PHB + id, { system: { method: "atwill" } });
@@ -89,12 +89,12 @@ export default {
       const id = await lend(mage, "phbsplPowerWordK");
       await zombiAt(22);
       await cast(mage, id, [zombi]);
-      ctx.expect((await has(zombi, "dead")) && ((await ctx.hp(zombi)) === 0), `Mot de pouvoir mortel, 22 PV : Mort (${await ctx.hp(zombi)} PV)`);
+      ctx.expect((await has(zombi, "dead")) && ((await ctx.hp(zombi)) === 0), `Mot de pouvoir mortel, 22 HP: Mort (${await ctx.hp(zombi)} HP)`);
       await clearNew(zombi); await ctx.removeStatusEffects(zombi, "dead").catch(() => {});
       await zombiAt(300);
       await cast(mage, id, [zombi]);
       const hp = await ctx.hp(zombi);
-      ctx.expect(!(await has(zombi, "dead")) && (hp < 300), `Mot de pouvoir mortel, 300 PV : ${300 - hp} dégâts, pas Mort`);
+      ctx.expect(!(await has(zombi, "dead")) && (hp < 300), `Mot de pouvoir mortel, 300 HP: ${300 - hp} damage, not Mort`);
     });
 
     await part("Mot de pouvoir étourdissant", async () => {
@@ -102,12 +102,12 @@ export default {
       await zombiAt(22);
       await cast(mage, id, [zombi]);
       const low = (await ctx.effectsFrom(zombi, "power-word-stun")).map(e => e.effect);
-      ctx.expect((await has(zombi, "stunned")) && !low.some(n => /Movement|déplacement/i.test(n)), `Mot de pouvoir étourdissant, 22 PV : Étourdi seul (${low.join(", ")})`);
+      ctx.expect((await has(zombi, "stunned")) && !low.some(n => /Movement|déplacement/i.test(n)), `Mot de pouvoir étourdissant, 22 HP: Étourdi only (${low.join(", ")})`);
       await clearNew(zombi);
       await zombiAt(300);
       await cast(mage, id, [zombi]);
       const high = (await ctx.effectsFrom(zombi, "power-word-stun")).map(e => e.effect);
-      ctx.expect(!(await has(zombi, "stunned")) && (high.length === 1), `Mot de pouvoir étourdissant, 300 PV : Vitesse 0 seule (${high.join(", ")})`);
+      ctx.expect(!(await has(zombi, "stunned")) && (high.length === 1), `Mot de pouvoir étourdissant, 300 HP: Speed 0 only (${high.join(", ")})`);
     });
 
     await part("Parole divine", async () => {
@@ -118,10 +118,10 @@ export default {
           await zombiAt(hp);
           const r = await cast(cleric, id, [zombi]);
           if ( r?.targets?.[0]?.save?.success !== false ) continue;
-          ctx.expect(await check(), `Parole divine, ${hp} PV (sauvegarde ratée) : ${label} — ${(await statuses(zombi)).join(", ") || "rien"}`);
+          ctx.expect(await check(), `Parole divine, ${hp} HP (failed save): ${label} — ${(await statuses(zombi)).join(", ") || "nothing"}`);
           return;
         }
-        ctx.expect(false, `Parole divine, ${hp} PV : aucune sauvegarde ratée en 15 essais`);
+        ctx.expect(false, `Parole divine, ${hp} HP: no failed save in 15 tries`);
       };
       await tier(15, () => has(zombi, "dead"), "Mort");
       await tier(35, async () => (await has(zombi, "blinded")) && (await has(zombi, "deafened")) && !(await has(zombi, "stunned")), "Aveuglé et Assourdi");
@@ -132,14 +132,14 @@ export default {
       const id = await lend(cleric, "phbsplHeal000000");
       await status(fighter, "blinded"); await status(fighter, "poisoned");
       await cast(cleric, id, [fighter]);
-      ctx.expect(!(await has(fighter, "blinded")) && !(await has(fighter, "poisoned")), `Guérison : Aveuglé et Empoisonné cessent (${(await statuses(fighter)).join(", ") || "aucun état"})`);
+      ctx.expect(!(await has(fighter, "blinded")) && !(await has(fighter, "poisoned")), `Guérison: Aveuglé and Empoisonné end (${(await statuses(fighter)).join(", ") || "no status"})`);
     });
 
     await part("Guérison de groupe", async () => {
       const id = await lend(cleric, "phbsplMassHeal00");
       await status(fighter, "poisoned"); await status(pal, "poisoned");
       await cast(cleric, id, [fighter, pal]);
-      ctx.expect(!(await has(fighter, "poisoned")) && !(await has(pal, "poisoned")), "Guérison de groupe : Empoisonné cesse sur les deux cibles");
+      ctx.expect(!(await has(fighter, "poisoned")) && !(await has(pal, "poisoned")), "Guérison de groupe: Empoisonné ends on both targets");
     });
 
     await part("Restauration suprême", async () => {
@@ -158,7 +158,7 @@ export default {
       await ctx.settle(used.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
       await pause(2000);
       const level = (await ctx.call("get-actor", { actorId: fighter.actorId })).system?.attributes?.exhaustion;
-      ctx.expect(level === 1, `Restauration suprême : Épuisement 2 → ${level}`);
+      ctx.expect(level === 1, `Restauration suprême: Exhaustion 2 → ${level}`);
     });
 
     await part("Délivrance des malédictions", async () => {
@@ -172,10 +172,10 @@ export default {
       }
       await casting;
       const hexed = (await ctx.effectsFrom(zombi, "hex")).length > 0;
-      if ( !ctx.expect(hexed, "Maléfice posé sur le Zombi") ) return;
+      if ( !ctx.expect(hexed, "Maléfice placed on the Zombi") ) return;
       const id = await lend(cleric, "phbsplRemoveCurs");
       await cast(cleric, id, [zombi]);
-      ctx.expect(!(await ctx.effectsFrom(zombi, "hex")).length, "Délivrance des malédictions : le Maléfice cesse sur le Zombi");
+      ctx.expect(!(await ctx.effectsFrom(zombi, "hex")).length, "Délivrance des malédictions: the Maléfice ends on the Zombi");
     });
 
     await part("Régénération", async () => {
@@ -194,14 +194,14 @@ export default {
       await pause(1000);
       const after = await ctx.hp(fighter);
       await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(3500);
-      ctx.expect((await ctx.hp(fighter)) === after + 1, `Régénération : début du tour du Guerrier ${after} → ${await ctx.hp(fighter)} PV`);
+      ctx.expect((await ctx.hp(fighter)) === after + 1, `Régénération: start of the Guerrier's turn ${after} → ${await ctx.hp(fighter)} HP`);
     });
 
     await part("Mot de pouvoir fortifiant", async () => {
       const id = await lend(cleric, "phbsplPowerWordF");
       await setTemp(fighter, 0); await setTemp(pal, 0);
       await cast(cleric, id, [fighter, pal]);
-      ctx.expect(((await temp(fighter)) === 60) && ((await temp(pal)) === 60), `Mot de pouvoir fortifiant : ${await temp(fighter)} et ${await temp(pal)} PV temporaires`);
+      ctx.expect(((await temp(fighter)) === 60) && ((await temp(pal)) === 60), `Mot de pouvoir fortifiant: ${await temp(fighter)} and ${await temp(pal)} temporary HP`);
     });
 
     await part("Résurrection", async () => {
@@ -210,7 +210,7 @@ export default {
       await pause(1000);
       await cast(cleric, id, [fighter], { activityType: "utility" });
       const max = homes.get(fighter.id).stats?.hp?.max;
-      ctx.expect(!(await has(fighter, "dead")) && ((await ctx.hp(fighter)) === max), `Résurrection : ${await has(fighter, "dead") ? "toujours Mort" : "vivant"}, ${await ctx.hp(fighter)}/${max} PV`);
+      ctx.expect(!(await has(fighter, "dead")) && ((await ctx.hp(fighter)) === max), `Résurrection: ${await has(fighter, "dead") ? "still Mort" : "alive"}, ${await ctx.hp(fighter)}/${max} HP`);
     });
   }
 };

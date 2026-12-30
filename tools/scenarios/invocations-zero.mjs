@@ -9,10 +9,10 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin requis : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Paladin") ) { ctx.log("Paladin required: not applicable"); return; }
     const paladin = await ctx.token("Paladin");
     const steed = await ctx.itemId(paladin.id, "find-steed").catch(() => null);
-    if ( !steed ) { ctx.log("Paladin sans Appel de destrier : non applicable"); return; }
+    if ( !steed ) { ctx.log("Paladin without Appel de destrier: not applicable"); return; }
     const summoned = [];
     ctx.restore(async () => {
       const live = (await ctx.call("list-scene-objects", { type: "Token" })).objects.Token.map(t => t.id);

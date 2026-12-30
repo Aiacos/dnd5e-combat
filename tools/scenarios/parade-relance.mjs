@@ -28,7 +28,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Magicien", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Magicien et Zombi requis : non applicable"); return; }
+    if ( ["Magicien", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Magicien and Zombi required: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const zombi = await ctx.token("Zombi");
     const mageHp = await ctx.hp(mage);
@@ -54,7 +54,7 @@ export default {
     await pause(800);
     const items = (await ctx.call("get-actor", { actorId: zombi.actorId })).items ?? [];
     const weapon = items.find(i => (i.type === "weapon") && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Zombi a une attaque au corps à corps (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Zombi has a melee attack (${weapon?.name})`) ) return;
 
     // --- The Zombie strikes until a Parry (20 attempts at most) ----------------------------------------------------------
     let parried = null;
@@ -74,7 +74,7 @@ export default {
       // 3a. A first critical roll: "no effect if the first attack was a Critical Hit" — the window does not open.
       if ( target.critical && !target.rerolled ) {
         critSeen = true;
-        ctx.expect(!card, "premier jet critique : pas de relance");
+        ctx.expect(!card, "first roll critical: no reroll");
         continue;
       }
       if ( !card ) continue;   // missed outright: no window
@@ -84,19 +84,19 @@ export default {
       if ( flag.fumble ) {
         fumbleSeen = true;
         const riposte = messages.find(m => (m.type === "usage") && String(m.system?.activity?.uuid ?? m.flags?.dnd5e?.activity?.uuid ?? "").endsWith(RIPOSTE));
-        ctx.expect(!!riposte, `nouveau jet à 1 naturel : la riposte part (${riposte ? "carte présente" : "absente"})`);
+        ctx.expect(!!riposte, `new roll a natural 1: the riposte goes off (${riposte ? "card present" : "absent"})`);
       }
     }
-    if ( !ctx.expect(!!parried, "le Zombi touche le Magicien et la Parade force une relance (20 essais au plus)") ) return;
+    if ( !ctx.expect(!!parried, "the Zombi hits the Magicien and the Parade forces a reroll (20 tries at most)") ) return;
 
     // --- 1 and 2. The card, then the rejudging -----------------------------------------------------------------------
     const { r, target, flag } = parried;
-    ctx.expect(flag.from === r.attack?.roll?.total, `la carte note l'ancien total (${flag.from} ; jet d'origine ${r.attack?.roll?.total})`);
-    ctx.expect(target.rerolled?.total === flag.total, `la résolution porte le jet relancé (${target.rerolled?.total} ; carte ${flag.total})`);
-    ctx.expect(target.reaction === "Essai : parade" || /Parade/.test(String(target.reaction)), `réaction notée (${target.reaction})`);
+    ctx.expect(flag.from === r.attack?.roll?.total, `the card notes the old total (${flag.from}; original roll ${r.attack?.roll?.total})`);
+    ctx.expect(target.rerolled?.total === flag.total, `the resolution carries the rerolled roll (${target.rerolled?.total}; card ${flag.total})`);
+    ctx.expect(target.reaction === "Essai : parade" || /Parade/.test(String(target.reaction)), `reaction noted (${target.reaction})`);
     const expected = target.rerolled.isFumble ? false : (target.rerolled.isCritical ? true : (target.rerolled.total >= target.ac));
-    ctx.expect(target.hit === expected, `coup rejugé avec le nouveau jet : ${target.rerolled.total} contre CA ${target.ac} → ${target.hit ? "touché" : "raté"}`);
-    if ( !critSeen ) ctx.log("aucun premier jet critique dans ces essais : l'exclusion « coup critique » n'a pas été jouée (tests unitaires)");
-    if ( !fumbleSeen ) ctx.log("aucun 1 naturel au nouveau jet : la riposte n'a pas été jouée (tests unitaires)");
+    ctx.expect(target.hit === expected, `hit judged again with the new roll: ${target.rerolled.total} vs AC ${target.ac} → ${target.hit ? "hit" : "missed"}`);
+    if ( !critSeen ) ctx.log("no critical first roll in these tries: the « coup critique » exclusion was not played (unit tests)");
+    if ( !fumbleSeen ) ctx.log("no natural 1 on the new roll: the riposte was not played (unit tests)");
   }
 };

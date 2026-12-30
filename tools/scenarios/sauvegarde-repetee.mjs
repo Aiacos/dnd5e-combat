@@ -51,7 +51,7 @@ export default {
       ctx._lastResave = resave.id;
       resaves++;
       ctx.expect(r.plan.effects.length === 0 && r.plan.damage === null, "the replay only asks for the save (no effect, no damage)");
-      ctx.expect(t.save.success === (t.save.total >= r.plan.save.dc), `repeated save ${t.save.total} against DC ${r.plan.save.dc}: ${t.save.success ? "réussie" : "ratée"}`);
+      ctx.expect(t.save.success === (t.save.total >= r.plan.save.dc), `repeated save ${t.save.total} against DC ${r.plan.save.dc}: ${t.save.success ? "succeeded" : "failed"}`);
       await new Promise(res => setTimeout(res, 800));
       const still = (await ctx.effects(guerrier)).some(e => (e.statuses ?? []).includes("paralyzed"));
       if ( t.save.success ) { ctx.expect(!still, "succeeded: Paralysé removed from the Guerrier"); removed = !still; }

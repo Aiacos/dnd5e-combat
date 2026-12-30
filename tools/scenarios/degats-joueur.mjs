@@ -30,7 +30,7 @@ export default {
     const sheet = async () => (await ctx.call("get-actor", { actorId: mtok.actorId })).items ?? [];
     const weapon = (await sheet()).find(i => (i.type === "weapon") && i.system?.equipped
       && Object.values(i.system?.activities ?? {}).some(a => a.type === "attack"));
-    if ( !ctx.expect(!!weapon, `le Mage a une arme équipée (${weapon?.name})`) ) return;
+    if ( !ctx.expect(!!weapon, `the Mage has an equipped weapon (${weapon?.name})`) ) return;
     const weaponUuid = `Actor.${mtok.actorId}.Item.${weapon._id}`;
 
     const who = await ctx.asPlayer(`
@@ -40,11 +40,11 @@ export default {
       return { user: game.user.name, gm: game.user.isGM, activeGM: game.users.activeGM?.name ?? null, owner: !!item?.isOwner,
         active: !!game.modules.get("${MODULE_ID}")?.api?.active, damageFlow: game.settings.get("${MODULE_ID}", "damageFlow") };`,
       { scene: sceneId, weapon: weaponUuid });
-    ctx.log(`client joueur : ${JSON.stringify(who)}`);
-    if ( !ctx.expect(!who.gm && who.owner && who.activeGM && who.active, "un client joueur propriétaire du Mage, un MJ actif, le Core actif") ) return;
+    ctx.log(`player client: ${JSON.stringify(who)}`);
+    if ( !ctx.expect(!who.gm && who.owner && who.activeGM && who.active, "a player client owning the Mage, an active GM, the Core active") ) return;
     // The "Damage and healing" setting of a world where it may have been changed by hand: the one this scenario checks is
     // the automatic roll.
-    if ( !["level", "auto"].includes(who.damageFlow) ) { ctx.log(`réglage « Dégâts et soins » = ${who.damageFlow} : non applicable`); return; }
+    if ( !["level", "auto"].includes(who.damageFlow) ) { ctx.log(`setting « Dégâts et soins » = ${who.damageFlow}: not applicable`); return; }
     await ctx.asPlayer(`window.__dasErreurs = []; if ( !window.__dasEcoute ) { window.__dasEcoute = true;
       window.addEventListener("error", e => window.__dasErreurs.push(String(e.message)));
       window.addEventListener("unhandledrejection", e => window.__dasErreurs.push(String(e.reason?.message ?? e.reason))); } return true;`);
@@ -65,7 +65,7 @@ export default {
       await ctx.setHp(dummy, hp0);
       const since = await ctx.lastMessageId();
       const r = await playerUse(weaponUuid, "attack", { cost: "free" });
-      if ( r?.error ) { ctx.expect(false, `${label} : erreur chez le joueur (${r.error})`); return null; }
+      if ( r?.error ) { ctx.expect(false, `${label}: error on the player's side (${r.error})`); return null; }
       let res = null, msgs = [];
       for ( const stop = Date.now() + 20000; Date.now() < stop; await pause(500) ) {
         msgs = await ctx.messagesSince(since);
@@ -76,12 +76,12 @@ export default {
       const card = msgs.find(m => m.type === "damage");
       const out = { hit: res?.targets?.some?.(t => t.hit) ?? null, step: res?.step ?? null, before: hp0, after: await ctx.hp(dummy),
         rolled: card ? (card.rolls ?? []).reduce((s, x) => s + Math.max(0, Number(x.total) || 0), 0) : null, author: card?.author ?? null };
-      ctx.log(`${label} : ${JSON.stringify(out)}`);
+      ctx.log(`${label}: ${JSON.stringify(out)}`);
       return out;
     };
     const expectDamage = (label, a) => {
-      ctx.expect(a.author === who.user, `${label} : la carte de dégâts est lancée par le joueur (${a.author})`);
-      ctx.expect((a.rolled !== null) && (a.after === a.before - a.rolled), `${label} : le MJ applique le jet du joueur (${a.before} − ${a.rolled} → ${a.after})`);
+      ctx.expect(a.author === who.user, `${label}: the damage card is rolled by the player (${a.author})`);
+      ctx.expect((a.rolled !== null) && (a.after === a.before - a.rolled), `${label}: the GM applies the player's roll (${a.before} − ${a.rolled} → ${a.after})`);
     };
 
     // 0. Control: the same weapon used by the GM.
@@ -92,18 +92,18 @@ export default {
       await pause(1500);
       if ( !r?.targets?.find(x => x.name === dummy.name)?.hit ) continue;
       const after = await ctx.hp(dummy);
-      ctx.expect(r.step === "done", `témoin MJ : touché, résolution terminée (PV ${hp0} → ${after})`);
+      ctx.expect(r.step === "done", `GM control: hit, resolution finished (HP ${hp0} → ${after})`);
       break;
     }
 
     // 1. The player's weapon attack.
     let a = null;
-    for ( let i = 1; (i <= 6) && !a?.hit; i++ ) { a = await playerAttack(`attaque du joueur, essai ${i}`); if ( !a ) return; }
-    if ( ctx.expect(!!a?.hit, "attaque du joueur : touché en six essais au plus") ) expectDamage("attaque du joueur", a);
+    for ( let i = 1; (i <= 6) && !a?.hit; i++ ) { a = await playerAttack(`player's attack, try ${i}`); if ( !a ) return; }
+    if ( ctx.expect(!!a?.hit, "player's attack: hit within six tries at most") ) expectDamage("player's attack", a);
 
     // 2. True Strike.
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Manuel des joueurs absent : Frappe assurée non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(SPELLS) ) { ctx.log("Player's Handbook missing: Frappe assurée not applicable"); return; }
     const tsId = await ctx.ensureItem(mage, `Compendium.${SPELLS}.Item.phbsplTrueStrike`);
     const tsUuid = `Actor.${mtok.actorId}.Item.${tsId}`;
     const enchantments = async () => (await sheet()).find(i => i._id === weapon._id)?.effects?.length ?? 0;
@@ -115,20 +115,20 @@ export default {
     let t = null;
     for ( let k = 1; (k <= 6) && !t?.hit; k++ ) {
       const cast = await playerUse(tsUuid, "enchant", { enchantItem: weaponUuid });
-      if ( cast?.error ) { ctx.expect(false, `Frappe assurée : erreur chez le joueur (${cast.error})`); return; }
+      if ( cast?.error ) { ctx.expect(false, `Frappe assurée: error on the player's side (${cast.error})`); return; }
       let on = e0;
       for ( const stop = Date.now() + 15000; (on <= e0) && (Date.now() < stop); await pause(500) ) on = await enchantments();
-      if ( !ctx.expect(on > e0, `Frappe assurée, lancer ${k} : l'arme est enchantée (${e0} → ${on})`) ) return;
+      if ( !ctx.expect(on > e0, `Frappe assurée, cast ${k}: the weapon is enchanted (${e0} → ${on})`) ) return;
       // The aiming of the offered attack opens on the player's side (ui/pointer-offers.mjs): closed, the attack goes off as in 1.
       await pause(1500);
       await ctx.asPlayer(`try { (await import("/modules/${MODULE_ID}/scripts/ui/pointer.mjs")).stopTargeting?.(); } catch {} return true;`);
-      t = await playerAttack(`Frappe assurée, lancer ${k}`);
+      t = await playerAttack(`Frappe assurée, cast ${k}`);
       if ( !t ) return;
       await pause(1500);
-      ctx.expect((await enchantments()) === e0, `Frappe assurée, lancer ${k} : l'enchantement tombe après l'attaque`);
+      ctx.expect((await enchantments()) === e0, `Frappe assurée, cast ${k}: the enchantment drops after the attack`);
     }
-    if ( ctx.expect(!!t?.hit, "Frappe assurée : touché en six lancers au plus") ) expectDamage("Frappe assurée", t);
+    if ( ctx.expect(!!t?.hit, "Frappe assurée: hit within six casts at most") ) expectDamage("Frappe assurée", t);
     const errors = await ctx.asPlayer(`return (window.__dasErreurs ?? []).slice(-10);`);
-    ctx.expect(!errors.length, `aucune erreur dans la console du joueur (${JSON.stringify(errors)})`);
+    ctx.expect(!errors.length, `no error in the player's console (${JSON.stringify(errors)})`);
   }
 };

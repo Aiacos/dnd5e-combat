@@ -22,9 +22,9 @@ export default {
   name: "Arcana Unleashed — Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3)",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const spell = await lend(ctx, mage, ANIMATE_DEAD);
     const feat = await lend(ctx, mage, aun("subclasses", "aunUndeadThralls"));
@@ -47,23 +47,23 @@ export default {
     args: { t: mage.id, i: spell.itemId } }))?.result;
 
     const before = await read();
-    ctx.log(`Animation des morts avant : ${JSON.stringify(before)}`);
-    if ( !ctx.expect((before?.profiles?.length ?? 0) >= 2, "sans l'aptitude : le sort a ses profils Squelette et Zombi") ) return;
-    ctx.expect(before.profiles.every(p => (p.das3 === 1) && (p.das4 === 3)), `sans l'aptitude : DAS propose 1 mort-vivant au niveau 3, 3 au niveau 4 (${before.profiles.map(p => `${p.das3}/${p.das4}`).join(", ")})`);
+    ctx.log(`Animation des morts before: ${JSON.stringify(before)}`);
+    if ( !ctx.expect((before?.profiles?.length ?? 0) >= 2, "without the feature: the spell has its Skeleton and Zombie profiles") ) return;
+    ctx.expect(before.profiles.every(p => (p.das3 === 1) && (p.das4 === 3)), `without the feature: DAS offers 1 undead at level 3, 3 at level 4 (${before.profiles.map(p => `${p.das3}/${p.das4}`).join(", ")})`);
     const made = await applyModifyItem(ctx, mage, feat.itemId, "TQyDraJOy8HtXiZL");
     const mine = made.filter(m => m.item === spell.itemId);
-    ctx.log(`avancement joué : ${JSON.stringify(made)}`);
-    if ( !ctx.expect(mine.length === 1, "l'enchantement d'Undead Thralls est posé sur Animation des morts") ) return;
+    ctx.log(`advancement played: ${JSON.stringify(made)}`);
+    if ( !ctx.expect(mine.length === 1, "the Undead Thralls enchantment is placed on Animation des morts") ) return;
     await pause(2500);   // the active GM fixes the effect's data when it is created (runtime/content/data-fixes.mjs)
     const after = await read();
-    ctx.log(`Animation des morts après : ${JSON.stringify(after)}`);
+    ctx.log(`Animation des morts after: ${JSON.stringify(after)}`);
 
     const kept = (after?.profiles ?? []).filter(p => p.uuid);
-    ctx.expect(kept.length >= 2, `les profils Squelette et Zombi restent (${(after?.profiles ?? []).map(p => p.name ?? p.uuid ?? "vide").join(", ")})`);
+    ctx.expect(kept.length >= 2, `the Skeleton and Zombie profiles remain (${(after?.profiles ?? []).map(p => p.name ?? p.uuid ?? "empty").join(", ")})`);
     const at3 = kept.map(p => p.at3), at4 = kept.map(p => p.at4);
-    ctx.expect(kept.length && kept.every(p => p.at3 === 3), `emplacement 3 (niveau effectif 4) : 3 morts-vivants (${at3.join(", ") || "aucun profil"})`);
-    ctx.expect(kept.length && kept.every(p => p.at4 === 5), `emplacement 4 (niveau effectif 5) : 5 morts-vivants (${at4.join(", ") || "aucun profil"})`);
-    ctx.expect(kept.length && kept.every(p => (p.das3 === 3) && (p.das4 === 5)), `DAS propose 3 puis 5 morts-vivants (${kept.map(p => `${p.das3}/${p.das4}`).join(", ") || "aucun profil"})`);
-    ctx.expect(!!after?.bonuses?.hp && !!after?.bonuses?.attackDamage, `bonus de PV et de dégâts nécrotiques posés (${JSON.stringify(after?.bonuses)})`);
+    ctx.expect(kept.length && kept.every(p => p.at3 === 3), `slot 3 (effective level 4): 3 undead (${at3.join(", ") || "no profile"})`);
+    ctx.expect(kept.length && kept.every(p => p.at4 === 5), `slot 4 (effective level 5): 5 undead (${at4.join(", ") || "no profile"})`);
+    ctx.expect(kept.length && kept.every(p => (p.das3 === 3) && (p.das4 === 5)), `DAS offers 3 then 5 undead (${kept.map(p => `${p.das3}/${p.das4}`).join(", ") || "no profile"})`);
+    ctx.expect(!!after?.bonuses?.hp && !!after?.bonuses?.attackDamage, `HP and necrotic damage bonuses placed (${JSON.stringify(after?.bonuses)})`);
   }
 };

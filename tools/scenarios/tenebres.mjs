@@ -15,7 +15,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     if ( !["Kaalisti", "Sylaene", "Zombi"].every(n => tokens.some(t => t.name === n)) ) {
-      ctx.log("Kaalisti, Sylaene ou le Zombi absent : non applicable"); return;
+      ctx.log("Kaalisti, Sylaene or the Zombi absent: not applicable"); return;
     }
     const warlock = await ctx.token("Kaalisti");
     const druid = await ctx.token("Sylaene");
@@ -42,13 +42,13 @@ export default {
     const box = await ctx.box(zombi);
     const centre = { x: box.x + (box.width / 2), y: box.y + (box.height / 2) };
     const dark = await ctx.use({ tokenId: warlock.id, identifier: "darkness", area: { shape: "circle", ...centre, radius: 3 * grid } });
-    ctx.expect(dark.used && !!dark.regionId, "Ténèbres posées sur le Zombi");
+    ctx.expect(dark.used && !!dark.regionId, "Ténèbres placed on the Zombi");
     if ( !dark.regionId ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: dark.regionId }).catch(() => {}));
     await pause(1500);
     const [shadow] = await ours(dark.regionId);
-    ctx.expect(!!shadow && shadow.config?.negative === true, `source de ténèbres posée (négative : ${shadow?.config?.negative}, rayon ${shadow?.config?.dim})`);
-    ctx.expect(!!shadow && (Math.abs(shadow.x - centre.x) <= 1) && (Math.abs(shadow.y - centre.y) <= 1), "au centre de la zone");
+    ctx.expect(!!shadow && shadow.config?.negative === true, `darkness source placed (negative: ${shadow?.config?.negative}, radius ${shadow?.config?.dim})`);
+    ctx.expect(!!shadow && (Math.abs(shadow.x - centre.x) <= 1) && (Math.abs(shadow.y - centre.y) <= 1), "at the centre of the area");
 
     // 2. Sylaene's Starry Wisp on the Zombie: unseen, and does not see.
     let hit = null;
@@ -60,38 +60,38 @@ export default {
         const attack = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "attack");
         const mods = attack?.flags?.["dnd5e-combat"]?.modifiers ?? { advantage: [], disadvantage: [] };
         reasons = [...(mods.advantage ?? []), ...(mods.disadvantage ?? [])].map(x => `${x.who}.${x.key}`);
-        ctx.log(`raisons : ${reasons.join(", ")}`);
+        ctx.log(`reasons: ${reasons.join(", ")}`);
       }
       if ( r.targets[0]?.hit ) hit = r;
     }
-    ctx.expect(reasons?.includes("target.unseen"), "Zombi dans les ténèbres : « cible non vue » (désavantage)");
-    ctx.expect(reasons?.includes("attacker.unseen"), "Zombi dans les ténèbres : il ne voit pas Sylaene (avantage)");
-    ctx.expect(!!hit, "Poussière d'étoile finit par toucher");
+    ctx.expect(reasons?.includes("target.unseen"), "Zombi in the darkness: « cible non vue » (disadvantage)");
+    ctx.expect(reasons?.includes("attacker.unseen"), "Zombi in the darkness: it does not see Sylaene (advantage)");
+    ctx.expect(!!hit, "Poussière d'étoile ends up hitting");
     if ( hit ) {
       await pause(1500);
       const effect = (await ctx.effects(zombi)).find(e => /Illumin|Starry|Poussi/i.test(e.name ?? ""));
       const change = (effect?.system?.changes ?? effect?.changes ?? []).find(c => c.key === "token.light.dim");
-      ctx.expect(!!change, `« ${effect?.name ?? "?"} » fait briller le Zombi (token.light.dim = ${change?.value})`);
+      ctx.expect(!!change, `« ${effect?.name ?? "?"} » makes the Zombi glow (token.light.dim = ${change?.value})`);
     }
 
     // 3. Daylight 20 ft from the Zombie: the Darkness (level 2) is dispelled.
     await ctx.ensureItem(druid, DAYLIGHT, { system: { method: "atwill" } });
     const day = await ctx.use({ tokenId: druid.id, identifier: "daylight", area: { shape: "circle", x: centre.x + (4 * grid), y: centre.y, radius: 12 * grid } });
-    ctx.expect(day.used && !!day.regionId, "Lumière du jour posée");
+    ctx.expect(day.used && !!day.regionId, "Lumière du jour placed");
     if ( !day.regionId ) return;
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: day.regionId }).catch(() => {}));
     await pause(2500);
     const regions = (await ctx.call("list-scene-objects", { types: ["Region"] })).objects?.Region ?? [];
-    ctx.expect(!regions.some(r => r.id === dark.regionId), "les Ténèbres sont dissipées (région retirée)");
-    ctx.expect(!(await ours(dark.regionId)).length, "leur source de ténèbres est éteinte");
+    ctx.expect(!regions.some(r => r.id === dark.regionId), "the Ténèbres are dispelled (region removed)");
+    ctx.expect(!(await ours(dark.regionId)).length, "their darkness source is put out");
     const conc = (await ctx.effects(warlock)).filter(e => /concentr/i.test(e.name ?? ""));
-    ctx.expect(!conc.length, "la concentration de Kaalisti est tombée");
+    ctx.expect(!conc.length, "Kaalisti's concentration has dropped");
     const [sun] = await ours(day.regionId);
     ctx.expect(!!sun && (sun.config?.bright === 60) && (sun.config?.dim === 120) && !sun.config?.negative,
-      `lumière du jour posée (${sun?.config?.bright}/${sun?.config?.dim})`);
+      `daylight placed (${sun?.config?.bright}/${sun?.config?.dim})`);
 
     await ctx.call("delete-scene-object", { type: "Region", objectId: day.regionId });
     await pause(1500);
-    ctx.expect(!(await ours(day.regionId)).length, "zone retirée : sa lumière est éteinte");
+    ctx.expect(!(await ours(day.regionId)).length, "area removed: its light is put out");
   }
 };

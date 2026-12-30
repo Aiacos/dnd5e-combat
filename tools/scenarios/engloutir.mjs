@@ -20,7 +20,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const pcName = ["Guerrier", "Bramo"].find(n => tokens.some(t => t.name === n));
-    if ( !pcName || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Zombi ou personnage (Guerrier, Bramo) absent : non applicable"); return; }
+    if ( !pcName || !tokens.some(t => t.name === "Zombi") ) { ctx.log("Zombi or character (Guerrier, Bramo) missing: not applicable"); return; }
     const zombi = await ctx.token("Zombi");
     const pc = await ctx.token(pcName);
     const grid = await ctx.gridSize();
@@ -79,7 +79,7 @@ export default {
 
     // 1. Engulfing while moving.
     const cube = await lend(CUBE, "engulf");
-    if ( !ctx.expect(await turnOf(zombi), "tour du Zombi") ) return;
+    if ( !ctx.expect(await turnOf(zombi), "Zombi's turn") ) return;
     const at = await ctx.position(zombi);
     // A line of four cells where only the PC will be (the `dnd-6` scene has other creatures: the Bandit was in the way).
     const others = (await ctx.call("list-scene-objects", { types: ["Token"] })).objects.Token.filter(t => ![zombi.id, pc.id].includes(t.id));
@@ -100,7 +100,7 @@ export default {
       await ctx.call("move-token", { tokenId: zombi.id, ...cell(4), elevation: at.elevation });
       await sleep(2500);
       const card = (await cards(since, "engulf"))[0];
-      if ( i === 0 ) ctx.expect(!!card, "le Zombi traverse la case du PJ : une carte de sauvegarde pour lui");
+      if ( i === 0 ) ctx.expect(!!card, "the Zombi crosses the PC's square: a save card for them");
       if ( !card ) break;
       const r = await ctx.settle(card.id).catch(() => null);
       const t = r?.targets?.find(x => x.token?.endsWith(pc.id));
@@ -108,18 +108,18 @@ export default {
       if ( t?.save?.success === false ) {
         engulfed = true;
         const eff = await swallowedEffect(), z = await ctx.position(zombi), q = await ctx.position(pc);
-        ctx.expect(!!eff && (await inside()), `sauvegarde ratée (${t.save.total}) : englouti, dans l'espace du Zombi (effet ${eff?.name ?? "aucun"} ; Zombi ${z.x},${z.y} ; ${pcName} ${q.x},${q.y})`);
+        ctx.expect(!!eff && (await inside()), `failed save (${t.save.total}): swallowed, in the Zombi's space (effect ${eff?.name ?? "none"}; Zombi ${z.x},${z.y}; ${pcName} ${q.x},${q.y})`);
       } else if ( t?.save?.success === true && (i === 0) ) {
-        ctx.expect(!(await swallowedEffect()) && !(await inside()), `sauvegarde réussie (${t.save.total}) : pas englouti, pas dans l'espace du Zombi`);
+        ctx.expect(!(await swallowedEffect()) && !(await inside()), `successful save (${t.save.total}): not swallowed, not in the Zombi's space`);
       }
     }
-    if ( !ctx.expect(engulfed, "englouti au moins une fois") ) return;
+    if ( !ctx.expect(engulfed, "swallowed at least once") ) return;
 
     // 2. Escape, on the PC's turn.
-    if ( !ctx.expect(await turnOf(pc), `tour de ${pcName}`) ) return;
+    if ( !ctx.expect(await turnOf(pc), `${pcName}'s turn`) ) return;
     const actor = await ctx.call("get-actor", { actorId: pc.actorId });
     const escape = (actor.items ?? []).find(i => i.flags?.[MODULE_ID]?.basicAction === "escape");
-    if ( ctx.expect(!!escape, `${pcName} a l'action de base S'échapper`) ) {
+    if ( ctx.expect(!!escape, `${pcName} has the S'échapper base action`) ) {
       let out = false;
       for ( let i = 0; (i < 20) && !out; i++ ) {
         const used = await ctx.use({ tokenId: pc.id, itemId: escape._id });
@@ -127,7 +127,7 @@ export default {
         await sleep(2000);
         out = !(await swallowedEffect());
       }
-      ctx.expect(out && !(await inside()) && !(await statuses()).has("prone"), "s'échappe : libre, hors du Zombi, debout");
+      ctx.expect(out && !(await inside()) && !(await statuses()).has("prone"), "escapes: free, out of the Zombi, standing");
     }
     await cube.remove();
     await sleep(800);
@@ -144,7 +144,7 @@ export default {
       await sleep(1500);
       if ( r?.targets?.[0]?.save?.success === false ) refused = !(await swallowedEffect());
     }
-    ctx.expect(refused, "Avalement du Béhir, cible non agrippée : sauvegarde ratée, mais pas avalée");
+    ctx.expect(refused, "Avalement of the Béhir, target not grappled: failed save, but not swallowed");
     await behir.remove();
     await sleep(800);
 
@@ -158,17 +158,17 @@ export default {
       await sleep(1500);
       held = !!(await swallowedEffect());
     }
-    if ( !ctx.expect(held, "Blob : englouti") ) return;
-    if ( !ctx.expect(await turnOf(pc), `tour de ${pcName}`) ) return;
+    if ( !ctx.expect(held, "Blob: swallowed") ) return;
+    if ( !ctx.expect(await turnOf(pc), `${pcName}'s turn`) ) return;
     const since = await ctx.lastMessageId();
     await ctx.nextTurn(); await sleep(3000);
     const resave = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.resave);
-    if ( ctx.expect(!!resave, `fin du tour de ${pcName} : sauvegarde répétée`) ) {
+    if ( ctx.expect(!!resave, `end of ${pcName}'s turn: save repeated`) ) {
       const r = await ctx.settle(resave.id).catch(() => null);
       const saved = r?.targets?.[0]?.save?.success;
       await sleep(1500);
-      if ( saved === true ) ctx.expect(!(await swallowedEffect()) && !(await inside()), "réussie : sorti du Blob");
-      else ctx.expect(!!(await swallowedEffect()), `ratée (${r?.targets?.[0]?.save?.total}) : toujours englouti`);
+      if ( saved === true ) ctx.expect(!(await swallowedEffect()) && !(await inside()), "succeeded: out of the Blob");
+      else ctx.expect(!!(await swallowedEffect()), `failed (${r?.targets?.[0]?.save?.total}): still swallowed`);
     }
   }
 };

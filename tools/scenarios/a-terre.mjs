@@ -16,7 +16,7 @@ export default {
     const names = tokens.map(t => t.name);
     const npcName = ["Zombi"].find(n => names.includes(n));
     const pcName = ["Guerrier", "Bramo"].find(n => names.includes(n));
-    if ( !npcName || !pcName ) { ctx.log("Zombi ou PJ (Guerrier, Bramo) absent : non applicable"); return; }
+    if ( !npcName || !pcName ) { ctx.log("Zombi or PC (Guerrier, Bramo) missing: not applicable"); return; }
     const npc = await ctx.token(npcName);
     const pc = await ctx.token(pcName);
     const statusesOf = async token => (await ctx.effects(token)).filter(e => !e.disabled).flatMap(e => e.statuses ?? []);
@@ -52,6 +52,6 @@ export default {
     // 3. The HP go back up.
     await ctx.setHp(pc, hpPc);
     const after = await waitFor(pc, s => !s.includes("unconscious"));
-    ctx.expect(!after.includes("unconscious"), `${pc.name} healed: no longer Inconscient (${after.join(", ") || "aucun état"})`);
+    ctx.expect(!after.includes("unconscious"), `${pc.name} healed: no longer Inconscient (${after.join(", ") || "no status"})`);
   }
 };

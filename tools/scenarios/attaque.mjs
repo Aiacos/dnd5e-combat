@@ -21,7 +21,7 @@ export default {
       const target = r.targets[0];
       const { total, isCritical, isFumble } = r.attack.roll;
       const shouldHit = isCritical || (!isFumble && (total >= target.ac));
-      ctx.expect(target.hit === shouldHit, `shot ${shot}: ${total} against AC ${target.ac} → ${target.hit ? "touché" : "raté"}, as it should be`);
+      ctx.expect(target.hit === shouldHit, `shot ${shot}: ${total} against AC ${target.ac} → ${target.hit ? "hit" : "miss"}, as it should be`);
       ctx.expect(r.step === (target.hit ? "done" : "missed"), `shot ${shot}: step « ${r.step} »`);
 
       const after = await ctx.hp(zombi);

@@ -28,7 +28,7 @@ export default {
     const report = await api("debugReport", { description: `${names.join(", ")} saw this`, token: token?.id ?? null });
 
     const probe = report.errors.find(e => e.label === PROBE_LABEL);
-    ctx.expect(!!probe, `the probe's failure is recorded with its label (${report.errors.map(e => e.label ?? e.message).join(" | ") || "rien"})`);
+    ctx.expect(!!probe, `the probe's failure is recorded with its label (${report.errors.map(e => e.label ?? e.message).join(" | ") || "nothing"})`);
     if ( probe ) {
       ctx.expect(probe.count === 2, `two identical failures: one error counted ${probe.count} times (expected 2)`);
       ctx.expect(probe.hook === "dnd5e-combat.debugProbe", `its hook: ${probe.hook}`);
@@ -36,15 +36,15 @@ export default {
       ctx.expect(probe.clients.length === 1 && !names.includes(probe.clients[0]), `the client by role: ${probe.clients.join(", ")}`);
     }
     const rejection = report.errors.find(e => e.kind === "rejection");
-    ctx.expect(!!rejection && /promise/.test(rejection.message), `the rejected promise is recorded separately (${rejection?.message ?? "absente"})`);
+    ctx.expect(!!rejection && /promise/.test(rejection.message), `the rejected promise is recorded separately (${rejection?.message ?? "missing"})`);
 
     // As a whole word, like the cleanup (core/support/debug.mjs): "darsh" in a module's identifier ("darsh-loot") is not a name.
     const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const word = n => new RegExp(`(?<![\\p{L}\\p{N}_./-])${escape(n)}(?![\\p{L}\\p{N}_/-]|\\.\\w)`, "iu");
     const leaked = names.filter(n => word(n).test(report.markdown));
-    ctx.expect(!leaked.length, `no user name in the report (${leaked.join(", ") || "aucun"})`);
+    ctx.expect(!leaked.length, `no user name in the report (${leaked.join(", ") || "none"})`);
     if ( token ) {
-      ctx.expect(!!report.context?.actorType, `the token's context is attached (${report.context?.actorType ?? "absent"})`);
+      ctx.expect(!!report.context?.actorType, `the token's context is attached (${report.context?.actorType ?? "missing"})`);
       ctx.expect(!report.markdown.includes(token.name) || (token.name.length < 3),
         `the token's name (« ${token.name} ») does not appear`);
     }
@@ -54,7 +54,7 @@ export default {
     ctx.expect(query.get("template") === "bug-report.yml", `the address opens the bug report form (${query.get("template") ?? "none"})`);
     ctx.expect(!query.has("body") && (!report.urlComplete || query.get("report") === report.markdown),
       `the report fills the form's "report" field (${report.urlComplete ? "whole report" : "too long: clipboard"})`);
-    ctx.expect(report.repos[0] === "Darshyne/dnd5e-combat", `repository offered: ${report.repos[0] ?? "aucun"}`);
+    ctx.expect(report.repos[0] === "Darshyne/dnd5e-combat", `repository offered: ${report.repos[0] ?? "none"}`);
     ctx.log(`report: ${report.errors.length} error(s), trail of ${report.trail} action(s), Markdown ${report.markdown.length} chars, JSON ${report.jsonLength} chars`);
   }
 };

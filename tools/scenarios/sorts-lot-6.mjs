@@ -28,7 +28,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Paladin", "Bandit", "Zombi"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const pal = await ctx.token("Paladin");
     const bandit = await ctx.token("Bandit");
     const zombi = await ctx.token("Zombi");

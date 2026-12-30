@@ -31,13 +31,13 @@ export default {
     const { dc, ability } = r.plan.save;
     ctx.expect(!!target.save && (target.save.total !== null), `${ability} save DC ${dc} rolled by the engine (${target.save?.total})`);
     if ( target.save?.total !== null ) {
-      ctx.expect(target.save.success === (target.save.total >= dc), `success ⇔ ${target.save.total} ≥ ${dc} (${target.save.success ? "réussie" : "ratée"})`);
+      ctx.expect(target.save.success === (target.save.total >= dc), `success ⇔ ${target.save.total} ≥ ${dc} (${target.save.success ? "succeeded" : "failed"})`);
     }
     const damage = (await ctx.messagesSince(used.usageMessageId)).find(m => m.type === "damage");
     const total = (damage?.rolls ?? []).reduce((sum, roll) => sum + (roll.total ?? 0), 0);
     const expected = target.save?.success ? Math.floor(total / 2) : total;
     ctx.expect(!!damage && total > 0, `damage roll of the author (${total})`);
-    ctx.expect(target.damage?.applied === expected, `damage applied ${target.damage?.applied} = ${target.save?.success ? "moitié de" : ""} ${total}`);
+    ctx.expect(target.damage?.applied === expected, `damage applied ${target.damage?.applied} = ${target.save?.success ? "half of" : ""} ${total}`);
     const after = await ctx.hp(zombi);
     ctx.expect(100 - after === target.damage?.applied, `HP read on the token 100 → ${after}`);
 

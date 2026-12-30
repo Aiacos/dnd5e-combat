@@ -113,6 +113,17 @@ export function versatileGrip({ mode, modes, explicit, otherHandBusy, twoHandedD
 }
 
 /**
+ * #519: is this attack made with the weapon held in two hands? A Two-Handed weapon, or a Versatile one swung with two hands; a throw
+ * is not. `mode` is the one the attack is rolled with (dnd5e's window included), not the one the window opened on.
+ * @param {{mode: string|null|undefined, properties: Set<string>|undefined}} data  `properties`: those of the weapon.
+ */
+export function swungWithTwoHands({ mode, properties }) {
+  const rolled = String(mode ?? "");
+  if ( rolled.startsWith("thrown") ) return false;
+  return (rolled === "twoHanded") || !!properties?.has?.("two");
+}
+
+/**
  * §604 (issue #317): dnd5e preselects the attack mode it remembers for the activity (activity/attack.mjs:95). An off-hand mode
  * (`offhand`, `thrown-offhand`) is never taken from that memory: the off hand is asked for (the Bar's off-hand button, the menu, the
  * roll window), otherwise the attack is the main hand's. A weapon last swung from the off hand, then used from the main hand, kept

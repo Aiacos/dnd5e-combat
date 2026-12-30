@@ -20,10 +20,10 @@ export default {
   name: "Arcana Unleashed C6 — tirs arcaniques : Curving Shot (action bonus, nouvelle cible), dégâts de l'arme dans Piercing / Seeking Shot",
 
   async run(ctx) {
-    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactif : non applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
+    if ( !(await available(ctx)) ) { ctx.log("dnd-arcana-unleashed inactive: not applicable (ACTIVER=dnd-arcana-unleashed)"); return; }
     const { tokens } = await ctx.scene();
     const need = ["Guerrier", "Bandit", "Zombi"];
-    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( !need.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const zombi = await ctx.token("Zombi");
@@ -65,7 +65,7 @@ export default {
     }
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     for ( let i = 0; (i < 4) && ((await current()) !== fighter.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1300); }
-    if ( ctx.expect((await current()) === fighter.id, "le tour du Guerrier") ) {
+    if ( ctx.expect((await current()) === fighter.id, "the Guerrier's turn") ) {
       await ctx.setHp(bandit, 300); await ctx.setHp(zombi, 100);
       const before = await ctx.engine("budget", { tokenId: fighter.id }).catch(() => null);
       const known = await openDialogs(ctx);
@@ -83,12 +83,12 @@ export default {
       const second = attacks.find(m => (m.targets ?? []).some(t => t.name === "Zombi"));
       const retargeted = msgs.some(m => m.flags?.["dnd5e-combat"]?.retargeted);
       if ( process.env.ARCANA_LOG ) ctx.log((await ctx.engineLog()).filter(l => /Curving|retarget|missed attack|miss/i.test(l)).join(" | "));
-      ctx.log(`Curving Shot : ${JSON.stringify({ hit: r?.targets?.[0]?.hit ?? null, choice: choice && { title: choice.title, buttons: choice.buttons, options: choice.options },
+      ctx.log(`Curving Shot: ${JSON.stringify({ hit: r?.targets?.[0]?.hit ?? null, choice: choice && { title: choice.title, buttons: choice.buttons, options: choice.options },
         attacks: attacks.map(m => ({ alias: m.alias, targets: (m.targets ?? []).map(t => t.name) })), retargeted,
         bonus: [before?.bonus ?? null, after?.bonus ?? null], budget: after })}`);
-      ctx.expect(r?.targets?.[0]?.hit === false, "l'arc court rate le Bandit");
-      ctx.expect(retargeted && !!second, `la même attaque est refaite contre le Zombi (${attacks.length} jet(s) d'attaque)`);
-      ctx.expect(JSON.stringify(after?.bonus) !== JSON.stringify(before?.bonus), `l'action bonus est décomptée (${JSON.stringify(before?.bonus)} → ${JSON.stringify(after?.bonus)})`);
+      ctx.expect(r?.targets?.[0]?.hit === false, "the shortbow misses the Bandit");
+      ctx.expect(retargeted && !!second, `the same attack is made again against the Zombi (${attacks.length} attack roll(s))`);
+      ctx.expect(JSON.stringify(after?.bonus) !== JSON.stringify(before?.bonus), `the bonus action is deducted (${JSON.stringify(before?.bonus)} → ${JSON.stringify(after?.bonus)})`);
     }
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
@@ -120,13 +120,13 @@ export default {
     for ( const [label, itemId, activityId] of [["Piercing Shot", piercing, PIERCING], ["Seeking Shot", seeking, SEEKING]] ) {
       const failed = await shoot(itemId, activityId, 1);
       const made = await shoot(itemId, activityId, 20);
-      ctx.log(`${label} : ${JSON.stringify({ failed, made })}`);
-      ctx.expect((failed.rolls.length >= 2) || failed.rolls.some(x => /\+/.test(x.formula ?? "")), `${label} : le jet de dégâts porte aussi les dégâts de l'arc court (${failed.rolls.map(x => x.formula).join(" | ")})`);
-      ctx.expect((failed.success === false) && (failed.applied === failed.total), `${label}, sauvegarde ratée : tout (${failed.applied} sur ${failed.total})`);
-      ctx.expect((made.success === true) && (made.applied === Math.floor(made.total / 2)), `${label}, sauvegarde réussie : la moitié des deux jets (${made.applied} sur ${made.total})`);
+      ctx.log(`${label}: ${JSON.stringify({ failed, made })}`);
+      ctx.expect((failed.rolls.length >= 2) || failed.rolls.some(x => /\+/.test(x.formula ?? "")), `${label}: the damage roll also carries the shortbow damage (${failed.rolls.map(x => x.formula).join(" | ")})`);
+      ctx.expect((failed.success === false) && (failed.applied === failed.total), `${label}, save failed: all (${failed.applied} of ${failed.total})`);
+      ctx.expect((made.success === true) && (made.applied === Math.floor(made.total / 2)), `${label}, save succeeded: half of both rolls (${made.applied} of ${made.total})`);
     }
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

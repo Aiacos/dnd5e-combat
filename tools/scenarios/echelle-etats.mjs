@@ -40,7 +40,7 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Clerc", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const mage = await ctx.token("Magicien");
     const clerc = await ctx.token("Clerc");
     const bandit = await ctx.token("Bandit");
@@ -48,9 +48,9 @@ export default {
     const { data: target } = await ctx.call("get-scene-object", { type: "Token", objectId: bandit.id });
     const immune = (await ctx.call("get-actor", { actorId: target.actorId }))?.system?.traits?.ci?.value ?? [];
     const blocked = ["poisoned", "paralyzed"].filter(s => immune.includes(s));
-    if ( blocked.length ) { ctx.log(`Bandit immunisé à ${blocked.join(", ")} : non applicable`); return; }
+    if ( blocked.length ) { ctx.log(`Bandit immune to ${blocked.join(", ")}: not applicable`); return; }
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
-    if ( !tok.actorLink ) { ctx.log("Magicien non lié : non applicable (le trait prêté irait à l'acteur de base)"); return; }
+    if ( !tok.actorLink ) { ctx.log("Magicien not linked: not applicable (the lent trait would go to the base actor)"); return; }
     const actorId = tok.actorId;
 
     // --- GM windows: none is left unanswered --------------------------------------------------------------
@@ -61,7 +61,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`window « ${w.title} »: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -86,7 +86,7 @@ export default {
     ctx.restore(() => ctx.call("remove-embedded-item", { documentType: "Actor", id: actorId, itemId: lent }).catch(() => {}));
     const sheet = ((await ctx.call("get-actor", { actorId })).items ?? []).find(i => i._id === lent);
     const effectIds = (sheet?.effects ?? []).map(e => e._id);
-    if ( !ctx.expect(effectIds.includes(BASE) && effectIds.includes(SLOW), `le trait garde les ids de ses deux effets (${effectIds.join(", ")})`) ) return;
+    if ( !ctx.expect(effectIds.includes(BASE) && effectIds.includes(SLOW), `the trait keeps the ids of its two effects (${effectIds.join(", ")})`) ) return;
     const RULE = { triggers: [{ on: "endOfTurn", via: "effect", fromEffect: BASE,
       do: [{ type: "resave", stages: [{ effect: SLOW }, { status: "paralyzed" }], critEnds: true }] }], endsWhen: { healedByMagic: true } };
     const { before } = await ctx.engine("overrideContent", { identifier: IDENTIFIER, entry: RULE });
@@ -112,7 +112,7 @@ export default {
       await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
     }
     for ( let i = 0; (i < 3) && ((await current()) !== mage.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
-    if ( !ctx.expect((await current()) === mage.id, "combat : au tour du Magicien") ) return;
+    if ( !ctx.expect((await current()) === mage.id, "combat: on the Magicien's turn") ) return;
 
     /** The poison applied (DC 30: the save always fails, except a natural 20 which does not count here). 5 tries. */
     const poison = async () => {
@@ -134,7 +134,7 @@ export default {
         card = (await ctx.messagesSince(since)).filter(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.resave).at(-1) ?? null;
       }
       if ( !card ) return null;
-      ctx.expect(!!card.flags[MODULE_ID].resave.stages, "la carte de sauvegarde répétée porte l'échelle (`resave.stages`)");
+      ctx.expect(!!card.flags[MODULE_ID].resave.stages, "the repeated save card carries the ladder (`resave.stages`)");
       const r = await ctx.settle(card.id, { timeoutMs: 45000 }).catch(() => null);
       await pause(2000);
       const save = r?.targets?.find(t => t.name === "Bandit")?.save ?? null;
@@ -144,63 +144,63 @@ export default {
     };
 
     // 1. Climb: DC 30.
-    if ( !ctx.expect(!!(await poison()), "le Bandit rate la pose : « Essai : empoisonné » (Empoisonné)") ) return;
+    if ( !ctx.expect(!!(await poison()), "the Bandit fails the placement: « Essai : empoisonné » (Empoisonné)") ) return;
     let s = await look();
-    ctx.expect(s.statuses.includes("poisoned") && (s.level === 0) && !s.slow, `palier 0 : Empoisonné, pas de ralenti (palier ${s.level})`);
+    ctx.expect(s.statuses.includes("poisoned") && (s.level === 0) && !s.slow, `stage 0: Empoisonné, no slowed (stage ${s.level})`);
     const climbed = { one: false, two: false, same: false };
     for ( let turn = 0; (turn < 8) && !climbed.same; turn++ ) {
       const prior = s.level;
       const res = await banditTurn();
-      if ( !ctx.expect(!!res?.save, `tour ${turn + 1} : le Bandit rejoue sa sauvegarde en fin de tour`) ) return;
+      if ( !ctx.expect(!!res?.save, `turn ${turn + 1}: the Bandit repeats its save at the end of the turn`) ) return;
       s = await look();
       if ( res.nat20 ) {
-        ctx.log(`20 naturel au palier ${prior} : l'effet tombe (critEnds) — le poison est reposé`);
-        ctx.expect(!s.base && !s.slow, "20 naturel : l'effet et son ralenti tombent");
-        if ( !ctx.expect(!!(await poison()), "le poison reposé") ) return;
+        ctx.log(`natural 20 at stage ${prior}: the effect drops (critEnds) — the poison is placed again`);
+        ctx.expect(!s.base && !s.slow, "natural 20: the effect and its slowed drop");
+        if ( !ctx.expect(!!(await poison()), "the poison placed again") ) return;
         s = await look();
         continue;
       }
-      if ( !ctx.expect(res.save.success === false, `DD 30 : sauvegarde ratée (${res.save.total})`) ) return;
+      if ( !ctx.expect(res.save.success === false, `DC 30: save failed (${res.save.total})`) ) return;
       if ( prior === 0 ) {
         climbed.one = true;
-        ctx.expect((s.level === 1) && !!s.slow && !s.statuses.includes("paralyzed"), `échec : palier 1, « Essai : ralenti » posé (palier ${s.level}, ralenti ${s.slow ? "oui" : "non"})`);
-        ctx.expect(s.base && s.dependent.endsWith(s.base._id ?? s.base.id), `le ralenti dépend de l'effet (dependentOn ${s.dependent || "absent"})`);
+        ctx.expect((s.level === 1) && !!s.slow && !s.statuses.includes("paralyzed"), `failure: stage 1, « Essai : ralenti » placed (stage ${s.level}, slowed ${s.slow ? "yes" : "no"})`);
+        ctx.expect(s.base && s.dependent.endsWith(s.base._id ?? s.base.id), `the slowed depends on the effect (dependentOn ${s.dependent || "missing"})`);
       }
       else if ( prior === 1 ) {
         climbed.two = true;
         ctx.expect((s.level === 2) && !s.slow && s.statuses.includes("paralyzed") && s.statuses.includes("poisoned"),
-          `échec : palier 2, ralenti retiré, Paralysé ajouté (palier ${s.level} ; états ${s.statuses.join(", ")} ; ralenti ${s.slow ? "oui" : "non"})`);
+          `failure: stage 2, slowed removed, Paralysé added (stage ${s.level}; statuses ${s.statuses.join(", ")}; slowed ${s.slow ? "yes" : "no"})`);
       }
       else {
         climbed.same = true;
-        ctx.expect((s.level === 2) && s.statuses.includes("paralyzed"), `échec au dernier palier : il y reste (palier ${s.level})`);
+        ctx.expect((s.level === 2) && s.statuses.includes("paralyzed"), `failure at the last stage: it stays there (stage ${s.level})`);
       }
     }
-    ctx.expect(climbed.one && climbed.two && climbed.same, "la montée complète est vue (palier 1, palier 2, maintien)");
+    ctx.expect(climbed.one && climbed.two && climbed.same, "the whole climb is seen (stage 1, stage 2, holding)");
 
     // 2. Step back: DC 1.
     await lend(1);
     await pause(800);
     const res = await banditTurn();
     s = await look();
-    if ( res?.nat20 ) ctx.log("20 naturel pendant le recul : l'effet est tombé (critEnds)");
-    else if ( ctx.expect(res?.save?.success === true, `DD 1 : sauvegarde réussie (${res?.save?.total ?? "aucune"})`) ) {
+    if ( res?.nat20 ) ctx.log("natural 20 while stepping back: the effect dropped (critEnds)");
+    else if ( ctx.expect(res?.save?.success === true, `DC 1: save succeeded (${res?.save?.total ?? "none"})`) ) {
       ctx.expect((s.level === 1) && !!s.slow && !s.statuses.includes("paralyzed") && s.statuses.includes("poisoned"),
-        `réussite : palier 1, Paralysé retiré, ralenti reposé (palier ${s.level} ; états ${s.statuses.join(", ")})`);
+        `success: stage 1, Paralysé removed, slowed placed again (stage ${s.level}; statuses ${s.statuses.join(", ")})`);
     }
     if ( !s.base ) {
       await lend(30);
-      if ( !ctx.expect(!!(await poison()), "le poison reposé pour le soin") ) return;
+      if ( !ctx.expect(!!(await poison()), "the poison placed again for the healing") ) return;
       await banditTurn();
       s = await look();
     }
 
     // 3. Magical healing: Healing Word from the Cleric.
-    if ( !ctx.expect(!!s.base, "l'effet est porté avant le soin") ) return;
+    if ( !ctx.expect(!!s.base, "the effect is carried before the healing") ) return;
     const max = (await ctx.engine("stats", { tokenId: bandit.id }).catch(() => null))?.hp?.max ?? hp0;
     await ctx.setHp(bandit, Math.max(1, max - 6));
     await pause(800);
-    ctx.expect(!!(await look()).base, "des PV changés à la main ne sont pas un soin magique : l'effet reste");
+    ctx.expect(!!(await look()).base, "HP changed by hand is not magical healing: the effect stays");
     const used = await ctx.use({ tokenId: clerc.id, itemId: healingWord, consume: false, targetTokenIds: [bandit.id] });
     await sweep();
     await pause(1200);
@@ -209,10 +209,10 @@ export default {
     await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
     let after = await look();
     for ( let w = 0; (w < 20) && (after.base || after.slow); w++ ) { await pause(500); after = await look(); }
-    ctx.expect(!after.base, "Mot de guérison (soin magique) : « Essai : empoisonné » tombe");
-    ctx.expect(!after.slow, "son effet de palier tombe avec lui");
+    ctx.expect(!after.base, "Mot de guérison (magical healing): « Essai : empoisonné » drops");
+    ctx.expect(!after.slow, "its stage effect drops with it");
     const ended = (await ctx.engineLog()).some(l => /ends on .*\(healedByMagic\)/.test(l));
-    ctx.expect(ended, "le journal du moteur dit la fin (« ends on … (healedByMagic) »)");
+    ctx.expect(ended, "the engine's log tells the end (« ends on … (healedByMagic) »)");
     await sweep(500);
   }
 };

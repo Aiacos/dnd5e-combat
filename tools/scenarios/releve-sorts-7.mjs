@@ -17,7 +17,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien absent : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Magicien") ) { ctx.log("Magicien missing: not applicable"); return; }
     const mage = await ctx.token("Magicien");
     const grid = await ctx.gridSize();
     const effects0 = new Set((await ctx.effects(mage)).map(e => e._id ?? e.id));
@@ -52,25 +52,25 @@ export default {
     const force = await lend("phbsplWallofForc");
     const placed = await ctx.engine("wall", { tokenId: mage.id, itemId: force, activityId: "O3uhE0OLzsAhHoAg", points: [P(15, 30), P(15, 34), P(18, 34)] });
     await pause(2500);
-    if ( ctx.expect(!!placed?.regionId, `Mur de force : région posée (${placed?.shapes?.join(", ") ?? "rien"})`) ) {
+    if ( ctx.expect(!!placed?.regionId, `Mur de force: region placed (${placed?.shapes?.join(", ") ?? "nothing"})`) ) {
       regions.push(placed.regionId);
       const shapes = await shapesOf(placed.regionId);
-      ctx.expect((shapes.length === 2) && shapes.every(s => s.type === "line"), `Mur de force : deux segments « line » (${shapes.map(s => `${s.type} ${Math.round(s.length / grid * 5)} ft`).join(", ")})`);
+      ctx.expect((shapes.length === 2) && shapes.every(s => s.type === "line"), `Mur de force: two « line » segments (${shapes.map(s => `${s.type} ${Math.round(s.length / grid * 5)} ft`).join(", ")})`);
       const walls = await zoneWalls(placed.regionId);
       ctx.expect((walls.length === 2) && walls.every(w => (w.move === W.move) && (w.sight === W.none)),
-        `Mur de force : ${walls.length} murs, déplacement ${walls.map(w => w.move).join("/")}, vue ${walls.map(w => w.sight).join("/")}`);
+        `Mur de force: ${walls.length} walls, movement ${walls.map(w => w.move).join("/")}, sight ${walls.map(w => w.sight).join("/")}`);
       await clear();
-      ctx.expect(!(await exists(placed.regionId)) && !(await zoneWalls(placed.regionId)).length, "Mur de force : la concentration retirée, la région et ses murs disparaissent");
+      ctx.expect(!(await exists(placed.regionId)) && !(await zoneWalls(placed.regionId)).length, "Mur de force: concentration removed, the region and its walls disappear");
     }
 
     // Wall of Fire: 80 ft drawn, 60 ft placed.
     const fire = await lend("phbsplWallofFire");
     const fp = await ctx.engine("wall", { tokenId: mage.id, itemId: fire, points: [P(10, 28), P(18, 28), P(18, 36)] });
     await pause(2500);
-    if ( ctx.expect(!!fp?.regionId, "Mur de feu : région posée") ) {
+    if ( ctx.expect(!!fp?.regionId, "Mur de feu: region placed") ) {
       regions.push(fp.regionId);
       const total = (await shapesOf(fp.regionId)).reduce((sum, s) => sum + (s.length ?? 0), 0) / grid * 5;
-      ctx.expect(Math.abs(total - 60) < 1, `Mur de feu : ${Math.round(total)} ft posés sur 80 dessinés (sa longueur : 60)`);
+      ctx.expect(Math.abs(total - 60) < 1, `Mur de feu: ${Math.round(total)} ft placed out of 80 drawn (its length: 60)`);
     }
     await clear();
 
@@ -78,10 +78,10 @@ export default {
     const prism = await lend("phbsplPrismaticW");
     const pp = await ctx.engine("wall", { tokenId: mage.id, itemId: prism, activityId: "5f0JerdDSOQQXiTe", points: [P(12, 30), P(12, 34)] });
     await pause(2500);
-    if ( ctx.expect(!!pp?.regionId, "Mur prismatique : région posée") ) {
+    if ( ctx.expect(!!pp?.regionId, "Mur prismatique: region placed") ) {
       regions.push(pp.regionId);
       const walls = await zoneWalls(pp.regionId);
-      ctx.expect(walls.length && walls.every(w => (w.move === W.none) && (w.sight === W.sight)), `Mur prismatique : ${walls.length} mur(s), déplacement ${walls.map(w => w.move).join("/")}, vue ${walls.map(w => w.sight).join("/")}`);
+      ctx.expect(walls.length && walls.every(w => (w.move === W.none) && (w.sight === W.sight)), `Mur prismatique: ${walls.length} wall(s), movement ${walls.map(w => w.move).join("/")}, sight ${walls.map(w => w.sight).join("/")}`);
     }
 
     // Forcecage: a cube, the walls around its perimeter.
@@ -89,10 +89,10 @@ export default {
     const used = await ctx.use({ tokenId: mage.id, itemId: cage, activityId: "gacP7LGiwvQBdnfU", consume: false,
       area: { shape: "rectangle", x: 20 * grid, y: 28 * grid, width: 4 * grid, height: 4 * grid } });
     await pause(2500);
-    if ( ctx.expect(!!used.regionId, "Cage de force : région posée") ) {
+    if ( ctx.expect(!!used.regionId, "Cage de force: region placed") ) {
       regions.push(used.regionId);
       const walls = await zoneWalls(used.regionId);
-      ctx.expect(walls.length === 4, `Cage de force : ${walls.length} murs sur le pourtour`);
+      ctx.expect(walls.length === 4, `Cage de force: ${walls.length} walls around the edge`);
     }
   }
 };

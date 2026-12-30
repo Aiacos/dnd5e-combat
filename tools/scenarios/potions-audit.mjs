@@ -15,7 +15,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !tokens.some(t => t.name === "Guerrier") ) { ctx.log("Guerrier requis : non applicable"); return; }
+    if ( !tokens.some(t => t.name === "Guerrier") ) { ctx.log("Guerrier required: not applicable"); return; }
     await ctx.stage(RESTORED_KEEP);
     const g = await ctx.token("Guerrier");
     const actorId = (await ctx.call("get-scene-object", { type: "Token", objectId: g.id })).data.actorId;
@@ -62,7 +62,7 @@ export default {
       const added = await ctx.call("upsert-embedded-item", { documentType: "Actor", id: actorId, itemData, match: { path: "name", value: data.name } });
       const activities = Object.values(data.system.activities ?? {});
       const first = activities[0];
-      if ( !first ) { ctx.log(`${id} : aucune activité`); continue; }
+      if ( !first ) { ctx.log(`${id}: no activity`); continue; }
       const before = await actor();
       const since = await ctx.lastMessageId();
       const windowsBefore = new Set((await ctx.engine("windows")).map(w => w.id));
@@ -88,14 +88,14 @@ export default {
         const r = m.flags["dnd5e-combat"].resolution;
         return r ? `résolution ${r.step}, ${r.targets?.length ?? 0} cible(s)` : Object.keys(m.flags["dnd5e-combat"]).join("/");
       });
-      ctx.log(`${id.padEnd(32)} ${first.type.padEnd(8)} effets : ${fx.join(", ") || "—"} | PV ${hp >= 0 ? "+" : ""}${hp}${temp ? `, temp +${temp}` : ""}`
-        + `${items.length ? ` | items : ${items.join(", ")}` : ""} | moteur : ${engine.join(" ; ") || "—"}${outcome}`);
+      ctx.log(`${id.padEnd(32)} ${first.type.padEnd(8)} effects: ${fx.join(", ") || "—"} | HP ${hp >= 0 ? "+" : ""}${hp}${temp ? `, temp +${temp}` : ""}`
+        + `${items.length ? ` | items: ${items.join(", ")}` : ""} | engine: ${engine.join(" ; ") || "—"}${outcome}`);
       await reset();
       await pause(800);
       const fresh = (await ctx.clientErrors()).map(e => `${id} : ${e.message ?? e.text}`);
       if ( fresh.length ) { errors.push(...fresh); ctx.log(`  ⚠ ${fresh.join(" | ").slice(0, 300)}`); }
     }
     errors.push(...(await ctx.clientErrors()).map(e => e.message ?? e.text));
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.join(" | ").slice(0, 400)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.join(" | ").slice(0, 400)}` : ""}`);
   }
 };

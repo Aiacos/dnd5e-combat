@@ -16,9 +16,9 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier ou Bandit absent : non applicable"); return; }
+    if ( !["Guerrier", "Bandit"].every(n => tokens.some(t => t.name === n)) ) { ctx.log("Guerrier or Bandit missing: not applicable"); return; }
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("module Ravenloft absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes(RHW) ) { ctx.log("Ravenloft module missing: not applicable"); return; }
     const fighter = await ctx.token("Guerrier");
     const bandit = await ctx.token("Bandit");
     const hp0 = await ctx.hp(fighter);
@@ -54,13 +54,13 @@ export default {
       const r = await ctx.engine("rollCheck", { tokenId: fighter.id, skill: "ath" });
       if ( r?.d20 === 1 ) one = { since, r };
     }
-    if ( ctx.expect(!!one, "un 1 naturel au test d'Athlétisme (150 jets au plus)") ) {
+    if ( ctx.expect(!!one, "a natural 1 on the Athletics check (150 rolls at most)") ) {
       await pause(2500);
       const res = await saveOf(one.since);
       const t = res?.targets?.find(x => x.name === "Guerrier");
       await pause(1200);
-      ctx.expect(res?.plan?.save?.ability === "con" && !!t?.save, `Chair déformante : Constitution du Guerrier (${t?.save?.total} contre DD ${res?.plan?.save?.dc})`);
-      ctx.expect((await hasStatus("stunned")) === (t?.save?.success === false), `Étourdi ⇔ ratée (${t?.save?.success ? "réussie" : "ratée"})`);
+      ctx.expect(res?.plan?.save?.ability === "con" && !!t?.save, `Chair déformante: the Guerrier's Constitution (${t?.save?.total} against DC ${res?.plan?.save?.dc})`);
+      ctx.expect((await hasStatus("stunned")) === (t?.save?.success === false), `Étourdi ⇔ failed (${t?.save?.success ? "succeeded" : "failed"})`);
     }
     // No 1: nothing.
     await clear();
@@ -73,7 +73,7 @@ export default {
       else { await pause(5000); await clear(); }
     }
     await pause(2000);
-    ctx.expect(!!other && !(await saveOf(other)), "un autre résultat : aucune sauvegarde");
+    ctx.expect(!!other && !(await saveOf(other)), "another result: no save");
     await clear();
     await dropAberrant();
 
@@ -88,16 +88,16 @@ export default {
       const res = await saveOf(since);
       await pause(1200);
       paranoid = await has(/Parano/i);
-      if ( n === 0 ) ctx.expect(res?.plan?.save?.ability === "wis", `Guetteurs : sauvegarde de Sagesse (DD ${res?.plan?.save?.dc})`);
+      if ( n === 0 ) ctx.expect(res?.plan?.save?.ability === "wis", `Guetteurs: Wisdom save (DC ${res?.plan?.save?.dc})`);
     }
-    if ( ctx.expect(paranoid, "Paranoïa (15 essais au plus)") ) {
+    if ( ctx.expect(paranoid, "Paranoïa (15 tries at most)") ) {
       const check = await ctx.engine("rollCheck", { tokenId: fighter.id, skill: "ath" });
-      ctx.expect(/dis|kl/.test(check?.formula ?? ""), `test au Désavantage (${check?.formula})`);
+      ctx.expect(/dis|kl/.test(check?.formula ?? ""), `check at Disadvantage (${check?.formula})`);
       const since = await ctx.lastMessageId();
       await ctx.use({ tokenId: fighter.id, itemId: await ctx.itemId(fighter.id, "greatsword"), activityType: "attack", targetTokenIds: [bandit.id] });
       await pause(4000);
       const attack = (await ctx.messagesSince(since)).find(m => m.type === "attack");
-      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === -1, `attaque au Désavantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
+      ctx.expect(attack?.rolls?.[0]?.options?.advantageMode === -1, `attack at Disadvantage (mode ${attack?.rolls?.[0]?.options?.advantageMode})`);
       await ctx.startCombat([fighter, bandit]);
       const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
       const combat = await state();
@@ -107,12 +107,12 @@ export default {
       const s2 = await ctx.lastMessageId();
       await ctx.nextTurn(); await pause(4000);
       const resave = (await ctx.messagesSince(s2)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.resave);
-      ctx.expect(!!resave, "fin du tour du Guerrier : la sauvegarde rejouée");
+      ctx.expect(!!resave, "end of the Guerrier's turn: the save repeated");
       if ( resave ) {
         const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);
         const t = r?.targets?.find(x => x.name === "Guerrier");
         await pause(1500);
-        ctx.expect((await has(/Parano/i)) === (t?.save?.success !== true), `Paranoïa ${t?.save?.success ? "levée" : "maintenue"} (${t?.save?.total})`);
+        ctx.expect((await has(/Parano/i)) === (t?.save?.success !== true), `Paranoïa ${t?.save?.success ? "lifted" : "kept"} (${t?.save?.total})`);
       }
     }
     await clear();
@@ -130,12 +130,12 @@ export default {
       await pause(1200);
       charmed = await hasStatus("charmed");
     }
-    if ( ctx.expect(charmed, "Dessein symbiotique : Charmé (15 essais au plus)") ) {
+    if ( ctx.expect(charmed, "Dessein symbiotique: Charmé (15 tries at most)") ) {
       const since = await ctx.lastMessageId();
       await ctx.engine("hurt", { tokenId: fighter.id, amount: 2 });
       await pause(4000);
       const resave = (await ctx.messagesSince(since)).find(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.resave);
-      ctx.expect(!!resave, "blessé : la sauvegarde rejouée");
+      ctx.expect(!!resave, "wounded: the save repeated");
     }
   }
 };

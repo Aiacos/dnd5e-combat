@@ -27,7 +27,7 @@ export default {
     await ctx.cast({ "Loup": "mmWolf0000000000" }, { near: "Zombi" });
     const { tokens } = await ctx.scene();
     const needed = ["Clerc", "Guerrier", "Zombi", "Magicien", "Loup"];
-    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, non applicable`); return; }
+    if ( !needed.every(n => tokens.some(t => t.name === n)) ) { ctx.log(`${needed.join(", ")}: one is missing, not applicable`); return; }
     const [cleric, fighter, zombi, mage, wolf] = await Promise.all(needed.map(n => ctx.token(n)));
     const all = [cleric, fighter, zombi, mage, wolf];
     const grid = await ctx.gridSize();

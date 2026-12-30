@@ -33,12 +33,12 @@ export default {
   async run(ctx) {
     const { tokens, sceneId } = await ctx.scene();
     const need = ["Magicien", "Clerc", "Guerrier"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const mage = await ctx.token("Magicien");
     const cleric = await ctx.token("Clerc");
     const fighter = await ctx.token("Guerrier");
     const { data: mTok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
-    if ( !mTok.actorLink ) { ctx.log("Magicien non lié : non applicable (le trait prêté irait à l'acteur de base)"); return; }
+    if ( !mTok.actorLink ) { ctx.log("Magicien not linked: not applicable (the lent trait would go to the base actor)"); return; }
 
     // --- Windows on the GM's side: none stays unanswered ------------------------------------------------------------------
     const seen = new Set(((await ctx.call("list-dialogs", {})).windows ?? []).map(w => w.id));
@@ -48,7 +48,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`window « ${w.title} »: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -61,7 +61,7 @@ export default {
           const isKeep = String(w.title ?? "").includes(ITEM_NAME) && (w.buttons ?? []).some(b => b.action === "pick1");
           const go = (w.buttons ?? []).find(b => b.action === "go");
           const answer = isKeep ? button : (go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null));
-          ctx.log(`fenêtre « ${w.title} » : ${answer ?? "fermée"}`);
+          ctx.log(`window « ${w.title} »: ${answer ?? "closed"}`);
           await ctx.call("answer-dialog", { id: w.id, ...(answer ? { button: answer } : {}) }).catch(() => {});
           if ( isKeep ) return true;
         }
@@ -131,44 +131,44 @@ export default {
     };
     const part = async (label, fn) => {
       try { await clean(); await pause(500); await fn(); }
-      catch(err) { ctx.expect(false, `${label} : ${err.message}`); }
+      catch(err) { ctx.expect(false, `${label}: ${err.message}`); }
       finally { await clean(); await sweep(300); }
       await pause(600);
       const errors = await ctx.clientErrors();
-      ctx.expect(!errors.length, `${label} : aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+      ctx.expect(!errors.length, `${label}: no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
     };
 
-    await part("au-delà du plafond", async () => {
+    await part("beyond the cap", async () => {
       const cast = await bless(4);
-      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction au niveau 4 posée (${cast.on}), le Clerc se concentre (${cast.conc})`) ) return;
+      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction placed at level 4 (${cast.on}), the Clerc concentrates (${cast.conc})`) ) return;
       const { card } = await dispel();
       const r = card?.resisted?.[0] ?? null;
       ctx.expect(!!r && r.beyond === true && r.total === null && r.level === 4 && !card.ended.length && !card.kept.length,
-        `carte : niveau 4 hors de portée, sans test (${JSON.stringify(card)})`);
-      ctx.expect((await blessOn()) >= 1 && (await concentrating()) === 1, "Bénédiction et concentration toujours là");
-      ctx.expect((await slotsOf()).value === 4, "aucun emplacement dépensé");
+        `card: level 4 out of reach, without a check (${JSON.stringify(card)})`);
+      ctx.expect((await blessOn()) >= 1 && (await concentrating()) === 1, "Bénédiction and concentration still there");
+      ctx.expect((await slotsOf()).value === 4, "no slot spent");
     });
 
-    await part("gardée par un emplacement", async () => {
+    await part("kept by a slot", async () => {
       const cast = await bless(1);
-      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction au niveau 1 posée (${cast.on}), le Clerc se concentre (${cast.conc})`) ) return;
+      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction placed at level 1 (${cast.on}), the Clerc concentrates (${cast.conc})`) ) return;
       const { card, asked } = await dispel("pick1");
-      ctx.expect(asked, "la question « garder ? » s'ouvre chez le MJ");
+      ctx.expect(asked, "the « garder ? » question opens on the GM's side");
       const k = card?.kept?.[0] ?? null;
-      ctx.expect(!!k && k.slot === 1 && k.level === 1 && !card.ended.length && !card.resisted.length, `carte : gardée par un emplacement de niveau 1 (${JSON.stringify(card)})`);
-      ctx.expect((await blessOn()) >= 1 && (await concentrating()) === 1, "Bénédiction et concentration toujours là");
-      ctx.expect((await slotsOf()).value === 3, `un emplacement de niveau 1 en moins (${(await slotsOf()).value})`);
+      ctx.expect(!!k && k.slot === 1 && k.level === 1 && !card.ended.length && !card.resisted.length, `card: kept by a level 1 slot (${JSON.stringify(card)})`);
+      ctx.expect((await blessOn()) >= 1 && (await concentrating()) === 1, "Bénédiction and concentration still there");
+      ctx.expect((await slotsOf()).value === 3, `one level 1 slot less (${(await slotsOf()).value})`);
     });
 
     await setSlots(4, 4);
-    await part("laissée finir", async () => {
+    await part("left to end", async () => {
       const cast = await bless(1);
-      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction au niveau 1 posée (${cast.on}), le Clerc se concentre (${cast.conc})`) ) return;
+      if ( !ctx.expect(cast.on >= 1 && cast.conc === 1, `Bénédiction placed at level 1 (${cast.on}), the Clerc concentrates (${cast.conc})`) ) return;
       const { card, asked } = await dispel("pick0");
-      ctx.expect(asked, "la question « garder ? » s'ouvre chez le MJ");
-      ctx.expect(card?.ended?.length === 1 && !card.kept.length && !card.resisted.length, `carte : prend fin (${JSON.stringify(card)})`);
-      ctx.expect((await blessOn()) === 0 && (await concentrating()) === 0, "Bénédiction et concentration retirées");
-      ctx.expect((await slotsOf()).value === 4, "emplacements inchangés");
+      ctx.expect(asked, "the « garder ? » question opens on the GM's side");
+      ctx.expect(card?.ended?.length === 1 && !card.kept.length && !card.resisted.length, `card: ends (${JSON.stringify(card)})`);
+      ctx.expect((await blessOn()) === 0 && (await concentrating()) === 0, "Bénédiction and concentration removed");
+      ctx.expect((await slotsOf()).value === 4, "slots unchanged");
     });
   }
 };

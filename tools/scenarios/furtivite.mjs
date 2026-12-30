@@ -32,7 +32,7 @@ export default {
     await ctx.startCombat([mage, zombi]);
     let hide = null;
     for ( const until = Date.now() + 6000; !hide && (Date.now() < until); await sleep(400) ) hide = await engineItem("hide");
-    ctx.expect(!!hide, `Furtivité applied to the Magicien (${hide?.name ?? "absente"})`);
+    ctx.expect(!!hide, `Furtivité applied to the Magicien (${hide?.name ?? "absent"})`);
     if ( !hide ) return;
 
     /** Hide until it succeeds (20 tries at most: Stealth +2 against DC 15, 40% success). */
@@ -79,6 +79,6 @@ export default {
     const ray = await ctx.use({ tokenId: mage.id, identifier: "ray-of-frost", activityType: "attack", targetTokenIds: [zombi.id], rollAttack: false });
     await sleep(1500);
     left = await hiddenEffects();
-    ctx.expect(!left.length, `after Rayon de givre (verbal component), no longer hidden (${ray.used ? "sort lancé" : "sort non lancé"})`);
+    ctx.expect(!left.length, `after Rayon de givre (verbal component), no longer hidden (${ray.used ? "spell cast" : "spell not cast"})`);
   }
 };

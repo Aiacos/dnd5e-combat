@@ -34,7 +34,7 @@ export default {
       const cards = await ctx.engine("chatCards", { count: 12 });
       const card = cards.find(c => c.id === used.usageMessageId) ?? null;
       const lines = card?.rolls ?? [];
-      ctx.log(`mode ${roll?.options?.advantageMode} · ${roll?.formula} · carte : ${JSON.stringify(lines)}`);
+      ctx.log(`mode ${roll?.options?.advantageMode} · ${roll?.formula} · card: ${JSON.stringify(lines)}`);
       return { mode: roll?.options?.advantageMode ?? null, formula: roll?.formula ?? "", lines,
         disadvantage: (attack?.flags?.[MODULE_ID]?.modifiers?.disadvantage ?? []).map(r => `${r.who}.${r.key}`) };
     }
@@ -45,22 +45,22 @@ export default {
 
     // 1. Normal roll chosen by hand.
     const normal = await shoot(0);
-    ctx.expect(normal.disadvantage.includes("target.unseen"), `le moteur décide le Désavantage (${normal.disadvantage.join(", ")})`);
-    ctx.expect(normal.mode === 0 && /^1d20/.test(normal.formula), `jet normal, un seul d20 (mode ${normal.mode}, ${normal.formula})`);
-    ctx.expect(mentions(normal.lines, "set aside by hand"), `la carte dit « écarté à la main » (${JSON.stringify(normal.lines)})`);
+    ctx.expect(normal.disadvantage.includes("target.unseen"), `the engine decides Disadvantage (${normal.disadvantage.join(", ")})`);
+    ctx.expect(normal.mode === 0 && /^1d20/.test(normal.formula), `normal roll, a single d20 (mode ${normal.mode}, ${normal.formula})`);
+    ctx.expect(mentions(normal.lines, "set aside by hand"), `the card says « écarté à la main » (${JSON.stringify(normal.lines)})`);
     const afterNormal = await alerts();
-    ctx.expect(afterNormal === before + 1, `une alerte MJ nomme l'Ensorceleur (${before} → ${afterNormal})`);
+    ctx.expect(afterNormal === before + 1, `a GM alert names the Ensorceleur (${before} → ${afterNormal})`);
 
     // 2. Advantage chosen by hand.
     const adv = await shoot(1);
-    ctx.expect(adv.mode === 1 && /^2d20(kh|adv)/.test(adv.formula), `jet à l'Avantage, deux d20 (mode ${adv.mode}, ${adv.formula})`);
-    ctx.expect(mentions(adv.lines, "replaced by hand"), `la carte dit « remplacé à la main » (${JSON.stringify(adv.lines)})`);
+    ctx.expect(adv.mode === 1 && /^2d20(kh|adv)/.test(adv.formula), `roll with Advantage, two d20 (mode ${adv.mode}, ${adv.formula})`);
+    ctx.expect(mentions(adv.lines, "replaced by hand"), `the card says « remplacé à la main » (${JSON.stringify(adv.lines)})`);
 
     // 3. Without touching anything.
     const count = await alerts();
     const plain = await shoot(null);
-    ctx.expect(plain.mode === -1, `sans choix : Désavantage (mode ${plain.mode}, ${plain.formula})`);
-    ctx.expect(!mentions(plain.lines, "by hand"), `aucune ligne « à la main » (${JSON.stringify(plain.lines)})`);
-    ctx.expect((await alerts()) === count, `aucune nouvelle alerte MJ`);
+    ctx.expect(plain.mode === -1, `with no choice: Disadvantage (mode ${plain.mode}, ${plain.formula})`);
+    ctx.expect(!mentions(plain.lines, "by hand"), `no « à la main » line (${JSON.stringify(plain.lines)})`);
+    ctx.expect((await alerts()) === count, `no new GM alert`);
   }
 };

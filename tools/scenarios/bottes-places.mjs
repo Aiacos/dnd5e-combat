@@ -43,50 +43,50 @@ export default {
     // Fighter level 1: the class without tiers, the feature it grants with its four tiers.
     const fighter = await create("Bottes (Guerrier)", [classItem("bottesFighter001", "Fighter", "fighter", 1),
       feature("bottesFtrMastery", "Weapon Mastery", "weapon-mastery", "bottesFighter001", FIGHTER_TRAITS)]);
-    if ( !ctx.expect(!!fighter, "Guerrier créé") ) return;
+    if ( !ctx.expect(!!fighter, "Guerrier created") ) return;
     let m = await masteries(fighter);
-    ctx.expect(m.slots === 3, `Guerrier 1 : 3 places (vu ${m.slots})`);
-    ctx.expect(m.sources[0]?.changes === 1, `Guerrier : une seule botte changée au Repos long (vu ${m.sources[0]?.changes})`);
-    ctx.expect(m.sources[0]?.label === "Fighter 1", `étiquette de la classe (vu « ${m.sources[0]?.label} »)`);
+    ctx.expect(m.slots === 3, `Guerrier 1: 3 slots (seen ${m.slots})`);
+    ctx.expect(m.sources[0]?.changes === 1, `Guerrier: a single mastery changed on a Long Rest (seen ${m.sources[0]?.changes})`);
+    ctx.expect(m.sources[0]?.label === "Fighter 1", `class label (seen « ${m.sources[0]?.label} »)`);
     await ctx.call("upsert-actor-item", { actorId: fighter, itemData: { "system.levels": 4 }, match: { path: "_id", value: "bottesFighter001" } });
     m = await masteries(fighter);
-    ctx.expect(m.slots === 4, `Guerrier 4 : 4 places (vu ${m.slots})`);
+    ctx.expect(m.slots === 4, `Guerrier 4: 4 slots (seen ${m.slots})`);
 
     // §510: the green Long Rest line counts the change in progress.
     const chosen = ["greatsword", "flail", "javelin", "longsword"];
     await ctx.call("update-actor", { actorId: fighter, actorData: { "system.traits.weaponProf.mastery.value": chosen,
       [`flags.${MODULE_ID}.masteryRest`]: { allowance: 1 } } });
     m = await masteries(fighter);
-    ctx.expect((m.allowance === 1) && (m.chosen.length === 4), `Guerrier 4 : 4 bottes choisies, une à changer (vu ${m.chosen.length}, ${m.allowance})`);
+    ctx.expect((m.allowance === 1) && (m.chosen.length === 4), `Guerrier 4: 4 masteries chosen, one to change (seen ${m.chosen.length}, ${m.allowance})`);
     const before = await api("masteryWindow", { actorId: fighter });
-    ctx.expect(/\b1\b/.test(before.rest ?? ""), `fenêtre : la ligne verte annonce une botte à changer (« ${before.rest} »)`);
+    ctx.expect(/\b1\b/.test(before.rest ?? ""), `window: the green line announces one mastery to change (« ${before.rest} »)`);
     const after = await api("masteryWindow", { actorId: fighter, keys: ["greatsword", "flail", "javelin", "shortsword"] });
-    ctx.expect(after.rest === null, `fenêtre : une botte remplacée, plus de ligne verte (« ${after.rest} »)`);
+    ctx.expect(after.rest === null, `window: one mastery replaced, no more green line (« ${after.rest} »)`);
 
     // Level 1 Barbarian.
     const barbarian = await create("Bottes (Barbare)", [classItem("bottesBarbarian1", "Barbarian", "barbarian", 1),
       feature("bottesBrbMastery", "Weapon Mastery", "weapon-mastery", "bottesBarbarian1", BARBARIAN_TRAITS)]);
-    if ( !ctx.expect(!!barbarian, "Barbare créé") ) return;
+    if ( !ctx.expect(!!barbarian, "Barbare created") ) return;
     m = await masteries(barbarian);
-    ctx.expect(m.slots === 2, `Barbare 1 : 2 places (vu ${m.slots})`);
-    ctx.expect(m.sources[0]?.melee === true, "Barbare : corps à corps seulement");
+    ctx.expect(m.slots === 2, `Barbare 1: 2 slots (seen ${m.slots})`);
+    ctx.expect(m.sources[0]?.melee === true, "Barbare: melee only");
 
     // A feat (type "feat") attached to the class by a tier: dnd5e does not link it to the class, it counts in full.
     const feat = await create("Bottes (don)", [classItem("bottesFighter002", "Fighter", "fighter", 4),
       feature("bottesWpnMaster1", "Weapon Master", "weapon-master", "bottesFighter002", [trait("mastFeatLvl0aaaa", 0, 1)], "feat")]);
-    if ( !ctx.expect(!!feat, "acteur au don créé") ) return;
+    if ( !ctx.expect(!!feat, "actor with the feat created") ) return;
     m = await masteries(feat);
-    ctx.expect(m.slots === 1, `don Maître d'armes : 1 place (vu ${m.slots})`);
+    ctx.expect(m.slots === 1, `feat Maître d'armes: 1 slot (seen ${m.slots})`);
     ctx.expect(m.sources[0]?.changes === 1 && m.sources[0]?.label === "Weapon Master",
-      `don : son propre nom, sans la règle du Guerrier (vu « ${m.sources[0]?.label} », ${m.sources[0]?.changes})`);
+      `feat: its own name, without the Guerrier's rule (seen « ${m.sources[0]?.label} », ${m.sources[0]?.changes})`);
 
     // A feature without an origin class (added by hand): no error, all the tiers counted.
     const loose = await create("Bottes (sans origine)", [feature("bottesLooseMast1", "Weapon Mastery", "weapon-mastery", null, FIGHTER_TRAITS)]);
-    if ( !ctx.expect(!!loose, "acteur sans origine créé") ) return;
+    if ( !ctx.expect(!!loose, "actor without origin created") ) return;
     m = await masteries(loose);
-    ctx.expect(m.slots === 6, `aptitude sans origine : tous les paliers (vu ${m.slots})`);
+    ctx.expect(m.slots === 6, `feature without origin: all tiers (seen ${m.slots})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

@@ -34,11 +34,11 @@ export default {
   async run(ctx) {
     const { tokens } = await ctx.scene();
     const need = ["Magicien", "Bandit"];
-    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} requis : non applicable`); return; }
+    if ( need.some(n => !tokens.some(t => t.name === n)) ) { ctx.log(`${need.join(", ")} required: not applicable`); return; }
     const mage = await ctx.token("Magicien");
     const bandit = await ctx.token("Bandit");
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: mage.id });
-    if ( !tok.actorLink ) { ctx.log("Magicien non lié : non applicable (le trait prêté irait à l'acteur de base)"); return; }
+    if ( !tok.actorLink ) { ctx.log("Magicien not linked: not applicable (the lent trait would go to the base actor)"); return; }
     const actorId = tok.actorId;
     const grid = await ctx.gridSize();
 
@@ -50,7 +50,7 @@ export default {
         seen.add(w.id);
         const go = (w.buttons ?? []).find(b => b.action === "go");
         const button = go ? "go" : ((w.buttons ?? []).find(b => ["cancel", "no", "none"].includes(b.action))?.action ?? null);
-        ctx.log(`fenêtre « ${w.title} » : ${button ?? "fermée"}`);
+        ctx.log(`window « ${w.title} »: ${button ?? "closed"}`);
         await ctx.call("answer-dialog", { id: w.id, ...(button ? { button } : {}) }).catch(() => {});
       }
     };
@@ -106,44 +106,44 @@ export default {
     // 1. Infestation: 1d4, one cell.
     await rule(STEP);
     let res = await cast();
-    if ( !ctx.expect(res.save?.success === false, `DD 30 : le Bandit rate sa sauvegarde (${res.save?.total ?? "aucune"})`) ) return;
-    ctx.expect((res.r?.plan?.steps ?? []).some(s => (s.type === "move") && (s.mode === "random")), "le plan porte l'étape move random");
-    if ( !ctx.expect(!!res.flag, "un jet de direction est montré, son message porte `randomMove`") ) return;
+    if ( !ctx.expect(res.save?.success === false, `DC 30: the Bandit fails its save (${res.save?.total ?? "none"})`) ) return;
+    ctx.expect((res.r?.plan?.steps ?? []).some(s => (s.type === "move") && (s.mode === "random")), "the plan carries the move random step");
+    if ( !ctx.expect(!!res.flag, "a direction roll is shown, its message carries `randomMove`") ) return;
     const { face, direction, cells } = res.flag;
-    ctx.expect((face >= 1) && (face <= 4) && (direction === STEP.directions[face - 1]), `1d4 = ${face} → ${direction} (attendu ${STEP.directions[face - 1]})`);
+    ctx.expect((face >= 1) && (face <= 4) && (direction === STEP.directions[face - 1]), `1d4 = ${face} → ${direction} (expected ${STEP.directions[face - 1]})`);
     const v = VECTORS[direction];
-    if ( cells === 1 ) ctx.expect((res.di === v.di) && (res.dj === v.dj), `une case vers ${direction} (déplacement ${res.di}, ${res.dj})`);
+    if ( cells === 1 ) ctx.expect((res.di === v.di) && (res.dj === v.dj), `one square towards ${direction} (movement ${res.di}, ${res.dj})`);
     else {
-      ctx.log(`case ${direction} prise ou murée autour du Bandit : il reste (${cells} case)`);
-      ctx.expect((cells === 0) && (res.di === 0) && (res.dj === 0) && res.flag.blocked, `bloqué : le Bandit n'a pas bougé (${res.di}, ${res.dj})`);
+      ctx.log(`square ${direction} taken or walled around the Bandit: it stays (${cells} square)`);
+      ctx.expect((cells === 0) && (res.di === 0) && (res.dj === 0) && res.flag.blocked, `blocked: the Bandit did not move (${res.di}, ${res.dj})`);
     }
-    ctx.expect((await ctx.engineLog()).some(l => /random: Bandit rolls \d/.test(l)), "le journal du moteur dit le jet (« random: Bandit rolls … »)");
+    ctx.expect((await ctx.engineLog()).some(l => /random: Bandit rolls \d/.test(l)), "the engine's log tells the roll (« random: Bandit rolls … »)");
 
     // 2. Too slow: no roll, no movement.
     await rule({ ...STEP, minSpeed: 5000 });
     res = await cast({ expectRoll: false });
-    ctx.expect(res.save?.success === false, "DD 30 : sauvegarde ratée");
-    ctx.expect(!res.flag, "Vitesse sous minSpeed : aucun jet de direction");
-    ctx.expect((res.di === 0) && (res.dj === 0), `Vitesse sous minSpeed : le Bandit n'a pas bougé (${res.di}, ${res.dj})`);
-    ctx.expect((await ctx.engineLog()).some(l => /random: Bandit not moved — speed/.test(l)), "le journal du moteur dit « not moved — speed … »");
+    ctx.expect(res.save?.success === false, "DC 30: save failed");
+    ctx.expect(!res.flag, "Speed under minSpeed: no direction roll");
+    ctx.expect((res.di === 0) && (res.dj === 0), `Speed under minSpeed: the Bandit did not move (${res.di}, ${res.dj})`);
+    ctx.expect((await ctx.engineLog()).some(l => /random: Bandit not moved — speed/.test(l)), "the engine's log says « not moved — speed … »");
 
     // 3. All or nothing: 5000 ft fit in no direction.
     await rule({ ...STEP, distance: 5000, minSpeed: 5 });
     res = await cast();
-    if ( ctx.expect(!!res.flag, "ifBlocked stay : le jet est montré") ) {
-      ctx.expect(res.flag.blocked && (res.flag.cells === 0), `ifBlocked stay : bloqué, 0 case (${res.flag.cells} sur ${res.flag.wanted})`);
-      ctx.expect((res.di === 0) && (res.dj === 0), `ifBlocked stay : le Bandit reste (${res.di}, ${res.dj})`);
+    if ( ctx.expect(!!res.flag, "ifBlocked stay: the roll is shown") ) {
+      ctx.expect(res.flag.blocked && (res.flag.cells === 0), `ifBlocked stay: blocked, 0 square (${res.flag.cells} out of ${res.flag.wanted})`);
+      ctx.expect((res.di === 0) && (res.dj === 0), `ifBlocked stay: the Bandit stays (${res.di}, ${res.dj})`);
     }
 
     // 4. As far as possible (default).
     const { ifBlocked, ...far } = STEP;
     await rule({ ...far, distance: 5000 });
     res = await cast();
-    if ( ctx.expect(!!res.flag, "ifBlocked par défaut : le jet est montré") ) {
+    if ( ctx.expect(!!res.flag, "ifBlocked by default: the roll is shown") ) {
       const w = VECTORS[res.flag.direction];
-      ctx.expect(res.flag.cells < res.flag.wanted, `arrêté avant ${res.flag.wanted} cases (${res.flag.cells})`);
+      ctx.expect(res.flag.cells < res.flag.wanted, `stopped before ${res.flag.wanted} squares (${res.flag.cells})`);
       ctx.expect((res.di === w.di * res.flag.cells) && (res.dj === w.dj * res.flag.cells),
-        `${res.flag.cells} case(s) vers ${res.flag.direction} (déplacement ${res.di}, ${res.dj})`);
+        `${res.flag.cells} square(s) towards ${res.flag.direction} (movement ${res.di}, ${res.dj})`);
     }
     await sweep(500);
   }

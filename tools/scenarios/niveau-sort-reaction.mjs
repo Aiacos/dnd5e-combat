@@ -24,7 +24,7 @@ export default {
     for ( const other of tokens.filter(t => (t.name === "Mage") && !t.hidden) ) {
       await ctx.call("update-scene-object", { type: "Token", objectId: other.id, data: { hidden: true } });
       ctx.restore(() => ctx.call("update-scene-object", { type: "Token", objectId: other.id, data: { hidden: false } }).catch(() => {}));
-      ctx.log(`${other.name} caché le temps du scénario`);
+      ctx.log(`${other.name} hidden for the duration of the scenario`);
     }
 
     // The level-bounded Reaction: at-will Counterspell, its declaration replaced in the world overlay for the scenario.
@@ -64,17 +64,17 @@ export default {
 
     // 1. Level 1: the condition holds, the Zombie reacts.
     const low = await cast(1, 40000);
-    ctx.expect(!!low.gate, `niveau 1 : le Zombi réagit (carte de porte ${low.gate ? (low.gate.dissipated ? "« sort dissipé »" : "« le sort passe »") : "absente"})`);
+    ctx.expect(!!low.gate, `level 1: the Zombi reacts (gate card ${low.gate ? (low.gate.dissipated ? "« sort dissipé »" : "« le sort passe »") : "absent"})`);
     if ( low.gate?.message ) {
       const counter = await ctx.settle(low.gate.message);
       const t = counter.targets.find(x => x.name === "Magicien");
-      ctx.expect(!!t?.save, `réaction résolue par la sauvegarde du lanceur (${t?.save?.total ?? "?"} contre DD ${counter.plan?.save?.dc ?? "?"})`);
-      ctx.expect(low.gate.dissipated === (t?.save?.success === false), "carte de porte cohérente avec la sauvegarde");
+      ctx.expect(!!t?.save, `reaction resolved by the caster's save (${t?.save?.total ?? "?"} vs DC ${counter.plan?.save?.dc ?? "?"})`);
+      ctx.expect(low.gate.dissipated === (t?.save?.success === false), "gate card consistent with the save");
     }
 
     // 2. Level 2: same spell, higher slot — the condition no longer holds, no Reaction, the spell goes off.
     const high = await cast(2, 10000);
-    ctx.expect(!high.gate, "niveau 2 : aucune réaction (sort au-delà du niveau 1)");
-    ctx.expect(high.messages.some(m => m.type === "usage"), `niveau 2 : le sort part (${high.messages.filter(m => m.type === "usage").length} carte(s) d'utilisation)`);
+    ctx.expect(!high.gate, "level 2: no reaction (spell above level 1)");
+    ctx.expect(high.messages.some(m => m.type === "usage"), `level 2: the spell goes off (${high.messages.filter(m => m.type === "usage").length} usage card(s))`);
   }
 };

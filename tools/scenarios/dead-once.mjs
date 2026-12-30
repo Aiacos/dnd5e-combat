@@ -21,6 +21,7 @@ const PREPARE = `
   const update = { "system.attributes.hp.value": args.hp, "system.attributes.hp.temp": 0 };
   if ( actor.system.attributes.death ) Object.assign(update, { "system.attributes.death.failure": args.failures, "system.attributes.death.success": 0 });
   await actor.update(update);
+  await actor.unsetFlag("dnd5e-combat", "deathSaveTurns");   // several saves in one turn on purpose: each moment starts with none made (PR #517)
   await new Promise(r => setTimeout(r, 1500));   // the state at 0 HP is set (dnd5e's, then the engine's)
   if ( args.undead ) {
     const dead = actor.effects.filter(e => e.statuses.has("dead")).map(e => e.id);

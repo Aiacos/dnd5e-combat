@@ -53,7 +53,7 @@ export default {
     const taken = new Set(tokens.filter(t => t.id !== hero.id).map(t => { const c = cellOf(t); return `${c.i},${c.j}`; }));
     const dirs = [[0, 1], [0, -1], [-1, 0], [1, 0]];
     const dir = dirs.find(([di, dj]) => [1, 2, 3, 4, 5, 6, 7, 8].every(k => !taken.has(`${start.i + (di * k)},${start.j + (dj * k)}`)));
-    if ( !ctx.expect(!!dir, "une ligne de 8 cases libres autour du Guerrier") ) return;
+    if ( !ctx.expect(!!dir, "a line of 8 free squares around the Guerrier") ) return;
     const at = k => ({ i: start.i + (dir[0] * k), j: start.j + (dir[1] * k) });
 
     const goHome = async () => {
@@ -87,22 +87,22 @@ export default {
 
     // 1. Out of combat: 3 cells (15 ft) pass, 4 cells (20 ft) do not.
     let r = await jump(3);
-    ctx.expect((r.result?.done === true) && ((r.after.x !== r.before.x) || (r.after.y !== r.before.y)), `hors combat, 3 cases : saute (limite ${r.options.long} ft, élan ${r.options.runningStart})`);
+    ctx.expect((r.result?.done === true) && ((r.after.x !== r.before.x) || (r.after.y !== r.before.y)), `out of combat, 3 squares: jumps (limit ${r.options.long} ft, run-up ${r.options.runningStart})`);
     await goHome();
     r = await jump(4);
-    ctx.expect(r.after.x === r.before.x && r.after.y === r.before.y && r.warnings.some(w => /17/.test(w)), `4 cases : refusé (${r.warnings.join(" | ")})`);
+    ctx.expect(r.after.x === r.before.x && r.after.y === r.before.y && r.warnings.some(w => /17/.test(w)), `4 squares: refused (${r.warnings.join(" | ")})`);
 
     // 2. In combat, no running start: 2 cells refused; after 2 cells of walking, 3 cells pass.
     await fight();
     r = await jump(2);
     ctx.expect(!r.options.runningStart && r.options.long === 8 && r.after.x === r.before.x && r.after.y === r.before.y,
-      `sans élan : limite ${r.options.long} ft, 2 cases refusées (${r.warnings.join(" | ")})`);
+      `without a run-up: limit ${r.options.long} ft, 2 squares refused (${r.warnings.join(" | ")})`);
     await ctx.engine("move", { tokenId: hero.id, cell: at(2) });
     const s0 = await spent();
     r = await jump(5);
-    ctx.expect(r.result?.done === true && r.options.runningStart && r.options.long === 17, `après 2 cases de marche : élan, saut de 3 cases (limite ${r.options.long} ft)`);
+    ctx.expect(r.result?.done === true && r.options.runningStart && r.options.long === 17, `after 2 squares of walking: run-up, jump of 3 squares (limit ${r.options.long} ft)`);
     const s1 = await spent();
-    ctx.expect(Math.abs((s1 - s0) - 15) < 0.01, `le saut coûte 15 ft (${s0} → ${s1})`);
+    ctx.expect(Math.abs((s1 - s0) - 15) < 0.01, `the jump costs 15 ft (${s0} → ${s1})`);
     await endCombat(); await goHome();
 
     // 3. Boots: 6 cells (30 ft) without a running start for 10 ft; once per turn.
@@ -115,10 +115,10 @@ export default {
     await fight();
     r = await jump(6);
     ctx.expect(r.result?.done === true && r.options.fixed?.distance === 30 && r.budget?.fixedJump && Math.abs(r.budget.jumped - 20) < 0.01,
-      `Bottes : 6 cases sans élan, saut fixe (rendu ${r.budget?.jumped} ft)`);
-    ctx.expect(Math.abs((await spent()) - 10) < 0.01, `déplacement compté : ${await spent()} ft (10 attendus)`);
+      `Bottes: 6 squares without a run-up, fixed jump (made ${r.budget?.jumped} ft)`);
+    ctx.expect(Math.abs((await spent()) - 10) < 0.01, `movement counted: ${await spent()} ft (10 expected)`);
     r = await jump(9);
-    ctx.expect(r.after.x === r.before.x && r.after.y === r.before.y && r.options.fixed === null, `second saut fixe le même tour : refusé (${r.warnings.join(" | ")})`);
+    ctx.expect(r.after.x === r.before.x && r.after.y === r.before.y && r.options.fixed === null, `second fixed jump in the same turn: refused (${r.warnings.join(" | ")})`);
     await endCombat(); await goHome();
     await removeBoots();   // otherwise the Boots (9 m) would also allow high jumps farther
     await pause(500);
@@ -129,14 +129,14 @@ export default {
       behaviors: [{ type: "dnd5e.difficultTerrain", system: { magical: false, types: [] } }] }).catch(err => ({ error: err.message }));
     const regionId = region?.id ?? region?.regionId ?? region?.region?._id;
     if ( regionId ) ctx.restore(() => ctx.call("delete-scene-object", { type: "Region", objectId: regionId }).catch(() => {}));
-    if ( ctx.expect(!!regionId, `région de terrain difficile posée (${region?.error ?? regionId})`) ) {
+    if ( ctx.expect(!!regionId, `difficult terrain region placed (${region?.error ?? regionId})`) ) {
       const since = await ctx.lastMessageId();
       r = await jump(2);
       await pause(1500);
       const roll = (await ctx.messagesSince(since)).filter(m => (m.rolls ?? []).some(x => /d20/.test(x.formula ?? ""))).at(-1);
       const total = roll?.rolls?.[0]?.total;
-      ctx.expect(r.result?.done === true && Number.isFinite(total), `atterrissage en terrain difficile : test d'Acrobaties (${total})`);
-      ctx.expect(r.statuses.includes("prone") === (total < 10), `À terre ⇔ total < 10 (${total}, À terre ${r.statuses.includes("prone")})`);
+      ctx.expect(r.result?.done === true && Number.isFinite(total), `landing in difficult terrain: Acrobatics check (${total})`);
+      ctx.expect(r.statuses.includes("prone") === (total < 10), `À terre ⇔ total < 10 (${total}, prone ${r.statuses.includes("prone")})`);
       await goHome();
     }
 
@@ -151,19 +151,19 @@ export default {
       return id ?? null;
     };
     const low = await platform(5);
-    if ( ctx.expect(!!low, "estrade à 5 ft posée") ) {
+    if ( ctx.expect(!!low, "platform at 5 ft placed") ) {
       r = await jump(1);
-      ctx.expect(r.after.elevation === 0 && r.warnings.length, `saut en longueur sur l'estrade : refusé (${r.warnings.join(" | ")})`);
+      ctx.expect(r.after.elevation === 0 && r.warnings.length, `long jump onto the platform: refused (${r.warnings.join(" | ")})`);
       r = await jump(1, true);
-      ctx.expect(r.result?.done === true && r.after.elevation === 5, `saut en hauteur : sur l'estrade à ${r.after.elevation} ft (limite ${r.options.high} ft)`);
+      ctx.expect(r.result?.done === true && r.after.elevation === 5, `high jump: on the platform at ${r.after.elevation} ft (limit ${r.options.high} ft)`);
       await goHome();
       await ctx.call("delete-scene-object", { type: "Region", objectId: low }).catch(() => {});
       await pause(500);
     }
     const tall = await platform(10);
-    if ( ctx.expect(!!tall, "estrade à 10 ft posée") ) {
+    if ( ctx.expect(!!tall, "platform at 10 ft placed") ) {
       r = await jump(1, true);
-      ctx.expect(r.after.elevation === 0 && r.warnings.some(w => /6/.test(w)), `estrade à 10 ft : trop haut (${r.warnings.join(" | ")})`);
+      ctx.expect(r.after.elevation === 0 && r.warnings.some(w => /6/.test(w)), `platform at 10 ft: too high (${r.warnings.join(" | ")})`);
       await ctx.call("delete-scene-object", { type: "Region", objectId: tall }).catch(() => {});
       await goHome();
     }
@@ -183,15 +183,15 @@ export default {
     await aloft();
     await ctx.setHp(hero, hp0);
     await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: true });
-    ctx.expect(await landed(), "volant mis À terre à 20 ft : il tombe tout seul (« En chute » de dnd5e)");
+    ctx.expect(await landed(), "flyer knocked À terre at 20 ft: it falls on its own (dnd5e's « En chute »)");
     // The damage follows the end of the 3D dice (waitForDice, 8 s at most): we wait for it instead of a fixed delay.
     let hurt = hp0;
     for ( let i = 0; (i < 24) && (hurt >= hp0); i++ ) { await pause(500); hurt = await ctx.hp(hero); }
-    ctx.expect(hurt < hp0, `dégâts de chute appliqués (${hp0} → ${hurt})`);
+    ctx.expect(hurt < hp0, `falling damage applied (${hp0} → ${hurt})`);
     await ctx.call("set-status", { tokenId: hero.id, statusId: "prone", active: false });
     await ctx.setHp(hero, hp0);
     await aloft();
     await ctx.call("set-status", { tokenId: hero.id, statusId: "grappled", active: true });
-    ctx.expect(await landed(), "volant Agrippé à 20 ft : il tombe aussi (Vitesse 0, règles 2024)");
+    ctx.expect(await landed(), "flyer Agrippé at 20 ft: it falls too (Speed 0, 2024 rules)");
   }
 };

@@ -81,7 +81,7 @@ export default {
       const counter = await ctx.settle(gate.message);
       const t = counter.targets.find(x => x.name === "Magicien");
       ctx.expect(!!t?.save && (t.save.success === (t.save.total >= counter.plan.save.dc)), `Contresort resolved: Constitution save of the Magicien ${t?.save?.total} against DC ${counter.plan.save.dc}`);
-      ctx.expect(gate.dissipated === (t?.save?.success === false), `consistent gate card: ${gate.dissipated ? "sort dissipé" : "le sort passe"}`);
+      ctx.expect(gate.dissipated === (t?.save?.success === false), `consistent gate card: ${gate.dissipated ? "spell dissipated" : "the spell goes through"}`);
       await new Promise(r => setTimeout(r, 2500));
       const attack = (await ctx.messagesSince(before)).find(m => m.type === "attack");
       if ( gate.dissipated ) {

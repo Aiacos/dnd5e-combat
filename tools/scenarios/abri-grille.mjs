@@ -16,7 +16,7 @@ export default {
 
   async run(ctx) {
     const { tokens } = await ctx.scene();
-    if ( ["Ensorceleur", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur et Zombi requis : non applicable"); return; }
+    if ( ["Ensorceleur", "Zombi"].some(n => !tokens.some(t => t.name === n)) ) { ctx.log("Ensorceleur and Zombi required: not applicable"); return; }
     const sorc = await ctx.token("Ensorceleur");
     const zombi = await ctx.token("Zombi");
     const g = await ctx.gridSize();
@@ -32,7 +32,7 @@ export default {
     const x = s.x + (2.5 * g);
     const created = await ctx.call("create-walls", { walls: [{ c: [x, s.y - (4 * g), x, s.y + (5 * g)].map(Math.round) }] });
     const wallId = (created?.walls ?? []).map(w => w.id ?? w._id).find(Boolean);
-    if ( !wallId ) throw new Error(`mur non créé (${JSON.stringify(created).slice(0, 200)})`);
+    if ( !wallId ) throw new Error(`wall not created (${JSON.stringify(created).slice(0, 200)})`);
     ctx.restore(() => ctx.call("delete-scene-object", { type: "Wall", objectId: wallId }).catch(() => {}));
     await pause(800);
 
@@ -41,16 +41,16 @@ export default {
     const cover = () => ctx.engine("cover", { attackerId: sorc.id, targetId: zombi.id });
 
     const solidPlace = await place();
-    ctx.expect(solidPlace.problem === "hidden", `mur plein : la Boule de feu derrière est refusée (${solidPlace.problem})`);
+    ctx.expect(solidPlace.problem === "hidden", `solid wall: the Boule de feu behind it is refused (${solidPlace.problem})`);
     const solidCover = await cover();
-    ctx.expect(solidCover?.degree === "total", `mur plein : abri total (${solidCover?.degree ?? "aucun"})`);
+    ctx.expect(solidCover?.degree === "total", `solid wall: total cover (${solidCover?.degree ?? "none"})`);
 
     await ctx.call("update-scene-object", { type: "Wall", objectId: wallId, data: { "flags.dnd5e-combat.grate": true } });
     await pause(800);
     const gratePlace = await place();
-    ctx.expect(gratePlace.problem === null, `grille : la Boule de feu derrière est acceptée (${gratePlace.problem})`);
+    ctx.expect(gratePlace.problem === null, `grate: the Boule de feu behind it is accepted (${gratePlace.problem})`);
     const grateCover = await cover();
-    ctx.expect(grateCover?.degree === "threeQuarters", `grille : abri supérieur (${grateCover?.degree ?? "aucun"})`);
+    ctx.expect(grateCover?.degree === "threeQuarters", `grate: superior cover (${grateCover?.degree ?? "none"})`);
 
     // The wall configuration section (GM): a wall ticked before §476 opens on "grille".
     const sheet = async () => (await ctx.call("run-script", { code: `
@@ -64,7 +64,7 @@ export default {
       return out;` }))?.result;
     const ui = await sheet();
     ctx.expect(ui?.found && (ui.value === "grate") && (ui.options?.join() === "auto,grate,solid"),
-      `la configuration du mur montre le choix « grille » (auto / grille / mur plein), sur « grille » (${JSON.stringify(ui)})`);
+      `the wall configuration shows the « grille » choice (auto / grate / solid wall), set to « grille » (${JSON.stringify(ui)})`);
 
     // §476 (feedback from Fanarie): the "Murs grilles" world setting — every wall that does not block sight is a grate.
     const setting = value => ctx.call("run-script", { code: value === undefined
@@ -77,28 +77,28 @@ export default {
     await setting(false);
     await wallData({ "flags.dnd5e-combat.grateMode": "auto", sight: 0, light: 0 });
     const offPlace = await place();
-    ctx.expect(offPlace.problem === "hidden", `réglage éteint, mur « selon le réglage » qui laisse voir : refusé (${offPlace.problem})`);
+    ctx.expect(offPlace.problem === "hidden", `setting off, wall « selon le réglage » that lets sight through: refused (${offPlace.problem})`);
 
     await setting(true);
     await pause(300);
     const onPlace = await place();
-    ctx.expect(onPlace.problem === null, `réglage allumé, mur qui laisse voir : la Boule de feu derrière est acceptée (${onPlace.problem})`);
+    ctx.expect(onPlace.problem === null, `setting on, wall that lets sight through: the Boule de feu behind it is accepted (${onPlace.problem})`);
     const onCover = await cover();
-    ctx.expect(onCover?.degree === "threeQuarters", `réglage allumé : abri supérieur (${onCover?.degree ?? "aucun"})`);
+    ctx.expect(onCover?.degree === "threeQuarters", `setting on: superior cover (${onCover?.degree ?? "none"})`);
     const onUi = await sheet();
-    ctx.expect(onUi?.value === "auto" && /grille|grate/i.test(onUi?.hint ?? ""), `la configuration du mur dit ce que vaut « selon le réglage » (${JSON.stringify(onUi)})`);
+    ctx.expect(onUi?.value === "auto" && /grille|grate/i.test(onUi?.hint ?? ""), `the wall configuration says what « selon le réglage » amounts to (${JSON.stringify(onUi)})`);
 
     await wallData({ sight: 20, light: 20 });
     const sightPlace = await place();
-    ctx.expect(sightPlace.problem === "hidden", `réglage allumé, mur qui bloque la vue : refusé (${sightPlace.problem})`);
+    ctx.expect(sightPlace.problem === "hidden", `setting on, wall that blocks sight: refused (${sightPlace.problem})`);
 
     await wallData({ sight: 0, light: 0, "flags.dnd5e-combat.grateMode": "solid" });
     const solidMode = await place();
-    ctx.expect(solidMode.problem === "hidden", `réglage allumé, mur choisi « mur plein » (une vitre) : refusé (${solidMode.problem})`);
+    ctx.expect(solidMode.problem === "hidden", `setting on, wall set to « mur plein » (a pane of glass): refused (${solidMode.problem})`);
     const solidModeCover = await cover();
-    ctx.expect(solidModeCover?.degree === "total", `mur choisi « mur plein » : abri total (${solidModeCover?.degree ?? "aucun"})`);
+    ctx.expect(solidModeCover?.degree === "total", `wall set to « mur plein »: total cover (${solidModeCover?.degree ?? "none"})`);
 
     const errors = await ctx.clientErrors();
-    ctx.expect(!errors.length, `aucune erreur dans la console du MJ${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
+    ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }
 };

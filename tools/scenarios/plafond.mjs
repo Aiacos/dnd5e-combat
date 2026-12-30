@@ -24,7 +24,7 @@ export default {
 
   async run(ctx) {
     const packs = await ctx.call("list-compendiums", {}).catch(() => null);
-    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Manuel des joueurs absent : non applicable"); return; }
+    if ( !JSON.stringify(packs ?? "").includes("dnd-players-handbook.spells") ) { ctx.log("Player's Handbook missing: not applicable"); return; }
     const hero = await ctx.token("Guerrier");
     const zombi = await ctx.token("Zombi");
     const home = await ctx.position(hero);
@@ -65,58 +65,58 @@ export default {
 
     // 1. Without a feature: a ceiling, but no menu entry (2024 rules).
     let s = await state();
-    if ( !ctx.expect((s.perch === 15) && (s.ceiling?.cells === 3) && s.walls.length, `au sol contre le mur, sous un plafond à 20 ft : perchoir à ${s.perch} ft, ${s.ceiling?.cells} cases`) ) return;
-    ctx.expect(!s.walksCeilings && !s.canCeiling, `sans capacité, « Grimper au plafond » n'est pas proposé (capacité ${s.walksCeilings}, proposé ${s.canCeiling})`);
+    if ( !ctx.expect((s.perch === 15) && (s.ceiling?.cells === 3) && s.walls.length, `on the ground against the wall, under a ceiling at 20 ft: perch at ${s.perch} ft, ${s.ceiling?.cells} squares`) ) return;
+    ctx.expect(!s.walksCeilings && !s.canCeiling, `without the feature, « Grimper au plafond » is not offered (feature ${s.walksCeilings}, offered ${s.canCeiling})`);
 
     // 2. Spider Climb cast on themselves: the feature comes from the spell's effect.
     const spellId = await ctx.ensureItem(hero, SPIDER_CLIMB, { system: { method: "atwill" } });
     await ctx.use({ tokenId: hero.id, itemId: spellId, targetTokenIds: [hero.id], collectMs: 1500 });
     await pause(800);
     s = await state();
-    if ( !ctx.expect(s.walksCeilings && s.canCeiling, `Pattes d'araignée en effet : capacité ${s.walksCeilings}, « Grimper au plafond » proposé ${s.canCeiling} (ici ${s.walksCeilingsHere}, mode ${s.movementAction}, chute ${s.fallReason}, perchoir ${s.perch}, états ${(s.statuses ?? []).join("/")})`) ) return;
+    if ( !ctx.expect(s.walksCeilings && s.canCeiling, `Pattes d'araignée in effect: feature ${s.walksCeilings}, « Grimper au plafond » offered ${s.canCeiling} (here ${s.walksCeilingsHere}, mode ${s.movementAction}, fall ${s.fallReason}, perch ${s.perch}, statuses ${(s.statuses ?? []).join("/")})`) ) return;
     const up = await ctx.engine("climbCeiling", { tokenId: hero.id });
     if ( !ctx.expect(up.done && (up.after.elevation === 15) && (up.after.movementAction === "climb") && up.onCeiling,
-      `gagne le plafond : élévation ${up.after.elevation}, mode ${up.after.movementAction}, au plafond ${up.onCeiling}`) ) return;
+      `reaches the ceiling: elevation ${up.after.elevation}, mode ${up.after.movementAction}, on the ceiling ${up.onCeiling}`) ) return;
     await pause(1500);
     s = await state();
-    ctx.expect(s.ceilingStatus && !s.status, `statut « Au plafond » ${s.ceilingStatus ? "posé" : "absent"}, « En escalade » ${s.status ? "encore là" : "retiré"}`);
-    ctx.expect((s.scaleY === -1) && (s.flip?.scaleY === 1), `orientation coupée : token retourné (scaleY ${s.scaleY}, origine ${s.flip?.scaleY ?? "—"})`);
-    ctx.expect(!s.canClimb && s.canDown, `au plafond : plus de « Grimper au mur » (${s.canClimb}), « Descendre le long du mur » proposé (${s.canDown})`);
+    ctx.expect(s.ceilingStatus && !s.status, `status « Au plafond » ${s.ceilingStatus ? "set" : "absent"}, « En escalade » ${s.status ? "still there" : "removed"}`);
+    ctx.expect((s.scaleY === -1) && (s.flip?.scaleY === 1), `orientation flipped: token upside down (scaleY ${s.scaleY}, origin ${s.flip?.scaleY ?? "—"})`);
+    ctx.expect(!s.canClimb && s.canDown, `on the ceiling: no more « Grimper au mur » (${s.canClimb}), « Descendre le long du mur » offered (${s.canDown})`);
 
     // 3. Walk under the ceiling, away from the wall, then above the Zombie; beyond the ceiling, no path.
     const away = { i: up.after.cell.i, j: up.after.cell.j - 2 };
     const far = await ctx.engine("move", { tokenId: hero.id, cell: away });
     ctx.expect((far.after.cell.j === away.j) && (far.after.elevation === 15) && (far.after.movementAction === "climb"),
-      `marche sous le plafond à deux cases du mur : case (${far.after.cell.i}, ${far.after.cell.j}), élévation ${far.after.elevation}, mode ${far.after.movementAction}`);
+      `walks under the ceiling two squares from the wall: square (${far.after.cell.i}, ${far.after.cell.j}), elevation ${far.after.elevation}, mode ${far.after.movementAction}`);
     const beyond = await ctx.engine("plan", { tokenId: hero.id, cell: { i: up.after.cell.i, j: up.after.cell.j + 2 } });
-    ctx.expect(!beyond.found || !beyond.arrives, `au-delà du plafond (derrière le mur) : aucun chemin (trouvé ${beyond.found}, arrive ${beyond.arrives ?? "—"})`);
+    ctx.expect(!beyond.found || !beyond.arrives, `beyond the ceiling (behind the wall): no path (found ${beyond.found}, arrives ${beyond.arrives ?? "—"})`);
     const zc = (await ctx.engine("movement", { tokenId: zombi.id })).position.cell;
     const over = await ctx.engine("move", { tokenId: hero.id, cell: zc });
-    ctx.expect((over.after.cell.i === zc.i) && (over.after.cell.j === zc.j) && (over.after.elevation === 15), `au plafond au-dessus du Zombi : case (${over.after.cell.i}, ${over.after.cell.j}), élévation ${over.after.elevation}`);
+    ctx.expect((over.after.cell.i === zc.i) && (over.after.cell.j === zc.j) && (over.after.elevation === 15), `on the ceiling above the Zombi: square (${over.after.cell.i}, ${over.after.cell.j}), elevation ${over.after.elevation}`);
     s = await state();
-    ctx.expect(s.onCeiling && s.ceilingStatus && (s.scaleY === -1), `toujours au plafond après la marche (statut ${s.ceilingStatus}, scaleY ${s.scaleY})`);
+    ctx.expect(s.onCeiling && s.ceilingStatus && (s.scaleY === -1), `still on the ceiling after the walk (status ${s.ceilingStatus}, scaleY ${s.scaleY})`);
 
     // 4. The Zombie's basic attack: out of reach, no approach, no card.
     const since = await ctx.lastMessageId();
     const reach = await ctx.engine("reachCheck", { tokenId: zombi.id, targetId: hero.id, engage: true, approach: true });
     ctx.expect(reach.tooHigh && (reach.gap === 2) && (reach.vertical === 2) && reach.status?.out,
-      `vu du Zombi (${reach.weapon}) : écart ${reach.gap} cases dont ${reach.vertical} de vide, trop haut ${reach.tooHigh}, hors de portée ${reach.status?.out}`);
+      `seen from the Zombi (${reach.weapon}): gap ${reach.gap} squares of which ${reach.vertical} of empty space, too high ${reach.tooHigh}, out of range ${reach.status?.out}`);
     ctx.expect((reach.approach?.arrived === false) && (reach.approach?.reason === "tooHigh") && !reach.moved,
-      `l'approche refuse (${reach.approach?.reason ?? "—"}) et le Zombi ne bouge pas (${reach.moved ? "a bougé" : "immobile"})`);
+      `the approach refuses (${reach.approach?.reason ?? "—"}) and the Zombi does not move (${reach.moved ? "moved" : "did not move"})`);
     const cards = (await ctx.messagesSince(since)).filter(m => m.type === "attack" || m.rolls?.length);
-    ctx.expect((reach.engaged?.messages === 0) && !cards.length, `attaque de base refusée : ${reach.engaged?.messages ?? "?"} message, ${cards.length} carte d'attaque`);
+    ctx.expect((reach.engaged?.messages === 0) && !cards.length, `basic attack refused: ${reach.engaged?.messages ?? "?"} message, ${cards.length} attack card`);
 
     // 5. Back above their cell; descent of one cell along the wall; voluntary fall.
     const back = await ctx.engine("move", { tokenId: hero.id, cell: up.after.cell });
-    ctx.expect((back.after.cell.j === up.after.cell.j) && (back.after.elevation === 15), `revient au-dessus de sa case (élévation ${back.after.elevation})`);
+    ctx.expect((back.after.cell.j === up.after.cell.j) && (back.after.elevation === 15), `comes back above its square (elevation ${back.after.elevation})`);
     const down = await ctx.engine("climbDown", { tokenId: hero.id, cells: 1 });
     await pause(1500);
     s = await state();
     ctx.expect(down.done && (down.after.elevation === 10) && (down.after.movementAction === "climb") && !s.onCeiling,
-      `descend d'une case le long du mur : élévation ${down.after.elevation}, mode ${down.after.movementAction}, au plafond ${s.onCeiling}`);
-    ctx.expect(s.status && !s.ceilingStatus && (s.scaleY === 1) && !s.flip, `au mur : « En escalade » ${s.status}, « Au plafond » ${s.ceilingStatus}, remis à l'endroit (scaleY ${s.scaleY})`);
+      `goes down one square along the wall: elevation ${down.after.elevation}, mode ${down.after.movementAction}, on the ceiling ${s.onCeiling}`);
+    ctx.expect(s.status && !s.ceilingStatus && (s.scaleY === 1) && !s.flip, `on the wall: « En escalade » ${s.status}, « Au plafond » ${s.ceilingStatus}, set upright again (scaleY ${s.scaleY})`);
     const upAgain = await ctx.engine("climbCeiling", { tokenId: hero.id });
-    ctx.expect(upAgain.done && (upAgain.after.elevation === 15) && upAgain.onCeiling, `regagne le plafond depuis le mur (élévation ${upAgain.after.elevation})`);
+    ctx.expect(upAgain.done && (upAgain.after.elevation === 15) && upAgain.onCeiling, `regains the ceiling from the wall (elevation ${upAgain.after.elevation})`);
     await pause(1500);
     const before = await ctx.lastMessageId();
     const drop = await ctx.engine("dropDown", { tokenId: hero.id });
@@ -124,12 +124,12 @@ export default {
     const hp1 = await ctx.hp(hero);
     const card = (await ctx.messagesSince(before)).find(m => (m.type === "damage") && m.rolls?.length);
     const dmg = card?.rolls?.[0]?.total ?? null;
-    ctx.expect(drop.done && (drop.after.elevation === home.elevation) && (drop.after.movementAction !== "climb"), `se laisse tomber du plafond : élévation ${drop.after.elevation}, mode ${drop.after.movementAction}`);
-    ctx.expect(!!card && (hp0 - hp1 === dmg), `chute de 15 ft : carte de dégâts de dnd5e (${dmg ?? "aucune"}), appliquée (PV ${hp0} → ${hp1})`);
+    ctx.expect(drop.done && (drop.after.elevation === home.elevation) && (drop.after.movementAction !== "climb"), `drops from the ceiling: elevation ${drop.after.elevation}, mode ${drop.after.movementAction}`);
+    ctx.expect(!!card && (hp0 - hp1 === dmg), `15 ft fall: dnd5e damage card (${dmg ?? "none"}), applied (HP ${hp0} → ${hp1})`);
     const statuses = await statusesOf();
     s = await state();
-    ctx.expect(statuses.includes("prone") && !s.status && !s.ceilingStatus && !s.falling, `À terre ; plus « En escalade », « Au plafond » ni « En chute » (${statuses.join(", ") || "aucun état"})`);
-    ctx.expect((s.scaleY === 1) && !s.flip, `échelle d'origine rendue après la chute (scaleY ${s.scaleY})`);
+    ctx.expect(statuses.includes("prone") && !s.status && !s.ceilingStatus && !s.falling, `À terre; no more « En escalade », « Au plafond » nor « En chute » (${statuses.join(", ") || "no status"})`);
+    ctx.expect((s.scaleY === 1) && !s.flip, `original scale restored after the fall (scaleY ${s.scaleY})`);
     await reset();
 
     // 6. "House" rules, without the feature: DC 20.
@@ -138,7 +138,7 @@ export default {
     await ctx.engine("setting", { key: "climbRules", value: "house" });
     await pause(400);
     s = await state();
-    ctx.expect(!s.walksCeilings && s.canCeiling, `règles maison, sans capacité : « Grimper au plafond » proposé (${s.canCeiling})`);
+    ctx.expect(!s.walksCeilings && s.canCeiling, `house rules, without the feature: « Grimper au plafond » offered (${s.canCeiling})`);
     const seen = { success: false, failure: false };
     for ( let n = 0; (n < 10) && !(seen.success && seen.failure); n++ ) {
       const pending = ctx.engine("climbCeiling", { tokenId: hero.id }, { timeoutMs: 90000 });
@@ -148,19 +148,19 @@ export default {
       const now = await state();
       if ( r.done ) {
         seen.success = true;
-        ctx.expect(now.onCeiling && (now.position.elevation === 15) && now.ceilingStatus, `test DD 20 réussi : au plafond (${now.position.elevation} ft, statut ${now.ceilingStatus})`);
+        ctx.expect(now.onCeiling && (now.position.elevation === 15) && now.ceilingStatus, `DC 20 check passed: on the ceiling (${now.position.elevation} ft, status ${now.ceilingStatus})`);
         // Slid by the GM where there is no more ceiling (behind the wall, a `displace`): they fall.
         await ctx.call("move-token", { tokenId: hero.id, x: home.x + 200, y: home.y, elevation: 15 });
         let fell = null;
         for ( let i = 0; (i < 30) && !fell; i++ ) { await pause(500); const c = await state(); if ( c.position.elevation === home.elevation ) fell = c; }
-        ctx.expect(!!fell && !fell.onCeiling && !fell.climbing && (fell.scaleY === 1), `sans plafond au-dessus de lui : tombe (élévation ${fell?.position.elevation ?? "—"}, mode ${fell?.position.movementAction ?? "—"}, scaleY ${fell?.scaleY ?? "—"})`);
+        ctx.expect(!!fell && !fell.onCeiling && !fell.climbing && (fell.scaleY === 1), `with no ceiling above: falls (elevation ${fell?.position.elevation ?? "—"}, mode ${fell?.position.movementAction ?? "—"}, scaleY ${fell?.scaleY ?? "—"})`);
       }
       else {
         seen.failure = true;
-        ctx.expect(!now.climbing && (now.position.elevation === home.elevation), `test DD 20 raté : reste au sol (${now.position.elevation} ft, mode ${now.position.movementAction})`);
+        ctx.expect(!now.climbing && (now.position.elevation === home.elevation), `DC 20 check failed: stays on the ground (${now.position.elevation} ft, mode ${now.position.movementAction})`);
       }
       await reset();
     }
-    ctx.log(`règles maison : succès ${seen.success ? "vu" : "non vu"}, échec ${seen.failure ? "vu" : "non vu"} (jets aléatoires)`);
+    ctx.log(`house rules: success ${seen.success ? "seen" : "not seen"}, failure ${seen.failure ? "seen" : "not seen"} (random rolls)`);
   }
 };
