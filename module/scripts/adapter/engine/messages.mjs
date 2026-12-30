@@ -43,14 +43,17 @@ export { weaponKind };
 import { offerCombatInspirationDamage, usesLeftFor } from "../characters/inspiration.mjs";
 import { usesHolderOf } from "../turn/uses.mjs";
 import { logQuiet } from "../../quiet.mjs";
+import { usageResolves } from "./usage.mjs";
 
 const SETTLED_STEPS = new Set([STEPS.DONE, STEPS.MISSED, STEPS.UNDONE]);
 
 /**
  * Waits until a message's resolution is settled (done, missed or defeated), from any client: the flag is re-read
  * every `every` ms. Returns the resolution (in the current schema, `current`), or null after `timeout`.
+ * `onlyIfOpened` (Core#515): a use that opens no resolution (adapter/engine/usage.mjs, `usageResolves`) is not waited for, null at once.
  */
-export async function settledResolution(messageId, { timeout=60000, every=400 }={}) {
+export async function settledResolution(messageId, { timeout=60000, every=400, onlyIfOpened=false }={}) {
+  if ( onlyIfOpened && !usageResolves(messageId) ) return null;
   for ( const until = Date.now() + timeout; Date.now() < until; ) {
     const resolution = current(game.messages.get(messageId)?.getFlag(MODULE_ID, "resolution"));
     if ( resolution && SETTLED_STEPS.has(resolution.step) ) return resolution;

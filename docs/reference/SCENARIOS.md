@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1025 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1026 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -964,6 +964,8 @@ la sélection sans rien jouer.
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
 | `thrown-click-beyond-reach` | Arène des refus | §16.29 | thrown in a targeting, walked up to with the plain click (javelin, dagger, handaxe) |
+| `tides-of-chaos-wait-player` |  |  | Tides of Chaos, from the player's client: the attack follows the answer without a wait (Core#515) |
+| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait (Core#515) |
 | `time-stop-edits` |  |  | previous turn, removed combatants, death and end of combat during the turns in a row |
 | `time-stop-ends-early` |  |  | ended early by the GM: no leftover turns in a later round |
 | `time-stop-once-per-turn` |  | §664 | once per turn comes back on each turn in a row (Savage Attacker) |
@@ -1046,4 +1048,3 @@ la sélection sans rien jouer.
 | `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
-| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |

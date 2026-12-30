@@ -722,8 +722,8 @@ export async function askAttackReactions(activity, origin, reactors, { auto=null
       mods.names.push(answer.name);
       continue;
     }
-    // Arcana bench C3: the attacker's own reaction (Trip) is resolved before the roll — its mark is read by the hit window.
-    if ( ownReactionSettlesFirst({ own: token === origin, message: answer.message }) ) await settledResolution(answer.message, { timeout: 10000 });
+    // Arcana bench C3: the attacker's own reaction (Trip) is resolved before the roll (the hit window reads its mark). Core#515: if it opens one.
+    if ( ownReactionSettlesFirst({ own: token === origin, message: answer.message }) ) await settledResolution(answer.message, { timeout: 10000, onlyIfOpened: true });
     if ( answer.disadvantage ) mods.disadvantage = true;
     if ( answer.grantsAdvantage ) mods.advantage = true;
     mods.penalty += Number(answer.penalty) || 0;

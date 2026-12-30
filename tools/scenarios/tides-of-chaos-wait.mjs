@@ -1,13 +1,14 @@
 /**
- * Written before its fix: after a yes to Tides of Chaos (the attacker's own window before its roll, moment `attacks`) the attack comes about ten
- * seconds later. The attack waits for the resolution of the reaction's usage card (runtime/engine/reactions.mjs, `askAttackReactions`,
- * `settledResolution` with a 10 s limit), and a utility activity that rolls nothing and places nothing never seems to get one.
- * Control: the same shot answered "no" comes at once. Arène de test: Magicien, Bandit.
+ * Core#515: after a yes to Tides of Chaos (the attacker's own window before its roll, moment `attacks`) the attack came about ten
+ * seconds later. The attack waited for a resolution on the reaction's usage card, and a utility activity that rolls nothing opens
+ * none (runtime/engine/reactions.mjs, `askAttackReactions`, `usageResolves`).
+ * Control: the same shot answered "no" comes at once. Arène de test: Magicien, Bandit. The player's side:
+ * tides-of-chaos-wait-player.mjs.
  */
-import { setUp, pause, rollsSince, PHB, MODULE_ID } from "../../lib/aiacos-review.mjs";
+import { setUp, pause, rollsSince, PHB, MODULE_ID } from "../lib/aiacos-review.mjs";
 
 export default {
-  name: "to fix — Tides of Chaos: the attack follows the answer without a wait",
+  name: "Tides of Chaos: the attack follows the answer without a wait (Core#515)",
 
   async run(ctx) {
     const k = await setUp(ctx, ["Magicien", "Bandit"], { settings: { reactionPrompts: "ask" } });
