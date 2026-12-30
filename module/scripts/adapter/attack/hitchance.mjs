@@ -41,7 +41,9 @@ import { ammoState } from "./ammo.mjs";
 export function splitBonus(formula, data) {
   const { Die, NumericTerm, OperatorTerm } = foundry.dice.terms;
   let roll;
-  try { roll = new Roll(formula || "0", data); }
+  // The value of a part may be a formula of its own (a sheet bonus « @prof », carried by dnd5e as `@ruleBonus`): dnd5e's rolls resolve
+  // it in depth, the core's `Roll` reads one level and would leave « @prof », counted as 0 below (issue #537, §882).
+  try { roll = new Roll(Roll.replaceFormulaData(formula || "0", data ?? {}, { missing: "0", recursive: true })); }
   catch { return null; }
   let flat = 0;
   const dice = [];
