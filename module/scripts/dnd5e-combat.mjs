@@ -221,6 +221,7 @@ import { registerForced, reportForced } from "./runtime/engine/forced.mjs";
 import { registerHpCost } from "./runtime/health/hp-cost.mjs";
 import { registerGmAlertUi } from "./ui/gm-alert.mjs";
 import { registerCompact } from "./ui/compact.mjs";
+import { registerChatFollow } from "./ui/chat-follow.mjs";
 import { registerPurge } from "./runtime/table/purge.mjs";
 import { registerPerf, perfApi } from "./runtime/support/perf.mjs";
 import { registerFeedback, playFloat, floatFonts, hpFloatTrace } from "./ui/feedback.mjs";
@@ -680,6 +681,7 @@ Hooks.once("init", () => {
   gated(registerCatalyst);   // §289: Second Skin, the involuntary change
   gated(registerCompact);   // §58: before registerChat — the dice summary precedes the verdict
   gated(registerChat);
+  gated(registerChatFollow);   // Core#524: the chat log stays at its bottom when a card grows
   gated(registerGmAlert);   // §364: GM alert — the whispered card
   gated(registerHpCost);   // issue #276: an item whose use costs hit points
   gated(registerForced);   // §408: a rule overridden — the GM and the table notified
