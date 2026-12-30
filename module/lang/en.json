@@ -3129,6 +3129,7 @@
   "DND5ECOMBAT.Attente.Quoi.Presage": "Portent",
   "DND5ECOMBAT.Attente.Quoi.Heroique": "Heroic Inspiration",
   "DND5ECOMBAT.Attente.Quoi.Choix": "Choice: {item}",
+  "DND5ECOMBAT.Attente.Quoi.Opposition": "Contest: {item}",
   "DND5ECOMBAT.Attente.Quoi.Fouille": "Search: add a die?",
   "DND5ECOMBAT.Attente.Avis": "Answer forced by the GM",
   "DND5ECOMBAT.Attente.Menu": "Force {name}'s answer ({what})",

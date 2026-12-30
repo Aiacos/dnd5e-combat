@@ -20,7 +20,7 @@ import { fromTrusted } from "../../core/engine/requests.mjs";
 import { contentOf } from "../content/content.mjs";
 import {
   makesDeathSaves, damageAtZero, needsDeathSave, deathSaveTurn, deathSaveRolledThisTurn, withDeathSaveTurn, deathSaveCounts,
-  statusAfterDeathSave, downedStatus, deadFollowsWrite, isDead, canStabilize
+  statusAfterDeathSave, downedStatus, deadFollowsWrite, deadComesFromDamage, isDead, canStabilize
 } from "../../core/health/death.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { answerWaitMs, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
@@ -159,6 +159,11 @@ function leftAtZero(actor) {
   // §19.5: a creature with a second phase does not fall, it changes form (runtime/monsters/coven.mjs).
   // §22: Relentless Rage — the Constitution save decides first (runtime/characters/barbarian.mjs); §61: Undead Fortitude.
   return !!(transformsAtZero(actor) || standsAtZero(actor) || relentlessAtZero(actor) || pendingFortitude(actor) || risingAtZero(actor));
+}
+
+/** Core#514: `deadComesFromDamage` for this creature and the log entry of `applyDamageToToken` that damaged it. */
+export function damageSetsDead(actor, hp) {
+  return deadComesFromDamage({ killed: hp?.killed, before: hp?.before?.value, saves: savesOf(actor), survives: survivesZero(actor), leftAlone: leftAtZero(actor) });
 }
 
 /**
