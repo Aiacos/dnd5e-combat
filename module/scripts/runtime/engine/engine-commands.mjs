@@ -220,8 +220,10 @@ export const COMMANDS = {
     const activity = carrier.getAssociatedActivity?.({ scaled: true }) ?? null;
     const source = await fromUuid(speakerTokenUuid(carrier) ?? "");
     // §419: "Damage" setting, validated by the GM — nothing is applied (neither HP nor effects) without their agreement; refused,
-    // the resolution closes without touching anything. Only when there is a roll to apply: an effect alone goes as before.
-    if ( resolution.damageRoll && damageFlow().validate && !(await confirmApplication(command, resolution, activity, source)) ) {
+    // the resolution closes without touching anything. Only when there is a roll to apply: an effect alone goes as before. #455: the
+    // side is the one that rolled the damage (the "Damage and healing applied" row).
+    const author = damageMessage?.author ?? carrier.author;
+    if ( resolution.damageRoll && damageFlow({ playerAuthor: !!author && !author.isGM }).validate && !(await confirmApplication(command, resolution, activity, source)) ) {
       log(`${activity?.item?.name ?? "action"}: application refused by the GM`);
       return [{ type: "applied", entries: [], extra: [] }];
     }

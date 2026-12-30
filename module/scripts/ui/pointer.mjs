@@ -1003,8 +1003,6 @@ export function registerPointer() {
   client("clickToAttack", { type: String, default: "off",
     choices: { always: "DND5ECOMBAT.Reglage.clickToAttack.always", combat: "DND5ECOMBAT.Reglage.clickToAttack.combat", off: "DND5ECOMBAT.Reglage.clickToAttack.off" } });
   client("targetingMode", { type: Boolean, default: true });
-  client("fastAttack", { type: Boolean, default: true });
-  client("quickRolls", { type: Boolean, default: true });
   client("pathPreview", { type: Boolean, default: true });
   client("releaseTargets", { type: Boolean, default: true });
   client("situationalCursor", { type: Boolean, default: true });

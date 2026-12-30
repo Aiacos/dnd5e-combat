@@ -149,7 +149,8 @@ async function chain(usage, resolution) {
     if ( gated ) used = await gated;
     if ( !used?.message ) break;
     if ( !gated && projectilesOf(base.item)?.attack ) {
-      await base.rollAttack({}, { configure: false }, { data: { system: { origin: used.message.id } } });
+      // #455: each ray follows the automatic roll table, like the first (ui/pointer-offers.mjs).
+      await base.rollAttack({}, {}, { data: { system: { origin: used.message.id } } });
     }
     await settledResolution(used.message.id, { timeout: 30000, every: 300 });
   }

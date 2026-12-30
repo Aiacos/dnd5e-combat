@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-193 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+192 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -15,7 +15,6 @@ avec l'interrupteur « Règles maison ».
 | `autoTranslate` | Traduire à la création | world | Boolean | `true` |  | avancé | `runtime/support/auto-translate.mjs` |
 | `autoUsage` | Utiliser sans la fenêtre de dnd5e | world | Boolean | `true` |  | simple | `runtime/engine/usage.mjs` |
 | `combatLaunchButton` | Bouton « Lancer un combat » | world | Boolean | `true` |  | avancé | `runtime/turn/combat-launch.mjs` |
-| `damageFlow` | Dégâts et soins | world | String | `"level"` | level, auto, click, validate, clickValidate, clickPlayers, clickPlayersValidate, clickNpc, clickNpcValidate | simple | `runtime/engine/flow.mjs` |
 | `dataFixes` | Corriger la donnée premium à la création | world | Boolean | `true` |  | avancé | `runtime/content/data-fixes.mjs` |
 | `etherealPlane` | Plan Éthéré automatisé | world | Boolean | `true` |  | avancé | `runtime/vision/ethereal.mjs` |
 | `groupRollSeconds` | Jets demandés : délai des joueurs (s) | world | Number | `60` |  | avancé | `runtime/rolls/group-roll.mjs` |
@@ -127,10 +126,8 @@ avec l'interrupteur « Règles maison ».
 | `clickToAttack` | Attaque de base au clic sur un ennemi | client | String | `"off"` | always, combat, off | simple | `ui/pointer.mjs` |
 | `closeSheetOnUse` | Fermer la fiche en choisissant une attaque ou un sort | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `coverPreview` | Aperçu de l'abri | world | Boolean | `false` |  | avancé | `ui/hitchance.mjs` |
-| `fastAttack` | Attaque à la souris sans dialogue | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `hitChance` | Chance de toucher au survol | client | Boolean | `true` |  | simple | `ui/hitchance.mjs` |
 | `hitChancePlayers` | Chance de toucher : ce que voient les joueurs | world | String | `"full"` | full, percent, advantage, off | simple | `ui/hitchance.mjs` |
-| `quickRolls` | Jets sans fenêtre (attaque, dégâts, soins) | client | Boolean | `true` |  | simple | `ui/pointer.mjs` |
 | `releaseTargets` | Relâcher les cibles automatiquement | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `situationalCursor` | Curseur selon la situation | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
 | `targetingBanner` | Visée : bandeau de consigne | client | Boolean | `true` |  | avancé | `ui/pointer.mjs` |
@@ -237,6 +234,7 @@ avec l'interrupteur « Règles maison ».
 | `combatLaunch` |  | world | Object | `{}` |  |  | `runtime/turn/combat-launch.mjs` |
 | `combatLaunchPlaylist` |  | client | String | `""` |  |  | `runtime/turn/combat-launch.mjs` |
 | `contentOverrides` |  | world | Object | `{}` |  |  | `runtime/content/content.mjs` |
+| `damageFlow` |  | world | String | `"level"` |  |  | `runtime/engine/flow.mjs` |
 | `ddbNotice` |  | world | Number | `0` |  |  | `ui/welcome.mjs` |
 | `effectApplierFavourites` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |
 | `effectApplierRecent` |  | user | Array | `[]` |  |  | `ui/effect-applier.mjs` |
@@ -246,6 +244,7 @@ avec l'interrupteur « Règles maison ».
 | `imposedAside` |  | client | Object | `{}` |  |  | `runtime/support/settings-imposed.mjs` |
 | `imposedSettings` |  | world | Object | `{}` |  |  | `runtime/support/settings-imposed.mjs` |
 | `itemReports` |  | world | Object | `{}` |  |  | `ui/automation.mjs` |
+| `luckyAttackWindow` |  | world | Boolean | `false` |  |  | `runtime/engine/auto-roll.mjs` |
 | `quickConditionFavourites` |  | user | Array | `[]` |  |  | `ui/quick-conditions.mjs` |
 | `quickConditionsOpen` |  | client | Boolean | `false` |  |  | `ui/quick-conditions.mjs` |
 | `sneakDefaultSettled` |  | world | Boolean | `false` |  |  | `runtime/characters/sneak.mjs` |

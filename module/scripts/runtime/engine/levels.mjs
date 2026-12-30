@@ -78,18 +78,8 @@ export function addLevelDefaults(namespace, table) {
   for ( const [key, byLevel] of Object.entries(table ?? {}) ) levelDefaults.set(`${namespace}.${key}`, byLevel);
 }
 
-/** #455: a setting whose default is computed (`(level, registered) → value`), read again by `refreshLevelDefaults`; shows the padlock. */
-export function addDefaultProvider(id, provider) {
-  levelDefaults.set(id, provider);
-}
-
-/** The default of a listed setting at the current level (its registered default when the table has no value for it). */
-export function refreshLevelDefaults() {
-  applyLevelDefaults();
-}
-
 function applyLevelDefaults() {
-  // Default order (SET-40): the imposed value, then the level's or the roll table's, then the declared one (settings-imposed.mjs).
+  // Default order (SET-40): the imposed value, then the level's, then the declared one (settings-imposed.mjs).
   const ids = new Set([...levelDefaults.keys(), ...Object.keys(imposed), ...registeredDefaults.keys()]);
   for ( const id of ids ) {
     const byLevel = levelDefaults.get(id);

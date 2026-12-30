@@ -1344,45 +1344,46 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 2. debug: relay
 3. interface theme: first paint
 4. automation level: defaults by level (late settings)
-5. imposed settings: applied on this client
-6. theatre of the mind: reminder
-7. content: audit
-8. scroll: spell index
-9. factions: table refreshed
-10. status icons: existing effects _(MJ)_
-11. resuming pending resolutions _(MJ)_
-12. DDB Importer: Arcane Ward automation not turned off _(MJ)_
-13. movement modes: Better Levels setting
-14. mount: riders of an older world not drawn above their mounts _(MJ)_
-15. mouse: listeners not attached
-16. aim pile: listeners not attached
-17. dynamic stack: listener not attached
-18. dynamic stack: objects' listeners not attached
-19. actor menu: former Shift box not carried over
-20. real-time clock: not started
-21. vision: API check
-22. space: API check
-23. weapon index not read
-24. Sneak Attack default for existing worlds _(MJ)_
-25. Elemental Adept: type not asked _(MJ)_
-26. feat effect not synced _(MJ)_
-27. basic actions added _(MJ)_
-28. awaiting: not synchronised
-29. familiar: vision not enabled _(MJ)_
-30. climbing: out-of-combat checks
-31. armor training: shield AC not updated _(MJ)_
-32. granted speed not synced _(MJ)_
-33. group roll: Luck Point not given back _(MJ)_
-34. combat launch: pause message not shown
-35. combat launch: pending launch not cleared
-36. single card
-37. light chat log
-38. chat log follows
-39. summon permissions: GM alert
-40. chat log purge on load _(MJ)_
-41. floating texts: system texts muted
-42. debug report: errors raised during loading not shown
-43. settings window: late settings taken from Foundry's list
+5. imposed settings: retired settings moved to the automatic roll table
+6. imposed settings: applied on this client
+7. theatre of the mind: reminder
+8. content: audit
+9. scroll: spell index
+10. factions: table refreshed
+11. status icons: existing effects _(MJ)_
+12. resuming pending resolutions _(MJ)_
+13. DDB Importer: Arcane Ward automation not turned off _(MJ)_
+14. movement modes: Better Levels setting
+15. mount: riders of an older world not drawn above their mounts _(MJ)_
+16. mouse: listeners not attached
+17. aim pile: listeners not attached
+18. dynamic stack: listener not attached
+19. dynamic stack: objects' listeners not attached
+20. actor menu: former Shift box not carried over
+21. real-time clock: not started
+22. vision: API check
+23. space: API check
+24. weapon index not read
+25. Sneak Attack default for existing worlds _(MJ)_
+26. Elemental Adept: type not asked _(MJ)_
+27. feat effect not synced _(MJ)_
+28. basic actions added _(MJ)_
+29. awaiting: not synchronised
+30. familiar: vision not enabled _(MJ)_
+31. climbing: out-of-combat checks
+32. armor training: shield AC not updated _(MJ)_
+33. granted speed not synced _(MJ)_
+34. group roll: Luck Point not given back _(MJ)_
+35. combat launch: pause message not shown
+36. combat launch: pending launch not cleared
+37. single card
+38. light chat log
+39. chat log follows
+40. summon permissions: GM alert
+41. chat log purge on load _(MJ)_
+42. floating texts: system texts muted
+43. debug report: errors raised during loading not shown
+44. settings window: late settings taken from Foundry's list
 
 ### `refreshToken`
 

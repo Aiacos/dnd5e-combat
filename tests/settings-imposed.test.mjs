@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, resolveDefault, planSync, nextAside, describeChange, editDraft, checkImposable, splitId, mergeWorldMap }
+import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, resolveDefault, planSync, nextAside, describeChange, editDraft, checkImposable, splitId, mergeWorldMap, retireImposed }
   from "../module/scripts/core/support/settings-imposed.mjs";
 import { SETTINGS_TABS } from "../module/scripts/core/support/settings-layout.mjs";
 
@@ -7,13 +7,13 @@ const ID = key => `dnd5e-combat.${key}`;
 const ALLOWED = IMPOSABLE_KEYS.map(ID);
 
 describe("settings imposed on players: the closed list (SET-35)", () => {
-  it("is the Core's six, all shown in the window", () => {
-    expect(IMPOSABLE_KEYS).toEqual(["clickToMove", "clickToAttack", "quickRolls", "fastAttack", "targetingMode", "ammoPrompt"]);
+  it("is the Core's four, all shown in the window", () => {
+    expect(IMPOSABLE_KEYS).toEqual(["clickToMove", "clickToAttack", "targetingMode", "ammoPrompt"]);
     const shown = new Set(SETTINGS_TABS.flatMap(t => t.keys ?? []));
     for ( const key of IMPOSABLE_KEYS ) expect(shown.has(key)).toBe(true);
   });
   it("keeps only listed ids with a plain value", () => {
-    const raw = { [ID("clickToMove")]: "always", [ID("heroicInspiration")]: "never", [ID("quickRolls")]: { x: 1 }, "other.key": true, [ID("ammoPrompt")]: false };
+    const raw = { [ID("clickToMove")]: "always", [ID("heroicInspiration")]: "never", [ID("targetingMode")]: { x: 1 }, "other.key": true, [ID("ammoPrompt")]: false };
     expect(cleanImposed(raw, ALLOWED)).toEqual({ [ID("clickToMove")]: "always", [ID("ammoPrompt")]: false });
   });
   it("refuses anything that is not an object", () => {
@@ -33,9 +33,9 @@ describe("who is affected (SET-37)", () => {
 
 describe("default order (SET-40)", () => {
   it("imposed value, then level value", () => {
-    const imposed = { [ID("quickRolls")]: false };
-    expect(resolveDefault(ID("quickRolls"), { imposed, levelValue: true })).toBe(false);
-    expect(resolveDefault(ID("fastAttack"), { imposed, levelValue: true })).toBe(true);
+    const imposed = { [ID("targetingMode")]: false };
+    expect(resolveDefault(ID("targetingMode"), { imposed, levelValue: true })).toBe(false);
+    expect(resolveDefault(ID("ammoPrompt"), { imposed, levelValue: true })).toBe(true);
   });
   it("an imposed falsy value still wins", () => {
     expect(resolveDefault(ID("ammoPrompt"), { imposed: { [ID("ammoPrompt")]: false }, levelValue: true })).toBe(false);
@@ -111,8 +111,25 @@ describe("the list a module declares (SET-35, step 2)", () => {
   });
   it("saving the tab keeps the imposition of a module that is off for this session", () => {
     const raw = { "dnd5e-combat.clickToMove": "always", "darsh-loot.clickToLoot": "walk", "x.y": { bad: 1 } };
-    const allowed = ["dnd5e-combat.clickToMove", "dnd5e-combat.quickRolls"];
-    expect(mergeWorldMap(raw, { "dnd5e-combat.quickRolls": false }, allowed)).toEqual({ "darsh-loot.clickToLoot": "walk", "dnd5e-combat.quickRolls": false });
+    const allowed = ["dnd5e-combat.clickToMove", "dnd5e-combat.targetingMode"];
+    expect(mergeWorldMap(raw, { "dnd5e-combat.targetingMode": false }, allowed)).toEqual({ "darsh-loot.clickToLoot": "walk", "dnd5e-combat.targetingMode": false });
     expect(mergeWorldMap(raw, {}, [...allowed, "darsh-loot.clickToLoot"])).toEqual({});
+  });
+});
+
+describe("retired settings the world still imposes (#455)", () => {
+  const ns = "dnd5e-combat";
+  it("nothing to do without one", () => {
+    expect(retireImposed({ [`${ns}.clickToMove`]: "always" }, ns)).toBeNull();
+    expect(retireImposed(undefined, ns)).toBeNull();
+  });
+  it("« Rolls without dialog » becomes the Players switch of the attack row, the other impositions stay", () => {
+    for ( const value of [true, false] ) {
+      expect(retireImposed({ [`${ns}.quickRolls`]: value, [`${ns}.fastAttack`]: !value, "darsh-loot.clickToLoot": "walk" }, ns))
+        .toEqual({ map: { "darsh-loot.clickToLoot": "walk" }, attackPlayers: value });
+    }
+  });
+  it("the mouse setting alone leaves the switch as it is: it decided nothing by itself", () => {
+    expect(retireImposed({ [`${ns}.fastAttack`]: false }, ns)).toEqual({ map: {}, attackPlayers: null });
   });
 });
