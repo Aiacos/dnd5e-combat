@@ -520,8 +520,11 @@ export async function applyDamageToToken(tokenUuid, raw, originMessage, { multip
   // #269 (§545): `critical` is the engine's verdict for THIS target (an attack on several targets is not critical for all of them);
   // death saves (adapter/health/death.mjs) and regeneration read it before the message's roll.
   const ours = { ...(absorbInto ? { absorbInto } : {}), ...((typeof critical === "boolean") ? { criticalHit: critical } : {}) };
-  await actor.applyDamage(damages, { isDelta: true, origin: originMessage, multiplier, ...ignore, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) });
+  // Core#514: `dnd5e.preApplyDamage` writes what the damage does at 0 HP into this object (adapter/health/death.mjs).
+  const options = { isDelta: true, origin: originMessage, multiplier, ...ignore, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) };
+  await actor.applyDamage(damages, options);
   return {
+    ...(options[MODULE_ID]?.death?.dead ? { killed: true } : {}),
     token: tokenUuid,
     actor: actor.uuid,
     rolled: damages.map(d => ({ type: d.type, value: d.value })),

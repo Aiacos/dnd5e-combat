@@ -12,6 +12,7 @@ import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { STEPS, damageFor } from "../../core/engine/action.mjs";
 import { retaliationsFor, retaliate, inflict, saveRetaliation, markRetaliation } from "../../adapter/damage/retaliation.mjs";
 import { applyDamageToToken, maximizedHealing } from "../../adapter/engine/messages.mjs";
+import { damageSetsDead } from "../../adapter/health/death.mjs";
 import { requestSaves, applyEffectsToToken, whyNotPlaced, applyStatusToToken, applyMarkToToken, splitPushes } from "../../adapter/rolls/saves.mjs";
 import { holds } from "../../core/engine/triggers.mjs";
 import { effectsBeforeDamage } from "../../core/effects/conditions.mjs";
@@ -339,7 +340,8 @@ export const COMMANDS = {
       }
       // C12-f: Disintegrate — "a creature reduced to 0 HP by this spell is disintegrated": dead, no death saves (`killsAtZero`).
       if ( hp && hurting && (hp.after.value <= 0) && killsHere(contentOf(activity?.item).entry?.killsAtZero, activity, patient) && patient && !patient.statuses?.has("dead") ) {
-        await applyStatusToToken(carrier, entry.token, "dead");
+        // Core#514: where the damage on this target sets Dead by itself, a second one here was refused by the server.
+        if ( (hp.token !== entry.token) || !damageSetsDead(patient, hp) ) await applyStatusToToken(carrier, entry.token, "dead");
         log(`${activity.item.name}: ${patient.name} reduced to 0 HP — disintegrated`);
       }
       const target = await fromUuid(entry.token);

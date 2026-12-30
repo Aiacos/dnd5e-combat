@@ -542,6 +542,7 @@ la sélection sans rien jouer.
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes-fenetre-joueur` | Arène des refus |  | requested roll: dnd5e's window on the player's screen closes when the GM rolls for them, not once the dice are leaving |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
+| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once (Core#514) |
 | `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-flamme-tenue` |  | §640 §567 §554 §75 | Flame Blade with Produce Flame's flame and a sword in hand: the flame is one of the hand choices, put away it ends (Core §640, §567, Combat UI §76) |
@@ -1045,6 +1046,5 @@ la sélection sans rien jouer.
 | `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
