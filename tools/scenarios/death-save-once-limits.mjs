@@ -1,15 +1,13 @@
 /**
- * PR #517, the limits of « one Death Saving Throw per turn », with a player's client. Point 2 fails with the PR (it holds without it): to
- * put back in `tools/scenarios/` with its correction. Points 1 and 3 hold with the PR.
- *  1. The player's window and the GM's page end at the same moment (window delay = the 40 s wait; both shortened to 6 s here), three turns
- *     in a row: one save each time.
+ * PR #517, the limits of « one Death Saving Throw per turn », with a player's client.
+ *  1. The player's window and the GM's page end at the same moment (both at 6 s here), three turns in a row: one save each time.
  *  2. The player leaves the window open while a whole round goes by, then answers: the save of that turn and the save of the new turn are
- *     two saves, none is lost.
+ *     two saves, none is lost, each noted for its own turn.
  *  3. The player's connection drops while the window is open: the GM's page rolls once. What the window left open does after the
  *     connection is back is only noted: that page never received the GM's result.
  */
-import { pause } from "../../lib/gm-save-window.mjs";
-import { deathSaveStage, noOtherErrors, total } from "../../lib/death-save-turns.mjs";
+import { pause } from "../lib/gm-save-window.mjs";
+import { deathSaveStage, noOtherErrors, total } from "../lib/death-save-turns.mjs";
 
 export default {
   name: "one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517)",
@@ -46,6 +44,9 @@ export default {
       await pause(1500);
       const counts = await stage.counts();
       ctx.expect(!!first?.thrown && (total(counts) === 2), `2. two turns started, two saves (second window: ${!!second}, ${JSON.stringify(counts)})`);
+      const noted = await stage.script(`return game.actors.get(args.id).getFlag("dnd5e-combat", "deathSaveTurns") ?? [];`);
+      const rounds = noted.slice(-2).map(key => Number(key.split(".")[1]));
+      ctx.expect((rounds.length === 2) && (rounds[1] === rounds[0] + 1), `2. each save is noted for its own turn (${JSON.stringify(noted)})`);
     }
 
     // 3. Disconnected.

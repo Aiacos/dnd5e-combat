@@ -86,7 +86,7 @@ export async function deathSaveStage(ctx, { seconds }) {
       for ( const stop = Date.now() + ms; Date.now() < stop; await pause(400) ) if ( (list = await savesSince(ctx, since)).length >= n ) break;
       return list;
     },
-    /** The GM's page waits `ms` for the player's Death Saving Throw instead of its 40 s (null: the real wait again). */
+    /** The GM's page waits `ms` for the player's Death Saving Throw instead of the window's delay and its margin (null: the real wait again). */
     engineWaits: ms => script(ctx, `const user = game.users.get(args.user); delete user.query;
       if ( args.ms ) user.query = function(name, data, options) { return Object.getPrototypeOf(this).query.call(this, name, data, name === args.query ? { ...options, timeout: args.ms } : options); };
       return true;`, { user: who.id, query: QUERY, ms }),

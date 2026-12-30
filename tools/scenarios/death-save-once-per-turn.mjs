@@ -1,7 +1,8 @@
 /**
  * PR #517: one Death Saving Throw per turn, with a player's client. The Magicien (« claude player ») at 0 Hit Points, window delay at 60 s.
- *  1. The player does not answer: after its real wait of 40 s the GM's page rolls. The player's window is still open and they click in it:
- *     no second die, one result counted, the player is told.
+ *  0. The player answers after 45 s, within the delay of their window: the GM's page has not rolled in their place, their die counts.
+ *  1. The GM's page rolls while the player's window is still open (its wait shortened to 4 s here), and the player clicks in it: no second
+ *     die, one result counted, the player is told.
  *  2. The player then asks for the save again (sheet, macro): refused, told.
  *  3. The GM asks for it: a question. "Give up": nothing. "Use anyway": the second save is rolled and counts (opposite).
  *  4. The turn is passed back, then forward again: the save already made is not asked again.
@@ -32,20 +33,36 @@ export default {
     const stage = await deathSaveStage(ctx, { seconds: 60 });
     if ( !stage ) return;
 
-    // 1. The reported case, with the real 40 seconds.
+    // 0. The wait of the GM's page lasts as long as the player's window.
     let since = await stage.begin();
+    if ( !ctx.expect(!!(await stage.window()), "0. the window is open on the player's client") ) return;
+    await pause(45000);
+    ctx.expect(!(await stage.saves(since)).length, "0. 45 s later: the GM's page has not rolled in the player's place");
+    const slow = await stage.click();
+    await pause(1500);
+    let saves = await stage.saves(since);
+    let counts = await stage.counts();
+    ctx.expect(!!slow?.thrown && (saves.length === 1) && (saves[0].author === stage.player) && (counts.success === 1) && !counts.failure,
+      `0. the player's die counts, once (${JSON.stringify({ saves, counts })})`);
+    ctx.expect(!(await stage.warnings()).length, "0. nothing refused");
+
+    // 1. The reported case.
+    await stage.engineWaits(4000);
+    since = await stage.begin();
     if ( !ctx.expect(!!(await stage.window()), "1. the window is open on the player's client") ) return;
     await stage.gmFails();
-    let saves = await stage.waitSaves(since, 1, 50000);
+    saves = await stage.waitSaves(since, 1, 15000);
     ctx.expect((saves.length === 1) && (saves[0].author !== stage.player), `1. unanswered: the GM's page rolls the save (${JSON.stringify(saves)})`);
     await pause(1500);
     ctx.expect(!!(await stage.window(1000)), "1. the player's window is still open");
     const late = await stage.click();
     saves = await stage.saves(since);
-    let counts = await stage.counts();
+    counts = await stage.counts();
     ctx.expect(!!late && !late.thrown && (saves.length === 1), `1. clicked too late: no second die (${JSON.stringify({ late, saves: saves.length })})`);
     ctx.expect(total(counts) === 1, `1. one result counted (${JSON.stringify(counts)})`);
     ctx.expect((await stage.warnings()).length === 1, `1. the player is told once (${JSON.stringify(await stage.warnings())})`);
+
+    await stage.engineWaits(null);
 
     // 2. The sheet, same turn.
     await ctx.asPlayer(`await game.actors.get(args.id).rollDeathSave({}, { configure: false }); return true;`, { id: stage.mage.actorId });
