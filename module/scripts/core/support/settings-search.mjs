@@ -29,20 +29,27 @@ function holds({ phrase, words }, text) {
   return !!words.length && words.every(word => there.some(t => t.startsWith(word)));
 }
 
+/** Is every word of the query a whole word of this text, plural aside? « stacks »: « Dynamic stack », not « stacked elements ». */
+function holdsWhole({ words }, text) {
+  const there = new Set(wordsOf(text).map(singular));
+  return !!words.length && words.every(word => there.has(word));
+}
+
 /**
- * How well a parsed query finds an entry: 2 by one of its names, 1 by its names and help together, 0 not at all.
- * An empty query finds everything.
+ * How well a parsed query finds an entry: 3 by whole words of one of its names, 2 by one of its names, 1 by its names and help
+ * together, 0 not at all. An empty query finds everything.
  * @param {{phrase: string, words: string[]}} parsed
  * @param {{names: string[], help?: string}} entry
  */
 export function searchScore(parsed, { names, help="" }) {
+  if ( names.some(name => holdsWhole(parsed, name)) ) return 3;
   if ( names.some(name => holds(parsed, name)) ) return 2;
   return holds(parsed, [...names, help].join(" ")) ? 1 : 0;
 }
 
 /**
- * The results' groups, best first: the settings found by name lead their group, and a group holding one leads the others. Ties keep
- * the window's order (stable sort).
+ * The results' groups, best first: the best scores lead their group, and the group holding the best one leads the others. Ties keep the
+ * window's order (stable sort).
  * @param {{found: {score: number}[]}[]} groups
  */
 export function rankGroups(groups) {

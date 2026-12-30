@@ -12,14 +12,14 @@ const one = (query, name, help="") => searchScore(parseQuery(query, ignored("en"
 
 describe("#525: a setting found from everyday words", () => {
   it("ignores case and accents; an empty query finds everything", () => {
-    expect(one("lumiere", "Indicateur de lumière")).toBe(2);
+    expect(one("lumiere", "Indicateur de lumière")).toBe(3);
     expect(one("FURTIV", "Règles de Furtivité")).toBe(2);
     expect(one("abri", "Cônes de vision")).toBe(0);
     expect(one("", "anything")).toBe(2);
   });
   it("SET-43: singular or plural, with or without an action word, finds the Dynamic stack by its name", () => {
-    for ( const q of ["stack", "stacks", "turn off stacks", "disable the stack", "stack dynamic"] ) expect(score("en", q, "stackUnfold"), q).toBe(2);
-    for ( const q of ["pile", "piles", "désactiver la pile", "pile dynamique"] ) expect(score("fr", q, "stackUnfold"), q).toBe(2);
+    for ( const q of ["stack", "stacks", "turn off stacks", "disable the stack", "stack dynamic"] ) expect(score("en", q, "stackUnfold"), q).toBe(3);
+    for ( const q of ["pile", "piles", "désactiver la pile", "pile dynamique"] ) expect(score("fr", q, "stackUnfold"), q).toBe(3);
   });
   it("SET-43: every word must be there, in the name and the help together", () => {
     expect(one("spell components", "Free hand", "Casting a spell with somatic components")).toBe(1);
@@ -45,6 +45,11 @@ describe("#525: a setting found from everyday words", () => {
         if ( m ) expect(score(l, text.slice(3, 28), m[1]), `${l} ${key}`).toBeGreaterThan(0);
       }
     }
+  });
+  it("SET-45: a whole word of the name comes before the start of one", () => {
+    expect(score("en", "turn off stacks", "menuPortraits")).toBe(2);
+    expect(one("stacks", "Portraits of stacked elements")).toBe(2);
+    expect(one("stacks", "Dynamic stack")).toBe(3);
   });
   it("SET-45: found by name first, within a group and between groups; ties keep the window's order", () => {
     const groups = [{ id: "a", found: [{ key: "a1", score: 1 }] }, { id: "empty", found: [] },
