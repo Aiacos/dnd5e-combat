@@ -5,13 +5,9 @@
  * What already exists is fixed by the diagnostic ("Premium data fixed"). World setting `dataFixes`.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
+import { DATA_FIXES_SETTING, dataFixPlanOf, applyDataFixes, dataFixesOn as enabled, withFormReaches } from "../../adapter/content/data-fixes.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
-
-export const DATA_FIXES_SETTING = "dataFixes";
-
-const enabled = () => game.settings.get(MODULE_ID, DATA_FIXES_SETTING);
 
 async function fix(items) {
   for ( const item of items ) {
@@ -40,6 +36,11 @@ export function registerDataFixes() {
   // F5 brick 7: a summoned creature's token carries its own copy of the items (dnd5e's summon writes them into the token's delta) taken
   // before the world actor was fixed: the token's own items are fixed too (Blade of Disaster's rift, its attack range).
   route("createToken", token => (enabled() && !token.actorLink ? fix(ownItems(token)) : null), { ...executor, label: "premium data: token items not fixed on creation" });
+  // Core#523: a form taken by a linked creature (Wild Shape, Polymorph, dnd5e's own transformation), on the client that takes it, just
+  // before its sheet is created. An unlinked token has no such hook: adapter/spells/polymorph.mjs.
+  route("dnd5e.transformActorV2", (_host, creature, data) => {
+    if ( enabled() && Array.isArray(data?.items) ) data.items = withFormReaches(data.items, creature);
+  }, { label: "premium data: reaches of a form not fixed" });
   // An effect put on an item that already exists (a ModifyItem advancement: Arcana Unleashed's Undead Thralls on Animate Dead) — created
   // as an effect, or saved with the item by the advancement flow (an item update carrying `effects`).
   const ours = options => !!options?.[MODULE_ID]?.dataFix;
