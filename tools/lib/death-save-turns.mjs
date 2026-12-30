@@ -26,6 +26,14 @@ const CLICK = `
   CONFIG.Dice.randomUniform = draw;
   return { thrown };`;
 
+/** On the player's page: the next die drawn within `args.ms` shows `args.face` (the roll their window makes alone when its delay ends). */
+const NEXT_DIE = `
+  const draw = window.__dasDraw ??= CONFIG.Dice.randomUniform;
+  const back = () => { CONFIG.Dice.randomUniform = draw; };
+  CONFIG.Dice.randomUniform = () => { back(); return 1 - ((args.face - 0.5) / 20); };
+  setTimeout(back, args.ms);
+  return true;`;
+
 /** The stage, or null when it cannot be set (the reason is said). */
 export async function deathSaveStage(ctx, { seconds }) {
   const { tokens } = await ctx.scene();
@@ -59,6 +67,8 @@ export async function deathSaveStage(ctx, { seconds }) {
     saves: since => savesSince(ctx, since),
     /** The player clicks « Normal »: 15, a success, unlike the 7 of the GM's page — dnd5e counts two equal results rolled at once as one. */
     click: (face=15) => ctx.asPlayer(CLICK, { face }),
+    /** The player's own page rolls 15 by itself, within `ms`. */
+    playerSucceeds: (ms=15000) => ctx.asPlayer(NEXT_DIE, { face: 15, ms }),
     /** The GM's page rolls 7, a failure, within the minute. */
     gmFails: () => ctx.engine("rigD20", { face: 7, count: 1, ms: 60000 }),
     warnings: () => ctx.asPlayer(`return window.__dasWarnings ?? [];`, {}),
@@ -95,6 +105,12 @@ export async function deathSaveStage(ctx, { seconds }) {
   };
   ctx.restore(() => stage.engineWaits(null));
   return stage;
+}
+
+/** The race of the Unconscious condition at 0 HP (« dnd5eunconscious already exists ») is older than this rule and seen in other scenarios. */
+export async function noOtherErrors(ctx) {
+  const errors = (await ctx.clientErrors()).filter(e => !/dnd5eunconscious\] already exists/.test(e.message ?? e.text ?? ""));
+  ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
 }
 
 export const total = c => (c?.failure ?? 0) + (c?.success ?? 0);

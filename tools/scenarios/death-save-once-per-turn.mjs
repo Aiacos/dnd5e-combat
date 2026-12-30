@@ -8,8 +8,8 @@
  *  5. The next turn has its own save, rolled by the player in time: one die, no warning (opposite).
  *  6. Outside a fight nothing is refused: two saves in a row count (opposite).
  */
-import { pause, answer, noErrors } from "../lib/gm-save-window.mjs";
-import { deathSaveStage, total } from "../lib/death-save-turns.mjs";
+import { pause, answer } from "../lib/gm-save-window.mjs";
+import { deathSaveStage, noOtherErrors, total } from "../lib/death-save-turns.mjs";
 
 /** On the GM's page: asks for a save, clicks `args.button` in the question. Gives the question's text, or null when there is none. */
 const GM_ASKS = `
@@ -96,6 +96,6 @@ export default {
     await pause(1500);
     counts = await stage.counts();
     ctx.expect(total(counts) === 2, `6. outside a fight: two saves, both count (${JSON.stringify(counts)})`);
-    await noErrors(ctx);
+    await noOtherErrors(ctx);
   }
 };

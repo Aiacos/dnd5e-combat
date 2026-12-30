@@ -7,8 +7,8 @@
  *  3. The player's connection drops while the window is open: the GM's page rolls once; the window clicked after the connection is back
  *     adds nothing.
  */
-import { pause, noErrors } from "../../lib/gm-save-window.mjs";
-import { deathSaveStage, total } from "../../lib/death-save-turns.mjs";
+import { pause } from "../../lib/gm-save-window.mjs";
+import { deathSaveStage, noOtherErrors, total } from "../../lib/death-save-turns.mjs";
 
 export default {
   name: "one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517)",
@@ -23,6 +23,7 @@ export default {
     for ( const n of [1, 2, 3] ) {
       const since = await stage.begin();
       await stage.gmFails();
+      await stage.playerSucceeds();
       ctx.expect(!!(await stage.window()), `1.${n} the window is open on the player's client`);
       await pause(9000);
       const saves = await stage.saves(since);
@@ -59,6 +60,6 @@ export default {
       ctx.log(`3. after the connection is back: ${JSON.stringify({ clicked, counts, saves: (await stage.saves(since)).length })}`);
       ctx.expect(total(counts) === 1, `3. back, then clicked: still one save (${JSON.stringify(counts)})`);
     }
-    await noErrors(ctx);
+    await noOtherErrors(ctx);
   }
 };
