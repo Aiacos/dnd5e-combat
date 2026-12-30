@@ -218,7 +218,7 @@ body.dnd5e-combat-prompt #board { cursor: none !important; }
 
 /* ---- chance de toucher près du curseur (§15.3) ---- */
 .dnd5e-combat-hitchance {
-  position: fixed; z-index: 1000; pointer-events: none; max-width: 280px; padding: 4px 10px 5px;
+  position: fixed; z-index: 1000; pointer-events: none; width: max-content; max-width: 280px; padding: 4px 10px 5px;
   background: color-mix(in srgb, var(--das-surface-2, #141210) 92%, transparent); border: 1px solid var(--das-line, #7a6a4f); border-radius: 6px;
   box-shadow: 0 3px 10px var(--das-shadow, rgba(0, 0, 0, 0.6)); color: var(--das-ink, #e8e0d0); font-family: var(--das-font, inherit);
   font-size: 12px; line-height: 1.35;
