@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1051 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1052 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -746,6 +746,7 @@ la sélection sans rien jouer.
 | `reglages-cadenas` |  |  | the padlock of level-dependent rows: follows the level when open, keeps its value when closed (#424 A2) |
 | `reglages-champs` |  |  | compact right-aligned fields, colour picker, visible slider track (dnd5e dark, BG3) |
 | `reglages-effacer` |  |  | the tab's defaults button removes the stored values of the visible rows (#424 A1) |
+| `reglages-fichier-noms` |  | §881 | the import window names every setting, the Automatic roll table's and the retired ones too (§881) |
 | `reglages-fichier-stocke` |  |  | export then import keeps each setting's value and its stored-or-not state (padlocks) (#424 A3) |
 | `reglages-fichier` |  | §630 | export to a JSON file and import back, with the confirmation window (§630) |
 | `reglages-imposes-clic` |  |  | the GM's « Players » tab by real clicks (SET-36) |

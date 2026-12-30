@@ -30,6 +30,28 @@ export function autoRollTexts() {
   return { names: [loc("Reglages.JetAuto.Titre"), ...rows, loc("Reglages.JetAuto.Chanceux")], help: loc("Reglages.JetAuto.Aide") };
 }
 
+/**
+ * The table's hidden settings as the import window names them (ui/settings-transfer.mjs), in the table's own words: « Automatic roll ›
+ * Attack roll, GM ». null: not a setting of the table.
+ */
+export function autoRollLabel(key) {
+  const title = words => `${loc("Reglages.JetAuto.Titre")} › ${words}`;
+  if ( key === DAMAGE_KEY ) return title(loc("ReglagesTransfert.Nom.damageFlow"));
+  if ( key === LUCKY_WINDOW ) return title(loc("Reglages.JetAuto.Chanceux"));
+  for ( const [id, switches] of [["attack", ATTACK_SWITCHES], ["saves", SAVE_SWITCHES]] ) {
+    const side = SIDES.find(s => switches[s] === key);
+    if ( side ) return title(`${rowName(id)}, ${loc(`Reglages.JetAuto.${side}`)}`);
+  }
+  return null;
+}
+
+/** A `damageFlow` value as the table shows it: one line per damage row, each side on or off. */
+export function damageModeText(mode) {
+  const line = (id, on) => `${rowName(id)} — ${SIDES.map(side =>
+    `${loc(`Reglages.JetAuto.${side}`)} ${loc(on[side] ? "ReglagesTransfert.Oui" : "ReglagesTransfert.Non")}`).join(", ")}`;
+  return `${line("damage", damageSwitches(mode))}\n${line("apply", applySwitches(mode))}`;
+}
+
 /** A cell with no switch: what it says instead. */
 const plain = words => `<td class="soon">${words}</td>`;
 /** « from the Assisted level »: the row has no effect below it. */
