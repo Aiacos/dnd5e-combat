@@ -361,7 +361,7 @@ describe("shipped content", () => {
       "sword-of-life-stealing-enchanted", "sword-of-sharpness", "sword-of-sharpness-enchanted", "sword-of-vengeance-enchanted",
       "sword-of-wounding-enchanted",
       "sylunes-viper", "symbiotic-being", "symbol", "synaptic-static", "tactical-assessment", "tactical-charge", "tactical-mind", "tactical-shift", "tail-stinger",
-      "talisman-of-pure-good", "talisman-of-ultimate-evil", "tandem-footwork", "tashas-hideous-laughter", "tavern-brawler", "tce-bladesong", "tce-song-of-defense", "tce-song-of-victory", "teeth-of-dahlver-nar", "telekinesis", "telekinetic",
+      "talisman-of-pure-good", "talisman-of-ultimate-evil", "tandem-footwork", "tashas-hideous-laughter", "tavern-brawler", "tce-bladesong", "tce-glorious-defense", "tce-hand-of-harm", "tce-song-of-defense", "tce-song-of-victory", "teeth-of-dahlver-nar", "telekinesis", "telekinetic",
       "telekinetic-thrust", "teleport", "tensers-floating-disk", "tentacle-rod", "terrifying-aura", "thiefs-reflexes",
       "thorn-whip", "thought-shield", "thrown-weapon-fighting", "thunderous-greatclub", "thunderous-smite", "thunderwave", "tides-of-chaos", "time-stop", "tinderbox", "tiny-hut",
       "toll-the-dead",

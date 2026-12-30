@@ -27,6 +27,10 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   tcoeblaBladesong: "tce-bladesong",
   tcoeblaDefenseSo: "tce-song-of-defense",
   tcoeblaVictorySo: "tce-song-of-victory",
+  // Same module, same cause (issue #518): the 2014 Hand of Harm (Way of Mercy) and Glorious Defense (Oath of Glory) carry no identifier
+  // either; the 2024 entries of those names cite activities the 2014 items do not have. Ids from the issue, not read on disk.
+  tcoemerHarmHand0: "tce-hand-of-harm",
+  tcoegloGloriousD: "tce-glorious-defense",
   // K6 (§327): Monster Manual and Ravenloft abilities whose identifier is that of a PHB rule — the Pirate Captain's Riposte
   // is not the Battle Master maneuver, the Shield Guardian's Protection is not the fighting style, the Oracle Cyclops's Foretelling
   // is not the Diviner's, the Vampire's Misty Escape is not the Warlock invocation, the Giant Spider's Web is not the
