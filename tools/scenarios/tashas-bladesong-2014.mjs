@@ -6,14 +6,15 @@
  *  2. Bladesong on: light armor donned does NOT end it (the 2024 entry did); the contrary: medium armor, heavy armor and a Shield each end it;
  *  3. Song of Defense: with the song on, the window offers it and a level 3 slot takes 15 off; the contrary: song off, it is not offered;
  *  4. Song of Victory: with the song on, a melee weapon hit adds the Intelligence modifier (18: 4) to the damage; the contrary: song off, nothing.
+ * Without the module, stand-ins of the same shape are played (tools/lib/tashas-2014.mjs).
  * Not played: the two-handed weapon attack end, the Incapacitated end, the song from a player's client.
  * Puts back: lent and created items, ability scores, slots, Hit Points, effects, combat, the « Reactions » setting.
  */
 import { ARENE_SORTS } from "../lib/stages.mjs";
-import { lend, answerChoice } from "../lib/arcana.mjs";
+import { answerChoice } from "../lib/arcana.mjs";
+import { lendTashas, tashasPresent } from "../lib/tashas-2014.mjs";
 
 const MODULE_ID = "dnd5e-combat";
-const TCE = id => `Compendium.dnd-tashas-cauldron.tcoe-character-options.Item.${id}`;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 /** A save feature: 6d10 fire to one creature within 200 feet, Dexterity save DC 15, nothing on a success. */
@@ -33,7 +34,7 @@ export default {
 
   async run(ctx) {
     const script = (code, args={}) => ctx.call("run-script", { code, args, waitMs: 30000 }).then(r => r?.result);
-    if ( !(await script(`return !!game.packs.get("dnd-tashas-cauldron.tcoe-character-options");`)) ) { ctx.log("dnd-tashas-cauldron absent: not applicable"); return; }
+    ctx.log((await tashasPresent(ctx)) ? "dnd-tashas-cauldron installed: its own items" : "dnd-tashas-cauldron absent: stand-ins of the same shape");
     const lead = await ctx.token("Lanceur");
     const foe = await ctx.token("Cible");
     const hp0 = new Map();
@@ -51,9 +52,9 @@ export default {
     });
 
     // 1. The module's items, lent as dnd5e imports them (the compendium source is kept), read as identifiers of their own.
-    const blade = (await lend(ctx, lead, TCE("tcoeblaBladesong"))).itemId;
-    const defense = (await lend(ctx, lead, TCE("tcoeblaDefenseSo"))).itemId;
-    const victory = (await lend(ctx, lead, TCE("tcoeblaVictorySo"))).itemId;
+    const blade = await lendTashas(ctx, lead, "tcoeblaBladesong");
+    const defense = await lendTashas(ctx, lead, "tcoeblaDefenseSo");
+    const victory = await lendTashas(ctx, lead, "tcoeblaVictorySo");
     const ids = await script(`const { identifierOf } = await import("/modules/${MODULE_ID}/scripts/adapter/content/content.mjs");
       const a = canvas.tokens.get(args.t).actor; return args.items.map(i => identifierOf(a.items.get(i)).id);`, { t: lead.id, items: [blade, defense, victory] });
     ctx.log(`identifiers: ${JSON.stringify(ids)}`);

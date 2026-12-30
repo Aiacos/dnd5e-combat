@@ -85,6 +85,26 @@ export const TASHAS = Object.freeze({
       do: [{ type: "damage", formula: "max(@abilities.int.mod, 1)", damageType: "weapon" }] }]
   },
 
+  /* Two more 2014 namesakes of Player's Handbook features (issue #518), told apart by their compendium source (content/sources.mjs). The
+     2024 entries (content/players-handbook-second-lot.mjs) name activities the 2014 items do not have: these name the 2014 ones. Activity
+     ids and values given by the contributor who has the module; PARTIEL until played on the module's own items here. */
+
+  // Hand of Harm (Way of Mercy 3): on an Unarmed Strike that hits, the monk is offered the item's Necrotic damage for one point, once per turn.
+  // PARTIEL: the point is taken from the 2024 Monk's Focus; a 2014 monk, who has Ki instead, is not offered it.
+  "tce-hand-of-harm": { hitRider: { pays: "monks-focus", damage: "8kT7HYNwBUKvLnjZ", unarmed: true, oncePerTurn: true } },
+  // Glorious Defense (Oath of Glory 15): the Reaction is offered on a hit against the paladin or a seen creature within 10 feet; the attack
+  // loses the paladin's Charisma modifier (1 at least). PARTIEL, as the 2024 entry: the paladin's own attack after a miss is left to the table.
+  "tce-glorious-defense": {
+    triggers: [
+      { on: "isHit", do: [{ type: "use", activity: "3WTJIePN0OEsedx0" }, { type: "penalty", formula: "max(1, @abilities.cha.mod)" }] },
+      {
+        on: "allyIsHit",
+        if: { "target.nearSelf": { distance: 10, units: "ft" }, "target.isSelf": false, "self.seesTarget": true },
+        do: [{ type: "use", activity: "3WTJIePN0OEsedx0", target: "target" }, { type: "penalty", formula: "max(1, @abilities.cha.mod)" }]
+      }
+    ]
+  },
+
   /* Data fixes: spells */
 
   // Duration: 6 hours (10 minutes is the casting time).
