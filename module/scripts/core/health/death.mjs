@@ -116,12 +116,20 @@ export function deathSaveTurn({ round, turn, own }) {
   return { round: (own > turn) ? round - 1 : round, turn: own };
 }
 
+/** Turns whose Death Saving Throw is remembered: a roll window can be answered after later turns had their own save. */
+const TURNS_KEPT = 4;
+
 /**
  * Is the Death Saving Throw of this turn already made? One at the start of each turn, no more, whoever rolls it.
- * @param {{turn: string|null, last: string|null}} state  Key of the creature's turn (null outside a fight), and of its last save.
+ * @param {{turn: string|null, made: string[]}} state  Key of the turn (null outside a fight), and of the turns whose save is made.
  */
-export function deathSaveRolledThisTurn({ turn, last }) {
-  return !!turn && (last === turn);
+export function deathSaveRolledThisTurn({ turn, made }) {
+  return !!turn && made.includes(turn);
+}
+
+/** The turns whose Death Saving Throw is made, with this one added: the last ones only, each once. */
+export function withDeathSaveTurn(made, turn) {
+  return [...made.filter(key => key !== turn), turn].slice(-TURNS_KEPT);
 }
 
 /**
