@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1026 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1030 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -456,6 +456,9 @@ la sélection sans rien jouer.
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
+| `heroic-before-verdict-climb` | Escalade |  | Heroic Inspiration before the verdict: the climbing check of the house rules, asked of the player |
+| `heroic-before-verdict-contest` |  |  | Heroic Inspiration before the verdict: a contest, on the target's side and on the author's |
+| `heroic-before-verdict-escape` |  |  | Heroic Inspiration before the verdict: freeing a creature, getting out of a swallower, hiding under the BG3 rules |
 | `heroic-before-verdict` |  | §282 | Heroic Inspiration before the verdict: reading a scroll, Dispel Magic's check, Hide (player and GM) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |

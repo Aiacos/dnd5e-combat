@@ -12,7 +12,7 @@ vi.mock("../module/scripts/adapter/areas/areas.mjs", () => ({ zoneCenter: () => 
 vi.mock("../module/scripts/adapter/items/scrolls.mjs", () => ({ isSpellCast: () => false, spellLevelOf: () => 0 }));
 vi.mock("../module/scripts/adapter/content/content.mjs", () => ({ identifierOf: () => ({ id: null }) }));
 
-const { holdCheck, settledTotal } = await import("../module/scripts/adapter/rolls/settled-check.mjs");
+const { holdCheck, settledTotal, checkCards } = await import("../module/scripts/adapter/rolls/settled-check.mjs");
 const { rolledAndShown } = await import("../module/scripts/runtime/shared.mjs");
 const { castingCheck } = await import("../module/scripts/adapter/spells/dispel.mjs");
 
@@ -45,6 +45,27 @@ describe("ROL-190 — the total that counts", () => {
     const silent = { total: 6 };
     holdCheck(silent, Promise.resolve(undefined));
     expect(await settledTotal([silent])).toBe(6);
+  });
+});
+
+describe("ROL-190 — a check asked of a client that left: the die on its card", () => {
+  const card = (id, actor, target, total) => ({ id, speaker: { actor }, rolls: [{ total, options: { target } }] });
+  const hero = { id: "hero" };
+
+  it("the card of this check, posted since the question; without one, null: the check is still to roll", () => {
+    const before = card("m1", "hero", 15, 3);
+    game.messages = { keys: () => ["m1"], contents: [before] };
+    const cards = checkCards(hero, 15);
+    expect(cards.total()).toBe(null);
+    game.messages = { keys: () => ["m1", "m2"], contents: [before, card("m2", "hero", 15, 18)] };
+    expect(cards.total()).toBe(18);
+  });
+
+  it("opposite: another creature's card, another DC, a card without a roll do not count", () => {
+    game.messages = { keys: () => [], contents: [] };
+    const cards = checkCards(hero, 15);
+    game.messages = { keys: () => ["a", "b", "c"], contents: [card("a", "other", 15, 18), card("b", "hero", 20, 18), { id: "c", speaker: { actor: "hero" }, rolls: [] }] };
+    expect(cards.total()).toBe(null);
   });
 });
 

@@ -36,8 +36,9 @@ import { perceivedAt } from "../../adapter/vision/illumination.mjs";
 import { boundsUnder, groundUnder, groundModeOf, modeRefusalFor } from "../../adapter/movement/altitude.mjs";
 import { MODE_STATUSES, setStatus } from "../../adapter/effects/conditions.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
-import { closeRollDialogAfter } from "../../adapter/table/dialogs.mjs";
+import { answerWaitMs, closeRollDialogAfter } from "../../adapter/table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
+import { checkCards } from "../../adapter/rolls/settled-check.mjs";
 import { actorOfEffect } from "../../adapter/attack/grapple.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { pilotOf, isIntangible } from "../../adapter/summons/pilot.mjs";
@@ -53,15 +54,13 @@ import { theaterActive } from "../table/theater-state.mjs";
 import { climbSystemOn, whileClimbSystem } from "../../core/movement/climb-system.mjs";
 import { setClimbSystem } from "./climb-system.mjs";
 import { enqueue } from "../queue.mjs";
-import { esc, isExecutor, loc, locEsc, log, notice, say, waitForDice, logQuiet } from "../shared.mjs";
+import { esc, isExecutor, loc, locEsc, log, notice, rolledAndShown, say, waitForDice, logQuiet } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { forceMoveLater } from "./move-gate.mjs";
 import { askFallReactions } from "../engine/reactions.mjs";
 import { isEthereal } from "../../adapter/vision/plane.mjs";
 
 export const CLIMB_QUERY = `${MODULE_ID}.climbCheck`;
-/** The player has this long for their check (their window closes before, at the combat windows' timeout). */
-const CHECK_TIMEOUT_MS = 40000;
 /** Out of combat, the active GM re-reads the climbers at this rate. */
 const TICK_MS = 2500;
 
@@ -816,8 +815,8 @@ async function onFallCard(message) {
 
 /**
  * On the climber's side: the Strength (Athletics) check — DC 15 on the wall, DC 20 on the ceiling —, in dnd5e's roll window
- * (where the interface offers its aids, §113); closed or on timeout, rolled without a window. Returns `{ total, success }`, or
- * null without a roll.
+ * (where the interface offers its aids, §113); closed or on timeout, rolled without a window. ROL-190: judged on the total kept
+ * once what is offered after the die is answered. Returns `{ total, success }`, or null without a roll.
  */
 export async function handleClimbQuery({ token: uuid, configure=true, dc=CLIMB_DC }, { user=null }={}) {
   // §472: only the GM sends this request in play; from a player, it is dropped (security refusal, not forceable).
@@ -826,10 +825,9 @@ export async function handleClimbQuery({ token: uuid, configure=true, dc=CLIMB_D
   const actor = token?.actor;
   if ( !actor ) return null;
   ui.notifications.info(loc((dc === CEILING_DC) ? "Escalade.TestPlafond" : "Escalade.Test", { name: token.name, dc }));
+  const roll = window => actor.rollSkill({ skill: "ath", ability: "str", target: dc }, { configure: window });
   const cancel = configure ? closeRollDialogAfter(actor, () => {}, null, { awaiting: "roll" }) : () => {};
-  let rolls = await actor.rollSkill({ skill: "ath", ability: "str", target: dc }, { configure });
-  cancel();
-  if ( !rolls?.length && configure ) rolls = await actor.rollSkill({ skill: "ath", ability: "str", target: dc }, { configure: false });
+  const rolls = await rolledAndShown(() => roll(configure).finally(cancel).then(r => ((r?.length || !configure) ? r : roll(false))));
   const total = rolls?.[0]?.total;
   return Number.isFinite(total) ? { total, success: total >= dc } : null;
 }
@@ -839,19 +837,21 @@ const busy = new Set();
 /** The DC of this climber's periodic check: 20 on the ceiling, 15 on the wall. */
 const checkDcOf = token => (isOnCeiling(token) ? CEILING_DC : CLIMB_DC);
 
-/** Active GM: the check asked of the player who owns the climber (on their side), else rolled here; a failure makes it fall. */
+/** Active GM: the check asked of the climber's player, else rolled here; a failure makes it fall. A player gone after their die: it counts. */
 async function requestClimbCheck(token) {
   if ( busy.has(token.id) ) return;
   busy.add(token.id);
   try {
     await token.setFlag(MODULE_ID, CLIMB_FLAG, { ...(climbFlag(token) ?? {}), checkedAt: Date.now() });
     const dc = checkDcOf(token);
-    const userId = rollerFor(token.actor);
-    const user = userId ? game.users.get(userId) : null;
+    const user = game.users.get(rollerFor(token.actor) ?? "") ?? null;
+    const cards = checkCards(token.actor, dc);
     let result = null;
     if ( user && !user.isSelf ) result = await queryPlayer(user, CLIMB_QUERY, { token: token.uuid, dc },
-      { timeout: CHECK_TIMEOUT_MS, actor: token.actor, label: waitLabel("Escalade", { dc }) }).catch(logQuiet);
-    if ( !result ) result = await handleClimbQuery({ token: token.uuid, configure: false, dc });
+      { timeout: answerWaitMs(), actor: token.actor, label: waitLabel("Escalade", { dc }) }).catch(logQuiet);
+    const rolled = result ? null : cards.total();
+    if ( rolled !== null ) result = { total: rolled, success: rolled >= dc };
+    result ??= await handleClimbQuery({ token: token.uuid, configure: false, dc });
     if ( !isClimbing(token) ) return;
     if ( result && !result.success ) await fall(token, "check");
     else log(`${token.name}: holds on to the ${isOnCeiling(token) ? "ceiling" : "wall"} (${result?.total ?? "no roll"} vs DC ${dc})`);
