@@ -474,6 +474,14 @@ export function declaresKey(item, key, overrides=worldOverrides()) {
  */
 const textCache = new Map();
 
+/**
+ * §889: an activity's condition (« with Advantage if… », a Reaction's trigger) in English: a translation module translates the field, and
+ * Babele keeps the original beside the description's. The rules read from it were lost on a French sheet. It keeps neither `target` nor
+ * `range`: a rule whose sentence quotes those is declared (content/teleports.mjs).
+ */
+export const englishCondition = (item, activity) =>
+  item?.flags?.babele?.originalPayload?.activities?.[activity.id]?.condition ?? activity.activation?.condition ?? "";
+
 /** §461: range, template and target of an activity, as the data writes them (the source: no prepared range or formula). */
 const activityShape = a => ({ range: { value: a.range?.value ?? null, units: a.range?.units ?? "", special: a.range?.special ?? "" },
   template: a.target?.template?.type ? { type: a.target.template.type, size: a.target.template.size ?? "", units: a.target.template.units ?? "",
@@ -490,7 +498,7 @@ function textLayer(item) {
   const layer = monsterTextLayer({ html, identifier: identifierOf(item).id, swallow: !!CONTENT[identifierOf(item).id]?.swallow,
     effects: (item.effects?.contents ?? []).map(e => ({ id: e.id, statuses: [...(e.statuses ?? [])], changes: e.changes ?? [] })),
     activities: Array.from(item.system?.activities ?? []).map(a => ({ id: a.id, name: a.name ?? "", type: a.type,
-      activation: { type: a.activation?.type, condition: a.activation?.condition ?? "" }, effects: (a.effects ?? []).map(e => e._id ?? e.id),
+      activation: { type: a.activation?.type, condition: englishCondition(item, a) }, effects: (a.effects ?? []).map(e => e._id ?? e.id),
       onSave: a.damage?.onSave ?? null, ...activityShape(a._source ?? a) })) });
   if ( textCache.size > 2000 ) textCache.clear();
   textCache.set(key, layer);
