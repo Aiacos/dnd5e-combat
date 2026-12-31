@@ -1,7 +1,7 @@
 /**
  * §485: replay the saving throw of a borne effect, as a reaction (Indomitable: "at the end of a hostile creature's turn,
  * rerolls the saving throw against an effect or a condition that affects it"). The reaction (step `use`) is already taken by
- * the `enemyTurnEnd` window (runtime/engine/reactions.mjs); here, the effect is chosen by the one who plays the creature — its
+ * the `enemyTurnEnd` window (runtime/turn/turn-end-reaction.mjs); here, the effect is chosen by the one who plays the creature — its
  * player, failing that the GM (adapter/engine/choices.mjs, same circuit as the choice of an exclusive effect) — then its saving
  * throw is replayed through the usual card (adapter/areas/areas.mjs, `resaveAgainst`, moment "reaction"): on a success, the
  * effect drops. Only one effect: no question. Active GM only.

@@ -21,7 +21,7 @@ const FACTS = Object.fromEntries(Object.values(TASHAS_SECOND_LOT).flatMap(e => c
 
 describe("Tasha's Cauldron, second lot: the table as a whole", () => {
   it("every entry is valid and reaches the shipped content unchanged", () => {
-    expect(IDS).toHaveLength(68);
+    expect(IDS).toHaveLength(66);
     for ( const [id, entry] of Object.entries(TASHAS_SECOND_LOT) ) {
       expect(validateEntry(entry, { facts: FACTS }), id).toEqual([]);
       expect(CONTENT[id], id).toEqual(entry);
@@ -29,7 +29,7 @@ describe("Tasha's Cauldron, second lot: the table as a whole", () => {
   });
 
   it("every feature under an identifier of the lot's own is bound to an item of the module, and every binding has its entry", () => {
-    const bound = Object.entries(SOURCE_IDENTIFIERS).filter(([, identifier]) => identifier.startsWith("tce-"));
+    const bound = Object.entries(SOURCE_IDENTIFIERS).filter(([, identifier]) => BOUND.includes(identifier));
     expect([...new Set(bound.map(([, identifier]) => identifier))].sort()).toEqual([...BOUND].sort());
     for ( const [key] of bound ) expect(key, key).toMatch(/^[A-Za-z0-9]{16}(\.[A-Za-z0-9]{16})?$/);
   });

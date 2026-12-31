@@ -15,7 +15,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { planCommand, commandCost, currentCommand, canTranspose } from "../../core/summons/pilot.mjs";
+import { planCommand, commandCost, currentCommand, canTranspose, isCommandGesture } from "../../core/summons/pilot.mjs";
 import { summonItemOf } from "./summons.mjs";
 import { castValuesOf, summonOriginOf } from "./summon-item.mjs";
 import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
@@ -191,6 +191,9 @@ export function commandDistance(pilot, factors) {
   const units = pilot.token.parent?.grid.units ?? pilot.rule.units;
   return lengthIn(pilot.rule.distance, pilot.rule.units, units, factors);
 }
+
+/** Core#513: does a use of this activity command the object, at the caster's expense (`isCommandGesture`)? */
+export const commandsCaster = activity => isCommandGesture(activity?.activation?.type);
 
 /**
  * The activities a command makes the object play: those of its items whose activation is that of a command

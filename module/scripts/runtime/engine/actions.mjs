@@ -695,12 +695,12 @@ export async function withdrawFrom(token, anchor, fraction) {
 const pendingAttacks = new Map();
 
 /**
- * A use relaunched by a gate (runtime/engine/gates.mjs) keeps what had been decided: roll without dialog, mode,
+ * A use relaunched by a gate (runtime/engine/gates.mjs) keeps what had been decided: the mode
  * and the confirmation already given ("Attack anyway" at the use) — otherwise the range check of the roll
  * would ask again, without a timer (seen on 2026-09-24: "Wizard is out of range" after a Sanctuary gate).
  */
-export function keepPendingAttack(activity, { mode=null, fast=false, confirmed=false }={}) {
-  pendingAttacks.set(activity.uuid, { mode, fast, confirmed, at: Date.now() });
+export function keepPendingAttack(activity, { mode=null, confirmed=false }={}) {
+  pendingAttacks.set(activity.uuid, { mode, confirmed, at: Date.now() });
 }
 
 export function takePendingAttack(activity) {
@@ -717,7 +717,7 @@ export function takePendingAttack(activity) {
  * @param {Activity} activity
  * @param {object} [options]
  * @param {string|null} [options.mode]   Attack mode imposed ("thrown").
- * @param {boolean} [options.fast]       Attack roll with no dialog.
+ * @param {boolean} [options.fast]       Attack roll with no dialog, whatever the automatic roll table says (the test tools: nobody at the screen).
  * @param {Array} [options.usage]        [usageConfig, dialogConfig, messageConfig] of a suspended use (aiming).
  * @param {string} [options.choice]      Exclusive effect chosen in advance (activity effect id): the question
  *                                       about the effect will not be asked (§15.2, "Grapple", "Shove: Prone").

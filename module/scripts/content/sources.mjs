@@ -21,6 +21,16 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // escape check is declared (content/gear.mjs).
   "dmgFallingNetTra.tPDfcQTDsVmAeML0": "dmg-falling-net-trap",
   rhwHarkonsBite2Q: "harkons-bite",
+  // Tasha's Cauldron of Everything (`dnd-tashas-cauldron` 4.1.1, pack `tcoe-character-options`): the 2014 Bladesinger's three songs
+  // carry no identifier, so dnd5e reads their names, which are those of the 2024 Bladesinger of Heroes of Faerun; the two printings
+  // differ (content/tashas.mjs, issue #472). An identifier of their own: the 2024 entries no longer answer for them.
+  tcoeblaBladesong: "tce-bladesong",
+  tcoeblaDefenseSo: "tce-song-of-defense",
+  tcoeblaVictorySo: "tce-song-of-victory",
+  // Same module, same cause (issue #518): the 2014 Hand of Harm (Way of Mercy) and Glorious Defense (Oath of Glory) carry no identifier
+  // either; the 2024 entries of those names cite activities the 2014 items do not have. Ids from the issue, not read on disk.
+  tcoemerHarmHand0: "tce-hand-of-harm",
+  tcoegloGloriousD: "tce-glorious-defense",
   // K6 (§327): Monster Manual and Ravenloft abilities whose identifier is that of a PHB rule — the Pirate Captain's Riposte
   // is not the Battle Master maneuver, the Shield Guardian's Protection is not the fighting style, the Oracle Cyclops's Foretelling
   // is not the Diviner's, the Vampire's Misty Escape is not the Warlock invocation, the Giant Spider's Web is not the
@@ -385,8 +395,6 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   tcoealcChemicalM: "tce-chemical-mastery",
   jb0lrORzTp8wh9SQ: "tce-dancing-item-irrepressible-dance",
   tcoeartEldritchC: "tce-eldritch-cannon",
-  tcoegloGloriousD: "tce-glorious-defense",
-  tcoemerHarmHand0: "tce-hand-of-harm",
   tcoeHomunculusSe: "tce-homunculus-servant",
   tcoebatSteelDefe: "tce-steel-defender",
   NfC9HJrj1kIymWH2: "tce-steel-defender-deflect-attack",

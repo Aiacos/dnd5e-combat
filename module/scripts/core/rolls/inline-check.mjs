@@ -27,7 +27,7 @@ export const INLINE_HOOKS = Object.freeze({
 export const INLINE_LINK_TYPES = Object.freeze(["check", "skill", "tool", "save"]);
 
 /** Rolls that go through these hooks without being the link's own test (a concentration save, the initiative check). */
-const FOREIGN_HOOK_NAMES = Object.freeze(["concentration", "initiativeDialog", "deathSave"]);
+export const FOREIGN_HOOK_NAMES = Object.freeze(["concentration", "initiativeDialog", "deathSave"]);
 
 /**
  * The request an inline link's roll becomes, or null when the engine leaves it to dnd5e.

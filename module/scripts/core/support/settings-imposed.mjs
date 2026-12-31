@@ -7,8 +7,8 @@
  * Pure: no dependency on Foundry. The runtime (runtime/support/settings-imposed.mjs) reads the settings and applies this plan.
  */
 
-/** The Core's own settings a GM may impose (step 1): the mouse gestures and the way rolls are asked. All client scope. */
-export const IMPOSABLE_KEYS = Object.freeze(["clickToMove", "clickToAttack", "quickRolls", "fastAttack", "targetingMode", "ammoPrompt"]);
+/** The Core's own settings a GM may impose (step 1): the mouse gestures and the ammunition question. All client scope. */
+export const IMPOSABLE_KEYS = Object.freeze(["clickToMove", "clickToAttack", "targetingMode", "ammoPrompt"]);
 
 /**
  * The imposed values a client may use: only the allowed ids, only a plain value (string, number, boolean). Anything else is dropped,
@@ -33,7 +33,7 @@ export function effectiveImposed(imposed, { isGM }) {
 }
 
 /**
- * The default order of one setting (SET-40): the imposed value, then the level's or the automatic roll table's value, then the
+ * The default order of one setting (SET-40): the imposed value, then the level's value, then the
  * declared default. `levelValue` is what `defaultAt` gave (it already falls back to the declared default).
  */
 export function resolveDefault(id, { imposed, levelValue }) {
@@ -122,6 +122,25 @@ export function checkImposable(keys, describe, { shown = [], gmOnly = [] } = {})
     else ok.push(key);
   }
   return { ok, refused };
+}
+
+/** #455: two former personal settings a GM could impose, now decided by the automatic roll table alone. */
+const RETIRED = Object.freeze({ dialog: "quickRolls", mouse: "fastAttack" });
+
+/**
+ * A world's map that still imposes a retired setting: the map without it, and what the « Players » switch of the table's attack row
+ * becomes, so the players keep what the GM had chosen for them (« Rolls without dialog » imposed off: the attack window opens). The mouse
+ * setting decided nothing by itself. Null when there is nothing to retire.
+ * @param {Record<string, *>} raw
+ * @param {string} ns   The Core's id.
+ * @returns {{map: Record<string, *>, attackPlayers: boolean|null}|null}
+ */
+export function retireImposed(raw, ns) {
+  const ids = Object.values(RETIRED).map(key => `${ns}.${key}`).filter(id => Object.hasOwn(raw ?? {}, id));
+  if ( !ids.length ) return null;
+  const map = Object.fromEntries(Object.entries(raw).filter(([id]) => !ids.includes(id)));
+  const dialog = raw[`${ns}.${RETIRED.dialog}`];
+  return { map, attackPlayers: (typeof dialog === "boolean") ? dialog : null };
 }
 
 /** The namespace and the key of a « module.key » id (a module id holds no dot). */

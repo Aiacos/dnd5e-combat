@@ -57,6 +57,11 @@ import { registerVision } from "./runtime/vision/vision.mjs";
 import { canSee as visionCanSee, pinpointsTarget, sensedThrough, isVisionAvailable } from "./adapter/vision/vision.mjs";
 import { registerSpace } from "./runtime/movement/space.mjs";
 import { registerSelfAreas } from "./runtime/areas/self-area.mjs";
+import { registerPlacedFirst } from "./runtime/areas/placed-first.mjs";
+import { registerFormerConcentration, formerConcentrationSource } from "./runtime/spells/former-concentration.mjs";
+import { registerGivenUp } from "./runtime/engine/given-up.mjs";
+import { asksAfterPayment } from "./ui/after-payment.mjs";
+import { registerAreaFirst, areaFirstTools } from "./ui/area-first.mjs";
 import { registerAreas } from "./runtime/areas/areas.mjs";
 import { registerCarried } from "./runtime/areas/carried.mjs";
 import { registerCasterEffects } from "./runtime/spells/caster-effects.mjs";
@@ -83,6 +88,7 @@ import { registerBoons } from "./runtime/characters/boons.mjs";
 import { registerFortitude } from "./runtime/monsters/fortitude.mjs";
 import { registerDamageTraits } from "./runtime/damage/damage-traits.mjs";
 import { registerExtraTurns } from "./runtime/turn/extra-turns.mjs";
+import { registerLegendaryAsk } from "./runtime/turn/legendary-ask.mjs";
 import { registerDamageByCount } from "./runtime/damage/damage-by-count.mjs";
 import { registerUseMarks } from "./runtime/effects/use-mark.mjs";
 import { registerDrain } from "./runtime/monsters/drain.mjs";
@@ -153,6 +159,7 @@ import { registerKindleUi } from "./ui/kindle.mjs";
 import { registerStandingMasteryUi } from "./ui/standing-mastery.mjs";
 import { registerSkillAid } from "./runtime/rolls/skill-aid.mjs";
 import { registerSkillAidUi } from "./ui/skill-aid.mjs";
+import { registerLuckRollUi } from "./ui/luck-roll.mjs";
 import { registerGroupRoll, rollsApi } from "./runtime/rolls/group-roll.mjs";
 import { registerGroupRollUI, openGroupRoll } from "./ui/group-roll.mjs";
 import { registerInlineChecks } from "./ui/inline-check.mjs";
@@ -209,7 +216,7 @@ import { isNonLethal, setNonLethal, isKnockedOut } from "./adapter/health/knocko
 import { describeRoutes, skippedRoutes } from "./runtime/router.mjs";
 // Test code (runtime/testing/testing*.mjs) is loaded on the first api.mcp call, not here (wave C, journal §648).
 import { lazyTestApi } from "./runtime/testing/test-loader.mjs";
-import { registerPointer, pendingTargeting } from "./ui/pointer.mjs";
+import { registerPointer, pendingTargeting, exclusive, stopTargeting, whilePlacing } from "./ui/pointer.mjs";
 import { registerClaimWatch } from "./ui/click-claim-watch.mjs";
 import { registerLifecycle, usageTargetingSource } from "./runtime/engine/lifecycle.mjs";
 import { registerAmmo } from "./runtime/attack/ammo.mjs";
@@ -221,6 +228,7 @@ import { registerForced, reportForced } from "./runtime/engine/forced.mjs";
 import { registerHpCost } from "./runtime/health/hp-cost.mjs";
 import { registerGmAlertUi } from "./ui/gm-alert.mjs";
 import { registerCompact } from "./ui/compact.mjs";
+import { registerChatFollow } from "./ui/chat-follow.mjs";
 import { registerPurge } from "./runtime/table/purge.mjs";
 import { registerPerf, perfApi } from "./runtime/support/perf.mjs";
 import { registerFeedback, playFloat, floatFonts, hpFloatTrace } from "./ui/feedback.mjs";
@@ -519,6 +527,8 @@ Hooks.once("init", () => {
   gated(registerHudColumn);   // #460: the menu's Token HUD column follows its token's changes
   gated(registerProjectiles);   // after aiming (the targets are designated), before legality
   gated(registerUsage);   // §68: before metamagic and legality — the chosen slot is the one they will read
+  areaFirstTools({ launch: exclusive, clear: stopTargeting, aside: whilePlacing });
+  gated(registerAreaFirst);   // #532: right after the use without a window, before legality and the gates — the place of an area, then the use
   gated(registerMetamagic);   // §32: before registerTurn — Quickened Spell changes the cost that legality reads
   gated(registerAtWillSpells); // Arcana F10: a granted spell cast at will — before registerTurn, which counts the slot
   gated(registerFreeCast);    // Divine Intervention: before registerTurn too — the retained spell goes off at no action cost
@@ -563,6 +573,10 @@ Hooks.once("init", () => {
   gated(registerContest);   // §72: contest (Insightful Fighting)
   gated(registerStorm);   // §70: Call Lightning, the storm die already there
   gated(registerSelfAreas);   // §47: a "self" area is placed on the caster automatically
+  gated(registerPlacedFirst);   // #532: after every listener of dnd5e's placement hooks — it keeps the place they let through for after the payment
+  formerConcentrationSource(asksAfterPayment);
+  gated(registerFormerConcentration);   // #532: the Concentration a use replaces, kept while that use may still be given up
+  gated(registerGivenUp);   // #532: a summon placed nowhere, a roll window closed without rolling — the use is erased
   gated(registerBursts);
   gated(registerCoatings);   // §345: the coated blade (Dagger of Venom) loses its poison on the first hit that lands
   gated(registerGrants);   // C12-d: activities given to another creature (Dragon's Breath)
@@ -581,6 +595,7 @@ Hooks.once("init", () => {
   gated(registerFortitude);   // §61: Undead Fortitude (the due save leaves with the HP, adapter/health/death.mjs)
   gated(registerDamageTraits);   // trait that answers a type of damage taken ("Freeze", "Aversion to Fire")
   gated(registerExtraTurns);   // consecutive turns (Time Stop)
+  gated(registerLegendaryAsk);   // legendary actions asked of the GM between turns (setting legendaryActions; after the turns in a row)
   gated(registerDamageByCount);   // damage by the number created (Ring of Shooting Stars)
   gated(registerUseMarks);   // #409: the engine's own mark on the user of an activity (Celestial Revelation)
   gated(registerDrain);
@@ -680,6 +695,7 @@ Hooks.once("init", () => {
   gated(registerCatalyst);   // §289: Second Skin, the involuntary change
   gated(registerCompact);   // §58: before registerChat — the dice summary precedes the verdict
   gated(registerChat);
+  gated(registerChatFollow);   // Core#524: the chat log stays at its bottom when a card grows
   gated(registerGmAlert);   // §364: GM alert — the whispered card
   gated(registerHpCost);   // issue #276: an item whose use costs hit points
   gated(registerForced);   // §408: a rule overridden — the GM and the table notified
@@ -701,6 +717,7 @@ Hooks.once("init", () => {
   gated(registerKindleUi);   // §52: tinderbox
   gated(registerStandingMasteryUi);   // §537: standing weapon mastery (Tactical Master)
   gated(registerSkillAidUi);   // §113: "Aids" section of a check's roll window
+  gated(registerLuckRollUi);   // #468: « Advantage (Luck Point) » in the d20 roll window
   gated(registerGroupRollUI);   // §242: request window, toolbar die, token HUD, card
   gated(registerSuccessAtCostUI);   // issue #32: GM badge, card buttons and marks
   gated(registerPlayerWaitsUI);   // §290: GM tracking window (who they are waiting for, force)

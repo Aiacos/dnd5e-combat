@@ -18,8 +18,9 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { hardToPerceive } from "../../adapter/damage/defenses.mjs";
 import { route } from "../router.mjs";
+import { enqueue } from "../queue.mjs";
 import { theaterActive } from "../table/theater-state.mjs";
-import { log, loc, isExecutor, say, esc } from "../shared.mjs";
+import { log, loc, isExecutor, say, esc, rolledAndShown } from "../shared.mjs";
 import { isHidden, spottedBy, stealthRules, RULES_SETTING } from "../../adapter/vision/stealth.mjs";
 import { canLocate } from "../../adapter/vision/vision.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
@@ -53,6 +54,8 @@ export async function setHidden(token, on=undefined) {
 
 /** Per observer | hidden pair (active GM): `{ inView, fails }`. */
 const views = new Map();
+/** The entries found and not judged yet. */
+const judging = new Set();
 let timer = null;
 
 /** Judge the displayed scene soon (several events → a single pass). */
@@ -61,42 +64,46 @@ function schedule() {
   timer = setTimeout(() => { timer = null; check(canvas?.scene).catch(err => console.error(`${MODULE_ID} | stealth: check failed`, err)); }, 250);
 }
 
-let busy = false;
-/** For each hidden token of the scene and each enemy in a condition to see: has it entered its view? */
+/**
+ * For each hidden token of the scene and each enemy in a condition to see: has it entered its view? Resolves once every entry found
+ * is judged. ROL-190: an entry may wait for its player's answer; those of one hidden token follow one another, the others go on.
+ */
 export async function check(scene) {
-  if ( theaterActive() || busy || !scene || (stealthRules() !== "bg3") ) return;
-  busy = true;
-  try {
-    for ( const target of scene.tokens.filter(t => isHidden(t) && able(t)) ) {
-      for ( const obs of scene.tokens ) {
-        if ( (obs === target) || !able(obs) || isObjectToken(obs) || !areEnemies(target, obs) ) continue;
-        if ( !isHidden(target) ) break;
-        if ( spottedBy(target).includes(obs.id) ) continue;
-        const key = `${obs.id}|${target.id}`;
-        const state = views.get(key) ?? { inView: false, fails: 0 };
-        const sees = canLocate(obs, target, { ignoreHidden: true }) === true;
-        if ( sees && !state.inView ) {
-          state.inView = true;
-          views.set(key, state);
-          await entered(obs, target, state);
-        }
-        else if ( !sees && state.inView ) { state.inView = false; views.set(key, state); }
+  if ( theaterActive() || !scene || (stealthRules() !== "bg3") ) return;
+  for ( const target of scene.tokens.filter(t => isHidden(t) && able(t)) ) {
+    for ( const obs of scene.tokens ) {
+      if ( (obs === target) || !able(obs) || isObjectToken(obs) || !areEnemies(target, obs) ) continue;
+      if ( spottedBy(target).includes(obs.id) ) continue;
+      const key = `${obs.id}|${target.id}`;
+      const state = views.get(key) ?? { inView: false, fails: 0 };
+      const sees = canLocate(obs, target, { ignoreHidden: true }) === true;
+      if ( sees && !state.inView ) {
+        state.inView = true;
+        views.set(key, state);
+        const point = tokenPoint(target);
+        const bright = lightAt(point)?.level === LIGHT.BRIGHT;
+        const job = enqueue(`stealth:${target.uuid}`, () => entered(obs, target, state, { point, bright })).finally(() => judging.delete(job));
+        judging.add(job);
       }
+      else if ( !sees && state.inView ) { state.inView = false; views.set(key, state); }
     }
-  } finally { busy = false; }
+  }
+  await Promise.all(judging);
 }
 
-/** The hidden token enters what the enemy sees. */
-async function entered(obs, target, state) {
-  const point = tokenPoint(target);
-  if ( lightAt(point)?.level === LIGHT.BRIGHT ) return spot(obs, target, point, "bright");
-  const stealth = (await target.actor.rollSkill({ skill: "ste" }, { configure: false }))?.[0];
+/** The hidden token entered what the enemy sees, at `point`; the entry judged before this one may have settled it. */
+async function entered(obs, target, state, { point, bright }) {
+  if ( !isHidden(target) || spottedBy(target).includes(obs.id) ) return;
+  if ( bright ) return spot(obs, target, point, "bright");
+  const roll = (actor, config) => rolledAndShown(() => actor.rollSkill(config, { configure: false }));
+  const stealth = (await roll(target.actor, { skill: "ste" }))?.[0];
   if ( !stealth ) return;
   let dc;
   // O9g (§361): against a bearer of an Elven Cloak, Perception with Disadvantage (passive: −5).
   const cloaked = hardToPerceive(target.actor);
-  if ( state.fails > 0 ) dc = (await obs.actor.rollSkill({ skill: "prc", ...(cloaked ? { disadvantage: true } : {}) }, { configure: false }))?.[0]?.total ?? 10;
+  if ( state.fails > 0 ) dc = (await roll(obs.actor, { skill: "prc", ...(cloaked ? { disadvantage: true } : {}) }))?.[0]?.total ?? 10;
   else dc = (Number(obs.actor.system?.skills?.prc?.passive) || 10) - (cloaked ? 5 : 0);
+  if ( !isHidden(target) ) return;   // it stopped hiding while the question was open
   if ( stealth.total >= dc ) { log(`stealth: ${target.name} ${stealth.total} vs ${obs.name} ${dc} — unseen`); return; }
   state.fails += 1;
   if ( state.fails >= 2 ) return spot(obs, target, point, "failed");

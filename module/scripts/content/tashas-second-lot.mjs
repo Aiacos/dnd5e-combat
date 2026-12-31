@@ -235,21 +235,6 @@ export const TASHAS_SECOND_LOT = Object.freeze({
     sense: { kind: "sight", range: 120, units: "ft", via: "effect", fromEffect: "R6JJ8IScwXNbppLJ", through: ["darkness"], needs: "sight" },
     endsWhen: { incapacitated: "bearer" }
   },
-  // Mercy 3, Hand of Harm: An unarmed strike that hits offers the feature once per turn: one Ki use is spent and the item's own Necrotic damage roll
-  // joins the hit's damage.
-  "tce-hand-of-harm": { hitRider: { pays: "monks-focus", damage: "8kT7HYNwBUKvLnjZ", unarmed: true, oncePerTurn: true } },
-  // Glory 15, Glorious Defense: When an attack hits the paladin or a seen creature within 10 feet, the reaction is offered; taken, the Charisma
-  // modifier (minimum 1) joins that AC and the roll is judged again.
-  "tce-glorious-defense": {
-    triggers: [
-      { on: "isHit", do: [{ type: "use", activity: "3WTJIePN0OEsedx0" }, { type: "penalty", formula: "max(1, @abilities.cha.mod)" }] },
-      {
-        on: "allyIsHit",
-        if: { "target.nearSelf": { distance: 10, units: "ft" }, "target.isSelf": false, "self.seesTarget": true },
-        do: [{ type: "use", activity: "3WTJIePN0OEsedx0", target: "target" }, { type: "penalty", formula: "max(1, @abilities.cha.mod)" }]
-      }
-    ]
-  },
   // Glory 20, Living Legend: The one-minute effect the official item places, empty in its data, now gives Advantage on the bearer's Charisma ability
   // checks.
   "living-legend": { effectChanges: { U3fCZBYRT5ED425i: [{ key: "system.abilities.cha.check.roll.mode", type: "add", value: "1" }] } },

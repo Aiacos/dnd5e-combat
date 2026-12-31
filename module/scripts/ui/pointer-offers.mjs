@@ -4,15 +4,16 @@
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { damageDialogSkipped } from "../core/engine/auto-roll.mjs";
-import { isStored } from "../adapter/support/settings-store.mjs";
 import { skipDamageDialog } from "../adapter/damage/maximize.mjs";
 import { combatantFor, isOwnTurn, readBudget } from "../adapter/turn/turn.mjs";
 import { stormOf } from "../adapter/spells/storm.mjs";
 import { strike } from "../runtime/spells/storm.mjs";
+import { attackGoesAlone } from "../runtime/engine/auto-roll.mjs";
+import { damageFlow } from "../runtime/engine/flow.mjs";
 import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
 import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
+import { teleportOrGiveUp } from "../runtime/engine/given-up.mjs";
 import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
 import { originItemOf } from "../adapter/engine/facts.mjs";
 import { forgetInFlight } from "../adapter/engine/show-targets.mjs";
@@ -232,25 +233,26 @@ export function onPostUseActivity(activity, usageConfig, results) {
   // §464: a teleportation "after the attack" waits for the attack to be judged (`offerTeleportAfterAttack`).
   if ( !results || !setting("teleportPlanning") || !selfTeleportOf(activity) || selfTeleportOf(activity).after ) return;
   if ( usageConfig?.subsequentActions === false ) return;   // a caller that chains by itself (connector, scenarios)
-  teleportSelf(activity).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
+  // #532: aiming given up, the use is erased when the teleportation was all it did.
+  teleportOrGiveUp(activity, results.message ?? null).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
 }
 
 /**
- * §16.34: the attack, damage and healing rolls go without dnd5e's configuration window (per-player setting,
- * enabled by default) — those dnd5e chains after the use (activity/attack.mjs:69, heal.mjs:61, damage.mjs:52), from
- * the sheet, the HUD or the card's button. Advantage and Disadvantage come from the engine; the attack mode ("thrown") is
- * preselected by runtime/turn/turn.mjs.
- * #173 (§556): it also covers the damage the engine rolls itself (adapter/engine/messages.mjs), which offers dnd5e's dialog —
- * except when the world's "Damage and healing" setting asks the author to roll (`dialog: "required"`): the dialog then shows
- * anyway.
+ * §16.34, #455: does the damage or healing roll go without dnd5e's window? The "Damage and healing roll" row of the automatic roll table
+ * decides, by the side of whoever rolls here — for the rolls dnd5e chains after the use (activity/attack.mjs:69, heal.mjs:61,
+ * damage.mjs:52), those made by hand from the sheet or the card, and the damage the engine rolls itself (adapter/engine/messages.mjs,
+ * #173), whose mark "required" was already read from the same row.
  */
 export function onPreRollDamage(config, dialog) {
-  if ( config?.[MODULE_ID]?.dialog === "required" ) return;
-  // #455: the damage dialog follows « Damage and healing » only; a quickRolls that is off by the table's default does not open it.
-  if ( dialog && damageDialogSkipped({ quickRolls: setting("quickRolls"), stored: isStored(`${MODULE_ID}.quickRolls`) }) ) skipDamageDialog(dialog);
+  if ( !dialog || (config?.[MODULE_ID]?.dialog === "required") || damageFlow({ playerAuthor: !game.user.isGM }).click ) return;
+  skipDamageDialog(dialog);
 }
 
-/** The attack roll's dnd5e dialog: shown when « Rolls without dialog » is off, whatever its source (own choice or the table's default). */
+/**
+ * The attack roll's dnd5e window, from the sheet, the HUD, the card, the mouse or the next ray of a spell: the "Attack roll" row of the
+ * automatic roll table, and its Lucky box. Advantage and Disadvantage come from the engine; the attack mode ("thrown") is preselected by
+ * runtime/turn/turn.mjs. A caller that already asked for no window (a reaction replaying an attack) keeps its answer.
+ */
 export function onPreRollAttack(config, dialog) {
-  if ( dialog && setting("quickRolls") ) dialog.configure = false;
+  if ( dialog && attackGoesAlone(config?.subject?.actor) ) dialog.configure = false;
 }

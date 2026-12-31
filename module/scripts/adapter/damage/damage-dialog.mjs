@@ -79,7 +79,7 @@ export function engineDamageDialog() {
 
 /**
  * The `dialog` argument of `activity.rollDamage` for a roll the engine makes. `mode` (`core/engine/flow.mjs`, `damageDialog`): "required" —
- * the dialog shows; "offered" — it shows unless this client keeps "Rolls without dialog" (ui/pointer-offers.mjs); null — never.
+ * the dialog shows; "offered" — the roll goes without it (ui/pointer-offers.mjs); null — never.
  * @param {string|null} mode
  */
 export function damageDialogConfig(mode) {
