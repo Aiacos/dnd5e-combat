@@ -73,6 +73,8 @@ export default {
     /** `absence`: the caller then checks who must NOT be hit (a fixed pause). */
     const put = async (t, x, y, { absence=false }={}) => {
       await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 });
+      // A move onto a cell already taken is refused without an error: "not hit" would then prove nothing.
+      await ctx.until(`${t.name} at ${x} × ${y}`, async () => { const at = await ctx.position(t); return (at.x === x) && (at.y === y); });
       if ( absence ) await pause(2500); else await ctx.quiet(`${t.name} put in place`);
     };
     const endConcentration = () => gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id });
@@ -81,10 +83,11 @@ export default {
     const advanceTo = async t => { for ( let i = 0; (i < 6) && ((await current()) !== t.id); i++ ) { await ctx.nextTurn(); await ctx.quiet("a turn passed on the way"); } return (await current()) === t.id; };
 
     // A free row: the Zombi at Z, the others around the square east of it (D), the Magicien far away.
+    // Not the cell south of D: the arena's Paladin stands there, and the Bandit's move onto it was refused (seen on 2026-12-31).
     await ctx.setHp(zombi, 300);
     const m = await ctx.position(mage);
     const Z = { x: m.x, y: m.y + (4 * grid) };
-    await ctx.stage({ tokens: { Zombi: [Z.x, Z.y], "Âme-en-peine": [Z.x + (2 * grid), Z.y], Bandit: [Z.x + grid, Z.y + grid], Guerrier: [m.x - (6 * grid), m.y] } });
+    await ctx.stage({ tokens: { Zombi: [Z.x, Z.y], "Âme-en-peine": [Z.x + (2 * grid), Z.y], Bandit: [Z.x + (2 * grid), Z.y + grid], Guerrier: [m.x - (6 * grid), m.y] } });
     await ctx.call("set-status", { tokenId: wraith.id, statusId: "dead", active: true });
     await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { hidden: true } });
     await ctx.startCombat([mage, zombi, fighter]);
@@ -167,7 +170,7 @@ export default {
       await put(zombi, Z.x, Z.y + (4 * grid));
       const spirit = await summon(elementalSpell, Z.x + (4 * grid), Z.y + (3 * grid));
       if ( ctx.expect(!!spirit, `the elemental spirit is placed (${spirit?.name ?? "nothing"})`) ) {
-        await put(fighter, Z.x + (3 * grid), Z.y + (2 * grid), { absence: true });
+        await put(fighter, Z.x + (4 * grid), Z.y + (2 * grid), { absence: true });   // free: the Ensorceleur stands one cell to the west
         ctx.expect(!((await memory(spirit.id))?.hit ?? []).includes(fighter.id), "SUM-60: the Guerrier, the caster's ally, enters its reach — not affected");
         await put(zombi, Z.x + (3 * grid), Z.y + (4 * grid));
         const entered = await ctx.until("the spirit affects the Zombi that enters its reach", async () => {

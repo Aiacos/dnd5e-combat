@@ -405,10 +405,13 @@ function makeContext(mcp) {
         moved.push({ id: t.id, name, before, changesLevel });
       }
       if ( moved.length ) {
+        // The check throws with the token that is elsewhere: the wait that runs out then names it (often a cell already taken: Foundry
+        // refuses the move without an error; summons-spec-pulses, 2026-12-31).
         await ctx.until(`the staging: ${moved.map(m => m.name).join(", ")} at their place`, async () => {
           for ( const m of moved ) {
             const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: m.id });
-            if ( (data.x !== layout.tokens[m.name][0]) || (data.y !== layout.tokens[m.name][1]) ) return false;
+            const [x, y] = layout.tokens[m.name];
+            if ( (data.x !== x) || (data.y !== y) ) throw new Error(`${m.name} at ${data.x} × ${data.y} instead of ${x} × ${y}: cell taken?`);
           }
           return true;
         });
