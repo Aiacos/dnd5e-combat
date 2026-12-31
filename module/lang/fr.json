@@ -2286,6 +2286,7 @@
   "DND5ECOMBAT.Diagnostic.Guard.Gained": "{what} : actif alors que rien sur la fiche ne le donne",
   "DND5ECOMBAT.Diagnostic.Guard.Coins": "{coin} dans {name}",
   "DND5ECOMBAT.Diagnostic.Guard.Container": "{what} : hors de son contenant",
+  "DND5ECOMBAT.Diagnostic.Guard.FreeCasts": "{what} : lancements gratuits perdus",
   "DND5ECOMBAT.Diagnostic.Guard.Prepared": "{what} : n'est plus préparé",
   "DND5ECOMBAT.Diagnostic.Guard.Unset": "{what} : perte de l'état « {state} »",
   "DND5ECOMBAT.Diagnostic.Guard.State.equipped": "équipé",

@@ -1,5 +1,6 @@
 /**
- * §885 (bug): no repair of the world diagnostic gives a sheet a power its items do not give, nor empties a container.
+ * §885 (bug): no repair of the world diagnostic gives a sheet a power its items do not give, nor empties a container, nor takes
+ * a free casting away.
  *
  * A level 5 Fighter (the sheet of diagnostic-no-loss) plus, worn and attuned:
  *  - the 2014 Dragon Scale Mail and Armor of Vulnerability (dnd5e.items), a homebrew ring under the identifier "ring-of-resistance", the
@@ -9,11 +10,11 @@
  *  - the 2014 Rod of Alertness without the effect the Core's own data corrections give it;
  *  - Sacred Weapon in its 2.2.0 form (without its light, its activity naming no light);
  *  - a Backpack with coins and a Midi trace, holding two items;
- *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points.
+ *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points;
+ *  - three spells with one free casting per long rest: Darkness granted by a feat of its own (dnd5e's settings, a Midi trace), Faerie Fire
+ *    without the advancement that gave it (a Midi trace, its use spent), Bless as an importer writes it (a D&D Beyond trace).
  * Then, each time with the whole sheet read before and after (source data and the resistances, immunities, vulnerabilities, languages and
  * light at work):
- * Not counted as a difference: how dnd5e stores the same thing when it writes (an empty list or object, a number kept as text, the name of
- * an unidentified item it fills in when there was none).
  *  1. the repairs as the window ticks them: the lines that give a power are listed, say what they would add and are not ticked (owner's
  *     decision, 2026-12-31); « Repair » without touching a box changes nothing but the Midi flags and the dormant
  *     enchantment put back on the ammunition;
@@ -23,6 +24,8 @@
  *  5. faulty repairs played on purpose (a check written wrongly): every one is put back by the guard and says why;
  *  6. a sheet damaged by an older version (the same wrong copies, guard off; a purse emptied): "past-repairs" lists it, ticks nothing, removes
  *     the wrong effects and nothing else when asked, and only reports the purse.
+ * Not counted as a difference: how dnd5e stores the same thing when it writes (an empty list or object, a number kept as text, the name of
+ * an unidentified item it fills in when there was none).
  * On main 174a4c17: passes 1, 2, 4, 5 and 6 fail. Played in the bench's language, or in French (diagnostic-repairs-harmless-fr).
  */
 import { BUILD } from "./diagnostic-no-loss.mjs";
@@ -73,6 +76,27 @@ if ( sacred ) {
   if ( sacred.flags?.dnd5e ) delete sacred.flags.dnd5e.riders;
   if ( !riders.size ) missing.push("Sacred Weapon's light (Handbook before 3.0.0)");
   add("sacred", sacred);
+}
+// Free castings: written by dnd5e itself, from the settings of a grant.
+const gift = { _id: foundry.utils.randomID(), name: "Gift of the test", type: "feat", system: { advancement: {} } };
+const free = [];
+for ( const [key, identifier, flags] of [["darkness", "darkness", { "midi-qol": { x: 1 } }], ["faerie", "faerie-fire", { "midi-qol": { x: 1 } }], ["bless", "bless", { ddbimporter: { id: 424242 } }]] ) {
+  const d = await take("dnd-players-handbook.spells", e => e.system?.identifier === identifier, identifier);
+  if ( !d ) continue;
+  const adv = { _id: foundry.utils.randomID(), type: "ItemGrant", level: 0, configuration: { items: [{ uuid: d._stats.compendiumSource, optional: false }], optional: false,
+    spell: { ability: ["cha"], method: "spell", prepared: 2, uses: { max: "1", per: "lr", requireSlot: false } } }, value: { ability: "cha", added: { [d._id]: d._stats.compendiumSource } } };
+  if ( key === "darkness" ) { gift.system.advancement[adv._id] = adv; d.flags.dnd5e = { ...d.flags.dnd5e, advancementOrigin: gift._id + "." + adv._id }; }
+  Object.assign(d.flags, flags);
+  free.push({ key, d, adv });
+}
+if ( free.length ) {
+  const model = new Item.implementation({ ...gift, _id: foundry.utils.randomID(), system: { advancement: Object.fromEntries(free.map(f => [f.adv._id, f.adv])) } });
+  for ( const { key, d, adv } of free ) {
+    model.advancement.byId[adv._id].configuration.spell.applySpellChanges(d, { ability: "cha" });
+    if ( key === "faerie" ) d.system.uses.spent = 1;
+    add(key, d);
+  }
+  items.unshift(gift);
 }
 await actor.createEmbeddedDocuments("Item", items, { keepId: true });
 await actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Mixed effect (test)", statuses: ["das-test-gone", "deafened"],
@@ -144,11 +168,18 @@ export async function play(ctx, { lang="" }={}) {
     for ( const k of Object.keys(before.powers) ) ctx.expect(JSON.stringify(before.powers[k]) === JSON.stringify(after.powers[k]),
       `${label}: ${k} unchanged (${before.powers[k].join(", ") || "none"} → ${after.powers[k].join(", ") || "none"})`);
   };
+  // What makes a casting free: the uses, how they come back, what spends them and under which id.
+  const freeOf = i => i && { max: i.system.uses?.max, spent: i.system.uses?.spent, recovery: (i.system.uses?.recovery ?? []).map(r => r.period),
+    by: Object.values(i.system.activities ?? {}).filter(a => (a.consumption?.targets ?? []).some(t => t.type === "itemUses")).map(a => a._id + ">" + (a.activity?.id ?? "")),
+    method: i.system.method, prepared: i.system.prepared, ability: i.system.ability };
+  const gifts = ["darkness", "faerie", "bless"].filter(k => ids[k]);
   const midiFlag = d => /flags\/(midi-qol|dae)/.test(d);
 
   const start = await read();
   const scan = Object.values(await api("diagnosticScan", {})).flat().filter(t => t.root?.uuid === root);
   for ( const t of scan ) ctx.log(`preview [${t.check}${t.preselect ? ", ticked" : ""}${t.fixable ? "" : ", report only"}] ${t.text}`);
+
+  for ( const k of gifts ) ctx.expect(freeOf(start.items[ids[k]]).max === "1" && freeOf(start.items[ids[k]]).by.length > 0, `« ${k} »: one free casting on the sheet (${JSON.stringify(freeOf(start.items[ids[k]]))})`);
 
   ctx.log("1. As the window ticks them");
   const power = /(gives a power at once|donne un pouvoir tout de suite)\s*: .*\(.*1/;
@@ -171,7 +202,8 @@ export async function play(ctx, { lang="" }={}) {
 
   ctx.log("2. Everything ticked, options on");
   const options = { "clean-midi": { replace: true }, ddb: { lock: true } };
-  await script(`await game.actors.get(args.actorId).items.get(args.packId).update({ "flags.dae": { macro: "x" } }); return true;`, hero);
+  await script(`await game.actors.get(args.actorId).items.get(args.packId).update({ "flags.dae": { macro: "x" } });
+    for ( const id of args.midi ) await game.actors.get(args.actorId).items.get(id).update({ "flags.midi-qol": { x: 1 } }); return true;`, { ...hero, midi: [ids.darkness, ids.faerie].filter(Boolean) });
   const beforeTwo = await read();
   const r2 = await repair({ options });
   ctx.expect((r2.results ?? []).every(r => r.ok), "all ticked: every repair succeeds");
@@ -192,6 +224,14 @@ export async function play(ctx, { lang="" }={}) {
   ctx.expect(!two.items[hero.packId]?.flags?.dae, "all ticked: the Backpack was handled (no DAE flag left)");
   for ( const id of [hero.ropeId, hero.ammoId] ) ctx.expect(two.items[id]?.system?.container === hero.packId, `all ticked: « ${two.items[id]?.name} » still in the Backpack`);
 
+  for ( const k of gifts ) {
+    const [was, now] = [beforeTwo, two].map(x => JSON.stringify(freeOf(x.items[ids[k]])));
+    ctx.expect(was === now, `all ticked: « ${two.items[ids[k]]?.name} » keeps its free casting (${was}${was === now ? "" : ` → ${now}`})`);
+    ctx.expect(!two.items[ids[k]]?.flags?.["midi-qol"], `all ticked: « ${two.items[ids[k]]?.name} » was handled`);
+  }
+  for ( const id of [ids.darkness, ids.faerie].filter(Boolean) ) ctx.expect((r2.results ?? []).some(r => (r.check === "clean-midi") && r.line.includes(two.items[id].name) && /♻/.test(r.line)),
+    `all ticked: « ${two.items[id].name} » was replaced by the official one`);
+
   ctx.log("3. The same again");
   await repair({ options });
   const again = differences(two, await read());
@@ -205,7 +245,7 @@ export async function play(ctx, { lang="" }={}) {
 
   ctx.log("5. Repairs written wrongly");
   const calm = await read();
-  const faults = [["copy-all-effects", ids.resist], ["foreign-power", hero.swordId], ["sheet-light"], ["sheet-resistance"], ["coins", hero.packId], ["contents", hero.ropeId]]
+  const faults = [["copy-all-effects", ids.resist], ["foreign-power", hero.swordId], ["sheet-light"], ["sheet-resistance"], ["coins", hero.packId], ["contents", hero.ropeId], ["free-casts", ids.faerie]]
     .filter(([fault, id]) => id || fault.startsWith("sheet")).map(([fault, itemId]) => ({ uuid: root, fault, itemId }));
   const trial = await api("diagnosticGuardTrial", { faults });
   if ( trial.backup?.uuid ) backups.push(trial.backup.uuid);

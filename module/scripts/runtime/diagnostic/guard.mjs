@@ -77,6 +77,7 @@ function describe(loss, before) {
   }
   if ( kind === "container" ) return g("Container", { what });
   if ( kind === "prepared" ) return g("Prepared", { what });
+  if ( kind === "freeCasts" ) return g("FreeCasts", { what });
   if ( ["equipped", "attuned", "identified"].includes(kind) ) return g("Unset", { what, state: g(`State.${kind}`) });
   if ( kind === "proficiency" ) {
     const [type, key] = what.split(".");

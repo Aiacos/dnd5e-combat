@@ -8,6 +8,7 @@
  * Derived values that effects move (HP max, ability scores, spell slots max) are held only for a task that does not touch
  * effects (`effects: false`); their stored values always are.
  */
+import { hasFreeCasts } from "./free-casts.mjs";
 import { changeKeys, isAwake, isSensitive, ridersOf } from "./effect-roles.mjs";
 
 const num = v => Number(v) || 0;
@@ -39,7 +40,7 @@ export function itemSummary(item) {
   return { id: item._id, name: item.name, type: item.type, levels: isClass ? num(s.levels) : null, hdSpent: isClass ? num(s.hd?.spent) : null,
     quantity: (s.quantity === undefined) ? null : num(s.quantity), equipped: !!s.equipped, attuned: !!s.attuned,
     identified: s.identified !== false, spent: num(s.uses?.spent), advancements: advancementsOf(s.advancement),
-    currency: coinsOf(s.currency), container: s.container ?? null, prepared: (item.type === "spell") ? num(s.prepared) : 0,
+    currency: coinsOf(s.currency), container: s.container ?? null, prepared: (item.type === "spell") ? num(s.prepared) : 0, freeCasts: hasFreeCasts(item),
     passives: passivesOf(item) };
 }
 
@@ -89,6 +90,7 @@ function itemLosses(old, now, push) {
   for ( const state of ["equipped", "attuned", "identified"] ) if ( old[state] && !now[state] ) push(state, n);
   if ( now.spent > old.spent ) push("spent", n, old.spent, now.spent);
   if ( now.prepared < old.prepared ) push("prepared", n);
+  if ( old.freeCasts && !now.freeCasts ) push("freeCasts", n);
   for ( const [k, v] of Object.entries(old.currency ?? {}) ) if ( num(now.currency?.[k]) < v ) push("coins", `${n}|${k}`, v, num(now.currency?.[k]));
   if ( old.container && (now.container !== old.container) ) push("container", n);
   for ( const [id, adv] of Object.entries(old.advancements) ) {

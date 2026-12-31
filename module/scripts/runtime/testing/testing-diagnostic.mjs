@@ -42,6 +42,8 @@ const FAULTS = {
     system: { changes: [{ key: "token.light.bright", type: "override", value: "20" }] } }]),
   "sheet-resistance": async doc => doc.update({ "system.traits.dr.value": [...doc._source.system.traits.dr.value, "cold"] }),
   "coins": async (doc, itemId) => doc.items.get(itemId).update({ "system.currency": { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 } }),
+  // A spell replaced without what its species gives it.
+  "free-casts": async (doc, itemId) => doc.items.get(itemId).update({ "system.uses.max": "" }),
   "contents": async (doc, itemId) => doc.items.get(itemId).update({ "system.container": null }),
   // An item deleted, then the sheet cannot be read once by the guard after the task.
   "unreadable-after": async (doc, itemId) => { await FAULTS["delete-item"](doc, itemId); unreadable(doc); }

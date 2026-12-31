@@ -13,6 +13,7 @@ import { lostTemplateTasks } from "./lost-templates.mjs";
 import { pastRepairTasks } from "./past-repairs.mjs";
 import { dataFixTasks } from "./data-fix-lines.mjs";
 import { powerText } from "./powers.mjs";
+import { isCachedSpell, keepGranted, lostSpellGrant, spellGrantOf } from "./granted-spells.mjs";
 import { rebuildItem, replacementCost } from "./rebuild.mjs";
 import { phbEffectsCheck, itemEffectsCheck } from "./effect-copies.mjs";
 import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
@@ -27,8 +28,8 @@ import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
 import { replaceable, recordedChoices } from "../../core/diagnostic/replaceable.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
 import { unmarkedItemEffects, unmarkedAppliedEffects, markEffects } from "../../adapter/spells/antimagic.mjs";
-import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment, keepCastEnchantment,
-  withoutAdvancementEnchantments, keepAdvancementEnchantments } from "../../core/diagnostic/phb-update.mjs";
+import { phbDifferences, phbShape, renamedSourceItem, citesSubclass, withoutGrantedForwards, withoutCastEnchantment,
+  withoutAdvancementEnchantments } from "../../core/diagnostic/phb-update.mjs";
 import { spellDuplicates } from "../../core/diagnostic/spell-duplicates.mjs";
 import { missingModifications, modifyOrigin } from "../../core/diagnostic/modify-item.mjs";
 import { summonGaps } from "../../core/summons/summon-permissions.mjs";
@@ -147,6 +148,7 @@ function midiReplacement(item, doc) {
   old.effects = (old.effects ?? []).map(e => ({ ...e, flags: cleanFlags(e.flags),
     system: { ...(e.system ?? {}), changes: (e.system?.changes ?? e.changes ?? []).filter(c => !MIDI.MACRO_KEY.test(c.key ?? "")) } }));
   keepEnchantments(data, old);
+  keepGranted(data, item, old, doc.toObject());
   // The riders asleep are the official version's, never the old item's list: an effect missing from it would be awake.
   const riders = doc.toObject().flags?.dnd5e?.riders;
   if ( data.flags.dnd5e ) { if ( riders ) data.flags.dnd5e.riders = riders; else delete data.flags.dnd5e.riders; }
@@ -723,48 +725,6 @@ const phb3Subclasses = {
   }
 };
 
-/** The Handbook item replaced by its reference: the reference's data, sheet state kept (midiReplacement), plus its class. */
-function phb3Replacement(item, reference) {
-  const data = keepAdvancementEnchantments(midiReplacement(item, reference), item.toObject());   // issue #361: ModifyItem enchantments kept
-  const old = item.toObject().system ?? {};
-  if ( old.classIdentifier && !data.system.classIdentifier ) data.system.classIdentifier = old.classIdentifier;
-  const grant = spellGrantOf(item);
-  if ( grant ) {
-    // §469: a spell granted by an advancement (Paladin's Divine Smite, a feat's free spell…) receives the settings of that
-    // advancement when granted — free uses, recovery, "cast for free" activity (dnd5e, spell-config.mjs:78-118, called by
-    // item-grant.mjs:119). The compendium reference does not have them: we reapply them as dnd5e does, the spent use kept.
-    grant.configuration.spell.applySpellChanges(data, { ability: grant.value?.ability });
-    if ( old.uses?.spent !== undefined ) foundry.utils.setProperty(data, "system.uses.spent", old.uses.spent);
-  }
-  if ( isCachedSpell(item) ) {
-    // Issue #297: a spell cast by an item or a feature keeps its "Spell Changes" enchantment, refreshed from its cast activity.
-    let changes;
-    try { changes = item.system.linkedActivity?.getSpellChanges?.(); } catch { changes = undefined; }
-    keepCastEnchantment(data, item.toObject().effects, changes);
-  }
-  return data;
-}
-
-/** Issue #297: a spell dnd5e cached on the sheet for a "cast" activity of another item (cast.mjs:118-145). */
-const isCachedSpell = item => (item.type === "spell") && !!item.getFlag("dnd5e", "cachedFor");
-
-/**
- * §469: the advancement that granted this spell, if it gives it settings (`configuration.spell`) — found by the flag
- * `dnd5e.advancementOrigin` ("itemId.advancementId", advancement.mjs:385-391) on the spell's sheet. Null otherwise.
- */
-function spellGrantOf(item) {
-  if ( item.type !== "spell" ) return null;
-  const [itemId, advancementId] = String(item.getFlag("dnd5e", "advancementOrigin") ?? "").split(".");
-  const grant = item.parent?.items?.get(itemId)?.advancement?.byId?.[advancementId];
-  return grant?.configuration?.spell?.applySpellChanges ? grant : null;
-}
-
-/** §469: has this spell lost the free uses its advancement gives it (replacement from before the fix)? */
-function lostSpellGrant(item) {
-  const uses = spellGrantOf(item)?.configuration.spell.uses;
-  return !!(uses?.max && uses?.per && !item._source.system?.uses?.max);
-}
-
 /** The Handbook items of a sheet to review: `{ item, reference, reasons }` (reference null: it no longer exists). */
 async function phb3Outdated(actor) {
   const out = [];
@@ -805,7 +765,7 @@ const phb3Items = {
           for ( const { item, reference } of toReplace ) {
             const current = sheet.items.get(item.id);
             if ( !current ) continue;
-            try { await rebuildItem(current, phb3Replacement(current, reference)); }
+            try { await rebuildItem(current, midiReplacement(current, reference)); }
             catch(err) { throw Object.assign(new Error([...done, err.message].join(" ; ")), { lostItem: err.lostItem }); }   // done, then why it stopped
             done.push(`♻ ${esc(current.name)} ← ${esc(reference.name)}`);
           }
