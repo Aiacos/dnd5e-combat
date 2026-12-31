@@ -119,9 +119,11 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   ctx.restore(async () => { await tidy(base.dr).catch(() => {}); await ctx.setHp(dummy, dummyHp).catch(() => {}); });
 
   const write = update => k.gm(`await canvas.scene.tokens.get(args.token).actor.update(args.update); return true;`, { token: mage.id, update });
+  // Enough dice for the attack, its damage and the save the cost asks for: a rig used up by the damage leaves that save to chance.
+  const rigAll = face => k.rig(...Array(10).fill(face));
   const holdBlur = async face => {
     const used = await k.use(mage, items.Blur);
-    if ( face ) await k.rig(face, face, face);
+    if ( face ) await rigAll(face);
     return used?.error ?? null;
   };
   const roll = "roll window", target = { do: "pick", on: "aim", token: dummy.id, ms: 9000 };
@@ -166,7 +168,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
       steps: [look("teleport aim|aim"), { do: "disarm", on: "teleport aim|aim" }, { do: "click", on: "teleport aim|aim", at: at(-3), ms: 12000 },
         { do: "button", on: "^window", label: "Use anyway" }] },
     { id: "summon", item: "Summon Beast", slot: "spell2", where: "creature not placed, Escape", steps: [land, look("token placement"), { do: "escape", on: "token placement" }] },
-    { id: "summon-done", item: "Summon Beast", slot: "spell2", where: "CONFIRMED (creature placed)", paid: paid(), concentrates: true, settle: 9000, before: () => k.rig(19, 19, 19),
+    { id: "summon-done", item: "Summon Beast", slot: "spell2", where: "CONFIRMED (creature placed)", paid: paid(), concentrates: true, settle: 9000, before: () => rigAll(19),
       steps: [land, { do: "click", on: "token placement", at: at(4, 3), ms: 12000 }] },
     { id: "save", item: "Sacred Flame", where: "CONFIRMED (a save: nothing left to give up)", paid: paid(), steps: [target], settle: 7000 },
     { id: "area", item: "Burning Hands", slot: "spell1", where: "CONFIRMED (aimed at nobody)", paid: paid(), settle: 7000,
