@@ -1,6 +1,7 @@
 /**
  * A creature really walks away from another, in combat, and the Opportunity Attack window is waited for where it opens: at the GM or
- * at the player of the creature that would strike. Shared by scenarios; read from the open windows, never from the console.
+ * at the player of the creature that would strike. Shared by scenarios; read from the open windows, never from the console:
+ * the connector keeps the engine's lines only once told to watch them, and forgets it when the GM's client reloads.
  */
 import { gm, pause } from "./flight-spells.mjs";
 
@@ -9,17 +10,17 @@ const turnOf = async ctx => { const c = await combatOf(ctx); return c.combatants
 
 /**
  * A new combat, `mover` before `striker`. The turn is brought to the mover: initiative set after the start leaves the pointer on
- * whoever rolled higher, and a move out of turn is refused before any Opportunity Attack (`steer: false` keeps that accident).
+ * whoever rolled higher.
  * @returns {Promise<boolean>}  Is it the mover's turn?
  */
-export async function moverFirst(ctx, mover, striker, { steer=true }={}) {
+export async function moverFirst(ctx, mover, striker) {
   await ctx.startCombat([mover, striker]);
   const combat = await combatOf(ctx);
   for ( const [t, value] of [[mover, 20], [striker, 10]] ) {
     await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
   }
   await pause(1500);
-  for ( let i = 0; steer && (i < 3) && ((await turnOf(ctx)) !== mover.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+  for ( let i = 0; (i < 3) && ((await turnOf(ctx)) !== mover.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
   return (await turnOf(ctx)) === mover.id;
 }
 
