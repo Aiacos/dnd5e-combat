@@ -43,7 +43,7 @@ const CAST = `
  * (`landed`: false, none came — a save made).
  */
 export async function castSpell(ctx, who, { wait=2000, ...args }) {
-  const effects = () => gm(ctx, `return args.on.map(id => canvas.tokens.get(id).actor.effects.filter(e => e.active && !e.statuses.has("concentrating")).map(e => e.id));`, { on: args.on });
+  const effects = () => gm(ctx, `return args.on.map(id => canvas.tokens.get(id).actor.effects.filter(e => e.active && !["concentrating", "climbing", "falling", "prone"].some(s => e.statuses.has(s))).map(e => e.id));`, { on: args.on });
   const before = await effects();
   const used = await on(ctx, who, CAST, args);
   const from = Date.now();

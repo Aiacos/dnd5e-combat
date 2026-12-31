@@ -89,9 +89,11 @@ export default {
     // 4. Climbing, Prone.
     await reset();
     await gm(ctx, `await canvas.tokens.get(args.t).document.update({ movementAction: "climb" }, { "dnd5e-combat": { altitude: true } }); return true;`, { t: warrior.id });
+    await pause(1500);   // its Climbing status is written after the mode
+    ctx.expect((await see("GM", warrior)).statuses.includes("climbing"), "4. the Warrior is climbing");
     await cast("GM", warrior);
     s = await see("GM", warrior);
-    ctx.expect(cloud(s), `4. cast on a climber: it flies (${brief(s)})`);
+    ctx.expect(cloud(s) && !s.statuses.includes("climbing"), `4. cast on a climber: it flies, climbing no more (${brief(s)})`);
     await reset();
     await gm(ctx, `await canvas.tokens.get(args.t).actor.toggleStatusEffect("prone", { active: true }); await new Promise(r => setTimeout(r, 800)); return true;`, { t: warrior.id });
     await cast("GM", warrior);
