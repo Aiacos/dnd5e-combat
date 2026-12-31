@@ -81,6 +81,9 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
     { id: "hands-window", item: "Burning Hands", slot: "spell1", kind: "cone aimed from the caster, damage window shown", world: damageWindows, tries: [
       { how: "bar", where: "CONFIRMED (aimed at nobody, then the card's damage window closed)", confirm: { slot: "spell1" }, settle: 5000,
         steps: [{ do: "click", on: "area placement|aim", at: at(-3) }, { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 },
+          { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] },
+      { how: "sheet", where: "CONFIRMED (aimed at nobody, then the card's damage window closed)", confirm: { slot: "spell1" }, settle: 5000,
+        steps: [{ do: "submit", on: "level window" }, { do: "click", on: "area placement|aim", at: at(-3) }, { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 },
           { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
     ] },
     { id: "hypnotic", item: "Hypnotic Pattern", slot: "spell3", kind: "area at a point, concentration", tries: [
