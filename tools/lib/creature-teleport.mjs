@@ -63,7 +63,7 @@ export async function creatureStage(ctx, { settings={} }={}) {
    * The creature uses its feature. `steps`: those of PROBE. Gives what was seen, what it cost (words), and how many squares it moved.
    */
   const use = async (side, c, steps, { settle=1500, item=c.item, how="bar", activityType=null, watch=[] }={}) => {
-    const args = { scene: k.sceneId, token: c.token, item, how, activityType, slot: null, steps, watch: [c.token, dummy.id, mage.id, ...watch], settings: {}, settle, panDx: 3 * g };
+    const args = { scene: k.sceneId, token: c.token, item, how, activityType, slot: null, steps, watch: [c.token, dummy.id, mage.id, ...watch], settings: {}, alone: true, settle, panDx: 3 * g };
     const r = await ((side === "gm") ? launched(args) : ctx.asPlayer(PROBE, args)).catch(err => ({ error: String(err?.message ?? err).slice(0, 200) }));
     if ( !r || r.error ) return { error: r?.error ?? "no answer", seen: [], costs: [] };
     const [bx, by] = r.before.place.split(",").map(Number), [ax, ay] = r.after.place.split(",").map(Number);
@@ -77,7 +77,7 @@ export async function creatureStage(ctx, { settings={} }={}) {
     return { ...r, costs: costsOf(r.before, r.after, { names }), jump: { cols: (ax - bx) / g, rows: (ay - by) / g } };
   };
   /** What a use showed, in words, for the line of a check that fails. */
-  const told = r => ` [saw: ${(r.seen ?? []).join(" > ") || "nothing"}; ${[...(r.costs ?? []), ...(r.notes ?? []), r.returned ? `returned ${r.returned}` : null, r.left ? `left ${r.left}` : null, r.error].filter(Boolean).join("; ")}${(r.said ?? []).length ? `; console: ${r.said.slice(-6).join(" | ")}` : ""}]`;
+  const told = r => ` [saw: ${(r.seen ?? []).join(" > ") || "nothing"}; ${[...(r.costs ?? []), ...(r.notes ?? []), r.neighbourPicker ? `a third-party destination picker set aside (${r.neighbourPicker})` : null, r.returned ? `returned ${r.returned}` : null, r.left ? `left ${r.left}` : null, r.error].filter(Boolean).join("; ")}${(r.said ?? []).length ? `; console: ${r.said.slice(-6).join(" | ")}` : ""}]`;
   /** The centre of the square `cols`, `rows` away from the creature's own top-left square. */
   const square = async (c, cols, rows=0) => {
     const at = await k.gm(`const t = canvas.scene.tokens.get(args.id); return { x: t.x, y: t.y };`, { id: c.token });

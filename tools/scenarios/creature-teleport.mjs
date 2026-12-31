@@ -57,7 +57,7 @@ export default {
       const r = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -3) }]);
       const text = r.costs.join("; ");
       check(r, (r.jump?.cols === -3) && (r.jump?.rows === 0), `${who}: lands 3 squares away, where it was aimed (${JSON.stringify(r.jump ?? r.error)})`);
-      check(r, /(^|; )1 chat card/.test(text) && ((cost === "legendary") ? !/turn budget/.test(text) : s.spent(r, cost)), `${who}: one card, one ${cost} ${cost === "legendary" ? "action: no Action nor Bonus Action" : ""} spent (${text})`);
+      check(r, /(^|; )1 chat card/.test(text) && ((cost === "legendary") ? (/legendary actions 3[^→]*→2/.test(text) && !/turn budget/.test(text)) : s.spent(r, cost)), `${who}: one card, one ${cost} ${cost === "legendary" ? "action: no Action nor Bonus Action" : ""} spent (${text})`);
       await s.leave(c);
       if ( !far ) continue;
       const d = await s.bring(pack, id, { rows: -4 });

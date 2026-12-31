@@ -97,6 +97,8 @@ const snapshot = () => ({
     .map(i => [i.name, [i.system.uses?.spent ?? 0, ...(i.system.activities?.map(a => a.uses?.spent ?? 0) ?? [])].join(",")])),
   quantities: Object.fromEntries(actor.items.filter(i => Number.isFinite(i.system.quantity) && (i.type !== "spell")).map(i => [i.name, i.system.quantity])),
   hp: actor.system.attributes?.hp?.value ?? null,
+  // A legendary creature: its actions left, and the turn in which the engine noted one.
+  legendary: actor.system.resources?.legact?.max ? [actor.system.resources.legact.value, actor.getFlag(ID, "legendaryTurn") ?? "none noted"].join(", ") : null,
   concentration: [...(actor.concentration?.effects ?? [])].map(e => e.name).sort(),
   regions: canvas.scene.regions.map(r => r.id).sort(),
   tokens: canvas.scene.tokens.size,
@@ -178,6 +180,8 @@ for ( const step of args.steps ?? [] ) {
   if ( !s && step.optional ) continue;
   if ( !s ) { out.stalled = step.do; break; }
   await pause(350);
+  // `args.alone`: a neighbour's own destination picker would take this click too, and move the caster by itself.
+  if ( args.alone ) neighbourPicker += await disarmNeighbour();
   if ( step.do === "submit" ) {
     const app = rendered().find(a => a instanceof UsageDialog);
     app?.element.querySelector('button[type="submit"], [data-action="use"]')?.click();
@@ -299,6 +303,7 @@ export function costsOf(before, after, { names={} }={}) {
   for ( const [k, v] of Object.entries(before.slots ?? {}) ) if ( after.slots?.[k] !== v ) out.push(`${k} ${v}→${after.slots?.[k]}`);
   for ( const [k, v] of Object.entries(after.uses ?? {}) ) if ( (before.uses?.[k] ?? v) !== v ) out.push(`uses of ${k} ${before.uses?.[k]}→${v}`);
   for ( const [k, v] of Object.entries(before.quantities ?? {}) ) if ( after.quantities?.[k] !== v ) out.push(`${k}: quantity ${v}→${after.quantities?.[k] ?? "item gone"}`);
+  if ( (before.legendary ?? null) !== (after.legendary ?? null) ) out.push(`legendary actions ${before.legendary}→${after.legendary}`);
   if ( (before.hp ?? null) !== (after.hp ?? null) ) out.push(`Hit Points ${before.hp}→${after.hp}`);
   const ended = (before.concentration ?? []).filter(n => !(after.concentration ?? []).includes(n));
   const begun = (after.concentration ?? []).filter(n => !(before.concentration ?? []).includes(n));
