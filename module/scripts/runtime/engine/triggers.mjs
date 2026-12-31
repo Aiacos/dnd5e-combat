@@ -471,7 +471,8 @@ async function returnDamage(actor, d, step, noted) {
   const damages = returnedDamage(noted.parts ?? [], { same: step.same, damageType: step.damageType ?? null });
   if ( !damages.length ) { log(`${d.name}: nothing to return (${noted.parts ? "no part kept" : "damage parts unknown"})`); return; }
   const n = damages.reduce((sum, p) => sum + p.value, 0);
-  await applyDamageInOrder(attacker, damages.map(p => ({ value: p.value, type: p.type })));
+  // null: the attacker is gone meanwhile, nothing was applied and nothing is told.
+  if ( !(await applyDamageInOrder(attacker, damages.map(p => ({ value: p.value, type: p.type })))) ) return;
   const types = damages.map(p => CONFIG.DND5E.damageTypes?.[p.type]?.label ?? p.type).join(", ");
   log(`${d.name}: ${attacker.name} takes ${n} damage back (${damages.map(p => `${p.value} ${p.type}`).join(", ")})`);
   const attackerToken = tokenOf(attacker);
@@ -545,7 +546,8 @@ function onDamaged(actor, changes) {
         const amount = step.formula ? (await new Roll(step.formula).evaluate()).total : -changes.total;
         if ( !(amount > 0) ) continue;
         // In the creature's turn (adapter/health/hp-order.mjs): the area that hurt the bearer may be hurting its protector right now.
-        await applyDamageInOrder(origin, step.formula ? [{ value: amount, type: step.damageType }] : amount);
+        // null: the protector is gone meanwhile, nothing was applied and nothing is told.
+        if ( !(await applyDamageInOrder(origin, step.formula ? [{ value: amount, type: step.damageType }] : amount)) ) continue;
         log(`${d.name}: ${origin.name} takes ${amount} damage along with ${actor.name}`);
         await say({ actor: origin }, locEsc("PartageDegats", { name: origin.name, item: d.name, n: amount, bearer: actor.name }),
           { shared: { item: d.identifier, from: actor.uuid, to: origin.uuid, amount } });

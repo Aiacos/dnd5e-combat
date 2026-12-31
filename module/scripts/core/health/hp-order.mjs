@@ -26,8 +26,10 @@ export function hpOrder({ find }) {
       return sheet ? task(sheet) : null;
     };
     const run = (tails.get(uuid) ?? Promise.resolve()).then(step);
-    // The caller's link is created BEFORE the queue's (as in runtime/queue.mjs): whoever awaits its application resumes before
-    // the next one of the same creature starts, and an error nobody awaits stays a visible unhandled rejection.
+    // The caller's link is created BEFORE the queue's (as in runtime/queue.mjs): whoever awaits THIS promise directly resumes
+    // before the next application of the same creature starts. A caller further up a chain of async functions may resume after
+    // it has started: nothing relies on that order, each application reads the sheet anew. An error nobody awaits stays a
+    // visible unhandled rejection.
     const out = run.then(value => value);
     const tail = run.then(() => {}, () => {});
     tails.set(uuid, tail);
