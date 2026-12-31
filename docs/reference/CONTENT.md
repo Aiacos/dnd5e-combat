@@ -222,7 +222,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `noDash` | 1 | `uncertain-footing` |
 | `noDisengage` | 1 | `hunters-rime` |
 | `noOpportunity` | 19 | `agile`, `blazing-movement`, `bubble-dash`, `charging-horn`, `engulf`, `entangling-trail`, … |
-| `noOpportunityAttacks` | 4 | `brutal-strike`, `improved-brutal-strike`, `open-hand-technique`, `shocking-grasp` |
+| `noOpportunityAttacks` | 5 | `brutal-strike`, `gaseous-form`, `improved-brutal-strike`, `open-hand-technique`, `shocking-grasp` |
 | `noRangedWeapons` | 1 | `storm-of-vengeance` |
 | `noReactions` | 14 | `arms-of-hadar`, `confusion`, `deaths-master`, `fetid-cloud`, `goading-ammunition-arrow`, `goading-ammunition-bolt`, … |
 | `noSpells` | 2 | `befuddlement`, `magic-binding-chains` |

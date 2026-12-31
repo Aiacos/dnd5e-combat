@@ -61,7 +61,7 @@ export const SPELL_RULES = Object.freeze({
   // Gaseous Form: "or if it takes a Magic action to end the spell on itself".
   // §295: "the spell ends if the target drops to 0 HP"; "its only means of movement is a Fly Speed of 3 m".
   // Second effect: the 2014 spell ("hovers even when Incapacitated", which its effect does not say; no action to end it).
-  "gaseous-form": { actionEnds: { QeYsfnjEj2T9A3C8: { by: "bearer" } }, endsWhen: { zeroHp: true },
+  "gaseous-form": { actionEnds: { QeYsfnjEj2T9A3C8: { by: "bearer" } }, endsWhen: { zeroHp: true }, noOpportunityAttacks: true,
     takesFlight: { effects: ["QeYsfnjEj2T9A3C8", "gICakgyAi1hrs8ug"], only: true },
     effectChanges: { QeYsfnjEj2T9A3C8: ["walk", "swim", "climb", "burrow"].map(m => ({ key: `system.attributes.movement.${m}`, type: "override", value: "0" })),
       gICakgyAi1hrs8ug: [{ key: "system.attributes.movement.hover", type: "override", value: "true" }] } },

@@ -7,10 +7,11 @@
  *  4. cast on a climbing creature, on a Prone one: both take off (Prone does not apply to it);
  *  5. the use window closed: nothing; two casters: the first spell ends, still a cloud;
  *  6. the 2014 spell: hovering too;
- *  7. « Climbing and falling » switched off: up 5 ft, then back where it was.
+ *  7. « Climbing and falling » switched off: up 5 ft, then back where it was;
+ *  8. the Zombie leaves the Warrior's reach: no Opportunity Attack offered to a cloud; offered to the same creature flying by Fly.
  * Below the « full » automation level the token does nothing by itself.
  */
-import { CAST, END, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { CAST, END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 
 const cloud = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly === 10) && !s.walk && s.hover && !s.statuses.includes("falling");
 const POTION = "Compendium.dnd-players-handbook.equipment.Item.phbagPotionofHea";
@@ -133,6 +134,29 @@ export default {
     s = await see("GM", mage);
     ctx.expect(onGround(s), `7. climbing switch off, the spell over: back where it was (${brief(s)})`);
     await ctx.engine("setting", { key: "climbSystem", value: true });
+
+    // 8. Opportunity Attack: the witness hovers at the same height, by Fly.
+    const fly = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" } });
+    const offered = async (item, takeOff) => {
+      await reset();
+      await cast("GM", warrior, item);
+      if ( takeOff ) await gm(ctx, `await canvas.tokens.get(args.t).document.update({ movementAction: "fly" }).catch(() => {}); await new Promise(r => setTimeout(r, 1500)); return true;`, { t: warrior.id });
+      const at = await see("GM", warrior);
+      await ctx.call("move-token", { tokenId: zombie.id, x: at.x + size, y: at.y, elevation: 0 });
+      await ctx.startCombat([zombie, warrior]);
+      const state = await ctx.combat(), combat = state.combat ?? state.combats?.[0] ?? state;
+      for ( const [t, value] of [[zombie, 20], [warrior, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
+      await pause(1500);
+      const count = async () => (await ctx.engineLog()).filter(l => /Opportunity Attack offered/.test(l) && l.includes(zombie.name)).length;
+      const known = await count();
+      await ctx.call("update-scene-object", { type: "Token", objectId: zombie.id, data: { x: at.x + (4 * size), y: at.y } });
+      await pause(takeOff ? 14000 : 4000);
+      return { at, offered: (await count()) - known };
+    };
+    const witness = await offered(fly, true);
+    ctx.expect((witness.at.elevation === 5) && (witness.offered > 0), `8. witness flying by Fly: the Opportunity Attack is offered (${brief(witness.at)}, ${witness.offered})`);
+    const none = await offered(spell, false);
+    ctx.expect(cloud(none.at) && !none.offered, `8. as a cloud: none offered (${brief(none.at)}, ${none.offered})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
