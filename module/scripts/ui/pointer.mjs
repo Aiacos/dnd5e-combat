@@ -590,7 +590,7 @@ async function aimArea(activity, area, then) {
   try {
     const placed = await canvas.regions.placeRegion({ _id: foundry.utils.randomID(), ...aimedRegionData(activity, area, aim.initial()),
       displayMeasurements: true }, { create: false, allowRotation: true, onMove: aim.move, onRotate: () => false });
-    const shape = placed?.shapes?.length ? aim.shapeOf(placed.shapes[0].toObject()) : null;
+    const shape = placed?.shapes?.length ? aim.placed(placed.shapes[0].toObject()) : null;
     if ( !shape ) return ui.notifications.info(loc("Visee.Annulee"));
     endPlacing(mine);
     announceTargeting();

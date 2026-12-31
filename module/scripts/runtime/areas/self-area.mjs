@@ -27,6 +27,7 @@ import { summonZoneCarrier } from "../../adapter/summons/summon-source.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { warnOtherLevel } from "./other-level.mjs";
 
 function place(activity, area) {
   placeSelfArea(activity, area).then(created => {
@@ -101,7 +102,9 @@ export function placeAimed(activity, shapeData) {
   if ( area ) placeAimedShape(activity, area, shapeData);
 }
 
-function placeAimedShape(activity, area, shapeData) {
+/** `aimedAt`: the id of the token at the aimed point (`areaAim`, ui/area-aim.mjs), which is no part of the shape. */
+function placeAimedShape(activity, area, { aimedAt=null, ...shapeData }) {
+  warnOtherLevel(activity, area.token, area.token.parent.tokens.get(aimedAt) ?? null);
   placeAimedArea(activity, area, shapeData).then(created => {
     if ( created?.length ) log(`${activity.item?.name ?? activity.name}: ${area.shape} aimed from ${area.token.name} (${Math.round(shapeData.rotation)}°)`);
   }, err => {
