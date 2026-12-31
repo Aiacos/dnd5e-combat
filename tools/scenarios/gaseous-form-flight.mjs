@@ -6,7 +6,8 @@
  *  3. dropped at 5 ft: on the ground, unhurt; at 30 ft in combat: it falls, hurt; at 0 hit points: the spell ends, on the ground;
  *  4. cast on a climbing creature, on a Prone one: both take off (Prone does not apply to it);
  *  5. the use window closed: nothing; two casters: the first spell ends, still a cloud;
- *  6. the 2014 spell: hovering too.
+ *  6. the 2014 spell: hovering too;
+ *  7. « Climbing and falling » switched off: up 5 ft, then back where it was.
  * Below the « full » automation level the token does nothing by itself.
  */
 import { CAST, END, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
@@ -121,6 +122,17 @@ export default {
     ctx.expect(cloud(s), `6. the 2014 spell: a cloud, hovering (${brief(s)})`);
     await end("GM", warrior);
     ctx.expect(onGround(await see("GM", warrior)), "6. the 2014 spell over: on the ground");
+
+    // 7. The switch off.
+    await reset();
+    await ctx.engine("setting", { key: "climbSystem", value: false });
+    await cast("GM", mage);
+    s = await see("GM", mage);
+    ctx.expect(cloud(s), `7. climbing switch off: up (${brief(s)})`);
+    await end("GM");
+    s = await see("GM", mage);
+    ctx.expect(onGround(s), `7. climbing switch off, the spell over: back where it was (${brief(s)})`);
+    await ctx.engine("setting", { key: "climbSystem", value: true });
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
