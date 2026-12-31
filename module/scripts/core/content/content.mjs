@@ -994,7 +994,7 @@
  *     banishes?: [effect ids]                   §265: these effects of the item transport their bearer to a demiplane — token and
  *                                               combatant hidden while they last, return to the space left (or to the nearest
  *                                               free one) when they drop (Banishment, Banishing Smite)
- *     endsWhen?: { armor?: "any"|"heavy", apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?:
+ *     endsWhen?: { armor?: "any"|"heavy"|[light|medium|heavy], apart?: { distance, units, at?: "move"|"casterTurnEnd" }, zeroHp?:
  *       true|"bearer"|"caster"|"either",
  *                  unaffected?: "failedSave"|"noHits"|"noTargets", spell?: true, casterTargetsOther?: true, allyDamages?: true,
  *                  healedByMagic?: true, tempHpGone?: true|[effect ids], usesSpent?: [effect ids], unperceived?: true, reused?: true, leavesArea?: true }

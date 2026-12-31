@@ -12,15 +12,18 @@ import { asPercent, hitChanceShows } from "../core/attack/hitchance.mjs";
 import { hitChanceOf, saveChanceOf } from "../adapter/attack/hitchance.mjs";
 import { coverPreviewOf } from "../adapter/attack/cover-preview.mjs";
 import { coverPreviewText } from "../core/attack/cover-preview.mjs";
+import { badgePosition } from "../core/support/badge-position.mjs";
+import { boardCursorReach } from "./cursor-reach.mjs";
 import { hideAttackLine, attackLineShown } from "./attack-line.mjs";
 import { loc } from "../runtime/shared.mjs";
 import { describeReason } from "./chat.mjs";
 import { applyTheme } from "./theme.mjs";
 
-const OFFSET = 18;
 let badge = null;
 /** #33: the badge placed under a menu (its rectangle) instead of following the cursor; null: at the cursor. */
 let anchor = null;
+/** The pointer the badge last followed, in window pixels. */
+let pointer = null;
 
 function element() {
   if ( badge ) return badge;
@@ -79,17 +82,32 @@ function coverText(cover) {
 /** Follows the cursor (at each movement, without waiting for the calculation, which is throttled). */
 export function placeHitChance(event) {
   if ( !badge || badge.hidden ) return;
-  const { offsetWidth: w, offsetHeight: h } = badge;
   // #33: under the context menu (above if there is no room), aligned on its left edge.
   if ( anchor ) {
+    const { offsetWidth: w, offsetHeight: h } = badge;
     const below = anchor.bottom + 4;
     badge.style.left = `${Math.max(4, Math.min(anchor.left, window.innerWidth - w - 4))}px`;
     badge.style.top = `${(below + h <= window.innerHeight - 4) ? below : Math.max(4, anchor.top - h - 4)}px`;
     return;
   }
   if ( !event ) return;
-  badge.style.left = `${Math.min(event.clientX + OFFSET, window.innerWidth - w - 4)}px`;
-  badge.style.top = `${Math.min(event.clientY + OFFSET, window.innerHeight - h - 4)}px`;
+  pointer = { x: event.clientX, y: event.clientY };
+  followPointer();
+}
+
+/** Beside the pointer, clear of the cursor image the board shows (core/support/badge-position.mjs). */
+function followPointer() {
+  if ( !badge || badge.hidden || anchor || !pointer ) return;
+  const { left, top } = badgePosition(pointer, { width: badge.offsetWidth, height: badge.offsetHeight },
+    { width: window.innerWidth, height: window.innerHeight }, boardCursorReach(followPointer));
+  badge.style.left = `${left}px`;
+  badge.style.top = `${top}px`;
+}
+
+/** The badge just filled: placed now, then again once the hover has set its cursor (it does so after showing the badge). */
+function placeShown(event) {
+  placeHitChance(event);
+  queueMicrotask(followPointer);
 }
 
 /** A badge at the cursor, without a hit chance: "Out of range", "Already targeted" (§16.29). */
@@ -102,7 +120,7 @@ export function showBadge(event, text, { at=null }={}) {
   el.classList.add("poor");
   el.append(line("percent", text));
   el.hidden = false;
-  placeHitChance(event);
+  placeShown(event);
 }
 
 export function hideHitChance() {
@@ -176,7 +194,7 @@ export function showHitChance(event, attacker, target, activity, { posA, outOfRe
   if ( cover && !info ) el.append(...cover);
   anchor = at;
   el.hidden = false;
-  placeHitChance(event);
+  placeShown(event);
 }
 
 /**
@@ -221,7 +239,7 @@ export function showSaveChance(event, caster, target, activity, { outOfReach=fal
     if ( (info.legendary > 0) && (level === "full") ) el.append(line("detail", loc("Sauvegarde.Legendaire", { n: info.legendary })));
   }
   el.hidden = false;
-  placeHitChance(event);
+  placeShown(event);
 }
 
 export function registerHitChance() {

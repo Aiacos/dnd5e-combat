@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { versatileGrip } from "../module/scripts/core/attack/attack.mjs";
+import { versatileGrip, swungWithTwoHands } from "../module/scripts/core/attack/attack.mjs";
 import { otherHandBusy } from "../module/scripts/core/spells/hands.mjs";
 
 const modes = ["oneHanded", "twoHanded", "thrown"];
@@ -47,5 +47,20 @@ describe("§149, §584: the other hand, from the one list of what is held", () =
     for ( const h of [{ id: "torch", name: "Torch", hands: 1 }, { id: "orb", name: "Orb", hands: 1, focus: true },
       { id: "blade", name: "Flame Blade", hands: 1 }, { id: "mark", name: "Grappling: Goblin", hands: 1 },
       { id: "shield", name: "Shield", hands: 1, armament: true }] ) expect(otherHandBusy([staff, h], "staff")).toBe(true);
+  });
+});
+
+describe("#519: the grip an attack is rolled with", () => {
+  const versatile = new Set(["ver"]);
+  it("a Versatile weapon: two hands only when rolled so", () => {
+    expect(swungWithTwoHands({ mode: "twoHanded", properties: versatile })).toBe(true);
+    expect(swungWithTwoHands({ mode: "oneHanded", properties: versatile })).toBe(false);
+    expect(swungWithTwoHands({ mode: "offhand", properties: versatile })).toBe(false);
+    expect(swungWithTwoHands({ mode: undefined, properties: versatile })).toBe(false);
+  });
+  it("a Two-Handed weapon: always, except thrown", () => {
+    expect(swungWithTwoHands({ mode: undefined, properties: new Set(["two"]) })).toBe(true);
+    expect(swungWithTwoHands({ mode: "twoHanded", properties: new Set(["two"]) })).toBe(true);
+    expect(swungWithTwoHands({ mode: "thrown", properties: new Set(["two"]) })).toBe(false);
   });
 });

@@ -23,6 +23,7 @@ import { distanceBetween } from "../turn/turn.mjs";
 import { lengthIn } from "../movement/units.mjs";
 import { seesBetween } from "../vision/vision.mjs";
 import { areEnemies } from "../table/factions.mjs";
+import { luckAlreadySpent } from "../../core/rolls/luck-before.mjs";
 import { lowerSaveOffered } from "../../core/rolls/lowers-save.mjs";
 import { d20Facts } from "../rolls/heroic.mjs";
 import { logQuiet } from "../../quiet.mjs";
@@ -245,19 +246,20 @@ function rerolled(reroll, roll, { d20, dice }) {
 /**
  * The d20 facts `offerRollBonus` reads from a d20 roll: the kept die (`d20`) and every d20 rolled with the roll's mode (`dice`, for a
  * paid reroll with Advantage or Disadvantage). `heroic`: the result of a Heroic Inspiration reroll of that roll, whose dice are the
- * ones in play (`values`, `kept`).
+ * ones in play (`values`, `kept`). #468: `lucky`, the roll was made with a Luck Point spent in its window.
  * @param {Roll} roll
  * @param {{kept?: number, values?: number[]}|null} [heroic]
- * @returns {{d20: number|null, dice: {values: number[], mode: string|null}|null}}
+ * @returns {{d20: number|null, dice: {values: number[], mode: string|null}|null, lucky: boolean}}
  */
 export function d20Context(roll, heroic=null) {
   const facts = d20Facts(roll);
   const values = heroic?.values ?? facts?.values ?? null;
-  return { d20: heroic?.kept ?? keptD20(roll), dice: values ? { values, mode: facts?.mode ?? null } : null };
+  return { d20: heroic?.kept ?? keptD20(roll), dice: values ? { values, mode: facts?.mode ?? null } : null,
+    lucky: !!roll?.options?.[MODULE_ID]?.luck };
 }
 
 export async function offerRollBonus(actor, { kind, what, total, needed=null, skill=null, statuses=[], d20=null, dice=null, ability=null,
-  seconds=null, spell=false, magical=false, weapon=null, helping=null }) {
+  seconds=null, spell=false, magical=false, weapon=null, helping=null, lucky=false }) {
   // Arcana lot 5 (F3): after the die, a roll that now succeeds plays what follows it (`then`, `afterRollBonus`).
   const done = async (item, rule, added) => {
     await destroyWhenSpent(actor, item, rule);
@@ -268,6 +270,7 @@ export async function offerRollBonus(actor, { kind, what, total, needed=null, sk
     if ( !rule || !(rule.on ?? []).includes(kind) ) continue;
     // Arcana lot 5 (F3): `magic`, `withItem`, `others` (core/rolls/reroll.mjs) — opt-in filters, a rule without them answers as before.
     if ( !rollBonusAnswers(rule, { magical, withItem: !!weapon && (weapon === item), helping: !!helping }) ) continue;
+    if ( luckAlreadySpent(rule, { lucky, helping: !!helping }) ) continue;   // #468
     if ( helping && !helpReaches(actor, helping, rule.others) ) continue;
     // Heroes of Faerun F5 brick 4: only while one of the item's effects is on the bearer (Noble Scion's transformation); a help paid
     // with the Reaction needs a bearer able to react.

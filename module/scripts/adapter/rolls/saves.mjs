@@ -33,7 +33,7 @@ import { sizeAtLeast } from "../../core/content/enums.mjs";
 import { cannotBeStruck } from "../movement/bodies.mjs";
 import { usageMetamagic } from "../characters/metamagic.mjs";
 import { foretellFor } from "../characters/portent.mjs";
-import { foretoldRange } from "../../core/characters/portent.mjs";
+import { saveRollPart } from "../../core/rolls/save-part.mjs";
 import { isSpellCast } from "../items/scrolls.mjs";
 import { normalizeTargetModes, saveModeFor } from "../../core/attack/target-modes.mjs";
 import { areEnemies, sideOf, factionOf } from "../table/factions.mjs";
@@ -172,19 +172,20 @@ function saveRollArguments(activity, actor, token, usageMessage, { ability, dc, 
   // Here for a save that targets its target, without an area: cover is judged from the author, as for an attack.
   const cover = coverBonusForSave(activity, token, ability);
   if ( cover ) console.log(`${MODULE_ID} | ${actor?.name}: cover, +${cover} to the Dexterity saving throw`);
-  let bonus = CONFIG.Dice.BasicRoll.constructParts({ activityBonus: activity.save?.bonus }, activity.getRollData());
+  // The activity's bonus is read with the AUTHOR's roll data, then travels alone, as with dnd5e's own Save button: dnd5e copies the data
+  // of this roll over the saver's, so against an activity with a save bonus the saver was given the author's `mod` and `prof`.
+  const activityBonus = CONFIG.Dice.BasicRoll.replaceFormulaData(activity.save?.bonus ?? "", activity.getRollData(), { missing: 0 });
+  let bonus = CONFIG.Dice.BasicRoll.constructParts({ activityBonus });
   // Cover enters alone, with its own data: the activity's roll data are the AUTHOR's (their `@mod`, their `@prof`) and
   // must not replace those of the creature that saves.
   if ( cover ) bonus = withCoverPart(bonus, cover);
   const rollConfig = { ability, target: dc };
   // §16.25: Fey Ancestry — Advantage against an activity that applies a condition that one of its items designates.
-  if ( saveAdvantageAgainst(actor, activity) || fightingAdvantageFor(activity, token) || sizeAdvantageFor(actor, activity) ) rollConfig.advantage = true;
+  const favoured = saveAdvantageAgainst(actor, activity) || fightingAdvantageFor(activity, token) || sizeAdvantageFor(actor, activity);
   // §32: Heightened Spell (the target chosen by requestSaves); §249: the mode given per target in the use message.
-  if ( advantage ) rollConfig.advantage = true;
-  if ( disadvantage ) rollConfig.disadvantage = true;
   // §36: Portent — the d20 replaced by the recorded roll (bounds of the die, adapter/characters/portent.mjs).
-  if ( Number.isInteger(foretold) ) rollConfig.rolls = [{ ...bonus, options: foretoldRange(foretold) }];
-  else if ( bonus.parts.length ) rollConfig.rolls = [bonus];
+  const part = saveRollPart(bonus, { advantage: advantage || favoured, disadvantage, foretold });
+  if ( part ) rollConfig.rolls = [part];
   return [rollConfig, {
     data: {
       speaker: ChatMessage.getSpeaker({ actor, scene: token.parent, token }),

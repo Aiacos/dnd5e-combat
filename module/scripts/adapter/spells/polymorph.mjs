@@ -9,6 +9,7 @@ import { formLimit, polymorphRefusal } from "../../core/spells/polymorph.mjs";
 import { concentrationSync } from "../../core/characters/wildshape.mjs";
 import { concreteImage, profileLimits, revertForm, shapedFrom } from "../characters/wildshape.mjs";
 import { concentrationToForm } from "../characters/wildshape-concentration.mjs";
+import { formWithReaches } from "../content/data-fixes.mjs";
 import { logQuiet } from "../../quiet.mjs";
 
 const FLAG = "polymorph";
@@ -74,7 +75,7 @@ export async function readForm(uuid, limits) {
  */
 export async function polymorphToken(token, source, activity, { concentration=null, level=0 }={}) {
   const original = token.actor;
-  await original.transformInto(await concreteImage(source), activity.settings, { renderSheet: false });
+  await original.transformInto(formWithReaches(await concreteImage(source)), activity.settings, { renderSheet: false });
   const shaped = original.isToken ? token.actor : shapedFrom(original);
   if ( !shaped?.isPolymorphed ) return null;
   // A linked creature has a new sheet: what its own Concentration sustains follows it there (an unlinked one keeps the same uuids).

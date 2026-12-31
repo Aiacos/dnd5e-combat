@@ -440,7 +440,7 @@ function onResolutionFlag(message, changes) {
   // §419: setting "Damage", on click — the author rolls itself. §524: "on click for players" — this client is the author's
   // (`message.isAuthor`): a player clicks, the GM carries on.
   // #173 (§556): the author's window is dnd5e's own damage dialog (situational bonus, Critical / Normal, roll mode) — "required"
-  // in the click modes; otherwise "offered", shown only on a client that turned "Rolls without dialog" off. Closed or timed out,
+  // in the click modes; otherwise "offered", and the roll goes without it (ui/pointer-offers.mjs). Closed or timed out,
   // the roll still goes with the default button (adapter/damage/damage-dialog.mjs): a hit has damage.
   const dialog = damageDialog(damageFlow({ playerAuthor: !game.user.isGM }));
   log(dialog === "required" ? "damage roll: dnd5e's dialog for the author" : "chained damage roll");

@@ -24,6 +24,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { usageMetamagic } from "../characters/metamagic.mjs";
 import { OUTCOME_STEPS } from "../../core/content/content.mjs";
 import { OUTCOME_DAMAGE, OUTCOME_GRAPPLE } from "../../core/engine/action.mjs";
+import { opensResolution } from "../../core/engine/triggers.mjs";
 import { placesOwnResistance } from "../../core/damage/turn-resistance.mjs";
 import { typedResistEffects } from "../../core/damage/typed-resistance.mjs";
 import { hitInsteadChoice } from "../../core/attack/hit-instead.mjs";
@@ -354,6 +355,12 @@ export function readUsage(message) {
   // (seen on 2026-10-26: Blindness/Deafness asked again to "choose an effect" at each end of turn, and the save stayed pending).
   const plan = message.getFlag?.(MODULE_ID, "resave") ? usage.plan : withChoice(activity, usage.plan);
   return { ...usage, plan: casterRules(activity, plan, message) };
+}
+
+/** Core#515: is there a resolution to wait for on this usage card? True while the card has not reached this client. */
+export function usageResolves(messageId) {
+  const card = game.messages.get(messageId);
+  return card ? opensResolution(readUsage(card)) : true;
 }
 
 /**

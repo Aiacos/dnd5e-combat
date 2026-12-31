@@ -5,7 +5,8 @@
  *  - a Shield donned while it runs ends it (the end card says why); the contrary, putting the Shield away, ends nothing.
  *  - Bladework (Intelligence for weapon attacks and damage, only when it is the higher): a proficient finesse weapon, Intelligence 8 against
  *    Dexterity 16 (the Dexterity is used), raised to 18 while the song runs (Intelligence), equal (same modifier), lowered again (Dexterity).
- * Not played: the two-handed weapon attack end, and the use regained with Arcane Recovery (a Short Rest window: wired, not played); the
+ *  - #519: a Versatile weapon alone in hand is not taken in two hands by the engine while the song runs (`api.ui.grip`); both hands once it is over.
+ * The two-handed attack end is played by issue-519-bladesong-grip-rolls and -window. Not played: the use regained with Arcane Recovery (a Short Rest window: wired, not played); the
  * attack and damage rolls themselves (the activity's ability, to-hit label and `@mod` are read instead).
  * Restores: lent items, the Shield, class level, effects, setting.
  */
@@ -84,5 +85,28 @@ export default {
     await scores(10, 16, 8); await pause(2500);
     const again = await read();
     ctx.expect(again.ability === "dex", "Intelligence lowered again while the song runs: Dexterity");
+
+    // #519: a Versatile weapon with the other hand free. The engine (Full automation) takes it in two hands, except while an effect that a
+    // two-handed attack would end is running. The grip is read where the attack roll and the interface read it (`api.ui.grip`).
+    const level = await ctx.call("get-setting", { namespace: "dnd5e-combat", key: "automationLevel" }).catch(() => null);
+    if ( !["full", "cinematic"].includes(level?.value ?? level) ) { ctx.log(`automation level ${level?.value ?? level}: the grip is the player's, not played`); return; }
+    await page(`await canvas.tokens.get(args.t).actor.items.get(args.w).update({ "system.equipped": false }); return true;`, { t: lead.id, w: sword });
+    const staff = await page(`const a = canvas.tokens.get(args.t).actor; const act = foundry.utils.randomID();
+      const [w] = await a.createEmbeddedDocuments("Item", [{ name: "Test Staff", type: "weapon", system: { type: { value: "simpleM" }, proficient: 1, equipped: true, properties: ["ver"],
+        damage: { base: { number: 1, denomination: 6, types: ["bludgeoning"] }, versatile: { number: 1, denomination: 8, types: ["bludgeoning"] } },
+        activities: { [act]: { _id: act, type: "attack", attack: { type: { value: "melee", classification: "weapon" } }, damage: { includeBase: true } } } } }]); return w.id;`, { t: lead.id });
+    ctx.restore(() => page(`await canvas.tokens.get(args.t).actor.items.get(args.w)?.delete(); return true;`, { t: lead.id, w: staff }));
+    await pause(1500);
+    const grip = () => page(`const a = canvas.tokens.get(args.t).actor; const g = game.modules.get("dnd5e-combat").api.ui.grip(a.items.get(args.w));
+      return { hands: g?.hands, mode: g?.mode, song: a.appliedEffects.some(e => e.flags?.["dnd-heroes-faerun"]?.bladesong && !e.disabled) };`, { t: lead.id, w: staff });
+    const sung = await grip();
+    ctx.log(`Versatile weapon, the song on: ${JSON.stringify(sung)}`);
+    ctx.expect(sung.song && (sung.hands === 1), "the song on: the Versatile weapon stays in one hand");
+    await page(`const a = canvas.tokens.get(args.t).actor; const ids = a.effects.filter(e => e.flags?.["dnd-heroes-faerun"]?.bladesong).map(e => e.id);
+      if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return true;`, { t: lead.id });
+    await pause(1500);
+    const plain = await grip();
+    ctx.log(`Versatile weapon, the song over: ${JSON.stringify(plain)}`);
+    ctx.expect(!plain.song && (plain.hands === 2), "the song over: both hands, as before");
   }
 };

@@ -4,13 +4,12 @@
  * a trap that goes off, a module that stops the walks), the action is dropped and whoever ordered it is told, on this client only.
  * Every other end of an approach already shows its reason, or is the player's own doing (ATK-202 has the list).
  */
-import { MODULE_ID } from "../constants.mjs";
 import { engage, INTERRUPTED } from "../runtime/engine/actions.mjs";
 import { loc } from "../runtime/shared.mjs";
 
 /** `clicked`: the click attack — the same click again attacks. From an aim or a menu, the action is to be chosen again. */
 export async function engageWith(token, target, activity, { clicked=false, ...options }={}) {
-  const outcome = await engage(token, target, activity, { fast: game.settings.get(MODULE_ID, "fastAttack"), ...options });
+  const outcome = await engage(token, target, activity, options);
   if ( outcome !== INTERRUPTED ) return;
   ui.notifications.info(clicked ? loc("Deplacement.ArretAttaque") : loc("Deplacement.ArretAction", { name: token.name }));
 }

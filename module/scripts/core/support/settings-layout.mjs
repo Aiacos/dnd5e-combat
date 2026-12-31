@@ -24,10 +24,10 @@ const offIf = (parent, ...off) => ({ parent, off });
 
 /** The tabs, in order. `tools`: the windows that a button of the tab opens (GM only); `groups`: the frames. */
 export const SETTINGS_TABS = Object.freeze([
-  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "damageFlow", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton"],
+  { id: "general", icon: "fa-solid fa-dragon", keys: ["refusalMode", "reactionPrompts", "theaterOfMind", "etherealPlane", "provideBasicActions", "npcBasicActions", "autoUsage", "autoTranslate", "dataFixes", "realTimeClock", "groupRollSeconds", "inlineChecksEngine", "combatLaunchButton", "uiTheme", "uiThemeUser", "sidebarButton"],
     groups: [
       g("automation", "fa-solid fa-gauge", ["theaterOfMind", "autoUsage", "provideBasicActions", "npcBasicActions"]),
-      g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts", "damageFlow"]),   // §417: how the engine proceeds — refusal (then reactions, damage)
+      g("flow", "fa-solid fa-sliders", ["refusalMode", "reactionPrompts"]),   // §417: how the engine proceeds — refusal, then reactions (damage: the automatic roll table)
       g("ethereal", "fa-solid fa-ghost", ["etherealPlane"]),
       g("data", "fa-solid fa-language", ["autoTranslate", "dataFixes"]),
       g("time", "fa-solid fa-clock", ["realTimeClock"]),
@@ -39,7 +39,7 @@ export const SETTINGS_TABS = Object.freeze([
   // #455: the automation level and, under it, the automatic roll table (drawn by ui/settings.mjs).
   { id: "automation", icon: "fa-solid fa-gauge", keys: ["automationLevel"], groups: [g("level", "fa-solid fa-gauge", ["automationLevel"])] },
   { id: "combat", icon: "fa-solid fa-shield-halved",
-    keys: ["heroicInspiration", "skipDefeatedNpcs", "deadIcon", "cover", "coverCreatures", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent", "combatWindowUnlimited", "combatWindowSeconds",
+    keys: ["heroicInspiration", "skipDefeatedNpcs", "deadIcon", "cover", "coverCreatures", "coverProne", "flanking", "flankingSide", "flankingConga", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "legendaryActions", "npcChoices", "portent", "luckBeforeRoll", "combatWindowUnlimited", "combatWindowSeconds",
       "critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc", "successAtCost", "successAtCostHold", "masteryRules", "sneakAttackMode", "savageAttackerMode", "potionHealing", "endUnaffected", "somaticHands"],
     groups: [
       g("combatGeneral", "fa-solid fa-shield-halved", ["skipDefeatedNpcs", "deadIcon", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "endUnaffected", "combatWindowUnlimited", "combatWindowSeconds"],
@@ -48,7 +48,7 @@ export const SETTINGS_TABS = Object.freeze([
         { sub: { coverCreatures: offIf("cover", false), coverProne: offIf("coverCreatures", false) } }),   // §626
       g("flanking", "fa-solid fa-people-arrows", ["flanking", "flankingSide", "flankingConga"],
         { tag: "house", sub: { flankingSide: offIf("flanking", "off"), flankingConga: offIf("flanking", "off") } }),
-      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "npcChoices"]),
+      g("gmCreatures", "fa-solid fa-crown", ["npcSaveChoice", "legendaryResistance", "legendaryActions", "npcChoices"]),
       g("criticals", "fa-solid fa-burst", ["critMargin", "criticalMode", "criticalTable", "criticalNpc", "fumbleMode", "fumbleTable", "fumbleNpc"],
         { tag: "house", sub: { criticalTable: offIf("criticalMode", "standard", "maxDice"), criticalNpc: offIf("criticalMode", "standard"),
           fumbleTable: offIf("fumbleMode", "off"), fumbleNpc: offIf("fumbleMode", "off") } }),   // Core#26
@@ -57,7 +57,7 @@ export const SETTINGS_TABS = Object.freeze([
       g("weapons", "fa-solid fa-khanda", ["masteryRules", "sneakAttackMode", "savageAttackerMode"]),
       g("spellcasting", "fa-solid fa-hand-sparkles", ["somaticHands"]),   // §409
       g("potions", "fa-solid fa-flask", ["potionHealing"], { tag: "house" }),   // issue #31
-      g("rollAids", "fa-solid fa-star", ["portent", "heroicInspiration"])
+      g("rollAids", "fa-solid fa-star", ["portent", "heroicInspiration", "luckBeforeRoll"])
     ] },
   { id: "movement", icon: "fa-solid fa-shoe-prints",
     keys: ["climbSystem", "climbSystemButton", "altitude", "climbRules", "autoFall", "highJumpMenu", "fireSpread", "volumes", "clickToMove",
@@ -81,10 +81,10 @@ export const SETTINGS_TABS = Object.freeze([
     ],
     tools: [{ id: "factions", icon: "fa-solid fa-flag" }] },
   { id: "mouse", icon: "fa-solid fa-crosshairs",
-    keys: ["clickToAttack", "targetingMode", "fastAttack", "quickRolls", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner",
+    keys: ["clickToAttack", "targetingMode", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner",
       "closeSheetOnUse", "hitChance", "hitChancePlayers", "coverPreview", "attackLine", "attackLineMelee", "attackLineCurve", "attackLinePulse"],
     groups: [
-      g("clickAttack", "fa-solid fa-hand-pointer", ["clickToAttack", "fastAttack", "quickRolls", "ammoPrompt"]),
+      g("clickAttack", "fa-solid fa-hand-pointer", ["clickToAttack", "ammoPrompt"]),
       g("targeting", "fa-solid fa-crosshairs", ["targetingMode", "releaseTargets", "targetingBanner", "situationalCursor"]),
       g("hitChance", "fa-solid fa-percent", ["hitChance", "hitChancePlayers", "coverPreview", "attackLine", "attackLineMelee", "attackLineCurve", "attackLinePulse"],
         { sub: { attackLineMelee: offIf("attackLine", false), attackLineCurve: offIf("attackLine", false), attackLinePulse: offIf("attackLine", false) } }),   // §634
@@ -231,13 +231,6 @@ export function validateWindow(def) {
   if ( (tab !== undefined) && ((typeof tab !== "object") || (tab === null)) ) problems.push("tab: object expected");
   else if ( tab?.kind && !["settings", "workshop"].includes(tab.kind) ) problems.push("tab.kind: \"settings\" or \"workshop\" expected");
   return problems;
-}
-
-/** Does a setting match the search? Name and help, ignoring case and accents. */
-export function matchesQuery(query, ...texts) {
-  const fold = s => String(s ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const q = fold(query).trim();
-  return !q || fold(texts.join(" ")).includes(q);
 }
 
 /**
