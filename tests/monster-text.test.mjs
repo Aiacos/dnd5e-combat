@@ -293,6 +293,16 @@ describe("§461: self-teleportation of a monster ability, within the range of it
     expect(validateEntry({ teleport: rule })).toEqual([]);
   });
 
+  it("§884: false friends of the identifier « teleport » — a feature that casts a spell, or a text that moves someone else: no rule", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    expect(monsterSelfTeleport("<p>The creature casts a spell, requiring no components.</p>", [{ id: ID, type: "cast", range: { value: "60", units: "ft" } }])).toBeNull();
+    // Even beside a sentence that teleports: an activity that casts is not the jump.
+    expect(monsterSelfTeleport("<p>The creature teleports up to 60 feet to an unoccupied space it can see.</p>", [{ id: ID, type: "cast", range: { value: "60", units: "ft" } }])).toBeNull();
+    // Nothing is declared under the shared identifiers: a bearer is judged by its own sheet.
+    const { CONTENT } = await import("../module/scripts/content/index.mjs");
+    for ( const id of ["teleport", "fey-step"] ) expect(CONTENT[id]?.teleport, id).toBeUndefined();
+  });
+
   it("§884: a steed leaves with its rider, for a space of its rider's choice", async () => {
     const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
     const rule = monsterSelfTeleport("<p>The steed teleports, along with its rider, to an unoccupied space of your choice up to 60 feet away from itself.</p>",
