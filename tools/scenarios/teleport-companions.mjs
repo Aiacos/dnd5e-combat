@@ -36,7 +36,7 @@ export default {
     const to = await s.square(quasit, -5, 1);
     r = await s.use("gm", balor, [{ do: "button", on: "window", label: quasit.name }, { do: "click", ...aim, at: to }]);
     const offered = (r.notes ?? []).join(" ");
-    ctx.expect(!offered.includes(imp.name) && !offered.includes("Hostile demon"), `Balor: only the willing demon is offered (${offered})`);
+    ctx.expect(offered.includes(quasit.name) && !offered.includes(imp.name) && !offered.includes("Hostile demon"), `Balor: only the willing demon is offered (${offered})`);
     const gone = moved(before, await place(quasit.token));
     ctx.expect((gone.cols === -5) && (gone.rows === 1) && (r.jump?.cols === 0) && s.spent(r, "bonus"), `Balor: ${quasit.name} teleports ${JSON.stringify(gone)}, the Balor stays, one bonus action (${says(r)})`);
     for ( const c of [foe, imp, quasit, balor] ) await s.leave(c);

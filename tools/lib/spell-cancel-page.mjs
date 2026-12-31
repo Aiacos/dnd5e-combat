@@ -180,7 +180,7 @@ for ( const step of args.steps ?? [] ) {
   if ( !s && step.optional ) continue;
   if ( !s ) { out.stalled = step.do; break; }
   await pause(350);
-  // `args.alone`: a neighbour's own destination picker would take this click too, and move the caster by itself.
+  // args.alone: a neighbour's own destination picker would take this click too, and move the caster by itself.
   if ( args.alone ) neighbourPicker += await disarmNeighbour();
   if ( step.do === "submit" ) {
     const app = rendered().find(a => a instanceof UsageDialog);
