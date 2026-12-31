@@ -19,6 +19,7 @@ import { suppliesTemplate, withTemplate } from "../adapter/areas/template.mjs";
 import { carriedLightOf } from "../adapter/vision/carried-lights.mjs";
 import { placeFirst, castPlaced } from "../runtime/areas/placed-first.mjs";
 import { lineDashOf } from "../runtime/engine/actions.mjs";
+import { groundPlacedOnUse } from "../runtime/items/scatter.mjs";
 import { holdUsage, endUsage } from "../runtime/engine/lifecycle.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, log } from "../runtime/shared.mjs";
@@ -69,8 +70,11 @@ export function areaPlacedFirst(activity, usageConfig) {
   const ours = usageConfig?.[MODULE_ID] ?? {};
   const supplied = suppliedAtPoint(activity);
   const template = (supplied ? withTemplate(activity) : activity)?.target?.template;
+  // An item thrown on the ground (§188): its area is placed on use although dnd5e plans none (runtime/items/scatter.mjs).
+  const ground = groundPlacedOnUse(activity, usageConfig);
   return placesFirst({
-    planned: usageConfig?.create?.measuredTemplate === true, supplied, declined: usageConfig?.create?.measuredTemplate === false,
+    planned: (usageConfig?.create?.measuredTemplate === true) || ground, supplied,
+    declined: !ground && (usageConfig?.create?.measuredTemplate === false),
     shape: !!CONFIG.DND5E?.areaTargetTypes?.[template?.type]?.template,
     placed: !!ours.placed, aimed: !!ours.aimed, confirmed: !!ours.confirmed,
     // What the engine places or replaces itself: on its user (§47), at a teleportation's arrival (§463), a carried light (§254), a rush (§57).
@@ -107,7 +111,8 @@ export function placeThenCast(activity, [usageConfig, dialogConfig, messageConfi
     if ( !chosen ) return void endUsage(activity, "cancelled");
     const next = [chosen.config, noDialog(dialogConfig), messageConfig];
     // The « Place Measured Template » box unticked in dnd5e's window: cast with no area, as dnd5e does.
-    if ( !supplied && (chosen.config.create?.measuredTemplate !== true) ) return launch(() => castPlaced(activity, next, null));
+    const ground = groundPlacedOnUse(activity, chosen.config);
+    if ( !supplied && !ground && (chosen.config.create?.measuredTemplate !== true) ) return launch(() => castPlaced(activity, next, null));
     const scaled = await scaledFor(activity, chosen.config);
     const placed = await tools.aside(activity, () => placeFirst(supplied ? withTemplate(scaled) : scaled));
     if ( !placed ) {

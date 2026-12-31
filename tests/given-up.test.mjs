@@ -1,11 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { summonOutcome, teleportOutcome, closedRollWindow } from "../module/scripts/core/engine/given-up.mjs";
+import { summonOutcome, teleportOutcome, closedRollWindow, appliedOnceUsed, nothingRolledYet } from "../module/scripts/core/engine/given-up.mjs";
 
 describe("a paid use given up where dnd5e only asks after the payment (issue #532, owner 2026-12-30)", () => {
   it("a summon whose creature was placed nowhere is erased; placed, it is applied", () => {
     expect(summonOutcome({ summons: true, placed: 0, card: true })).toBe("erase");
     expect(summonOutcome({ summons: true, placed: 1, card: true })).toBe("applied");
     expect(summonOutcome({ summons: true, placed: 3, card: true })).toBe("applied");
+  });
+
+  it("a summon by challenge rating whose creature was not chosen in dnd5e's browser is erased", () => {
+    expect(summonOutcome({ summons: true, placed: null, notChosen: true, card: true })).toBe("erase");
+    expect(summonOutcome({ summons: true, placed: 1, notChosen: true, card: true })).toBe("applied");
   });
 
   it("opposite: a placement handed over to another listener, or a use with no card, is not given up", () => {
@@ -43,5 +48,33 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(closedRollWindow({ action: true, pending: true, rolled: true })).toBe("ignore");
     expect(closedRollWindow({ action: false, pending: true })).toBe("ignore");
     expect(closedRollWindow({ action: true, pending: false })).toBe("applied");
+  });
+
+  it("opposite: the window of a ray the engine chained for a spell already cast erases nothing", () => {
+    expect(closedRollWindow({ action: true, pending: true, chained: true })).toBe("applied");
+  });
+
+  it("opposite: a use made without DAS is dnd5e's alone", () => {
+    expect(closedRollWindow({ action: true, pending: true, vanilla: true })).toBe("ignore");
+  });
+
+  it("a use with no die rolled and no record of the engine is still before any roll", () => {
+    expect(nothingRolledYet()).toBe(true);
+    expect(nothingRolledYet({ resolution: { targets: [{ save: { total: null } }] } })).toBe(true);
+  });
+
+  it("opposite: a die rolled on this screen, a roll in the chat or the engine's record — the use is past « before any roll »", () => {
+    expect(nothingRolledYet({ noted: true })).toBe(false);
+    expect(nothingRolledYet({ rollInChat: true })).toBe(false);
+    expect(nothingRolledYet({ resolution: { attack: { total: 12 } } })).toBe(false);
+    expect(nothingRolledYet({ resolution: { damageRoll: {} } })).toBe(false);
+    expect(nothingRolledYet({ resolution: { targets: [{ save: { total: 9 } }] } })).toBe(false);
+  });
+
+  it("a use whose area is on the scene is applied as soon as it has its card", () => {
+    expect(appliedOnceUsed({ placed: 1 })).toBe(true);
+    expect(appliedOnceUsed({ templates: 2 })).toBe(true);
+    expect(appliedOnceUsed({ placed: 0, templates: 0 })).toBe(false);
+    expect(appliedOnceUsed()).toBe(false);
   });
 });

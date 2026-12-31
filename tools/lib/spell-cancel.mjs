@@ -16,7 +16,7 @@ const SPELLS = ["Fog Cloud", "Bless", "Fireball", "Hypnotic Pattern", "Fire Stor
  * Plays the table: each cast of `only` (all when empty) on each side of `sides` ("gm", "player"), given up or confirmed as its row says.
  * « Arène des refus », in combat on the Mage des refus's turn, who concentrates on Fog Cloud (an area) or on Bless (effects).
  */
-export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["spells"] }={}) {
+export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["spells"], verbose=false }={}) {
   const k = await setUp(ctx, ["Mage des refus", "Mannequin des refus", "Clerc des refus", "Guerrier des refus"], { settings: { reactionPrompts: "off", ...(groups.includes("charges") ? { potionHealing: true } : {}) } });
   if ( !k ) return;
   const [mage, dummy, cleric, fighter] = k.tokens;
@@ -27,7 +27,7 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
   const at = (cols, rows=0) => ({ x: centre.x + (cols * g), y: centre.y + (rows * g) });
 
   await setSlots(ctx, mage, SLOTS);
-  const lent = await k.gm(LEND, { token: mage.id, spells: SPELLS });
+  const lent = await k.gm(LEND, { token: mage.id, spells: SPELLS, charges: groups.includes("charges") });
   ctx.restore(() => k.gm(`const a = canvas.scene.tokens.get(args.token)?.actor; const ids = args.ids.filter(id => a?.items.get(id));
     if ( ids.length ) await a.deleteEmbeddedDocuments("Item", ids); return true;`, { token: mage.id, ids: Object.values(lent?.items ?? {}) }).catch(() => {}));
   if ( lent?.missing?.length ) ctx.log(`not found in the compendiums: ${lent.missing.join(", ")}`);
@@ -57,6 +57,10 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
     return keep;
   };
 
+  // The automatic roll table (#455, world settings): does dnd5e's roll window show? Each cast that depends on it fixes it.
+  const attackWindows = { autoRollAttackPlayers: false, autoRollAttackNpc: false };
+  const attackAlone = { autoRollAttackPlayers: true, autoRollAttackNpc: true };
+  const damageWindows = { damageFlow: "click" };
   const point = at(8);
   const cancelAtPlacement = [{ do: "escape", on: "area placement" }];
   // The place, then « Use anyway » when the engine questions it (range, clear path: asked before the use is paid).
@@ -102,13 +106,19 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
         steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }] }
     ] },
     // Observed only: every dart is chosen, the damage window then belongs to the engine (§556) — what its closing does is noted.
-    { id: "missile-window", item: "Magic Missile", slot: "spell2", kind: "projectiles, roll windows shown", settings: { quickRolls: false }, tries: [
+    { id: "missile-window", item: "Magic Missile", slot: "spell2", kind: "projectiles, roll windows shown", world: damageWindows, tries: [
       { how: "bar", where: "every dart chosen, damage window closed (OBSERVED)", observe: true, settle: 6000,
         steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id },
           { do: "escape", on: "roll window", ms: 9000 }] }
     ] },
     { id: "ray", item: "Scorching Ray", slot: "spell2", kind: "projectiles with attack rolls", tries: [
       { how: "bar", where: "after one ray, Escape", steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "escape", on: "aim" }] }
+    ] },
+    // The first ray is rolled: the spell is cast. The window of a later ray, which the engine chains itself, takes nothing back.
+    { id: "ray-windows", item: "Scorching Ray", slot: "spell2", kind: "projectiles with attack rolls, roll windows shown", world: attackWindows, tries: [
+      { how: "bar", where: "CONFIRMED (first ray rolled, the window of the second closed)", confirm: { slot: "spell2" }, settle: 5000,
+        steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id }, { do: "pick", on: "aim", token: dummy.id },
+          { do: "roll", on: "roll window", ms: 9000, after: 2500 }, { do: "close", on: "roll window", ms: 15000 }] }
     ] },
     { id: "bless", item: "Bless", slot: "spell1", kind: "group, concentration", tries: [
       { how: "bar", where: "after one creature, Escape", steps: [{ do: "pick", on: "aim", token: cleric.id }, { do: "escape", on: "aim" }] },
@@ -120,7 +130,7 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
       { how: "bar", where: "aim, Escape", steps: [{ do: "escape", on: "aim" }] },
       { how: "bar", where: "aim, right click", steps: [{ do: "rightclick", on: "aim" }] }
     ] },
-    { id: "bolt", item: "Witch Bolt", slot: "spell1", kind: "spell attack, concentration", settings: { quickRolls: false, fastAttack: false }, tries: [
+    { id: "bolt", item: "Witch Bolt", slot: "spell1", kind: "spell attack, concentration", world: attackWindows, tries: [
       { how: "bar", where: "aim, Escape", steps: [{ do: "escape", on: "aim" }] },
       { how: "bar", where: "attack roll window, right click", steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "rightclick", on: "roll window", at: at(-4, -3) }] },
       { how: "bar", where: "attack roll window closed", steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "close", on: "roll window" }] },
@@ -129,7 +139,7 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
         steps: [{ do: "pick", on: "aim", token: dummy.id }, { do: "roll", on: "roll window" }] }
     ] },
     // The same spell as the bar plays it by default: the attack is rolled at the click on the target, nothing is left to give up.
-    { id: "bolt-quick", item: "Witch Bolt", slot: "spell1", kind: "spell attack, concentration, rolls without window", tries: [
+    { id: "bolt-quick", item: "Witch Bolt", slot: "spell1", kind: "spell attack, concentration, rolls without window", world: attackAlone, tries: [
       { how: "bar", where: "CONFIRMED (target clicked)", confirm: { slot: "spell1", concentration: true }, settle: 9000, steps: [{ do: "pick", on: "aim", token: dummy.id }] }
     ] },
     { id: "summon", item: "Summon Beast", slot: "spell2", kind: "summon, concentration", tries: [
@@ -171,7 +181,7 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
       { how: "sheet", where: "placement, Escape", steps: cancelAtPlacement },
       { how: "bar", where: "CONFIRMED", confirm: { uses: true }, steps: placeAndConfirm, settle: 9000 }
     ] },
-    ...moreCasts({ at, mage, dummy, placeAndConfirm })
+    ...moreCasts({ at, dummy, placeAndConfirm, attackWindows, attackAlone, damageWindows })
   ];
 
   /**
@@ -235,18 +245,25 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
     const old = cast.old ?? "Fog Cloud";
     await pileUp(cast.pile);
     await hold(old);
+    const world = {};
+    for ( const [key, value] of Object.entries(cast.world ?? {}) ) world[key] = (await ctx.engine("setting", { key, value })).before;
+    if ( cast.world ) await pause(400);   // the player's client hears the world settings
     const args = { scene: k.sceneId, token: mage.id, item: id(cast.item), how: attempt.how, slot: (attempt.how === "bar") ? (cast.slot ?? null) : null,
       steps: attempt.steps, watch: [mage.id, dummy.id, cleric.id, fighter.id], settings: cast.settings ?? {}, settle: attempt.settle ?? 3000, panDx: 5 * g };
     const run = (side === "gm") ? launched(args) : ctx.asPlayer(PROBE, args);
     const r = await run.catch(err => ({ error: String(err?.message ?? err).slice(0, 200) }));
+    for ( const [key, value] of Object.entries(world) ) await ctx.engine("setting", { key, value }).catch(err => ctx.log(`setting ${key} not put back: ${err?.message ?? err}`));
     const label = `${side === "gm" ? "GM" : "player"} · ${cast.item} (${cast.kind}) · ${attempt.how} · ${attempt.where}`;
     if ( !r || r.error ) { ctx.expect(false, `${label}: ${r?.error ?? "no answer"}`); table.push({ side, cast: cast.id, label, error: r?.error ?? "no answer" }); return; }
     const costs = costsOf(r.before, r.after, { names });
     const row = { side, cast: cast.id, label, seen: r.seen, costs, left: r.left, returned: r.returned ?? "pending", notes: r.notes ?? [] };
     table.push(row);
     ctx.log(`${label}\n        opened: ${r.seen.join(" → ") || "nothing"}${r.left ? ` · left open: ${r.left}` : ""} · use() ${row.returned} · ${Math.round((r.ms ?? 0) / 1000)} s${r.areas?.length ? ` · area(s): ${r.areas.join(", ")}` : ""}${r.notes?.length ? ` · ${r.notes.join(" · ")}` : ""}\n        cost: ${costs.join("; ") || "nothing"}`);
+    if ( r.neighbourPicker ) ctx.log(`        ⚠ a third-party animation left a destination picker of its own armed after this cast (the next click on the scene would have moved the caster): skipped by the scenario`);
     const failed = r.stalled || (!attempt.confirm && !attempt.observe && costs.length);
-    if ( (failed || attempt.observe) && r.said?.length ) ctx.log(`        console:\n${r.said.map(line => `          ${line}`).join("\n")}`);
+    const stray = costs.filter(line => /the caster moved/.test(line) || (!/attack/.test(cast.kind) && /struckWith/.test(line)));
+    // The console of the cast under a row that fails, is only observed, or whose click did something else.
+    if ( (failed || attempt.observe || verbose || (attempt.confirm && stray.length)) && (r.said?.length || r.notes?.length) ) ctx.log(`        notes: ${(r.notes ?? []).join(" | ") || "none"}\n        console:\n${(r.said ?? []).map(line => `          ${line}`).join("\n")}`);
     if ( attempt.observe ) return;
     if ( r.stalled ) { ctx.expect(false, `${label}: the step « ${r.stalled} » found nothing open (${r.seen.at(-1)})`); return; }
     // The dynamic stack: unfolded in an aim (a creature of the pile is what is aimed at), never while an area or a creature is placed.
@@ -273,7 +290,6 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
     const spend = c.spend ?? "action";
     ctx.expect((r.after.budget?.[spend] ?? 0) < (r.before.budget?.[spend] ?? 1), `${label}: the ${spend === "bonus" ? "Bonus Action" : "Action"} is spent (${JSON.stringify(r.before.budget?.[spend])} → ${JSON.stringify(r.after.budget?.[spend])})`);
     // The click that places or aims does nothing else: the caster has not walked, and no attack of its own left with it.
-    const stray = costs.filter(line => /the caster moved/.test(line) || (!/attack/.test(cast.kind) && /struckWith/.test(line)));
     ctx.expect(!stray.length, `${label}: the click does nothing else (${stray.join("; ") || "no move, no stray attack"})`);
   };
 

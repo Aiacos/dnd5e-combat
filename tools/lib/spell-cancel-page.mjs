@@ -59,8 +59,19 @@ const press = async key => {
   await pause(500);
 };
 
+// A third-party animation may wait for a destination of its own (seen with Boss Loot FX's teleport, at Misty Step: a token preview,
+// a click listener on the scene, the view's oncontextmenu); a teleport given up with Escape leaves it armed, and the next click on
+// the scene would move the caster. Not the engine's: skipped here as its right click would, between two casts, and told.
+const disarmNeighbour = async () => {
+  const skip = canvas.app.view.oncontextmenu;
+  if ( (typeof skip !== "function") || canvas.tokens._placementContext ) return 0;
+  await bounded(Promise.resolve(skip(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }))).catch(() => null));
+  return 1;
+};
+let neighbourPicker = 0;
 // A clean slate: nothing left open by a former cast on this client.
 const sweep = async keep => {
+  neighbourPicker += await disarmNeighbour();
   if ( api.ui.targeting?.() ) await press("Escape");
   canvas.regions._cancelPlacement?.();
   canvas.tokens._cancelPlacement?.();
@@ -143,6 +154,10 @@ const going = (args.how === "bar")
   : activity.use({ event });
 Promise.resolve(going).then(r => { out.returned = r ? "used" : "nothing"; out.message = r?.message?.id ?? null; }, err => { out.returned = "error: " + String(err?.message ?? err).slice(0, 160); });
 
+// Who moves the caster during this cast, if anyone (a request of this client may be carried out from the GM's).
+const moved = Hooks.on("updateToken", (doc, changes, _options, userId) => {
+  if ( (doc.id === tok.id) && (("x" in changes) || ("y" in changes)) ) out.notes.push("caster moved by " + (game.users.get(userId)?.name ?? userId));
+});
 for ( const step of args.steps ?? [] ) {
   const s = await waitFor(step.on ?? null, step.ms ?? 7000);
   out.seen.push(s ?? ("nothing open (expected " + (step.on ?? "anything") + ")"));
@@ -214,7 +229,9 @@ const after = snapshot();
 const cell = canvas.grid.size;
 out.areas = canvas.scene.regions.filter(r => !before.regions.includes(r.id)).map(r => r.name + " @ " + r.shapes.map(sh =>
   "(" + Math.round(((sh.x ?? sh.points?.[0] ?? 0) - tok.center.x) / cell) + "," + Math.round(((sh.y ?? sh.points?.[1] ?? 0) - tok.center.y) / cell) + ")").join(" "));
+Hooks.off("updateToken", moved);
 await sweep(known);
+out.neighbourPicker = neighbourPicker;
 for ( const [key, value] of Object.entries(former) ) if ( game.settings.get(ID, key) !== value ) await game.settings.set(ID, key, value);
 for ( const level of Object.keys(consoles) ) console[level] = consoles[level];
 return { ...out, said: out.said.slice(-25), before, after, ms: Date.now() - started };`;
@@ -339,9 +356,12 @@ const monsters = game.packs.get("dnd-monster-manual.actors");
 const mouther = monsters?.index.find(e => e.name === "Gibbering Mouther");
 const spittle = mouther ? (await monsters.getDocument(mouther._id)).items.find(i => /Blinding Spittle/.test(i.name)) : null;
 if ( spittle ) await give("Blinding Spittle", spittle); else out.missing.push("Blinding Spittle");
-// What is counted otherwise than by a slot: arrows, a potion, a scroll, the uses of a class feature.
+// What is counted otherwise than by a slot: arrows, a potion, a scroll, the uses of a class feature. Only for the rows that use them:
+// a bow in hand leaves no free hand for the Somatic component of the spells of the other rows.
+if ( !args.charges ) return out;
 const phb = { equipment: game.packs.get("dnd-players-handbook.equipment"), classes: game.packs.get("dnd-players-handbook.classes") };
 for ( const [pack, name, system] of [["equipment", "Longbow", { proficient: 1 }], ["equipment", "Arrows", { quantity: 20 }], ["equipment", "Potion of Healing", { quantity: 5 }],
+  ["equipment", "Caltrops", { quantity: 5 }],
   ["classes", "Second Wind", { uses: { max: "3", spent: 0 } }]] ) {
   const entry = phb[pack]?.index.find(e => e.name === name);
   if ( entry ) await give(name, await phb[pack].getDocument(entry._id), system); else out.missing.push(name);
@@ -349,4 +369,11 @@ for ( const [pack, name, system] of [["equipment", "Longbow", { proficient: 1 }]
 const fireball = spells?.index.find(e => e.name === "Fireball");
 const scroll = fireball ? await dnd5e.documents.Item5e.createScrollFromCompendiumSpell(fireball.uuid, { dialog: false }).catch(() => null) : null;
 if ( scroll ) await give("Spell Scroll", scroll, { quantity: 5 }); else out.missing.push("Spell Scroll");
+// A summon by challenge rating (no such activity in the packs read here): dnd5e asks which creature in its compendium browser, after the payment.
+const cr = foundry.utils.randomID();
+const [beast] = await actor.createEmbeddedDocuments("Item", [{ name: "Call a Beast (test)", type: "feat", img: "icons/svg/pawprint.svg",
+  system: { uses: { max: "3", spent: 0 }, activities: { [cr]: { _id: cr, type: "summon", activation: { type: "action" },
+    consumption: { targets: [{ type: "itemUses", value: "1" }] }, summon: { mode: "cr" },
+    profiles: [{ _id: foundry.utils.randomID(), count: "1", cr: "1", types: ["beast"] }] } } } }]);
+out.items["Call a Beast (test)"] = beast.id;
 return out;`;

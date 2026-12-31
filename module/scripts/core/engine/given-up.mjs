@@ -11,13 +11,15 @@ const TELEPORT_ONLY = new Set(["teleport", "utility"]);
  * A summon's use has just finished.
  * @param {object} use
  * @param {boolean} use.summons    A summon activity that was to place its creatures.
- * @param {number|null} use.placed How many creatures were placed; null when the placement was handed over to another listener.
+ * @param {number|null} use.placed How many creatures were placed; null when dnd5e's placement returned nothing at all.
+ * @param {boolean} use.notChosen  dnd5e asked which creature to summon (its compendium browser, summon by challenge rating) and got
+ *                                 no answer. Without it, a placement that returned nothing was handed over to another listener.
  * @param {boolean} use.card       The use has its card.
  * @returns {"erase"|"applied"|"ignore"}
  */
-export function summonOutcome({ summons=false, placed=null, card=false }={}) {
+export function summonOutcome({ summons=false, placed=null, notChosen=false, card=false }={}) {
   if ( !summons ) return "ignore";
-  return ((placed === 0) && card) ? "erase" : "applied";
+  return (((placed === 0) || ((placed === null) && notChosen)) && card) ? "erase" : "applied";
 }
 
 /**
@@ -41,9 +43,38 @@ export function teleportOutcome({ done=false, onScene=false, card=false, type=""
  * @param {boolean} win.rolled   The roll was made: the roll's own hooks settle the use.
  * @param {boolean} win.byDelay  Closed by the table's delay, not by its user: the card keeps its roll button.
  * @param {boolean} win.pending  The use has a card with no die yet.
+ * @param {boolean} win.chained  That card is one the engine chained itself for a use already applied (the next ray of a spell).
+ * @param {boolean} win.vanilla  The use was made « without DAS »: dnd5e's alone.
  * @returns {"erase"|"applied"|"ignore"}
  */
-export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false }={}) {
-  if ( !action || engine || rolled ) return "ignore";
-  return (byDelay || !pending) ? "applied" : "erase";
+export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false, chained=false, vanilla=false }={}) {
+  if ( !action || engine || rolled || vanilla ) return "ignore";
+  return (byDelay || !pending || chained) ? "applied" : "erase";
+}
+
+/**
+ * Is a use still « before any roll »: no die of it rolled, nothing of it on the scene? The engine's record (`resolution`) is not
+ * written at every automation level, and comes later on a player's screen: what this screen saw, and the rolls the chat holds for
+ * the card, count as much.
+ * @param {object} use
+ * @param {boolean} use.noted      This screen noted the use as applied (a die rolled here, an area placed).
+ * @param {boolean} use.rollInChat A roll attached to the card is in the chat.
+ * @param {object|null} use.resolution  The engine's record on the card, if any.
+ * @returns {boolean}
+ */
+export function nothingRolledYet({ noted=false, rollInChat=false, resolution=null }={}) {
+  if ( noted || rollInChat ) return false;
+  if ( !resolution ) return true;
+  return !resolution.attack && !resolution.damageRoll && !resolution.targets?.some(t => t.save && (t.save.total !== null));
+}
+
+/**
+ * Is a paid use applied as soon as it has its card, whatever is still asked? An area placed before the payment is on the scene.
+ * @param {object} use
+ * @param {number} use.placed     Regions placed before the payment (runtime/areas/placed-first.mjs).
+ * @param {number} use.templates  Areas dnd5e placed itself after the payment.
+ * @returns {boolean}
+ */
+export function appliedOnceUsed({ placed=0, templates=0 }={}) {
+  return (placed > 0) || (templates > 0);
 }

@@ -3,7 +3,7 @@
  * payment, so that nothing could be asked first:
  *
  *  - the place of a summoned creature (`SummonActivity#_finalizeUsage` → `placeSummons`, documents/activity/summon.mjs): placed
- *    nowhere (Escape, right click), the use is erased;
+ *    nowhere (Escape, right click), or no creature chosen in dnd5e's browser (a summon by challenge rating), the use is erased;
  *  - the arrival of a teleportation of the caster (runtime/movement/teleport.mjs, after the card): aiming given up, the use is erased;
  *  - the roll window of the use itself (`_triggerSubsequentActions`: attack, damage): closed without rolling — Escape, its cross,
  *    or the engine's right click (§15.1) —, the use is erased.
@@ -14,9 +14,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { summonOutcome, teleportOutcome, closedRollWindow } from "../../core/engine/given-up.mjs";
+import { summonOutcome, teleportOutcome, closedRollWindow, appliedOnceUsed } from "../../core/engine/given-up.mjs";
 import { closedByTheDelay } from "../../adapter/table/dialogs.mjs";
-import { cancelUsage, pendingUsageOf } from "./cancel.mjs";
+import { isVanilla } from "../../adapter/table/vanilla-state.mjs";
+import { cancelUsage, pendingUsageOf, latestUsageOf, noteApplied } from "./cancel.mjs";
 import { settleFormer } from "../spells/former-concentration.mjs";
 import { teleportSelf } from "../movement/teleport.mjs";
 import { route } from "../router.mjs";
@@ -24,14 +25,37 @@ import { log } from "../shared.mjs";
 
 const failed = what => err => log(`${what}: the use given up was not erased`, err);
 
+/**
+ * The summons by challenge rating whose placement began on this client (activity uuid → was dnd5e's compendium browser shown?):
+ * `placeSummons` returns nothing both when a listener refuses `dnd5e.preSummon` to place by itself, and when the browser
+ * (`queryActor`, documents/activity/summon.mjs:241) is closed with no creature chosen. Only the second is given up.
+ */
+const choosing = new Map();
+
+/** `dnd5e.preSummon`, after every listener of the engine: none took the placement over. */
+function onPreSummon(activity) {
+  if ( activity?.uuid && (activity.summon?.mode === "cr") ) choosing.set(activity.uuid, false);
+}
+
+function onBrowserShown() {
+  for ( const uuid of choosing.keys() ) choosing.set(uuid, true);
+}
+
 /** `dnd5e.postUseActivity`: a summon whose creature was placed nowhere is given up; placed, it is applied. */
 function onPostUse(activity, usageConfig, results) {
-  // `summoned` undefined: the placement was handed over (`dnd5e.preSummon` refused by a listener that places itself) — not given up.
+  // An area on the scene: the use is applied, whatever roll window the card opens later.
+  if ( appliedOnceUsed({ placed: usageConfig?.[MODULE_ID]?.placed?.regions?.length ?? 0, templates: results?.templates?.length ?? 0 }) ) {
+    noteApplied(results?.message);
+  }
+  // `summoned` undefined: the placement was handed over (`dnd5e.preSummon` refused by a listener that places itself) — not given
+  // up; or dnd5e's browser was closed with no creature chosen — given up.
+  const notChosen = choosing.get(activity?.uuid) === true;
+  choosing.delete(activity?.uuid);
   const outcome = summonOutcome({ summons: !!results && (activity?.type === "summon") && !!usageConfig?.create?.summons,
-    placed: Array.isArray(results?.summoned) ? results.summoned.length : null, card: !!results?.message });
+    placed: Array.isArray(results?.summoned) ? results.summoned.length : null, notChosen, card: !!results?.message });
   if ( outcome === "ignore" ) return;
   if ( outcome === "applied" ) return void settleFormer(activity, true).catch(failed(activity.item?.name));
-  log(`${activity.item?.name}: no creature placed, the use is given up`);
+  log(`${activity.item?.name}: no creature ${notChosen ? "chosen" : "placed"}, the use is given up`);
   cancelUsage(results.message).catch(failed(activity.item?.name));
 }
 
@@ -61,13 +85,20 @@ function onRollWindowClosed(app) {
   const message = action ? pendingUsageOf(activity) : null;
   // Rolled: `dnd5e.rollAttack` / `rollDamage` settle it. Closed by the table's delay: the card keeps its roll button, the use stands.
   const outcome = closedRollWindow({ action, engine: !!app?.config?.[MODULE_ID]?.dialog, rolled: !!app?.rolls?.length,
-    byDelay: closedByTheDelay(app), pending: !!message });
+    byDelay: closedByTheDelay(app), pending: !!message, chained: !!message?.getFlag(MODULE_ID, "projectileOf"),
+    vanilla: action && (isVanilla(app.config) || isVanilla(message)) });
   if ( outcome === "ignore" ) return;
   if ( outcome === "applied" ) return void settleFormer(activity, true).catch(failed(activity.item.name));
   cancelUsage(message).catch(failed(activity.item.name));
 }
 
 export function registerGivenUp() {
+  route("dnd5e.preSummon", onPreSummon, { label: "summon by challenge rating: its choice not followed" });
+  route("renderCompendiumBrowser", onBrowserShown, { label: "summon by challenge rating: its browser not seen" });
   route("dnd5e.postUseActivity", onPostUse, { label: "summon given up: use not erased" });
   route("closeRollConfigurationDialog", onRollWindowClosed, { label: "roll window closed: use not erased" });
+  // A die is rolled on this client: the use it belongs to is applied (the engine's own record comes later, and not at every level).
+  const rolled = (_rolls, { subject }={}) => { if ( subject?.uuid ) noteApplied(latestUsageOf(subject)); };
+  route("dnd5e.rollAttack", rolled, { label: "attack rolled: use not noted as applied" });
+  route("dnd5e.rollDamage", rolled, { label: "damage rolled: use not noted as applied" });
 }

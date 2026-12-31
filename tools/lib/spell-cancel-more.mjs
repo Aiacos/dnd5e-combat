@@ -13,23 +13,23 @@
  * @param {(cols: number, rows?: number) => {x: number, y: number}} with.at  A point of the scene, in squares from the caster.
  * @param {object} with.dummy   The creature aimed at (the bottom of the pile in the group "stack").
  * @param {object[]} with.placeAndConfirm  The steps that place an area and force the engine's question about the place.
+ * @param {object} with.attackWindows  World settings: the attack roll's window shows. `attackAlone`: it does not.
+ * @param {object} with.damageWindows  World settings: the damage and healing rolls' window shows.
  * @returns {object[]}  Casts, as tools/lib/spell-cancel.mjs plays them.
  */
-export function moreCasts({ at, dummy, placeAndConfirm }) {
-  // Every roll window shown: the attack is not rolled at the click, the healing not at the use.
-  const windows = { quickRolls: false, fastAttack: false };
+export function moreCasts({ at, dummy, placeAndConfirm, attackWindows, attackAlone, damageWindows }) {
   const pile = { stackUnfold: true };
   const target = { do: "pick", on: "aim", token: dummy.id };
   const escapeAtPlacement = [{ do: "escape", on: "area placement" }];
   return [
-    { id: "bow", group: "charges", item: "Longbow", kind: "weapon attack, one arrow per attack", settings: windows, tries: [
+    { id: "bow", group: "charges", item: "Longbow", kind: "weapon attack, one arrow per attack", world: attackWindows, tries: [
       { how: "bar", where: "aim, Escape", steps: [{ do: "escape", on: "aim" }] },
       { how: "bar", where: "attack roll window, right click", steps: [target, { do: "rightclick", on: "roll window", at: at(-4, -3) }] },
       { how: "bar", where: "attack roll window closed", steps: [target, { do: "close", on: "roll window" }] },
       { how: "sheet", where: "attack roll window closed", steps: [target, { do: "close", on: "roll window" }] },
       { how: "bar", where: "CONFIRMED (attack rolled in its window)", confirm: { quantity: "Arrows" }, settle: 9000, steps: [target, { do: "roll", on: "roll window" }] }
     ] },
-    { id: "bow-quick", group: "charges", item: "Longbow", kind: "weapon attack, one arrow per attack, rolls without window", tries: [
+    { id: "bow-quick", group: "charges", item: "Longbow", kind: "weapon attack, one arrow per attack, rolls without window", world: attackAlone, tries: [
       { how: "bar", where: "aim, right click", steps: [{ do: "rightclick", on: "aim" }] },
       { how: "bar", where: "CONFIRMED (target clicked)", confirm: { quantity: "Arrows" }, settle: 9000, steps: [target] }
     ] },
@@ -49,7 +49,19 @@ export function moreCasts({ at, dummy, placeAndConfirm }) {
       { how: "bar", where: "placement, right click", steps: [{ do: "rightclick", on: "area placement" }] },
       { how: "bar", where: "CONFIRMED", confirm: { quantity: "Spell Scroll" }, steps: placeAndConfirm, settle: 9000 }
     ] },
-    { id: "wind", group: "charges", item: "Second Wind", kind: "class feature with uses", settings: windows, tries: [
+    // An item thrown on the ground: dnd5e plans no placement for it (`target.prompt` false), the engine places its area on use (§188).
+    { id: "caltrops", group: "charges", item: "Caltrops", kind: "item thrown on the ground, its area placed on use", tries: [
+      { how: "bar", where: "placement, Escape", steps: escapeAtPlacement },
+      { how: "sheet", where: "placement, Escape", steps: escapeAtPlacement },
+      { how: "bar", where: "placement, right click", steps: [{ do: "rightclick", on: "area placement" }] },
+      { how: "bar", where: "CONFIRMED", confirm: { quantity: "Caltrops" }, steps: placeAndConfirm, settle: 9000 }
+    ] },
+    // A summon by challenge rating: dnd5e asks which creature in its compendium browser once the use is paid.
+    { id: "summon-cr", group: "charges", item: "Call a Beast (test)", kind: "summon by challenge rating, uses", tries: [
+      { how: "bar", where: "creature not chosen (browser closed)", steps: [{ do: "submit", on: "level window", optional: true, ms: 3000 }, { do: "close", on: "^window", ms: 12000 }] },
+      { how: "sheet", where: "creature not chosen (browser closed)", steps: [{ do: "submit", on: "level window", optional: true, ms: 3000 }, { do: "close", on: "^window", ms: 12000 }] }
+    ] },
+    { id: "wind", group: "charges", item: "Second Wind", kind: "class feature with uses", world: damageWindows, tries: [
       { how: "bar", where: "healing roll window closed", steps: [{ do: "close", on: "roll window" }] },
       { how: "bar", where: "healing roll window, right click", steps: [{ do: "rightclick", on: "roll window", at: at(-4, -3) }] },
       { how: "bar", where: "CONFIRMED (healing rolled in its window)", confirm: { uses: true, spend: "bonus" }, settle: 9000, steps: [{ do: "roll", on: "roll window" }] }

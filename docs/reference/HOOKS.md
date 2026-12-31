@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-186 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+187 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -1059,6 +1059,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.preSummon`
 
 1. summon on targets: handed to a neighbouring module _(stop)_
+2. summon by challenge rating: its choice not followed
 
 ### `dnd5e.preSummonToken`
 
@@ -1141,8 +1142,9 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.rollAttack`
 
 1. former concentration: not ended at the attack roll
-2. empowerment not consumed
-3. natural 1: attack not read
+2. attack rolled: use not noted as applied
+3. empowerment not consumed
+4. natural 1: attack not read
 
 ### `dnd5e.rollAttackV2`
 
@@ -1154,6 +1156,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.rollDamage`
 
 1. former concentration: not ended at the damage roll
+2. damage rolled: use not noted as applied
 
 ### `dnd5e.rollDeathSave`
 
@@ -1433,6 +1436,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `renderCombatTracker`
 
 1. budget in the tracker
+
+### `renderCompendiumBrowser`
+
+1. summon by challenge rating: its browser not seen
 
 ### `renderD20RollConfigurationDialog`
 

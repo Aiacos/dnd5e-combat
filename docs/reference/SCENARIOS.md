@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1053 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1057 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -173,6 +173,7 @@ la sélection sans rien jouer.
 | `chance-sauvegarde` |  | §15.3 | calcul = vrai jet, Bénédiction, échec d'office |
 | `chance-tenebreux` |  | §38 | 1d10 ajouté à une sauvegarde ratée |
 | `chance-toucher-joueurs` | Arène des refus |  | pourcentage et CA, pourcentage, avantage et désavantage seuls, rien (#247) |
+| `charge-cancel-costs-nothing` | Arène des refus |  | arrows, potion, scroll, feature uses: nothing is counted before the use is applied; confirmed, counted once (GM and player) |
 | `charge-size-limit` |  | §18.8 | Boar's Gore: no charge variant against a Large target (PR #260) |
 | `chat-follows-damage-player` |  |  | Core#524, player side: the player's chat log follows the GM's card, and stays put when scrolled up |
 | `chat-follows-damage` |  |  | Core#524: the chat log follows when a posted card grows, and stays put when scrolled up |
@@ -940,6 +941,9 @@ la sélection sans rien jouer.
 | `sous-classes-ravenloft` |  | §95 §441 | Patron Mort-vivant, Sorcellerie de l'ombre, Fantôme, Gardien creux |
 | `soutien-intention` |  | §15.2 | avantage d'un allié, action préparée |
 | `spell-antimagic-limits` | Arène des refus | §436 | Antimagic Field: GM alert for summons, unaffected target named on the card, teleport in or out refused and forceable |
+| `spell-cancel-costs-nothing-player` | Arène des refus |  | player: a cast given up before it is applied costs nothing and keeps the concentration held; a confirmed cast costs once |
+| `spell-cancel-costs-nothing` | Arène des refus |  | GM: a cast given up before it is applied costs nothing and keeps the concentration held; a confirmed cast costs once |
+| `spell-cancel-dynamic-stack` | Arène des refus |  | dynamic stack on: a cast given up over a pile costs nothing, confirmed it costs once (GM and player) |
 | `spell-legendary-ask` | Arène des refus | §18.9 | Legendary Resistance on "ask": the GM is asked after a failed save, yes spends one, no keeps the failure |
 | `spell-long-casting` | Arène des refus |  | a one-minute spell is cast at once in combat, Action free; refused to an Incapacitated caster |
 | `spell-refusals` | Arène des refus | §22 §17.3 §225 §408 | what stops a spell: charm, plane, sight, range in one forceable window; no spell while raging |
