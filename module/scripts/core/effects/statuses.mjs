@@ -201,7 +201,7 @@ export function diffStatuses(before, after) {
  * effect stays on the creature, but the token HUD no longer removes it and what the status did has stopped.
  * @param {Array<{id?: string, _id?: string, name?: string, statuses?: Iterable<string>}>} effects
  * @param {(id: string) => boolean} known
- * @returns {Array<{id: string, name: string, statuses: string[], keep: string[]|null}>}  §884: `keep`, the statuses left when the effect
+ * @returns {Array<{id: string, name: string, statuses: string[], keep: string[]|null}>}  §885: `keep`, the statuses left when the effect
  *   does something else too (a known status, a change): only the unknown ones leave it; null when it carries nothing else.
  */
 export function unknownStatusEffects(effects, known) {

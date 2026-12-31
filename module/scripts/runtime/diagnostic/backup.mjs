@@ -18,7 +18,7 @@ export const PACK_NAME = "das-backups";
 export const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
 
 /**
- * §884: the option of every write of a restoration. The document must come back exactly as it was: without it, creating an item again
+ * §885: the option of every write of a restoration. The document must come back exactly as it was: without it, creating an item again
  * corrected its premium data once more, marked its effects, replayed what follows an effect's end… (router.mjs, `exact`).
  */
 const restoreOptions = () => ({ [MODULE_ID]: { restoring: true, replacing: true } });

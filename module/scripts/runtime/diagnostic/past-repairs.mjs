@@ -1,5 +1,5 @@
 /**
- * §884: the "past-repairs" check of the world diagnostic: what older versions of these repairs left on sheets (core/diagnostic/past-repairs.mjs).
+ * §885: the "past-repairs" check of the world diagnostic: what older versions of these repairs left on sheets (core/diagnostic/past-repairs.mjs).
  * Lists only what is certain or says it is not; nothing is ever ticked. A purse emptied is reported, never refilled: the coins may have
  * been spent since, only the GM knows.
  */

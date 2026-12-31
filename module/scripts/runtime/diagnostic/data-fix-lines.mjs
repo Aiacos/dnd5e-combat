@@ -3,7 +3,7 @@
  * to fix (`dataFixes`, core/content/data-fixes.mjs) — what the active GM does at creation (runtime/content/data-fixes.mjs) for what already
  * existed. Only the fields of the plan change; a value edited by hand (different from the declared original) does not move.
  *
- * §884: a correction that gives the bearer a power at once (an effect missing from the compendium item, as on the Robe of Stars) has its own
+ * §885: a correction that gives the bearer a power at once (an effect missing from the compendium item, as on the Robe of Stars) has its own
  * line, not ticked: a GM may have written that bonus on the sheet by hand meanwhile. The other corrections of the item stay ticked.
  */
 import { esc, loc } from "../shared.mjs";

@@ -51,7 +51,7 @@ describe("hook router", () => {
     expect(seen).toEqual(["tous"]);
   });
 
-  it("§884: an exact write (a backup put back) is neither corrected before nor followed by the engine's own writes", () => {
+  it("§885: an exact write (a backup put back) is neither corrected before nor followed by the engine's own writes", () => {
     const hooks = new Map();
     const router = createRouter({ subscribe: (hook, fn) => hooks.set(hook, fn), isExecutor: () => true, exact: args => args.some(a => a?.exact === true) });
     const seen = [];

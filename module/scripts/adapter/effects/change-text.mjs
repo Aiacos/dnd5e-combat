@@ -1,6 +1,6 @@
 /**
  * What an effect changes, in words, with dnd5e's own labels: "Damage Resistances: Fire", "Armor Class: +1". Used by the world diagnostic to
- * say what a repair would add before the GM ticks it (§884).
+ * say what a repair would add before the GM ticks it (§885).
  */
 const TRAITS = /^system\.traits\.(dr|di|dv|ci|languages)\.value$/;
 

@@ -258,8 +258,8 @@ la sélection sans rien jouer.
 | `diagnostic-no-loss-paths` |  | §729 | a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership |
 | `diagnostic-no-loss` |  |  | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
 | `diagnostic-phb3` |  | §438 | sous-classes et objets du Manuel des joueurs 3.0.0 |
-| `diagnostic-repairs-harmless-fr` |  | §884 | the same with the French translation: no power given, no container emptied |
-| `diagnostic-repairs-harmless` |  | §884 | no repair gives a sheet a power its items do not give, nor empties a container |
+| `diagnostic-repairs-harmless-fr` |  | §885 | the same with the French translation: no power given, no container emptied |
+| `diagnostic-repairs-harmless` |  | §885 | no repair gives a sheet a power its items do not give, nor empties a container |
 | `diagnostic-traduction` |  | §203 | textes restés en anglais, traduction du compendium reprise |
 | `diagnostic-window` |  | §729 | the diagnostic window in English and French, light and dark: option, preview lines, a red failure line |
 | `diagnostic` |  | §177 | analyse, réparation sauvegardée, restauration exacte |

@@ -1,5 +1,5 @@
 /**
- * §884 (bug): no repair of the world diagnostic gives a sheet a power its items do not give, nor empties a container.
+ * §885 (bug): no repair of the world diagnostic gives a sheet a power its items do not give, nor empties a container.
  *
  * A level 5 Fighter (the sheet of diagnostic-no-loss) plus, worn and attuned:
  *  - the 2014 Dragon Scale Mail and Armor of Vulnerability (dnd5e.items), a homebrew ring under the identifier "ring-of-resistance", the

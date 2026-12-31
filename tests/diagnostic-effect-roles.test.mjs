@@ -1,4 +1,4 @@
-/** §884: which effects a diagnostic repair may copy, what a replacement carries over, what older repairs left. Synthetic data only. */
+/** §885: which effects a diagnostic repair may copy, what a replacement carries over, what older repairs left. Synthetic data only. */
 import { describe, expect, it } from "vitest";
 import { copyPlan, effectRole, givenBy, isSensitive, ridersOf, sameText, withRiderFlags } from "../module/scripts/core/diagnostic/effect-roles.mjs";
 import { carryState, effectsNotCarried, keepEnchantments } from "../module/scripts/core/diagnostic/carry-over.mjs";

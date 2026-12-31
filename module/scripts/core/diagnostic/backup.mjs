@@ -36,7 +36,7 @@ export function restorePlan(current=[], saved=[]) {
 export function rootFields(type, data) {
   const skip = new Set([...KEPT_FIELDS, ...(EMBEDDED[type] ?? [])]);
   const fields = Object.fromEntries(Object.entries(data ?? {}).filter(([k]) => !skip.has(k)));
-  // §884: written without them, a root's source links would be emptied by the restoration (the update replaces each field whole). The
+  // §885: written without them, a root's source links would be emptied by the restoration (the update replaces each field whole). The
   // rest of `_stats` is the server's.
   const links = Object.fromEntries(SOURCE_LINKS.filter(k => data?._stats?.[k]).map(k => [k, data._stats[k]]));
   return Object.keys(links).length ? { ...fields, _stats: links } : fields;

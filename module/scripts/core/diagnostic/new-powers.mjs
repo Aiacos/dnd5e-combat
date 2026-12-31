@@ -1,5 +1,5 @@
 /**
- * §884: does a correction of an item's data (`dataFixes`, core/content/data-fixes.mjs) also give its bearer a power at once? Pure.
+ * §885: does a correction of an item's data (`dataFixes`, core/content/data-fixes.mjs) also give its bearer a power at once? Pure.
  *
  * Owner's decision, 2026-12-31: a repair line that gives a power at once is left for the GM to tick; a line that only corrects data stays
  * ticked. A correction plan can do both, so the diagnostic splits it into two lines.

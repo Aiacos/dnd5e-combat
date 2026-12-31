@@ -1,4 +1,4 @@
-/** §884: the effects a repair of the world diagnostic puts on an item: what the preview says of them, how they are finished. */
+/** §885: the effects a repair of the world diagnostic puts on an item: what the preview says of them, how they are finished. */
 import { esc, loc } from "../shared.mjs";
 import { fresh } from "./fresh.mjs";
 import { changesText } from "../../adapter/effects/change-text.mjs";

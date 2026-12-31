@@ -1,5 +1,5 @@
 /**
- * §884: the official original of an item, for the world diagnostic, and whether an effect newly at work on it is one that original gives.
+ * §885: the official original of an item, for the world diagnostic, and whether an effect newly at work on it is one that original gives.
  *
  * An item's original is the compendium entry its own link names (`_stats.compendiumSource`), in the system's or an official module's
  * compendiums. An item with the same identifier is not its original: the 2014 Dragon Scale Mail, a homebrew ring and the five Rings of

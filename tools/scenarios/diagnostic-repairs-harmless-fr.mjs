@@ -1,5 +1,5 @@
 /**
- * §884: diagnostic-repairs-harmless with the GM's client in French (Babele): the compendiums then return translated names and texts, and the
+ * §885: diagnostic-repairs-harmless with the GM's client in French (Babele): the compendiums then return translated names and texts, and the
  * items of the sheet bear them. The language is put back at the end; the client reloads twice.
  */
 import { play } from "./diagnostic-repairs-harmless.mjs";

@@ -7,7 +7,7 @@
  * What a task announces is internal to the Core: `task.removes` (ids of the items it deletes), and `EFFECTS` (checks that add, remove
  * or replace effects, so that the values effects move may go down). A check that declares nothing may lose nothing.
  *
- * §884: a power nobody chose is damage too. Whatever the task and whatever it declares, an effect newly at work must be one the item's own
+ * §885: a power nobody chose is damage too. Whatever the task and whatever it declares, an effect newly at work must be one the item's own
  * original gives (reference.mjs, `vouched`), and nothing may be written on the sheet's own resistances, immunities, vulnerabilities or
  * languages. Otherwise the root is put back, as for a loss.
  */

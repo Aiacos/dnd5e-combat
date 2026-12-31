@@ -74,7 +74,7 @@ describe("repairGuarded — the guard's own failures", () => {
     expect(item.data.system.quantity).toBe(5);
   });
 
-  it("§884: a power nothing vouches for is put back, whatever the check declares; one the original gives stays", async () => {
+  it("§885: a power nothing vouches for is put back, whatever the check declares; one the original gives stays", async () => {
     const repairGuarded = await load(); quiet();
     const give = id => async () => { item.data.effects = [{ _id: id, name: id, transfer: true, system: { changes: [{ key: "system.traits.dr.value", value: "fire" }] } }]; return "done"; };
     const wrong = await repairGuarded({ ...task(give("stranger")), check: "item-effects" }, {}, backup);

@@ -1,6 +1,6 @@
 /**
  * The two checks of the world diagnostic that copy missing effects from the compendiums: "phb-effects" (Player's Handbook features on
- * sheets) and "item-effects" (equipment without any effect). §884: what may be copied is decided effect by effect
+ * sheets) and "item-effects" (equipment without any effect). §885: what may be copied is decided effect by effect
  * (core/diagnostic/effect-roles.mjs, `copyPlan`) — a power is given only when the item's own original gives it all the time; one power among
  * several, or one that comes with the item's use, is never copied awake. What is left aside is listed with its reason.
  *

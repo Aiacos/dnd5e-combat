@@ -120,7 +120,7 @@ async function officialFor(item) {
   for ( const pack of MIDI.PACK_ORDER.map(id => game.packs.get(id)).filter(p => p?.documentName === "Item") ) {
     const index = await pack.getIndex({ fields: ["system.identifier"] });
     const hits = index.filter(e => (e.system?.identifier === identifier) && (e.type === item.type));
-    // §884: variants can share an identifier (Belt of Giant Strength, Ring of Elemental Command): only the one with this name, never the first.
+    // §885: variants can share an identifier (Belt of Giant Strength, Ring of Elemental Command): only the one with this name, never the first.
     const hit = (hits.length > 1) ? hits.find(e => [item.name, item.flags?.babele?.originalName].includes(e.name)) : hits[0];
     if ( hit ) return pack.getDocument(hit._id);
     if ( hits.length ) return null;
@@ -142,7 +142,7 @@ function midiReplacement(item, doc) {
   data.sort = old.sort;
   const physical = MIDI.PHYSICAL.has(item.type);
   if ( physical && !(item.system.identifier in MIDI.RENAMED) ) { data.name = old.name; data.img = old.img; }
-  // §884: what the old one held (coins, hit points…) and the enchantments at work on it go with it.
+  // §885: what the old one held (coins, hit points…) and the enchantments at work on it go with it.
   carryState(data, old, { physical });
   old.effects = (old.effects ?? []).map(e => ({ ...e, flags: cleanFlags(e.flags),
     system: { ...(e.system ?? {}), changes: (e.system?.changes ?? e.changes ?? []).filter(c => !MIDI.MACRO_KEY.test(c.key ?? "")) } }));
@@ -295,7 +295,7 @@ const lostTemplates = {
   scan: () => lostTemplateTasks(allItems(), whereOf)
 };
 
-/** §884: what older versions of these repairs left on sheets. */
+/** §885: what older versions of these repairs left on sheets. */
 const pastRepairs = {
   id: "past-repairs", icon: "fa-solid fa-clock-rotate-left",
   scan: () => pastRepairTasks(allItems(), whereOf)
@@ -905,7 +905,7 @@ const spellDuplicatesCheck = {
  * the feature (dnd5e then creates its riders at the creation of the effect, `_onCreateOperation` → `collectRiders`), and records it
  * in `value.modified` of the advancement, riders included, so that a level-down removes it.
  */
-/** §884: the effects an enchantment brings with it that are at work at once on the item's bearer. */
+/** §885: the effects an enchantment brings with it that are at work at once on the item's bearer. */
 const ridingPowers = effect => [...(effect?._source.system?.rider?.effects ?? [])].map(uuid => effect.parent?.effects?.get(String(uuid).split(".").at(-1)))
   .filter(e => e?.transfer && !e.disabled).map(e => e.toObject());
 
@@ -1075,7 +1075,7 @@ const sourceLinks = {
  * Effects on creatures that carry a status nobody declares any more (a module switched off, a pack removed, a deleted custom
  * condition — core/effects/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
  * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect,
- * or only takes the unknown status off an effect that does something else too (§884: a bonus or a known condition left with it).
+ * or only takes the unknown status off an effect that does something else too (§885: a bonus or a known condition left with it).
  */
 const unknownStatuses = {
   id: "unknown-statuses", icon: "fa-solid fa-circle-question",

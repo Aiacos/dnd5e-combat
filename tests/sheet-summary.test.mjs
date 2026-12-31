@@ -74,7 +74,7 @@ describe("sheet summary", () => {
   });
 });
 
-describe("§884: what a sheet gains, and what a container holds", () => {
+describe("§885: what a sheet gains, and what a container holds", () => {
   const change = (key, value) => ({ key, value });
   const effect = (id, key, value, extra={}) => ({ _id: id, name: id, transfer: true, system: { changes: [change(key, value)] }, ...extra });
   const DR = "system.traits.dr.value";

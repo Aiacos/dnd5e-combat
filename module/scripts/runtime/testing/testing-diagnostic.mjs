@@ -31,7 +31,7 @@ const FAULTS = {
     await FAULTS["delete-item"](doc, itemId);
     throw new Error("faulty repair stopped halfway (test)");
   },
-  // §884: what a check written wrongly would give or lose. Every effect of the item's compendium original copied, whatever it is.
+  // §885: what a check written wrongly would give or lose. Every effect of the item's compendium original copied, whatever it is.
   "copy-all-effects": async (doc, itemId) => {
     const item = doc.items.get(itemId), original = await fromUuid(item._source._stats.compendiumSource);
     await item.createEmbeddedDocuments("ActiveEffect", original.toObject().effects.filter(e => !item.effects.has(e._id)), { keepId: true });

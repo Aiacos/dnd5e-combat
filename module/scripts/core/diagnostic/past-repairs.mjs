@@ -1,5 +1,5 @@
 /**
- * §884: what the repairs of older Core versions left on sheets (`item-effects` from 0.306.0 and `phb-effects` with the Player's Handbook
+ * §885: what the repairs of older Core versions left on sheets (`item-effects` from 0.306.0 and `phb-effects` with the Player's Handbook
  * 3.0.0 gave powers that are one choice among several, or another variant's; `clean-midi` emptied the containers it replaced). Pure.
  *
  * A wrong effect is recognised exactly: the repairs copied effects with their compendium ids. What the traces cannot tell is whether a GM

@@ -2,7 +2,7 @@
  * §729: the before/after guard of the world diagnostic. A summary of what a sheet (or a world item) must never lose unannounced,
  * and the losses between two summaries. Pure: the runtime reads the document and its derived values (runtime/diagnostic/guard.mjs).
  *
- * What goes down, disappears or is unset is a loss. What a repair adds (basic actions, a higher HP max) is not — except a power (§884): an
+ * What goes down, disappears or is unset is a loss. What a repair adds (basic actions, a higher HP max) is not — except a power (§885): an
  * effect newly at work, a resistance, an immunity, a vulnerability, a language or a light the sheet did not have. Those are listed apart
  * (`gainsOf`): the runtime asks the item's own original whether it gives them (runtime/diagnostic/reference.mjs), and refuses the rest.
  * Derived values that effects move (HP max, ability scores, spell slots max) are held only for a task that does not touch
@@ -134,7 +134,7 @@ export function lossesOf(before, after, { removes=[], effects=false }={}) {
 }
 
 /**
- * §884: the powers `after` has that `before` had not: `[{ kind, what, item?, effect?, keys? }]`.
+ * §885: the powers `after` has that `before` had not: `[{ kind, what, item?, effect?, keys? }]`.
  *  - `effect`: an effect newly at work by itself, on an item (`item`: its id) or on the creature, or one that changes something more;
  *  - `applied`: an effect that was there without being at work (item not worn, not attuned…) and now gives something sensitive;
  *  - `stored`: a resistance, immunity, vulnerability or language written on the sheet itself.

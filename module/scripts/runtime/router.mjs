@@ -34,7 +34,7 @@ export const STARTUP_HOOKS = Object.freeze(["init", "i18nInit", "setup", "ready"
  * @param {(hook: string, args: any[]) => boolean} [deps.paused]  §220: Theater of the Mind — nothing passes, except the
  *   startup hooks and the `always` registrations. §395: receives the hook and its arguments (an action launched without DAS
  *   silences only its hooks).
- * @param {(args: any[]) => boolean} [deps.exact]  §884: a document put back exactly as it was (a diagnostic backup): what would change
+ * @param {(args: any[]) => boolean} [deps.exact]  §885: a document put back exactly as it was (a diagnostic backup): what would change
  *   the data being written ("pre…" hooks) or write in the world in answer (the executor's registrations) is not called; the rest, which
  *   only shows, is.
  */
@@ -145,7 +145,7 @@ const router = createRouter({
   timing: { now: () => performance.now(), record: recordTiming },
   // §220: Theater of the Mind; §395: an action launched without DAS, and what follows from it.
   paused: (hook, args) => theaterActive() || concernsVanilla(args),
-  // §884: the option `restoreOptions` of runtime/diagnostic/backup.mjs, passed to every write of a restoration.
+  // §885: the option `restoreOptions` of runtime/diagnostic/backup.mjs, passed to every write of a restoration.
   exact: args => args.some(a => a?.[MODULE_ID]?.restoring === true)
 });
 
