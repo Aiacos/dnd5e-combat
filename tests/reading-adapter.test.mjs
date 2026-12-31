@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 describe("readingOf: a translated item's kept original", () => {
-  let readingOf;
+  let readingOf, contentOf;
   beforeAll(async () => {
     globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
     globalThis.game = { user: { isGM: true }, users: {}, modules: { get: () => null },
@@ -19,6 +19,7 @@ describe("readingOf: a translated item's kept original", () => {
       String.prototype.slugify = function() { return this.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
     }
     ({ readingOf } = await import("../module/scripts/adapter/content/reading.mjs"));
+    ({ contentOf } = await import("../module/scripts/adapter/content/content.mjs"));
   }, 60000);
 
   const item = (original, description) => {
@@ -42,5 +43,22 @@ describe("readingOf: a translated item's kept original", () => {
     expect(r.source).toBe("description");
     expect(r.reading.language.language).toBe("fr");
     expect(r.reading.language.rulesRead).toBe(false);
+  });
+
+  // §884, seen on the bench in French (2026-12-31): the Balor's sentence takes « itself or a willing demon… » from its activity.
+  it("a sentence that quotes its activity's target: the English kept, not the translated target", () => {
+    const text = "<p>The X teleports [[lookup @target.affects.special activity=teleportActivity]] of itself up to [[lookup @range.value activity=teleportActivity]] feet to an unoccupied space the X can see.</p>";
+    const demon = (id, special, kept) => {
+      const it = item(text, "<p>Traduit.</p>");
+      Object.assign(it, { id, uuid: `Actor.a.Item.${id}` });
+      it.system.activities.set("teleportActivity", { id: "teleportActivity", type: "utility", activation: { type: "bonus" }, effects: [],
+        range: { value: "60", units: "ft", special: "" }, target: { affects: { type: "willing", count: "1", special } } });
+      if ( kept ) it.flags.babele.originalPayload.activities = { teleportActivity: { target: { affects: { special: kept } } } };
+      return contentOf(it).entry?.teleport ?? null;
+    };
+    const rule = { activity: "teleportActivity", mover: { within: 10, units: "ft", subtype: "demon" } };
+    expect(demon("translatedDemon1", "un démon consentant ou lui-même", "itself or a willing demon within 10 feet")).toEqual(rule);
+    expect(demon("englishDemon0001", "itself or a willing demon within 10 feet", null)).toEqual(rule);
+    expect(demon("noOriginalDemon1", "un démon consentant ou lui-même", null)).toBeNull();
   });
 });

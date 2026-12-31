@@ -474,16 +474,20 @@ export function declaresKey(item, key, overrides=worldOverrides()) {
  */
 const textCache = new Map();
 
-/** §461: range, template and target of an activity, as the data writes them (the source: no prepared range or formula). */
-const activityShape = a => ({ range: { value: a.range?.value ?? null, units: a.range?.units ?? "", special: a.range?.special ?? "" },
+/**
+ * §461: range, template and target of an activity, as the data writes them (the source: no prepared range or formula). §884: their
+ * free texts in English when a translation module kept the original (`kept`): the description quotes them (`[[lookup …special]]`).
+ */
+const activityShape = (a, kept) => ({ range: { value: a.range?.value ?? null, units: a.range?.units ?? "", special: kept?.range?.special ?? a.range?.special ?? "" },
   template: a.target?.template?.type ? { type: a.target.template.type, size: a.target.template.size ?? "", units: a.target.template.units ?? "",
     count: a.target.template.count ?? "" } : false,
-  target: { type: a.target?.affects?.type ?? "", count: a.target?.affects?.count ?? "", special: a.target?.affects?.special ?? "" },
+  target: { type: a.target?.affects?.type ?? "", count: a.target?.affects?.count ?? "", special: kept?.target?.affects?.special ?? a.target?.affects?.special ?? "" },
   ...((a.type === "teleport") ? { teleport: { value: a.teleport?.value ?? null, units: a.teleport?.units ?? "" } } : {}) });
 
 function textLayer(item) {
   if ( (item?.actor?.type !== "npc") || (item.type === "spell") ) return null;
-  const html = item.flags?.babele?.originalPayload?.description ?? item.system?.description?.value ?? "";
+  const original = item.flags?.babele?.originalPayload;
+  const html = original?.description ?? item.system?.description?.value ?? "";
   if ( !html ) return null;
   const key = `${item.uuid}|${html.length}|${item.effects?.size ?? 0}`;
   if ( textCache.has(key) ) return textCache.get(key);
@@ -492,7 +496,7 @@ function textLayer(item) {
     effects: (item.effects?.contents ?? []).map(e => ({ id: e.id, statuses: [...(e.statuses ?? [])], changes: e.changes ?? [] })),
     activities: Array.from(item.system?.activities ?? []).map(a => ({ id: a.id, name: a.name ?? "", type: a.type,
       activation: { type: a.activation?.type, condition: a.activation?.condition ?? "" }, effects: (a.effects ?? []).map(e => e._id ?? e.id),
-      onSave: a.damage?.onSave ?? null, ...activityShape(a._source ?? a) })) });
+      onSave: a.damage?.onSave ?? null, ...activityShape(a._source ?? a, original?.activities?.[a.id]) })) });
   if ( textCache.size > 2000 ) textCache.clear();
   textCache.set(key, layer);
   return layer;
