@@ -29,7 +29,7 @@ export default {
 
   async run(ctx) {
     const { mage, warrior, zombie, scene, reset, automatic, level, see } = await flightStage(ctx);
-    const spell = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" } });
+    const spell = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" }, byUuid: true });
     const cast = (who, target, item=spell, by=mage) => castSpell(ctx, who, { t: by.id, item, on: [target.id], scene });
     const end = (who, by=mage, wait=2500) => on(ctx, who, END, { t: by.id, wait });
     const takeOff = (who, target) => on(ctx, who, TAKE_OFF, { t: target.id });
@@ -105,7 +105,7 @@ export default {
 
     // 6. Two casters, one of them an NPC.
     await reset();
-    const other = await ctx.ensureItem(zombie, FLY, { system: { method: "atwill" } });
+    const other = await ctx.ensureItem(zombie, FLY, { system: { method: "atwill" }, byUuid: true });
     await cast("GM", zombie, other, zombie);
     await takeOff("GM", zombie);
     s = await see("player", zombie);
@@ -150,7 +150,7 @@ export default {
     await ctx.engine("setting", { key: "climbSystem", value: true });
 
     // The 2014 spell.
-    const old = await ctx.ensureItem(warrior, FLY_2014, { system: { method: "atwill" } });
+    const old = await ctx.ensureItem(warrior, FLY_2014, { system: { method: "atwill" }, byUuid: true });
     await cast("GM", warrior, old, warrior);
     await takeOff("GM", warrior);
     s = await see("GM", warrior);

@@ -18,7 +18,7 @@ export default {
 
   async run(ctx) {
     const { mage, warrior, zombie, scene, reset, automatic, level, see } = await flightStage(ctx);
-    const spell = await ctx.ensureItem(mage, FOUNT, { system: { method: "atwill" } });
+    const spell = await ctx.ensureItem(mage, FOUNT, { system: { method: "atwill" }, byUuid: true });
     const cast = (who, by=mage, item=spell) => castSpell(ctx, who, { t: by.id, item, on: [by.id], scene });
     const end = (who, by=mage) => on(ctx, who, END, { t: by.id });
     const both = async token => [await see("GM", token), await see("player", token)];
@@ -47,13 +47,13 @@ export default {
     }
     await reset();
     await cast("GM");
-    await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "disable" });
+    ctx.expect((await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "disable" })) === 1, "2. one effect to disable");
     l = await both(mage);
     ctx.expect(asBefore(l), `2. disabled: out (${say(l)})`);
-    await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "enable" });
+    ctx.expect((await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "enable" })) === 1, "2. one effect to enable");
     l = await both(mage);
     ctx.expect(lit(l), `2. enabled again: lit (${say(l)})`);
-    await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "delete" });
+    ctx.expect((await gm(ctx, EFFECT, { t: mage.id, identifier: "fount-of-moonlight", do: "delete" })) === 1, "2. one effect to delete");
     l = await both(mage);
     ctx.expect(asBefore(l), `2. removed by hand: out (${say(l)})`);
 
@@ -65,7 +65,7 @@ export default {
     }
 
     await reset();
-    const other = await ctx.ensureItem(zombie, FOUNT, { system: { method: "atwill" } });
+    const other = await ctx.ensureItem(zombie, FOUNT, { system: { method: "atwill" }, byUuid: true });
     const dark = await both(zombie);
     await cast("player");
     await cast("GM", zombie, other);
@@ -78,23 +78,30 @@ export default {
     const after = await both(zombie);
     ctx.expect(light(after[0]) === light(dark[0]), `4. the second ends: out (${say(after)})`);
 
-    // 5. The blinded creature.
+    // 5. The blinded creature, on its own turn as after an attack; Blinded until the end of the caster's next turn.
     await reset();
     await ctx.startCombat([mage, warrior]);
-    await pause(1000);
+    const state = await ctx.combat(), combat = state.combat ?? state.combats?.[0] ?? state;
+    for ( const [t, value] of [[mage, 20], [warrior, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
+    await pause(1500);
     await cast("GM");
+    await ctx.nextTurn();
+    await pause(1500);
     const con = await gm(ctx, `return canvas.tokens.get(args.t).actor._source.system.abilities.con.value;`, { t: warrior.id });
     await gm(ctx, `await canvas.tokens.get(args.t).actor.update({ "system.abilities.con.value": 1 }); return true;`, { t: warrior.id });
     ctx.restore(() => gm(ctx, `await canvas.tokens.get(args.t).actor.update({ "system.abilities.con.value": args.v }); return true;`, { t: warrior.id, v: con }));
-    let blind = null;
-    for ( let i = 0; (i < 4) && !blind; i++ ) {
-      await castSpell(ctx, "GM", { t: mage.id, item: spell, on: [warrior.id], activity: REACTION, wait: 5000 });
-      const w = await see("GM", warrior);
-      if ( w.statuses.includes("blinded") ) blind = w;
-    }
-    if ( ctx.expect(!!blind, "5. the Warrior is Blinded by the Reaction") ) {
+    const turn = () => gm(ctx, `return game.combat?.combatant?.token?.name ?? null;`);
+    const blinded = async () => (await see("GM", warrior)).statuses.includes("blinded");
+    for ( let i = 0; (i < 4) && !(await blinded()); i++ ) await castSpell(ctx, "GM", { t: mage.id, item: spell, on: [warrior.id], activity: REACTION, wait: 3000 });
+    const blind = await see("GM", warrior);
+    if ( ctx.expect(blind.statuses.includes("blinded"), `5. the Warrior is Blinded by the Reaction, on the turn of ${await turn()}`) ) {
       ctx.expect(blind.bright !== 20, `5. it sheds no light (${light(blind)})`);
-      ctx.log("5. " + JSON.stringify(await gm(ctx, `return canvas.tokens.get(args.t).actor.effects.filter(e => e.statuses.has("blinded")).map(e => ({ name: e.name, duration: e._source.duration, start: e._source.start }));`, { t: warrior.id })));
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect(await blinded(), `5. still Blinded during the caster's next turn (${await turn()})`);
+      await ctx.nextTurn();
+      await pause(2500);
+      ctx.expect(!(await blinded()), `5. no longer once that turn is over (${await turn()})`);
     }
 
     const errors = await ctx.clientErrors();

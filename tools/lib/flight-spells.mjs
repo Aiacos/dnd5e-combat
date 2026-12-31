@@ -69,32 +69,43 @@ export const gm = async (ctx, code, args={}) => (await ctx.call("run-script", { 
 /** `code` on the client of `who` ("GM" or "player"). */
 export const on = (ctx, who, code, args={}) => (who === "player") ? ctx.asPlayer(code, args) : gm(ctx, code, args);
 
-/** Opens the use window of a spell and closes it: the use given up before anything is applied. */
+/**
+ * Opens the use window of a spell and closes it: the use given up before anything is applied. The spell is cast with slots for the time of
+ * the script (a spell cast at will opens no window), its level and the next both available.
+ */
 export const GIVE_UP = `
   if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
-  const doc = canvas.tokens.get(args.t).document, item = doc.actor.items.get(args.item);
-  const slots = () => JSON.stringify(Object.fromEntries(Object.entries(doc.actor.system.spells).map(([k, s]) => [k, s.value])));
+  const doc = canvas.tokens.get(args.t).document, actor = doc.actor, item = actor.items.get(args.item);
+  const levels = [item.system.level, item.system.level + 1], method = item._source.system.method;
+  const was = Object.fromEntries(levels.map(l => [l, { value: actor._source.system.spells["spell" + l].value, override: actor._source.system.spells["spell" + l].override }]));
+  await actor.update(Object.fromEntries(levels.flatMap(l => [["system.spells.spell" + l + ".override", 2], ["system.spells.spell" + l + ".value", 2]])));
+  await item.update({ "system.method": "spell" });
+  const slots = () => JSON.stringify(Object.fromEntries(Object.entries(actor.system.spells).map(([k, s]) => [k, s.value])));
   const before = slots();
   canvas.tokens.setTargets(args.on ?? []);
-  const used = item.system.activities.contents[0].use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: true }).catch(err => ({ error: err.message }));
+  const used = item.system.activities.contents[0].use({}, { configure: true }).then(r => r ?? null, err => ({ error: err.message }));
   const Dialog = dnd5e.applications.activity.ActivityUsageDialog;
   let window = null;
-  for ( let i = 0; (i < 40) && !window; i++ ) { await new Promise(r => setTimeout(r, 150)); window = [...foundry.applications.instances.values()].find(a => (a instanceof Dialog) && a.rendered); }
+  for ( let i = 0; (i < 25) && !window; i++ ) { await new Promise(r => setTimeout(r, 150)); window = [...foundry.applications.instances.values()].find(a => (a instanceof Dialog) && a.rendered); }
   await window?.close();
-  await Promise.race([used, new Promise(r => setTimeout(r, 3000))]);
-  await new Promise(r => setTimeout(r, 1200));
+  await Promise.race([used, new Promise(r => setTimeout(r, 1500))]);
+  await new Promise(r => setTimeout(r, 1500));
   canvas.tokens.setTargets([]);
-  return { asked: !!window, spent: before !== slots() };`;
+  const spent = before !== slots();
+  await item.update({ "system.method": method });
+  await actor.update(Object.fromEntries(levels.flatMap(l => [["system.spells.spell" + l + ".override", was[l].override ?? null], ["system.spells.spell" + l + ".value", was[l].value]])));
+  return { asked: !!window, spent };`;
 
 /** The effects of an item on a token, by its identifier: `args.do` is "delete", "disable" or "enable" (body of a script). */
 export const EFFECT = `const a = canvas.tokens.get(args.t).actor;
-  const mine = a.effects.filter(e => !e.statuses.has("concentrating") && (fromUuidSync(e.origin ?? "", { strict: false })?.item ?? fromUuidSync(e.origin ?? "", { strict: false }))?.system?.identifier === args.identifier);
+  const { originItemOf } = await import("/modules/dnd5e-combat/scripts/adapter/engine/facts.mjs");
+  const mine = a.effects.filter(e => !e.statuses.has("concentrating") && (originItemOf(e)?.system?.identifier === args.identifier));
   for ( const e of mine ) await ((args.do === "delete") ? e.delete() : e.update({ disabled: args.do === "disable" }));
   await new Promise(r => setTimeout(r, args.wait ?? 2500));
   return mine.length;`;
 
 const RESET = `const doc = canvas.tokens.get(args.t).document, a = doc.actor;
-  for ( const e of [...a.concentration.effects] ) await a.endConcentration(e);
+  for ( const e of [...a.concentration.effects] ) if ( a.effects.has(e.id) ) await a.endConcentration(e).catch(() => {});
   await new Promise(r => setTimeout(r, 700));
   const extra = a.effects.filter(e => !args.effects.includes(e.id)).map(e => e.id);
   if ( extra.length ) await a.deleteEmbeddedDocuments("ActiveEffect", extra).catch(() => {});

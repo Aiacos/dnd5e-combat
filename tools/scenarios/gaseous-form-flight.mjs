@@ -23,7 +23,7 @@ export default {
 
   async run(ctx) {
     const { mage, warrior, zombie, scene, size, reset, automatic, level, see } = await flightStage(ctx);
-    const spell = await ctx.ensureItem(mage, GASEOUS_FORM, { system: { method: "atwill" } });
+    const spell = await ctx.ensureItem(mage, GASEOUS_FORM, { system: { method: "atwill" }, byUuid: true });
     const cast = (who, target, item=spell, by=mage) => castSpell(ctx, who, { t: by.id, item, on: [target.id], scene });
     const end = (who, by=mage, wait=2500) => on(ctx, who, END, { t: by.id, wait });
     let s;
@@ -106,7 +106,7 @@ export default {
       ctx.expect(r.asked && !r.spent && onGround(s) && !s.concentrating, `5. the use window closed by the ${who}: nothing (${JSON.stringify(r)}, ${brief(s)})`);
     }
     await reset();
-    const other = await ctx.ensureItem(zombie, GASEOUS_FORM, { system: { method: "atwill" } });
+    const other = await ctx.ensureItem(zombie, GASEOUS_FORM, { system: { method: "atwill" }, byUuid: true });
     await cast("player", warrior);
     await cast("GM", warrior, other, zombie);
     await end("player");
@@ -118,7 +118,7 @@ export default {
 
     // 6. The 2014 spell.
     await reset();
-    const old = await ctx.ensureItem(warrior, GASEOUS_FORM_2014, { system: { method: "atwill" } });
+    const old = await ctx.ensureItem(warrior, GASEOUS_FORM_2014, { system: { method: "atwill" }, byUuid: true });
     await cast("GM", warrior, old, warrior);
     s = await see("GM", warrior);
     ctx.expect(cloud(s), `6. the 2014 spell: a cloud, hovering (${brief(s)})`);
@@ -149,7 +149,7 @@ export default {
       `9. an old token 20 ft up on another scene is left alone (${JSON.stringify([left, during, then])}; the Wizard: ${brief(s)}, then ${brief(over)})`);
 
     // 8. Opportunity Attack: the witness hovers at the same height, by Fly.
-    const fly = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" } });
+    const fly = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" }, byUuid: true });
     const offered = async (item, takeOff) => {
       await reset();
       await cast("GM", warrior, item);
