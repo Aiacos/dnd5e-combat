@@ -176,12 +176,12 @@
  *     revealsInvisible?: true                   the bearer of an effect of the item "can't benefit from the Invisible
  *                                               condition" (Starry Wisp, Faerie Fire, §16.36): the simulated
  *                                               vision and the flat condition judge it as if it were not
- *     light?: { on, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity?, sunlight? }
+ *     light?: { on, effect?, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity?, sunlight? }
  *                                               light or darkness of the spell (§16.31, core/vision/light.mjs). `on`: "area" = a
  *                                               source on the placed area, which follows it and leaves with it (`darkness: true`:
  *                                               magical darkness of the area's radius, which blocks sight like fog,
  *                                               except Truesight and Devil's Sight; `dispels: n`: dispels the
- *                                               darkness of level ≤ n that it covers); "effect" = the item's effects
+ *                                               darkness of level ≤ n that it covers); "effect" = the item's effects (`effect`: this one only)
  *                                               make their bearer shine; "summon" = the summoned object carries its light,
  *                                               `carried`: at cast time, the player chooses "on the ground" or "on me" (the
  *                                               caster shines) and the colour (§16.35);
@@ -958,7 +958,7 @@
  *                                               hits, this effect of the item is applied to it ("Shielding Smite")
  *     wardsConditions?: { types?, statuses }     §268: the bearer of an effect of the item is immune to these conditions when they
  *                                               come from a creature of these types, from any source without `types` (Protection from Evil and Good)
- *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can neither attack nor cast spells
+ *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can't attack, cast or use objects
  *                                               (Gaseous Form) — a legality issue, the item itself excepted
  *     noTeleport?: true                         the bearer of an effect of the item cannot teleport (Dimensional
  *                                               Shackles): forceable refusal of the teleports that the engine knows
@@ -1290,8 +1290,8 @@
  *                                               behavior when the activity lacks it (the Handbook's Antimagic Field, Antimagic
  *                                               Cone)
  *     recastCost?: "bonus"|"action"             §164: the cost of a recast during concentration (Swift Quiver: a Bonus Action)
- *     levitate?: { effect, height, units }      §164: the bearer of the effect rises by `height` when it is applied, comes back
- *                                               down when it drops (Levitate)
+ *     levitate?: { effect, height, units }      §164: the bearer rises by `height` as the effect is applied, comes down as it drops
+ *     takesFlight?: { effects, only? }          the bearer of these effects takes flight, and lands or falls at their end (keys-flight.mjs)
  *     prismatic?: { indigo, violet }            §164: a d8 per target chooses the colour — 1 to 5: the damage type (Fire, Acid,
  *                                               Lightning, Poison, Cold); 6: the effect `indigo`, 7: the effect `violet`, without
  *                                               damage; 8: two rays (Prismatic Spray); `all` (§173): all the layers at once

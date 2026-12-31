@@ -26,7 +26,7 @@ export const ACTION_OR_BONUS = Object.freeze(["fetid-cloud", "slow", "abjure-foe
 export const SINGLE_ATTACK = Object.freeze(["slow"]);
 /** §283: "if it casts a spell with a somatic component, there is a 25 percent chance the spell fails" (Slow). */
 export const SPELL_FAILURES = Object.freeze({ "slow": { chance: 25, component: "somatic" } });
-/** §269: "the target can neither attack nor cast spells" (Gaseous Form). */
+/** §269: no attack, no spell, no use of the objects carried (Gaseous Form). */
 // Wind Walk (SRD 5.2): "in this cloud form, the only actions possible are the Dash action or a Magic action
 // to return to normal form" — neither attack nor spell.
 export const NO_ATTACKS_OR_SPELLS = Object.freeze(["gaseous-form", "wind-walk"]);

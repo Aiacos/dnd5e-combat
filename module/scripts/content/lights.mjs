@@ -40,6 +40,8 @@ export const LIGHTS = Object.freeze({
   "produce-flame": { on: "effect", bright: 20, dim: 40, units: "ft" },
   // §266: Fire Shield — "the flames shed Bright Light in a 3 m radius and Dim Light for 3 m more".
   "fire-shield": { on: "effect", bright: 10, dim: 20, units: "ft" },
+  // Fount of Moonlight — Bright Light within 20 ft and Dim Light 20 ft farther, on the caster's effect; not on the creature it blinds.
+  "fount-of-moonlight": { on: "effect", effect: "BKn8O3YwoWfQLp8U", bright: 20, dim: 40, units: "ft" },
   // §170: Wall of Fire — the text says nothing of the light; table choice (2026-10-12): that of a large flame, on each side.
   "wall-of-fire": { on: "wall", bright: 10, dim: 20, units: "ft", color: "#ff8a2b", animation: { type: "torch", speed: 3, intensity: 3 } },
   // §173: Prismatic Wall — "Bright Light in a 30 m radius and Dim Light for 30 m more".

@@ -1,0 +1,132 @@
+/**
+ * Shared by the scenarios of Fly, Gaseous Form and Fount of Moonlight (tools/scenarios/fly-spell.mjs, gaseous-form-flight.mjs,
+ * fount-of-moonlight-light.mjs): page code that casts, reads and ends a spell on the GM's client (`run-script`) or a player's
+ * (`ctx.asPlayer`), and the staging put back afterwards.
+ */
+export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const SPELLS = "Compendium.dnd-players-handbook.spells.Item.";
+export const FLY = `${SPELLS}phbsplFly0000000`;
+export const GASEOUS_FORM = `${SPELLS}phbsplGaseousFor`;
+export const FOUNT = `${SPELLS}phbsplFountofMoo`;
+export const FLY_2014 = "Compendium.dnd5e.spells.Item.yfbK8gZqESlaoY5t";
+export const GASEOUS_FORM_2014 = "Compendium.dnd5e.spells.Item.2IWiZAJtOGDoKjiz";
+
+/** A token as this client sees it (body of a script; `args.t`). */
+export const READ = `
+  if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
+  const doc = canvas.tokens.get(args.t)?.document;
+  if ( !doc ) return { error: "no token" };
+  const a = doc.actor, m = a.system.attributes.movement;
+  return { user: game.user.name, mode: doc._source.movementAction, elevation: doc._source.elevation, x: doc._source.x, y: doc._source.y,
+    walk: m.speeds.walk, fly: m.speeds.fly, hover: !!m.hover, bright: doc.light.bright, dim: doc.light.dim,
+    source: canvas.tokens.get(args.t).light?.active ?? false, hp: a.system.attributes.hp.value, statuses: [...a.statuses].sort(),
+    effects: a.effects.filter(e => e.active).map(e => e.name).sort(), concentrating: a.concentration.effects.size };`;
+
+/** Casts an item of the token on targets, as the caster's client does; `args`: `t`, `item`, `on` (token ids), `activity` (an id, or the first). */
+export const CAST = `
+  if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
+  const doc = canvas.tokens.get(args.t)?.document;
+  if ( !doc?.isOwner ) return { error: "no token, or not its owner" };
+  for ( let i = 0; (i < 40) && !doc.actor.items.get(args.item); i++ ) await new Promise(r => setTimeout(r, 250));
+  const item = doc.actor.items.get(args.item);
+  if ( !item ) return { error: "no item" };
+  canvas.tokens.get(args.t).control({ releaseOthers: true });
+  canvas.tokens.setTargets(args.on ?? []);
+  const activity = args.activity ? item.system.activities.get(args.activity) : item.system.activities.contents[0];
+  const used = activity.use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false });
+  const r = await Promise.race([used.then(r => ({ ok: !!r }), err => ({ error: err.message })), new Promise(r => setTimeout(() => r({ slow: true }), 8000))]);
+  await new Promise(r => setTimeout(r, args.wait ?? 2500));
+  canvas.tokens.setTargets([]);
+  return r;`;
+
+/** Ends the concentration of a token's creature, as its owner does (body of a script; `args.t`). */
+export const END = `const a = canvas.tokens.get(args.t).actor;
+  for ( const e of [...a.concentration.effects] ) await a.endConcentration(e);
+  await new Promise(r => setTimeout(r, args.wait ?? 2500));
+  return a.concentration.effects.size;`;
+
+/** The GM's client runs `code`. */
+export const gm = async (ctx, code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 25000 }))?.result;
+
+/** `code` on the client of `who` ("GM" or "player"). */
+export const on = (ctx, who, code, args={}) => (who === "player") ? ctx.asPlayer(code, args) : gm(ctx, code, args);
+
+/** Opens the use window of a spell and closes it: the use given up before anything is applied. */
+export const GIVE_UP = `
+  if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
+  const doc = canvas.tokens.get(args.t).document, item = doc.actor.items.get(args.item);
+  const slots = () => JSON.stringify(Object.fromEntries(Object.entries(doc.actor.system.spells).map(([k, s]) => [k, s.value])));
+  const before = slots();
+  canvas.tokens.setTargets(args.on ?? []);
+  const used = item.system.activities.contents[0].use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: true }).catch(err => ({ error: err.message }));
+  const Dialog = dnd5e.applications.activity.ActivityUsageDialog;
+  let window = null;
+  for ( let i = 0; (i < 40) && !window; i++ ) { await new Promise(r => setTimeout(r, 150)); window = [...foundry.applications.instances.values()].find(a => (a instanceof Dialog) && a.rendered); }
+  await window?.close();
+  await Promise.race([used, new Promise(r => setTimeout(r, 3000))]);
+  await new Promise(r => setTimeout(r, 1200));
+  canvas.tokens.setTargets([]);
+  return { asked: !!window, spent: before !== slots() };`;
+
+/** The effects of an item on a token, by its identifier: `args.do` is "delete", "disable" or "enable" (body of a script). */
+export const EFFECT = `const a = canvas.tokens.get(args.t).actor;
+  const mine = a.effects.filter(e => !e.statuses.has("concentrating") && (fromUuidSync(e.origin ?? "", { strict: false })?.item ?? fromUuidSync(e.origin ?? "", { strict: false }))?.system?.identifier === args.identifier);
+  for ( const e of mine ) await ((args.do === "delete") ? e.delete() : e.update({ disabled: args.do === "disable" }));
+  await new Promise(r => setTimeout(r, args.wait ?? 2500));
+  return mine.length;`;
+
+const RESET = `const doc = canvas.tokens.get(args.t).document, a = doc.actor;
+  for ( const e of [...a.concentration.effects] ) await a.endConcentration(e);
+  await new Promise(r => setTimeout(r, 700));
+  const extra = a.effects.filter(e => !args.effects.includes(e.id)).map(e => e.id);
+  if ( extra.length ) await a.deleteEmbeddedDocuments("ActiveEffect", extra).catch(() => {});
+  await new Promise(r => setTimeout(r, 500));
+  await doc.move([{ x: args.x, y: args.y, elevation: args.elevation, action: "displace" }], { animate: false, "dnd5e-combat": { cleared: true, altitude: true }, constrainOptions: { ignoreWalls: true } });
+  await doc.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } });
+  await new Promise(r => setTimeout(r, 400));
+  await a._falling;
+  for ( const s of ["prone", "falling"] ) if ( a.statuses.has(s) ) await a.toggleStatusEffect(s, { active: false });
+  await a.update({ "system.attributes.hp.value": args.hp });
+  return { mode: doc._source.movementAction, elevation: doc._source.elevation, statuses: [...a.statuses] };`;
+
+/** Raises a token in place, without cost. */
+export const raise = (ctx, token, elevation) => gm(ctx, `const d = canvas.tokens.get(args.t).document;
+  await d.move([{ x: d._source.x, y: d._source.y, elevation: args.e, action: "displace" }], { animate: false, "dnd5e-combat": { cleared: true, altitude: true } });
+  await new Promise(r => setTimeout(r, 500)); return d._source.elevation;`, { t: token.id, e: elevation });
+
+/**
+ * The Wizard (a player's character), the Warrior beside it and the Zombie, on the ground of the test arena, the height rules on. Returns
+ * them with `reset()` (everyone back on the ground, no spell, full hit points) and `scene`; all put back at the end.
+ */
+export async function flightStage(ctx) {
+  for ( const [key, value] of [["altitude", true], ["climbSystem", true], ["autoFall", "combat"]] ) {
+    const was = await ctx.engine("setting", { key, value });
+    ctx.restore(() => ctx.engine("setting", { key, value: was?.before ?? value }).catch(() => {}));
+  }
+  const { sceneId: scene } = await ctx.scene();
+  const mage = await ctx.token("Magicien"), warrior = await ctx.token("Guerrier"), zombie = await ctx.token("Zombi");
+  const homes = new Map();
+  for ( const t of [mage, warrior, zombie] ) {
+    homes.set(t.id, await gm(ctx, `const d = canvas.tokens.get(args.t).document; return { x: d._source.x, y: d._source.y, elevation: d._source.elevation ?? 0,
+      mode: d._source.movementAction ?? "walk", hp: Math.max(d.actor.system.attributes.hp.value, 1), effects: d.actor.effects.map(e => e.id) };`, { t: t.id }));
+  }
+  const size = await ctx.gridSize();
+  const start = homes.get(mage.id);
+  const place = new Map(homes);
+  place.set(warrior.id, { ...homes.get(warrior.id), x: start.x + size, y: start.y });
+  const reset = async (where=place) => {
+    await ctx.endCombat();
+    for ( const [t, home] of where ) await gm(ctx, RESET, { t, ...home, mode: "walk" });
+  };
+  ctx.restore(async () => {
+    await reset(homes);
+    for ( const [t, { mode }] of homes ) await gm(ctx, `await canvas.tokens.get(args.t).document.update({ movementAction: args.mode }, { "dnd5e-combat": { altitude: true } }); return true;`, { t, mode });
+  });
+  await reset();
+  const full = (await gm(ctx, `return game.settings.get("dnd5e-combat", "automationLevel");`)) ?? "full";
+  return { mage, warrior, zombie, scene, size, reset, automatic: ["full", "cinematic"].includes(full), level: full, see: (who, token) => on(ctx, who, READ, { t: token.id, scene }) };
+}
+
+export const brief = s => s ? `${s.mode} at ${s.elevation} ft, fly ${s.fly}${s.hover ? " (hover)" : ""}, ${s.hp} HP${s.statuses?.length ? `, ${s.statuses.join("/")}` : ""}` : "nothing";
+export const onGround = s => (s.mode === "walk") && (s.elevation === 0) && !s.fly && !s.statuses.includes("falling");

@@ -185,6 +185,7 @@ export function validateLight(l, at, errors) {
   }
   if ( (("bright" in l) || ("dim" in l)) && ((typeof l.units !== "string") || !l.units) ) errors.push(`${at}.units: unit required`);
   if ( (l.on === "effect") && !(l.dim > 0) && !(l.bright > 0) ) errors.push(`${at}: a light effect needs a radius`);
+  if ( ("effect" in l) && ((l.on !== "effect") || !isId(l.effect)) ) errors.push(`${at}.effect: an effect id (16 characters), with on: "effect" only`);
   if ( (l.on === "area") && !l.darkness && !(l.dim > 0) && !(l.bright > 0) ) errors.push(`${at}: a light area needs a radius`);
   if ( (l.on === "wall") && !(l.dim > 0) && !(l.bright > 0) ) errors.push(`${at}: a wall light needs a radius`);
   if ( (l.on === "caster") && !(l.dim > 0) && !(l.bright > 0) ) errors.push(`${at}: a caster light needs a radius`);
@@ -199,7 +200,7 @@ export function validateLight(l, at, errors) {
   if ( ("sunlight" in l) && !((l.sunlight === true) || (l.sunlight === "bright")) ) errors.push(`${at}.sunlight: true or "bright"`);
   if ( l.sunlight && l.darkness ) errors.push(`${at}.sunlight: not on darkness`);
   for ( const key of Object.keys(l) ) {
-    if ( !["on", "bright", "dim", "units", "darkness", "dispels", "carried", "single", "color", "animation", "activity", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+    if ( !["on", "effect", "bright", "dim", "units", "darkness", "dispels", "carried", "single", "color", "animation", "activity", "sunlight"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
   }
 }
 

@@ -312,7 +312,7 @@ function isUnarmedOption(activity) {
 }
 
 /** The objects whose use is the Utilize action (PHB 2024): neither weapon, nor spell, nor feature. */
-const UTILIZE_TYPES = new Set(["consumable", "tool", "loot", "equipment", "container"]);
+export const UTILIZE_TYPES = new Set(["consumable", "tool", "loot", "equipment", "container"]);
 
 /**
  * B10 (§157): is this activity the Utilize action — "use a nonmagical object"? A magic item requires the Magic

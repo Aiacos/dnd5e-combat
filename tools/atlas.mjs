@@ -89,7 +89,7 @@ const CATS = {
   du: ["endsWhen", "effectEnds", "breaksOn", "actionEnds", "effectsExpire", "atTurnStart", "keepsConcentration", "concentrationBreaker", "recast",
     "recastCost", "holdsStill"],
   ef: ["effectChanges", "effectWhile", "effectStatuses", "effectThen", "effectsIf", "grantsSpeeds", "grantsResistances", "seesInvisible",
-    "revealsInvisible", "levitate", "blink", "resize", "endsOwnConditions", "endsCurses", "dispel", "potionEffect", "light",
+    "revealsInvisible", "levitate", "takesFlight", "blink", "resize", "endsOwnConditions", "endsCurses", "dispel", "potionEffect", "light",
     "carriedLight", "noReactions", "noActions", "noOpportunityAttacks", "duplicates"],
   su: ["summon", "placesSummons", "orders"],
   us: ["usageLimits", "actionOrBonus", "grantsAction", "limitedAction", "basicActions", "slotRecovery", "regainOnInitiative", "metamagic",
