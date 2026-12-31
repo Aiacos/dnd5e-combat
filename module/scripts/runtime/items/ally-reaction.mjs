@@ -14,11 +14,10 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { allyPlan, destinationVerdict } from "../../core/items/ally-reaction.mjs";
 import { recipientOf, carriesEffectOf, allyState } from "../../adapter/items/ally-reaction.mjs";
-import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
-import { teleportIssues } from "../movement/teleport.mjs";
+import { beyondTeleport, teleportIssues } from "../movement/teleport.mjs";
 import { reportForced } from "../engine/forced.mjs";
 import { handleAllyReaction } from "./ally-reaction-window.mjs";
 import { placeEffectsOf } from "./after-item-effects.mjs";
@@ -84,7 +83,7 @@ async function checkedSpace(item, rule, token, answer) {
   const reasons = [];
   if ( at ) {
     const limit = lengthIn(rule.ally.teleport.distance, rule.ally.teleport.units, scene.grid.units);
-    if ( distanceBetween(token, token, { posB: at }).value > limit + 1e-6 ) reasons.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: scene.grid.units }));
+    if ( beyondTeleport({ token, limit }, at) ) reasons.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: scene.grid.units }));
     reasons.push(...teleportIssues(null, token, at).map(i => i.line));
   }
   const unique = [...new Set(reasons)];
