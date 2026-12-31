@@ -15,6 +15,7 @@ import { MODULE_ID, hpByEngine } from "../../constants.mjs";
 import { timedWait } from "../table/dialogs.mjs";
 import { damageDialogConfig } from "../damage/damage-dialog.mjs";
 import { applyDamageShields, resistRangedWeapon } from "../damage/defenses.mjs";
+import { inHpOrder } from "../health/hp-order.mjs";
 import { damageVariant } from "../monsters/variants.mjs";
 import { sneakAttackFor, askHitOptions } from "../characters/sneak.mjs";
 import { savageToAsk } from "../characters/savage.mjs";
@@ -496,42 +497,47 @@ function readHp(actor) {
  * @returns {Promise<object|null>}  Log entry for recordDamage(), or null if the target has disappeared.
  */
 export async function applyDamageToToken(tokenUuid, raw, originMessage, { multiplier=1, reduction=0, absorbInto=null, ignoreResistance=[], rangedWeapon=false, critical=null }={}) {
-  const actor = (await fromUuid(tokenUuid))?.actor;
-  if ( !actor ) return null;
-  const before = readHp(actor);
-  // §16.46: Resistance — the damage of the protected type reduced, before it is applied.
-  // O8d (§347): Resistance to the damage of an attack with a ranged weapon ("Shield of Missile Attraction"), before the rest.
-  const ranged = rangedWeapon ? resistRangedWeapon(actor, raw) : { damages: raw, reduced: 0 };
-  if ( ranged.reduced ) console.log(`${MODULE_ID} | ${actor.name}: Resistance to ranged weapon damage, -${ranged.reduced}`);
-  const shielded = await applyDamageShields(actor, ranged.damages);
-  const shields = shielded.done;
-  // §24: Parry — "reduces the attack's total damage": removed part by part (before Resistances and multiplier).
-  let left = Math.max(0, Number(reduction) || 0);
-  const damages = shielded.damages.map(d => {
-    const cut = Math.min(left, d.value);
-    left -= cut;
-    return cut ? { ...d, value: d.value - cut } : d;
+  const found = (await fromUuid(tokenUuid))?.actor;
+  if ( !found ) return null;
+  // One application at a time per creature (adapter/health/hp-order.mjs): dnd5e's `applyDamage` writes absolute Hit Points computed
+  // from what it reads, so two applications started together on one creature counted once. Everything that reads the sheet is
+  // inside: the Hit Points of before, the shields, dnd5e's own reading, the Hit Points of after.
+  return inHpOrder(found, async actor => {
+    const before = readHp(actor);
+    // §16.46: Resistance — the damage of the protected type reduced, before it is applied.
+    // O8d (§347): Resistance to the damage of an attack with a ranged weapon ("Shield of Missile Attraction"), before the rest.
+    const ranged = rangedWeapon ? resistRangedWeapon(actor, raw) : { damages: raw, reduced: 0 };
+    if ( ranged.reduced ) console.log(`${MODULE_ID} | ${actor.name}: Resistance to ranged weapon damage, -${ranged.reduced}`);
+    const shielded = await applyDamageShields(actor, ranged.damages);
+    const shields = shielded.done;
+    // §24: Parry — "reduces the attack's total damage": removed part by part (before Resistances and multiplier).
+    let left = Math.max(0, Number(reduction) || 0);
+    const damages = shielded.damages.map(d => {
+      const cut = Math.min(left, d.value);
+      left -= cut;
+      return cut ? { ...d, value: d.value - cut } : d;
+    });
+    // `multiplier`: share of the damage taken after a successful save (actor.mjs:872).
+    // §38: `absorbInto` — another's pool (Projected Ward) absorbs first (adapter/damage/absorb.mjs, `absorbDamage`).
+    // §134: `ignoreResistance` — the types whose Resistance is ignored (Elemental Adept, Poisoner): dnd5e's `ignore` option
+    // (documents/actor/actor.mjs, `#changeIsIgnored`).
+    const ignore = ignoreResistance.length ? { ignore: { resistance: new Set(ignoreResistance) } } : {};
+    // #269 (§545): `critical` is the engine's verdict for THIS target (an attack on several targets is not critical for all of them);
+    // death saves (adapter/health/death.mjs) and regeneration read it before the message's roll.
+    const ours = { ...(absorbInto ? { absorbInto } : {}), ...((typeof critical === "boolean") ? { criticalHit: critical } : {}) };
+    // Core#514: `dnd5e.preApplyDamage` writes what the damage does at 0 HP into this object (adapter/health/death.mjs).
+    const options = { isDelta: true, origin: originMessage, multiplier, ...ignore, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) };
+    await actor.applyDamage(damages, options);
+    return {
+      ...(options[MODULE_ID]?.death?.dead ? { killed: true } : {}),
+      token: tokenUuid,
+      actor: actor.uuid,
+      rolled: damages.map(d => ({ type: d.type, value: d.value })),
+      before,
+      after: readHp(actor),
+      shields
+    };
   });
-  // `multiplier`: share of the damage taken after a successful save (actor.mjs:872).
-  // §38: `absorbInto` — another's pool (Projected Ward) absorbs first (adapter/damage/absorb.mjs, `absorbDamage`).
-  // §134: `ignoreResistance` — the types whose Resistance is ignored (Elemental Adept, Poisoner): dnd5e's `ignore` option
-  // (documents/actor/actor.mjs, `#changeIsIgnored`).
-  const ignore = ignoreResistance.length ? { ignore: { resistance: new Set(ignoreResistance) } } : {};
-  // #269 (§545): `critical` is the engine's verdict for THIS target (an attack on several targets is not critical for all of them);
-  // death saves (adapter/health/death.mjs) and regeneration read it before the message's roll.
-  const ours = { ...(absorbInto ? { absorbInto } : {}), ...((typeof critical === "boolean") ? { criticalHit: critical } : {}) };
-  // Core#514: `dnd5e.preApplyDamage` writes what the damage does at 0 HP into this object (adapter/health/death.mjs).
-  const options = { isDelta: true, origin: originMessage, multiplier, ...ignore, ...(Object.keys(ours).length ? { [MODULE_ID]: ours } : {}) };
-  await actor.applyDamage(damages, options);
-  return {
-    ...(options[MODULE_ID]?.death?.dead ? { killed: true } : {}),
-    token: tokenUuid,
-    actor: actor.uuid,
-    rolled: damages.map(d => ({ type: d.type, value: d.value })),
-    before,
-    after: readHp(actor),
-    shields
-  };
 }
 
 /**

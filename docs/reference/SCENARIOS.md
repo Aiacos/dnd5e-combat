@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1068 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1069 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -221,6 +221,7 @@ la sélection sans rien jouer.
 | `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back; one already Dead stays Dead (DAM-55) |
 | `damage-gm-correction` |  | §396 | the GM's correction replays an outcome (hit, Critical Hit, miss, save, max/min/none) and undoes it |
 | `damage-knockout-aid` |  | §210 | First Aid wakes a knocked-out creature (Medicine DC 10), new damage drops it to 0 |
+| `damage-same-instant` |  | §892 | applications started at the same instant on one creature all count (§892) |
 | `damage-trait-effect-ends` |  |  | Aversion to Fire, Freeze: until the end of the bearer's next turn (PR #264) |
 | `damage-types-apart` |  | §16 | two damage types on one hit, each type through Resistance, Vulnerability, Immunity, reduction, threshold |
 | `damage-zero-states` |  | §17.1 | states at 0 HP whatever dnd5e's setting, healing clears them, death saves on 20 and 1 |
