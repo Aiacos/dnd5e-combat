@@ -56,6 +56,18 @@ if ( !globalThis.__dasToMessage ) {
 }
 return true;`;
 
+/** A slow link: every write of this client leaves `ms` late (0: the link as it was). The same code on either client. */
+const LINK = String.raw`
+const backend = CONFIG.DatabaseBackend;
+if ( globalThis.__dasSlow ) { for ( const m of ["update", "delete"] ) delete backend[m]; delete globalThis.__dasSlow; }
+if ( !args.ms ) return true;
+globalThis.__dasSlow = true;
+for ( const m of ["update", "delete"] ) {
+  const orig = backend[m];
+  backend[m] = async function(...a) { await new Promise(r => setTimeout(r, args.ms)); return orig.apply(this, a); };
+}
+return true;`;
+
 /**
  * @param {object} ctx
  * @param {object} [options]
@@ -154,6 +166,9 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     { id: "late-rolled", where: "cost card 4 s late, CONFIRMED, then a right click while it is on its way", late: true, paid: paid(), settle: 9000,
       steps: [target, { ...throwIt, after: 300 }, { do: "rightclick", on: null, at: at(-4, -3), optional: true, ms: 1000 }] },
     { id: "edited", where: "the GM writes 20 Hit Points while the window is open, then it is closed", steps: [target, look(roll, 9000), { do: "close", on: roll }], edit: 20 },
+    { id: "slow", where: "every write of the user's client 2 s late, window closed", slow: 2000, steps: close, settle: 15000 },
+    { id: "refused", where: "cost already paid, window opened from the card: a right click, then its cross", chain: false, refused: true, paid: paid(), settle: 3000,
+      steps: [target, { do: "card", action: "rollAttack", wait: 7000 }, look(roll, 800), { do: "rightclick", on: roll, at: at(-4, -3) }, { do: "close", on: roll }] },
     { id: "auto", where: "CONFIRMED (attack rolled without a window)", paid: paid(), alone: true, steps: [target] },
     // The cost is paid first, then the healing lands: none of the two writes loses the other.
     { id: "heal-full", windowed: true, item: "Cure Wounds", slot: "spell1", where: "on oneself at full Hit Points, CONFIRMED", heals: "full", paid: paid(), settle: 8000, steps: [self, throwIt] },
@@ -207,7 +222,9 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     if ( row.late ) await k.gm(LATE, { ms: 4000 });
     await pause(500);
     const s0 = await k.gm(STATE, { token: mage.id, mark: true, item: itemId });
-    const args = { scene: k.sceneId, token: mage.id, item: itemId, how: "bar", slot: row.slot ?? null, steps: row.steps, watch: [], settings: {}, settle: row.settle ?? 4000, panDx: 0 };
+    const args = { scene: k.sceneId, token: mage.id, item: itemId, how: "bar", slot: row.slot ?? null, steps: row.steps, watch: [], settings: {}, settle: row.settle ?? 4000, panDx: 0, chain: row.chain };
+    const link = ms => (side === "gm") ? k.gm(LINK, { ms }) : ctx.asPlayer(LINK, { ms });
+    if ( row.slow ) await link(row.slow);
     const going = ((side === "gm") ? launched(args) : ctx.asPlayer(PROBE, args)).catch(err => ({ error: String(err?.message ?? err).slice(0, 200) }));
     // The GM corrects the sheet once the window is open (the row leaves it open 9 seconds).
     if ( row.edit ) {
@@ -216,6 +233,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
       await write({ "system.attributes.hp.value": row.edit });
     }
     const r = await going;
+    if ( row.slow ) await link(0);
     const s1 = await k.gm(STATE, { token: mage.id, item: itemId });
     if ( row.alone ) for ( const key of ["autoRollAttackPlayers", "autoRollAttackNpc"] ) await ctx.engine("setting", { key, value: false });
     if ( row.windowed ) await ctx.engine("setting", { key: "damageFlow", value: "auto" });
@@ -237,6 +255,10 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
       ctx.expect((lost.hp === hp) && (lost.temp === row.paid.temp) && (s1.costCards === (cost ? 1 : 0)),
         `${label}: the cost is paid once (lost ${lost.hp} and ${lost.temp} temporary, expected ${hp} and ${row.paid.temp}; ${s1.costCards} cost card)`);
       ctx.expect(s1.useCards >= 1, `${label}: the use stands (${s1.useCards} card)`);
+      if ( row.refused ) {
+        const told = (r.said ?? []).filter(l => /not given up, its cost/.test(l)).length;
+        ctx.expect((told === 2) && r.heard?.length === 1, `${label}: its user is told why, at the right click and at the cross (${told} time(s): ${r.heard?.join(" | ") || "nothing"})`);
+      }
       if ( row.falls ) ctx.expect(s1.hp === 0, `${label}: the Mage falls to 0 once the attack is rolled (${s1.statuses.join(", ")})`);
       if ( row.only ) ctx.expect((s1.concentration.length === 1) && s1.concentration[0].includes(row.only), `${label}: one Concentration left, on ${row.only} (${s1.concentration.join(", ") || "none"})`);
       if ( row.only ) ctx.expect(s1.others.filter(o => /concentration/i.test(o)).length <= 1, `${label}: the cost tests one Concentration at most (${s1.others.filter(o => /concentration/i.test(o)).join(" | ") || "none"})`);
@@ -256,7 +278,8 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   for ( const side of sides ) {
     if ( (side === "player") && !(await playerReady(ctx, k.sceneId, mage)) ) continue;
     ctx.log(`=== ${side === "gm" ? "On the GM's client" : "On the player's client"}`);
-    for ( const row of ROWS ) if ( !only.length || only.includes(row.id) ) await play(side, row);
+    // Below Full nothing is paid: there is nothing to refuse.
+    for ( const row of ROWS ) if ( (!only.length || only.includes(row.id)) && (cost || !row.refused) ) await play(side, row);
   }
   await tidy(base.dr);
   await reset(base.hp);

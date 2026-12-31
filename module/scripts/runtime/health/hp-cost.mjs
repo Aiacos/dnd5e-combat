@@ -11,7 +11,9 @@
  * giving back would have to undo all that damage triggers — a Concentration lost, a fall to 0 Hit Points, other features — and to
  * catch a payment on its way. A card whose cost is due is never erased.
  *
- * The author's client holds and releases, the active GM pays, once per card.
+ * The author's client holds and releases, the active GM pays, once per card. Erasing and paying may meet, each on its own client and
+ * slowly (a hosted server): both write on the card first — `cancelled` for the one, `hpCostHeld: false` for the other —, then read
+ * what the other wrote. The server puts the two writes in one order, the same for everyone: exactly one of them goes on.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -25,6 +27,8 @@ import { log, loc, sleep, waitForDice } from "../shared.mjs";
 export const HP_COST_HOOK = `${MODULE_ID}.hpCost`;
 
 const HELD = "hpCostHeld";
+/** The mark of a use being erased (runtime/engine/cancel.mjs). */
+const CANCELLED = "cancelled";
 /** A use that shows nothing open for two looks in a row is applied (as runtime/spells/former-concentration.mjs). */
 const WATCH_MS = 2000;
 /** How long the payer leaves the author's client to end the Concentration the use replaces, after a roll. */
@@ -41,20 +45,63 @@ function onConsumed(activity, usageConfig, messageConfig) {
   foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.${HELD}`, waits);
 }
 
+/** The cards of this client whose use is being erased: nothing makes their cost due meanwhile. */
+const givingUp = new Set();
+/** The cards of this client whose cost is being made due: the use is applied, although the card does not say so yet. */
+const releasing = new Set();
+/** The safety nets running on this client: card id → timer. */
+const nets = new Map();
+
+function stopNet(id) {
+  clearInterval(nets.get(id));
+  nets.delete(id);
+}
+
+/**
+ * The use of this card is about to be erased (runtime/engine/cancel.mjs): its cost must not be taken meanwhile. False when the cost
+ * was already due — the use stands, nothing must be given back. Once erased, or if that fails, `erased` closes this.
+ * @returns {Promise<boolean>}
+ */
+export async function giveUpHpCost(message) {
+  if ( hpCostPaid(message) ) return false;
+  if ( message.getFlag(MODULE_ID, HELD) !== true ) return true;
+  givingUp.add(message.id);
+  stopNet(message.id);
+  await message.setFlag(MODULE_ID, CANCELLED, true);
+  if ( message.getFlag(MODULE_ID, HELD) === true ) return true;
+  await message.unsetFlag(MODULE_ID, CANCELLED);   // a die rolled elsewhere made it due first
+  return false;
+}
+
+/** The erasing of this card is over. A card still there (a write that failed) is a use in progress again: its next roll pays. */
+export async function erased(message) {
+  if ( !givingUp.delete(message.id) ) return;
+  if ( game.messages.has(message.id) && message.getFlag(MODULE_ID, CANCELLED) ) await message.unsetFlag(MODULE_ID, CANCELLED);
+}
+
 /** The use of this card is applied: the Concentration it replaces ends first, then its cost is due. Nothing when no cost is held. */
 export function releaseHpCost(message) {
-  if ( message?.getFlag?.(MODULE_ID, HELD) !== true ) return;
+  if ( (message?.getFlag?.(MODULE_ID, HELD) !== true) || givingUp.has(message.id) || releasing.has(message.id) ) return;
+  releasing.add(message.id);
+  stopNet(message.id);
   const release = async () => {
     const activity = message.getAssociatedActivity?.();
     if ( activity ) await settleFormer(activity, true);
     if ( game.messages.has(message.id) && (message.getFlag(MODULE_ID, HELD) === true) ) await message.setFlag(MODULE_ID, HELD, false);
   };
-  release().catch(err => log(`${message.id}: the cost in Hit Points was not released`, err));
+  release().catch(err => log(`${message.id}: the cost in Hit Points was not released`, err)).finally(() => releasing.delete(message.id));
 }
 
 /** The cost of this card is due or paid: the use stands, whatever window is closed afterwards. */
 export function hpCostPaid(message) {
-  return message?.getFlag?.(MODULE_ID, HELD) === false;
+  return (message?.getFlag?.(MODULE_ID, HELD) === false) || releasing.has(message?.id);
+}
+
+/** Its user tried to give up a use whose cost is due: nothing is taken back, and why. */
+export function tellHpCostPaid(message) {
+  const name = (message.getAssociatedItem?.() ?? message.getAssociatedActivity?.()?.item)?.name ?? "";
+  log(`${name || message.id}: not given up, its cost in Hit Points is already due`);
+  ui.notifications.warn(loc("CoutPV.DejaPaye", { name }));
 }
 
 /** The safety net: a use whose exit nobody told (a window closed by the table's delay, an action lost after its card) is applied. */
@@ -63,13 +110,13 @@ function watchHeld(activity, _usageConfig, results) {
   const actor = activity?.actor;
   if ( !actor || (message?.getFlag?.(MODULE_ID, HELD) !== true) ) return;
   let idle = 0;
-  const timer = setInterval(() => {
-    if ( !game.messages.has(message.id) || (message.getFlag(MODULE_ID, HELD) !== true) ) return void clearInterval(timer);
+  if ( givingUp.has(message.id) ) return;
+  stopNet(message.id);
+  nets.set(message.id, setInterval(() => {
+    if ( !game.messages.has(message.id) || (message.getFlag(MODULE_ID, HELD) !== true) ) return stopNet(message.id);
     if ( stillOpen(actor, activity.uuid) ) { idle = 0; return; }
-    if ( ++idle < 2 ) return;
-    clearInterval(timer);
-    releaseHpCost(message);
-  }, WATCH_MS);
+    if ( ++idle >= 2 ) releaseHpCost(message);
+  }, WATCH_MS));
 }
 
 /* ----- On the active GM: pay, once ----- */
@@ -81,7 +128,8 @@ const paying = new Map();
 function pay(message) {
   if ( !paying.has(message.id) ) {
     if ( paying.size >= 200 ) paying.delete(paying.keys().next().value);
-    paying.set(message.id, payCost(message));
+    // Skipped because the use was being erased: should that fail, its next roll pays.
+    paying.set(message.id, payCost(message).then(begun => { if ( begun === false ) paying.delete(message.id); }));
   }
   return paying.get(message.id);
 }
@@ -96,6 +144,17 @@ export async function hpCostSettled(message) {
   await paying.get(message?.id)?.then(() => {}, () => {});
 }
 
+/** The card is gone or its use is being erased: its cost is not taken. */
+const givenUp = message => !game.messages.has(message.id) || !!message.getFlag(MODULE_ID, CANCELLED);
+
+/** Says on the card that its cost is due. False when the use was given up first. */
+async function claim(message) {
+  try { await message.setFlag(MODULE_ID, HELD, false); }
+  catch(err) { if ( game.messages.has(message.id) ) throw err; }   // erased while this was on its way
+  return !givenUp(message);
+}
+
+/** @returns {Promise<false|void>}  false when nothing was begun: the use was given up. */
 async function payCost(message) {
   if ( message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
   const activity = message.getAssociatedActivity?.();
@@ -104,7 +163,10 @@ async function payCost(message) {
   const rule = item ? hpCostFor(contentOf(item).entry, activity?.id) : null;
   if ( !rule || !actor ) return;
   // Told on the card: a second roll of the same use, after a reload of this client or under another GM, pays nothing more.
-  if ( message.getFlag(MODULE_ID, HELD) === true ) await message.setFlag(MODULE_ID, HELD, false);
+  if ( givenUp(message) || ((message.getFlag(MODULE_ID, HELD) === true) && !(await claim(message))) ) {
+    log(`${item.name}: given up by ${actor.name}, no Hit Point is taken`);
+    return false;
+  }
   const data = activity?.getRollData?.() ?? item.getRollData?.() ?? actor.getRollData?.() ?? {};
   const roll = await new Roll(rule.formula, data).evaluate();
   const speaker = message.speaker ?? ChatMessage.implementation.getSpeaker({ actor });

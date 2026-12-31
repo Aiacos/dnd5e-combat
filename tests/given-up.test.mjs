@@ -54,6 +54,17 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(closedRollWindow({ action: true, pending: true, chained: true })).toBe("applied");
   });
 
+  it("a window closed on a use whose cost in Hit Points is already due: nothing is erased, and its user is told", () => {
+    expect(closedRollWindow({ action: true, paid: true })).toBe("paid");
+  });
+
+  it("opposite: nobody gave anything up there — the table's delay, a chained ray, a roll made, an engine window", () => {
+    expect(closedRollWindow({ action: true, paid: true, byDelay: true })).toBe("applied");
+    expect(closedRollWindow({ action: true, paid: true, chained: true })).toBe("applied");
+    expect(closedRollWindow({ action: true, paid: true, rolled: true })).toBe("ignore");
+    expect(closedRollWindow({ action: true, paid: true, engine: true })).toBe("ignore");
+  });
+
   it("opposite: a use made without DAS is dnd5e's alone", () => {
     expect(closedRollWindow({ action: true, pending: true, vanilla: true })).toBe("ignore");
   });

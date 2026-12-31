@@ -148,7 +148,9 @@ for ( const level of ["log", "warn", "error"] ) {
 }
 globalThis.__dasConsole = consoles;
 const event = new MouseEvent("click", { bubbles: true });
-const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}) };
+// args.chain false: dnd5e opens no roll window after the card, as when the table's delay closed it.
+const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}), ...((args.chain === false) ? { subsequentActions: false } : {}) };
+const heard = () => [...document.querySelectorAll("#notifications .notification")].map(n => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(t => t.includes(item.name));
 const going = (args.how === "bar")
   ? (api.antimagic?.use ?? ((s, ...rest) => s.use(...rest)))(activity, usage, args.slot ? { configure: false } : {})
   : activity.use({ event });
@@ -229,6 +231,7 @@ for ( const step of args.steps ?? [] ) {
     out.notes.push(unfolded ? "pile unfolded under the resting pointer: " + unfolded.names.join(", ") : "no pile unfolded under the resting pointer");
   }
   await pause(step.after ?? 700);
+  out.heard = [...new Set([...(out.heard ?? []), ...heard()])];
 }
 await pause(Math.max(500, Math.min(args.settle ?? 2500, 24000 - (Date.now() - started))));
 out.left = state();

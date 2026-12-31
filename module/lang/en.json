@@ -2077,6 +2077,7 @@
   "DND5ECOMBAT.Verdict.Gere.castSpells": "Casts spells: each spell brings its own automation",
   "DND5ECOMBAT.Verdict.Gere.inCode": "Handled by name in DAS · Core's code",
   "DND5ECOMBAT.CoutPV.Carte": "{item}: {name} pays in hit points",
+  "DND5ECOMBAT.CoutPV.DejaPaye": "{name}: its cost in Hit Points is already paid, so the action can no longer be cancelled. You can still roll it, from its chat card if the window is closed.",
   "DND5ECOMBAT.LabelValue": "{label}: {value}",
   "DND5ECOMBAT.Macro.CleanMidi.GmOnly": "Midi/DAE/CPR cleanup: GM only.",
   "DND5ECOMBAT.Macro.CleanMidi.NothingFound": "<p><b>Midi/DAE/CPR cleanup</b>: no sheet carries any trace of Midi-QOL, DAE or CPR — nothing to do.</p>",

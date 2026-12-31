@@ -45,10 +45,12 @@ export function teleportOutcome({ done=false, onScene=false, card=false, type=""
  * @param {boolean} win.pending  The use has a card with no die yet.
  * @param {boolean} win.chained  That card is one the engine chained itself for a use already applied (the next ray of a spell).
  * @param {boolean} win.vanilla  The use was made « without DAS »: dnd5e's alone.
- * @returns {"erase"|"applied"|"ignore"}
+ * @param {boolean} win.paid     Nothing is rolled, but its cost in Hit Points is due (TRN-171): the use stands, and its user is told why.
+ * @returns {"erase"|"applied"|"paid"|"ignore"}
  */
-export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false, chained=false, vanilla=false }={}) {
+export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false, chained=false, vanilla=false, paid=false }={}) {
   if ( !action || engine || rolled || vanilla ) return "ignore";
+  if ( paid && !byDelay && !chained ) return "paid";
   return (byDelay || !pending || chained) ? "applied" : "erase";
 }
 
