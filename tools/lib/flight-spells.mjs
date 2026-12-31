@@ -57,6 +57,27 @@ export async function castSpell(ctx, who, { wait=2000, ...args }) {
   return { ...used, landed, after: Date.now() - from - wait };
 }
 
+/**
+ * Below « Assisted » the engine places no effect (core/engine/levels.mjs): the caster applies it from the chat card, as here with dnd5e's
+ * own tray (body of a script; `args.t`, `args.item`: the caster casts on itself). Returns the effects placed.
+ */
+const APPLY = `const a = canvas.tokens.get(args.t).actor, item = a.items.get(args.item);
+  const message = game.messages.contents.findLast(m => m.getAssociatedItem?.()?.uuid === item.uuid);
+  if ( !message ) return { error: "no card" };
+  const tray = document.createElement("effect-application"); tray.chatMessage = message;
+  const done = [];
+  for ( const e of item.system.activities.contents[0].applicableEffects ?? [] ) { const effect = await e.getEffect(); await tray._applyEffectToActor(effect, a); done.push(effect.name); }
+  await new Promise(r => setTimeout(r, 2000));
+  return { done };`;
+
+/** Casts on oneself below « Full », the effect on the creature whatever the level. @returns {Promise<boolean>} Is it there? */
+export async function castBelowFull(ctx, who, level, { t, item, scene }) {
+  const cast = await castSpell(ctx, who, { t, item, on: [t], scene });
+  if ( level !== "essentials" ) return !!cast.landed;
+  const applied = await on(ctx, who, APPLY, { t, item });
+  return !cast.landed && (applied?.done?.length > 0);
+}
+
 /** Ends the concentration of a token's creature, as its owner does (body of a script; `args.t`). */
 export const END = `const a = canvas.tokens.get(args.t).actor;
   for ( const e of [...a.concentration.effects] ) await a.endConcentration(e);

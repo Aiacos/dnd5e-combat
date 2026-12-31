@@ -12,7 +12,7 @@
  *  9. an old token of the Wizard, 20 ft up on a scene nobody looks at: it does not move, and the Wizard does not fall because of it.
  * Below the « full » automation level the token does nothing by itself.
  */
-import { END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, castSpell, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, castBelowFull, castSpell, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 import { moverFirst, walkAway } from "../lib/opportunity-offer.mjs";
 
 const cloud = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly === 10) && !s.walk && s.hover && !s.statuses.includes("falling");
@@ -30,9 +30,9 @@ export default {
     let s;
 
     if ( !automatic ) {
-      await cast("player", mage);
+      const there = await castBelowFull(ctx, "player", level, { t: mage.id, item: spell, scene });
       s = await see("GM", mage);
-      ctx.expect((s.mode === "walk") && (s.elevation === 0) && (s.fly === 10), `level ${level}: the token is left on the ground (${brief(s)})`);
+      ctx.expect(there && (s.mode === "walk") && (s.elevation === 0) && (s.fly === 10), `level ${level}: the token is left on the ground (${brief(s)})`);
       await end("player");
       ctx.expect(onGround(await see("GM", mage)), `level ${level}: the spell over, nothing left`);
       return;

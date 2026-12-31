@@ -7,7 +7,7 @@
  *  5. the creature it blinds sheds no light, and is Blinded until the end of the caster's next turn.
  * Below the « full » automation level: no light by itself.
  */
-import { castSpell, EFFECT, END, FOUNT, GIVE_UP, flightStage, gm, on, pause } from "../lib/flight-spells.mjs";
+import { castBelowFull, castSpell, EFFECT, END, FOUNT, GIVE_UP, flightStage, gm, on, pause } from "../lib/flight-spells.mjs";
 
 const REACTION = "dnd5eactivity000";
 const light = s => s ? `${s.bright}/${s.dim}` : "nothing";
@@ -29,9 +29,9 @@ export default {
     let l;
 
     if ( !automatic ) {
-      await cast("player");
+      const there = await castBelowFull(ctx, "player", level, { t: mage.id, item: spell, scene });
       l = await both(mage);
-      ctx.expect(asBefore(l), `level ${level}: no light by itself (${say(l)})`);
+      ctx.expect(there && asBefore(l), `level ${level}: no light by itself (${say(l)})`);
       return;
     }
 

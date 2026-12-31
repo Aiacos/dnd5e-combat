@@ -11,7 +11,7 @@
  *  8. « Climbing and falling » switched off: the mode comes back, the height is left to the GM, and nobody is marked Falling (§224).
  * Below the « full » automation level the end changes nothing by itself: dnd5e marks the creature Falling.
  */
-import { EFFECT, END, FLY, FLY_2014, GIVE_UP, brief, castSpell, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { EFFECT, END, FLY, FLY_2014, GIVE_UP, brief, castBelowFull, castSpell, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 
 const inAir = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly >= 60) && !s.statuses.includes("falling");
 const ready = s => (s.mode === "walk") && (s.elevation === 0) && (s.fly === 60) && !s.statuses.includes("falling");
@@ -37,9 +37,9 @@ export default {
     let s;
 
     if ( !automatic ) {
-      const r = await cast("player", mage);
+      const there = await castBelowFull(ctx, "player", level, { t: mage.id, item: spell, scene });
       s = await see("GM", mage);
-      ctx.expect(!r.error && ready(s) && await offered(mage), `level ${level}: the Fly Speed, « Take off » offered (${brief(s)})`);
+      ctx.expect(there && ready(s) && await offered(mage), `level ${level}: the Fly Speed, « Take off » offered (${brief(s)})`);
       await takeOff("player", mage);
       await end("player");
       s = await see("GM", mage);
