@@ -3,7 +3,7 @@
  * otherwise not applicable. « Arène des refus », creatures imported from their compendium as a GM does (Babele and dnd5e at work):
  *  - Hunter Shark, Bite (its condition is translated, the English kept): no Advantage on an unhurt target, Advantage on a hurt one;
  *  - Dire Worg, Warp Step (its target and range are translated, no English kept): recognized as a teleport that takes one creature along,
- *    3 squares accepted, 7 squares (35 ft, range 30 ft) refused.
+ *    3 squares accepted, 8 squares (35 ft between the two spaces, range 30 ft) refused.
  * All of the features concerned: tests/french-monster-rules.test.mjs.
  */
 import { setUp } from "../lib/aiacos-review.mjs";
@@ -74,10 +74,11 @@ export default {
     await pause(1500);
     const at = await ctx.position(worg);
     ctx.expect(near?.accepted && (at.x === go.x) && (at.y === go.y), `3 squares (15 ft): it teleports (${near?.error ?? `${(at.x - from.x) / g} square(s)`})`);
-    const far = await ctx.engine("teleport", { tokenId: worg.id, itemId: worg.item, x: at.x + (7 * g), y: at.y }).catch(err => ({ error: err.message }));
+    // The Core counts between the nearest squares of the two spaces: for a Large creature, 7 squares away is still 30 ft.
+    const far = await ctx.engine("teleport", { tokenId: worg.id, itemId: worg.item, x: at.x + (8 * g), y: at.y }).catch(err => ({ error: err.message }));
     await pause(1000);
     const still = await ctx.position(worg);
-    ctx.expect(!far?.error && !far?.accepted && (still.x === at.x), `7 squares (35 ft, range 30 ft): refused, it stays (${far?.error ?? JSON.stringify(far?.accepted ?? null)})`);
+    ctx.expect(!far?.error && !far?.accepted && (still.x === at.x), `8 squares (35 ft between the two spaces, range 30 ft): refused, it stays (${far?.error ?? JSON.stringify(far?.accepted ?? null)})`);
     await k.noErrors();
   }
 };
