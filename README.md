@@ -105,7 +105,10 @@ and the **world diagnostic**. It opens again from **Configure Settings → DAS �
 
 The diagnostic scans the world for what needs repairing — Midi-QOL, DAE and CPR traces on sheets, Player's Handbook
 effects and item effects lost on import, old-format spell scrolls, CPR copies of basic actions, untranslated creature
-identifiers. **Scanning changes nothing.** You tick what to repair; every document about to change (actor, world item, or
+identifiers. **Scanning changes nothing.** You tick what to repair. Lines that only correct
+data are ticked for you in most checks; a line that would give a character a power at once (a resistance, a light, a language, a bonus…) says
+what it adds and is never ticked: read it first. A repair after which a sheet has lost something, or gained a power nothing on it
+gives, is undone on the spot and the report says why. Every document about to change (actor, world item, or
 unlinked token) is first copied into the world compendium **"DAS · Backups"**, then read back and checked — if the copy is
 incomplete, nothing is modified. The **Backups** tab restores any repair exactly as it was (the current state is backed up
 first, so a restore can be undone too). The macros of the "GM tools" compendium open the same diagnostic.
