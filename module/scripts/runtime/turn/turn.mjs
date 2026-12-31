@@ -4,11 +4,13 @@ import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effecti
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
 import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
-  distanceBetween, usageTokenOf as usageToken, currentTurnKey, freshBudgetFor, movementOf } from "../../adapter/turn/turn.mjs";
+  distanceBetween, usageTokenOf as usageToken, currentTurnKey, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
 import { resetting } from "./turn-reset.mjs";
+import { resetBudget, undoTurnBegun, turnEndSettled, paidAtTurnEnd } from "./turn-end-reaction.mjs";
+import { refundAcrossRenewal } from "../../core/turn/reaction-renewal.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
 import { basicActionOf, basicActionOfActivity, basicChoiceOf, declaredBasicsOf, takesBasicAction } from "../../adapter/turn/basics.mjs";
 import { banOfUse } from "../../adapter/turn/basic-bans.mjs";
@@ -33,13 +35,13 @@ import { hiddenDcOf } from "../../adapter/vision/search.mjs";
 import { locationUnknown } from "../../core/vision/hearing.mjs";
 import { wrongTypeFor, typesLabel, missesTargetRequirement } from "../../adapter/engine/eligibility.mjs";
 import { summonItemOfActor } from "../../adapter/summons/summon-item.mjs";
-import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith } from "../../adapter/summons/pilot.mjs";
+import { pilotOfActor, summonerCombatant, commandPlan, spellCommandOf, summonsOfWith, commandsCaster } from "../../adapter/summons/pilot.mjs";
 import { summonZoneCarrier } from "../../adapter/summons/summon-source.mjs";
 import { freesMovement } from "../../adapter/attack/opportunity.mjs";
 import { takePendingAttack } from "../engine/actions.mjs";
 import { pilotUsage, refundCommand, spellCommandUsage } from "../summons/pilot.mjs";
 import { route } from "../router.mjs";
-import { log, loc, sleep, viaActiveGM, logQuiet } from "../shared.mjs";
+import { log, loc, sleep, viaActiveGM } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
 import { isSpellCast } from "../../adapter/items/scrolls.mjs";
 import { forcedReasons as passedReasons, mergeIssues, askKey } from "../../core/engine/forced.mjs";
@@ -47,6 +49,7 @@ import { somaticBlockOf, spellWeaponHandOf, spellWeaponReplacedBy, castsSpellWea
 import { otherHandBusy as handsOtherBusy } from "../../core/spells/hands.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { endUsage } from "../engine/lifecycle.mjs";
+import { endsOnTwoHands } from "../effects/endings-f8-a.mjs";
 import { missingResources } from "../../adapter/turn/resources.mjs";
 import { lackingAfterWaivers, dnd5eSpent } from "../../core/turn/resources.mjs";
 import { followsCast } from "../../core/spells/once-per-cast.mjs";
@@ -256,7 +259,7 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   const budget = combatant ? readBudget(combatant) : null;
   const own = combatant ? isOwnTurn(combatant) : true;
   let request = requestFor(activity, forcedCost, { attackMode, linked: !!usageConfig?.cause?.activity });
-  if ( pilot ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
+  if ( pilot && commandsCaster(activity) ) request = { ...request, cost: commandPlan(pilot, "use").pay, weaponAttack: false, usesSpellSlot: false, offhand: false };
   // §16.21: recast without a slot; §164: at the rule's cost (Swift Quiver: a Bonus Action).
   const recastCost = contentOf(activity.item).entry?.recastCost ?? null;
   if ( recast ) request = { ...request, usesSpellSlot: false, ...(recastCost ? { cost: recastCost } : {}) };
@@ -669,7 +672,8 @@ function gripFacts(item, { mode, explicit }) {
   const auto = levelAtLeast("full");
   return { mode, modes: (item.system.attackModes ?? []).map(m => m.value), explicit, twoHandedDamage, auto,
     otherHandBusy: auto && handsOtherBusy(handsHeld(item.actor), item.id),
-    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") };   // §295: Dueling style
+    // §295: Dueling style. #519: or a running effect that two hands would end (Bladesong).
+    prefersOneHand: Array.from(item.actor?.items ?? []).some(i => identifierOf(i).id === "dueling") || endsOnTwoHands(item.actor) };
 }
 
 /**
@@ -847,7 +851,7 @@ async function onUsageMessage(message) {
   const activity = message.getAssociatedActivity?.();
   // §16.15: a piloted object is paid for from its caster's budget, per command (runtime/summons/pilot.mjs).
   const pilot = pilotOfActor(message.getAssociatedActor?.());
-  if ( pilot ) return activity ? pilotUsage(message, pilot) : undefined;
+  if ( pilot ) return (activity && commandsCaster(activity)) ? pilotUsage(message, pilot) : undefined;
   const ordered = spellCommandOf(activity);
   if ( ordered ) return spellCommandUsage(message, ordered);
   // Arcana lot 9 (6b): a summon's reaction with its summoner's activity (`reactor`: Intercept Attack) — the summon's Reaction is spent;
@@ -857,6 +861,8 @@ async function onUsageMessage(message) {
   const summonReactor = reactor ? null : message.getFlag(MODULE_ID, "summonReaction");
   if ( summonReactor ) await spendSummonReaction(summonReactor, activity);
   if ( !activity || !combatant ) return;
+  const settled = turnEndSettled(message);
+  if ( settled ) await settled;   // #531; any other use is read and written at once
   const before = readBudget(combatant);
   // Basic action through its item (§15.2): the action is spent and the turn state set (Dash doubles movement…).
   // The others (unarmed attack…) cost what their activation says, like any item.
@@ -896,6 +902,7 @@ async function onUsageMessage(message) {
   let after = kind ? basicAction(before, kind)
     : spendUse(before, request, { isOwnTurn: isOwnTurn(combatant), attacksPerAction: attacksPerAction(combatant.actor), turnKey: currentTurnKey() });
   for ( const k of [declared].flat() ) if ( k && BASIC_ACTION_FLAGS[k] ) after = (k === "dash") ? addDash(after) : { ...after, [BASIC_ACTION_FLAGS[k]]: true };
+  if ( request?.cost === "reaction" ) after = paidAtTurnEnd(message, before, after);   // #531
   after = servedMarks(after, request);   // §90: the order is served; Song of Victory: so is the permission
   // §211: the readied action is released — the plan is served with the Reaction (written here, in a single write,
   // so that writes do not cross).
@@ -977,15 +984,9 @@ async function onUsageCancelled(message) {
   const spent = message.getFlag(MODULE_ID, "spent");
   const combatant = spent ? game.combat?.combatants.get(spent.combatant) : null;
   if ( !combatant ) return;
-  await writeBudget(combatant, refundUse(readBudget(combatant), spent.before, spent.after));
+  await writeBudget(combatant, refundAcrossRenewal(readBudget(combatant), spent.before, spent.after));
   if ( spent.command ) await refundCommand(combatant, spent.command);
   log(`${combatant.name}: spending refunded (action cancelled before any roll)`);
-}
-
-async function resetBudget(combatant) {
-  if ( combatant ) await writeBudget(combatant, freshBudgetFor(combatant));
-  // K12 (§333): locked legendary actions return at the start of its turn.
-  if ( combatant?.actor?.getFlag(MODULE_ID, "legendaryLocked") ) await combatant.actor.unsetFlag(MODULE_ID, "legendaryLocked").catch(logQuiet);
 }
 
 /* -------------------------------------------- */
@@ -1033,7 +1034,8 @@ export function registerTurn() {
     { executor: true, label: "budget: spending refunded on cancel" });
 
   // The Reaction and the rest are recovered at the start of the combatant's turn.
-  route("combatTurnChange", resetting((combat, prior, current) => resetBudget(combat.combatants.get(current.combatantId))),
+  route("combatTurnChange", resetting((combat, prior, current) => Promise.all([undoTurnBegun(combat, prior, current),
+    resetBudget(combat.combatants.get(current.combatantId), { combat, prior, current })])),
     { executor: true, label: "budget: turn reset" });
-  route("combatStart", combat => Promise.all(combat.combatants.map(resetBudget)), { executor: true, label: "budget: combat reset" });
+  route("combatStart", combat => Promise.all(combat.combatants.map(c => resetBudget(c))), { executor: true, label: "budget: combat reset" });
 }

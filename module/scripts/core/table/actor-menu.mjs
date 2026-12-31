@@ -86,7 +86,7 @@ export const opensPlaceMenuWithoutToken = ({ isGM=false, hasToken=false, selecti
 
 /**
  * MNU-66, MNU-68, MNU-70 (#470): does this right-click on a token open the engine's menu of that token with no token selected? Only
- * for the GM, with the select tool and no token selected at all (one or several: `selected`, the click is as before), never while Foundry places a region (`placement`: the click is the placement's), on the right-click that opens this token's menu for them (`opensMenu`: their gesture on an
+ * for the GM, with the select tool and no token selected at all (one or several: `selected`, the click is as before), never while Foundry places a region or a creature (`placement`: the click is the placement's), on the right-click that opens this token's menu for them (`opensMenu`: their gesture on an
  * actor's token, a plain right-click on any other). The middle click keeps its own path (MNU-14); Ctrl, Alt, Meta stay the core's.
  * @param {{ isGM?: boolean, selected?: number, placement?: boolean, selecting?: boolean, actor?: boolean, gesture?: string }} context
  * @param {{ button?: number, shiftKey?: boolean, ctrlKey?: boolean, altKey?: boolean, metaKey?: boolean }} keys  the press

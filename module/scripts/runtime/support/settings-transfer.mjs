@@ -7,14 +7,15 @@
  * core/support/settings-transfer.mjs; Foundry access: adapter/support/settings-transfer.mjs.
  */
 import { MODULE_ID } from "../../constants.mjs";
+import { TABLE_SETTINGS } from "../../core/engine/auto-roll.mjs";
 import { buildSettingsFile, readSettingsFile, planImport, settingsFileName } from "../../core/support/settings-transfer.mjs";
 import { readModules, exportHeader, writeSettings } from "../../adapter/support/settings-transfer.mjs";
 
 /**
  * The Core's own object settings edited in its windows that are plain configuration: the floating-text theme, the faction table,
- * the list of items that never go through DAS (dnd5e identifiers, nothing tied to a document of the world).
+ * the list of items that never go through DAS (dnd5e identifiers, nothing tied to a document of the world), the automatic roll table.
  */
-export const CORE_PORTABLE = Object.freeze(["floatTheme", "factions", "withoutDas", "imposedSettings"]);
+export const CORE_PORTABLE = Object.freeze(["floatTheme", "factions", "withoutDas", "imposedSettings", ...TABLE_SETTINGS]);
 
 let source = () => [{ namespace: MODULE_ID, shown: [], portable: CORE_PORTABLE }];
 

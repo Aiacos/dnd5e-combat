@@ -24,7 +24,7 @@ export const CORE_ADVANCED = Object.freeze([
   "etherealPlane", "provideBasicActions", "npcBasicActions", "autoTranslate", "dataFixes", "groupRollSeconds", "inlineChecksEngine",
   "combatLaunchButton", "sidebarButton", "effectApplierMenu",
   // Combat rules
-  "skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "npcChoices", "portent",
+  "skipDefeatedNpcs", "aurasOnlyInCombat", "zoneChoice", "areaVisibility", "npcSaveChoice", "legendaryResistance", "legendaryActions", "npcChoices", "portent", "luckBeforeRoll",
   "combatWindowSeconds", "masteryRules", "sneakAttackMode", "savageAttackerMode", "nonLethalMenu", "endUnaffected", "somaticHands",
   // Movement
   "climbSystemButton", "altitude", "autoFall", "highJumpMenu", "volumes", "pathPreview", "teleportPlanning", "allySpaceOutOfCombat", "sharedSpaceProne", "grateWalls",
@@ -32,7 +32,7 @@ export const CORE_ADVANCED = Object.freeze([
   "passivePerception", "twilightDarkness", "unconsciousSenses", "anonymousLocated", "visionCones", "coneAngles", "surpriseFromStealth",
   "factionRules", "factionIcons", "lightIndicator",
   // Mouse and targeting
-  "targetingMode", "fastAttack", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner", "closeSheetOnUse",
+  "targetingMode", "ammoPrompt", "releaseTargets", "situationalCursor", "targetingBanner", "closeSheetOnUse",
   "coverPreview", "attackLine", "attackLineMelee", "attackLineCurve", "attackLinePulse",
   // Context menu (#460): the switch of the Token HUD column stays simple, the choice of its controls is advanced (defaults chosen)
   ...offeredControls().map(c => c.setting), "stackUnfold",   // the dynamic stack (ui/stack-unfold.mjs)

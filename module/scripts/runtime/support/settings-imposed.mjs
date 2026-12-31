@@ -6,11 +6,12 @@
  * (runtime/engine/levels.mjs) and this browser's stored value change.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, planSync, nextAside, describeChange, checkImposable, splitId, mergeWorldMap } from "../../core/support/settings-imposed.mjs";
+import { IMPOSABLE_KEYS, cleanImposed, effectiveImposed, planSync, nextAside, describeChange, checkImposable, splitId, mergeWorldMap, retireImposed } from "../../core/support/settings-imposed.mjs";
+import { ATTACK_SWITCHES } from "../../core/engine/auto-roll.mjs";
 import { isStored, removeStored } from "../../adapter/support/settings-store.mjs";
 import { setImposedDefaults, isImposed } from "../engine/levels.mjs";
 import { route } from "../router.mjs";
-import { loc, log } from "../shared.mjs";
+import { loc, log, isExecutor } from "../shared.mjs";
 
 export const IMPOSED_SETTING = "imposedSettings";
 export const ASIDE_SETTING = "imposedAside";
@@ -18,7 +19,7 @@ export const ASIDE_SETTING = "imposedAside";
 const neighbours = new Set();   // « module.key » ids a neighbour declared through `registerWindow({ imposable })` (step 2)
 let redraw = () => {};
 
-/** The ids that may be imposed: the Core's own six, and the keys the modules declared and the Core accepted. */
+/** The ids that may be imposed: the Core's own, and the keys the modules declared and the Core accepted. */
 export const imposableIds = () => [...IMPOSABLE_KEYS.map(key => `${MODULE_ID}.${key}`), ...neighbours];
 
 /** The window gives the function that redraws a player's open window when an imposition changes (runtime never imports ui). */
@@ -72,7 +73,9 @@ async function run() {
   const imposed = effectiveImposed(worldImposed(), { isGM: game.user.isGM });
   // The defaults first: a stored value cleared below then reads the imposed value, and its change callback sees it.
   setImposedDefaults(imposed);
-  const aside = readObject(ASIDE_SETTING);
+  // A value kept aside for a setting that is not registered (a module off for this session, a retired setting) is left where it is.
+  const kept = readObject(ASIDE_SETTING);
+  const aside = Object.fromEntries(Object.entries(kept).filter(([id]) => game.settings.settings.has(id)));
   const stored = {};
   for ( const id of imposableIds() ) {
     if ( isStored(id) && (Object.hasOwn(imposed, id) || Object.hasOwn(aside, id)) ) {
@@ -82,7 +85,7 @@ async function run() {
   const plan = planSync({ imposed, aside, stored });
   if ( plan.toAside.length || plan.toRestore.length ) {
     // The copy first, the clearing after: a crash in between loses nothing (the next run finds both and clears the stored one).
-    const after = nextAside(aside, plan);
+    const after = nextAside(kept, plan);
     if ( plan.toAside.length ) await game.settings.set(MODULE_ID, ASIDE_SETTING, after);
     for ( const { id } of plan.toAside ) await removeStored(id);
     for ( const { id, value, write } of plan.toRestore ) if ( write ) await game.settings.set(...splitId(id), value);
@@ -108,11 +111,21 @@ function onClientWrite(key) {
   syncImposed();
 }
 
+/** #455: once, the active GM moves what the world imposed through a retired setting to the automatic roll table. */
+async function retireOnce() {
+  const retired = isExecutor() ? retireImposed(readObject(IMPOSED_SETTING), MODULE_ID) : null;
+  if ( !retired ) return;
+  if ( retired.attackPlayers !== null ) await game.settings.set(MODULE_ID, ATTACK_SWITCHES.players, retired.attackPlayers);
+  await game.settings.set(MODULE_ID, IMPOSED_SETTING, retired.map);
+  log(`imposed settings: a retired setting moved to the automatic roll table (attack, players: ${retired.attackPlayers ?? "unchanged"})`);
+}
+
 /** At `init`, after the level (its defaults are what this overrides). */
 export function registerImposed() {
   game.settings.register(MODULE_ID, IMPOSED_SETTING, { scope: "world", config: false, type: Object, default: {},
     onChange: () => syncImposed() });
   game.settings.register(MODULE_ID, ASIDE_SETTING, { scope: "client", config: false, type: Object, default: {} });
+  route("ready", retireOnce, { always: true, label: "imposed settings: retired settings moved to the automatic roll table" });
   route("ready", () => syncImposed(), { always: true, label: "imposed settings: applied on this client" });
   route("clientSettingChanged", onClientWrite, { always: true, label: "imposed settings: a value written anyway goes aside" });
 }

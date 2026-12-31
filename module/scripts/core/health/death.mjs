@@ -82,6 +82,18 @@ export function deadFollowsWrite({ reason, written, gm, leftAlone }) {
 }
 
 /**
+ * Core#514: does the damage that has just been applied set Dead by itself? A rule that kills at 0 HP (Disintegrate) must then not
+ * set it too: Dead has a fixed id and the server refuses the second one. Yes for a death the damage itself brings (`killed`: instant
+ * death, third failure — `markDead` or the HP write) and for a creature that dies at 0 HP, whose HP write sets it (`ensureDowned`).
+ * No for one that makes death saves, survives at 0 or is left to another rule, nor for one already at 0 (nothing is written).
+ * @param {{killed?: boolean, before: number, saves: boolean, survives: boolean, leftAlone: boolean}} damage  `before`: HP before it.
+ */
+export function deadComesFromDamage({ killed=false, before, saves, survives, leftAlone }) {
+  if ( killed ) return true;
+  return (before > 0) && !saves && !survives && !leftAlone;
+}
+
+/**
  * Is the creature dead? The Dead condition, or 0 HP for a creature that does not make death saves (the condition
  * may be missing for a moment: it is set after the HP write).
  * @param {{hp: number, saves: boolean, statuses: string[]}} state
@@ -98,11 +110,38 @@ export function isDead({ hp, saves, statuses }) {
  * @param {string[]} state.statuses
  * @param {number} [state.failures]
  * @param {number} [state.successes]
+ * @param {boolean} [state.rolled]  This turn's save is made (`deathSaveRolledThisTurn`).
  */
-export function needsDeathSave({ hp, saves, statuses, failures=0, successes=0 }) {
-  if ( !saves || (hp > 0) ) return false;
+export function needsDeathSave({ hp, saves, statuses, failures=0, successes=0, rolled=false }) {
+  if ( !saves || (hp > 0) || rolled ) return false;
   if ( statuses.includes("dead") || statuses.includes("stable") ) return false;
   return (failures < DEATH_FAILURES) && (successes < DEATH_FAILURES);
+}
+
+/**
+ * The turn a Death Saving Throw belongs to: the creature's own, still being played or the last it had. A roll window answered after
+ * the turn was passed is still that turn's save, not a new one.
+ * @param {{round: number, turn: number, own: number}} state  Where the fight is, and the creature's place in the turn order.
+ * @returns {{round: number, turn: number}}
+ */
+export function deathSaveTurn({ round, turn, own }) {
+  return { round: (own > turn) ? round - 1 : round, turn: own };
+}
+
+/** Turns whose Death Saving Throw is remembered: a roll window can be answered after later turns had their own save. */
+const TURNS_KEPT = 4;
+
+/**
+ * Is the Death Saving Throw of this turn already made? One at the start of each turn, no more, whoever rolls it.
+ * @param {{turn: string|null, made: string[]}} state  Key of the turn (null outside a fight), and of the turns whose save is made.
+ */
+export function deathSaveRolledThisTurn({ turn, made }) {
+  return !!turn && made.includes(turn);
+}
+
+/** The turns whose Death Saving Throw is made, with this one added: the last ones only, each once. */
+export function withDeathSaveTurn(made, turn) {
+  return [...made.filter(key => key !== turn), turn].slice(-TURNS_KEPT);
 }
 
 /**

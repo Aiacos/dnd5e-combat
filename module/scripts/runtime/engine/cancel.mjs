@@ -10,29 +10,70 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
+import { nothingRolledYet } from "../../core/engine/given-up.mjs";
 import { concentrationEffectOf } from "../../adapter/spells/concentration.mjs";
+import { settleFormer } from "../spells/former-concentration.mjs";
 import { log, loc } from "../shared.mjs";
 
 /** Beyond that, a card is no longer "the action in progress". */
 const PENDING_MS = 300000;
 
+/**
+ * #532: the cards of this client whose use is past « nothing happened yet » — a die rolled here, an area placed. The engine's
+ * `resolution` flag says it too, but not at every automation level (Essentials writes none), and later on a player's client.
+ */
+const applied = new Set();
+
+/** This use is applied: neither the right click nor a roll window that closes erases it any more. */
+export function noteApplied(message) {
+  if ( !message?.id ) return;
+  if ( applied.size >= 200 ) applied.delete(applied.values().next().value);
+  applied.add(message.id);
+}
+
+/** A roll dnd5e attached to this card (`system.origin`, documents/activity/attack.mjs:69, damage.mjs:52): it survives a reload. */
+function rolledFrom(message, recent) {
+  return recent.some(m => m.rolls?.length && (m._source?.system?.origin === message.id));
+}
+
 /** No die yet rolled for this use (attack, damage, save)? */
-function noDiceYet(message) {
-  const resolution = message.getFlag(MODULE_ID, "resolution");
-  if ( !resolution ) return true;
-  return !resolution.attack && !resolution.damageRoll && !resolution.targets?.some(t => t.save && (t.save.total !== null));
+function noDiceYet(message, recent) {
+  return nothingRolledYet({ noted: applied.has(message.id), rollInChat: rolledFrom(message, recent),
+    resolution: message.getFlag(MODULE_ID, "resolution") ?? null });
 }
 
-/** The latest use card of this activity, from this client, recent and with no die. */
-function pendingUsageOf(activity) {
-  const recent = game.messages.contents.slice(-30).reverse();
-  return recent.find(m => m.isAuthor && (m.type === "usage") && (m.getAssociatedActivity?.()?.uuid === activity.uuid)
-    && ((Date.now() - (m.timestamp ?? 0)) < PENDING_MS) && noDiceYet(m)) ?? null;
+const recentMessages = () => game.messages.contents.slice(-30).reverse();
+
+/** The latest use card of this activity, from this client, recent. */
+export function latestUsageOf(activity, recent=recentMessages()) {
+  return recent.find(m => m.isAuthor && (m.type === "usage") && (m.getAssociatedActivity?.()?.uuid === activity?.uuid)
+    && ((Date.now() - (m.timestamp ?? 0)) < PENDING_MS)) ?? null;
 }
 
-/** Erases a use: resources returned, Concentration removed, card deleted (the GM gives back the budget). */
+/** The latest use card of this activity, from this client, recent — when it has no die yet. An older one is never « in progress ». */
+export function pendingUsageOf(activity) {
+  const recent = recentMessages();
+  const message = latestUsageOf(activity, recent);
+  return (message && noDiceYet(message, recent)) ? message : null;
+}
+
+/** The cards being erased on this client: a use is given back once (a window that closes, then the right click that closed it). */
+const erasing = new Set();
+
+/**
+ * Erases a use: resources returned, Concentration removed, card deleted (the GM gives back the budget).
+ * #532: the Concentration this use was replacing, kept until it is applied (runtime/spells/former-concentration.mjs), stays.
+ */
 export async function cancelUsage(message) {
+  if ( !message?.id || erasing.has(message.id) || !game.messages.has(message.id) ) return;
+  erasing.add(message.id);
+  try { await eraseUsage(message); }
+  finally { erasing.delete(message.id); }
+}
+
+async function eraseUsage(message) {
   const activity = message.getAssociatedActivity?.();
+  if ( activity ) await settleFormer(activity, false);
   if ( activity && message.system?.deltas ) await activity.refund(message.system.deltas);
   const effect = concentrationEffectOf(message);
   if ( effect ) await effect.parent?.endConcentration?.(effect);

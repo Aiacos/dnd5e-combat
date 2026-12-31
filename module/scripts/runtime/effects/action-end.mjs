@@ -112,9 +112,10 @@ export async function endFor(token, target, ending) {
   if ( !(await payAction(token)) ) return false;
   if ( ending.check ) {
     const { ability, skill, dc } = ending.check;
-    const rolls = skill
-      ? await token.actor.rollSkill({ skill, ...(ability ? { ability } : {}), target: dc }, { configure: false })
-      : await token.actor.rollAbilityCheck({ ability, target: dc }, { configure: false });
+    // ROL-190: judged once the dice have stopped and what is offered after them is answered.
+    const rolls = await rolledAndShown(() => skill
+      ? token.actor.rollSkill({ skill, ...(ability ? { ability } : {}), target: dc }, { configure: false })
+      : token.actor.rollAbilityCheck({ ability, target: dc }, { configure: false }));
     const total = rolls?.[0]?.total;
     if ( !Number.isFinite(total) ) return false;
     log(`${token.name} ${total >= dc ? "frees" : "fails to free"} ${target.name} from ${ending.item.name} (${total} vs DC ${dc})`);
