@@ -3,8 +3,7 @@
  *  - The effect placed. Fly: nothing here, the spell gives a Speed; its bearer takes off when it wants ("Take off", paid as a move).
  *    `only` (Gaseous Form: hovering is all it can do): it rises 5 ft, the engine's height of a flier (core/movement/altitude.mjs), and its
  *    movement mode becomes "fly", whatever it was doing, except under the ground. A `displace` step: no movement spent, no Opportunity Attack.
- *    `rises` (switched on for no spell): the same for a creature on the ground only — not one that already flew by itself, that climbs,
- *    swims or burrows, whose Fly Speed is 0 (Prone, Grappled…), or with no room under the ceiling.
+ *    Its Speed at 0 (Grappled…): left as it is.
  *  - The effect ended or disabled: while another Fly Speed or hover remains, nothing. Otherwise the ground mode comes back; under 10 ft
  *    (a fall without damage) the creature is put down at once, higher dnd5e's Falling and the engine's fall rule decide
  *    (runtime/movement/falls.mjs, setting `autoFall`).
@@ -38,11 +37,11 @@ function flightRuleOf(effect) {
   return rule?.effects.some(id => comesFromItemEffect(effect, id)) ? rule : null;
 }
 
-/** Written with the effect: `flew`, whether the creature already had a Fly Speed before it. */
+/** Written with the effect: what it does to its bearer. */
 function onPreCreate(effect) {
   if ( effect.parent?.documentName !== "Actor" ) return;
   const rule = flightRuleOf(effect);
-  if ( rule ) effect.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: { only: rule.only === true, rises: rule.rises === true, flew: flies(effect.parent) } });
+  if ( rule ) effect.updateSource({ [`flags.${MODULE_ID}.${FLAG}`]: { only: rule.only === true, } });
 }
 
 const displace = (token, elevation, action) => {
@@ -52,13 +51,11 @@ const displace = (token, elevation, action) => {
 };
 
 /** Puts one token in the air. @returns {Promise<{from: number, to: number}|null>}  null: left as it was. */
-async function rise(token, only) {
+async function rise(token) {
   const placement = placementOf(token.movementAction);
   if ( !obeysModes(token, { switchedOff: true }) || !flies(token.actor) || ["air", "under"].includes(placement) ) return null;
-  if ( (placement !== "ground") && !only ) return null;
   const { ground, ceiling } = boundsUnder(token);
   const clearance = clearanceOf(token.parent);
-  if ( !only && (ceiling < ground + clearance - 1e-6) ) return null;
   const from = token._source.elevation ?? 0;
   const to = coherentElevation("fly", from, ground, clearance, ceiling);
   if ( Math.abs(to - from) > 1e-6 ) await displace(token, to, "displace");
@@ -70,12 +67,12 @@ async function rise(token, only) {
 async function takeOff(effect) {
   const actor = effect.parent;
   const flight = (actor?.documentName === "Actor") ? effect.getFlag(MODULE_ID, FLAG) : null;
-  if ( !flight || !effect.active || !actor.effects.has(effect.id) || !(flight.only || (flight.rises && !flight.flew)) ) return;
+  if ( !flight || !effect.active || !actor.effects.has(effect.id) || !flight.only ) return;
   // A creature that can no longer be Prone is not lying down any more (Gaseous Form).
-  if ( flight.only && actor.statuses.has("prone") && actor.system.traits?.ci?.value?.has("prone") ) await actor.toggleStatusEffect("prone", { active: false });
+  if ( actor.statuses.has("prone") && actor.system.traits?.ci?.value?.has("prone") ) await actor.toggleStatusEffect("prone", { active: false });
   const taken = {};
   for ( const token of tokensOf(actor) ) {
-    const height = await rise(token, flight.only);
+    const height = await rise(token);
     if ( !height ) continue;
     taken[token.id] = height;
     notice(token, { key: "Retour.Envol" }, "gain", { all: true, action: "flight", outcome: "success" });

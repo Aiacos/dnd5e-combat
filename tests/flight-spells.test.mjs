@@ -9,15 +9,14 @@ const CLOUD = "QeYsfnjEj2T9A3C8";
 const lightErrors = light => { const errors = []; validateLight(light, "light", errors); return errors; };
 
 describe("takesFlight: the effects of a spell that make their bearer fly", () => {
-  it("accepts a list of effects, with or without `only` or `rises`", () => {
+  it("accepts a list of effects, with or without `only`", () => {
     expect(flightKeyErrors({}, "")).toEqual([]);
     expect(validateEntry({ takesFlight: { effects: [FLY] } })).toEqual([]);
     expect(validateEntry({ takesFlight: { effects: [FLY], only: true } })).toEqual([]);
-    expect(validateEntry({ takesFlight: { effects: [FLY], rises: true } })).toEqual([]);
   });
 
   it("refuses an empty list, a wrong id, a false flag, an unknown key", () => {
-    for ( const takesFlight of [true, {}, { effects: [] }, { effects: ["fly"] }, { effects: [FLY], only: false }, { effects: [FLY], rises: false }, { effects: [FLY], height: 5 }] ) {
+    for ( const takesFlight of [true, {}, { effects: [] }, { effects: ["fly"] }, { effects: [FLY], only: false }, { effects: [FLY], height: 5 }] ) {
       expect(validateEntry({ takesFlight }).length, JSON.stringify(takesFlight)).toBeGreaterThan(0);
     }
   });

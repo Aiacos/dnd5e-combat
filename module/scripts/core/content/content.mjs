@@ -1291,7 +1291,7 @@
  *                                               Cone)
  *     recastCost?: "bonus"|"action"             §164: the cost of a recast during concentration (Swift Quiver: a Bonus Action)
  *     levitate?: { effect, height, units }      §164: the bearer rises by `height` as the effect is applied, comes down as it drops
- *     takesFlight?: { effects, only?, rises? }  these effects make their bearer fly; it lands or falls at their end (keys-flight.mjs)
+ *     takesFlight?: { effects, only? }          these effects make their bearer fly; it lands or falls at their end (keys-flight.mjs)
  *     prismatic?: { indigo, violet }            §164: a d8 per target chooses the colour — 1 to 5: the damage type (Fire, Acid,
  *                                               Lightning, Poison, Cold); 6: the effect `indigo`, 7: the effect `violet`, without
  *                                               damage; 8: two rays (Prismatic Spray); `all` (§173): all the layers at once
