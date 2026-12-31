@@ -73,6 +73,12 @@ describe("the hover a placement leaves behind (#532)", () => {
     expect(layer.hover).toBe(target);
   });
 
+  it("a layer whose token is no longer hovered: nothing ended, nothing said", () => {
+    layer.hover = target;
+    placement(true);
+    expect(endDeafHover(layer, {})).toBe(false);
+  });
+
   it("nothing hovered, or no layer: nothing to do", () => {
     expect(endDeafHover(layer, {})).toBe(false);
     expect(endDeafHover(null, {})).toBe(false);

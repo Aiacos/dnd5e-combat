@@ -7,8 +7,9 @@
  */
 
 /**
- * Ends the hover of the layer's hovered token when that token no longer hears the pointer. Called at every move of the pointer, before
- * PIXI reads it: still under the pointer afterwards, the token is hovered again as usual, its manager being back at rest.
+ * Ends the hover of the layer's hovered token when that token no longer hears the pointer. Called at every move of the pointer, before or
+ * after PIXI reads it: PIXI tells a deaf token nothing either way. Still under the pointer once the placement is over, the token is
+ * hovered again as usual, its manager being back at rest. Not repaired: a token that has `hover` while the layer has none.
  * @param {TokenLayer|null|undefined} layer
  * @param {PointerEvent} event
  * @returns {boolean} Whether a hover was ended.
@@ -16,7 +17,7 @@
 export function endDeafHover(layer, event) {
   const token = layer?.hover;
   const manager = token?.mouseInteractionManager;
-  if ( !manager || token.destroyed || token.isInteractive() ) return false;
+  if ( !manager || !token.hover || token.destroyed || token.isInteractive() ) return false;
   if ( manager.state > manager.states.HOVER ) return false;   // a click or a drag of the core in progress ends by itself
   manager.reset({ interactionData: false });
   token._onHoverOut(event);
