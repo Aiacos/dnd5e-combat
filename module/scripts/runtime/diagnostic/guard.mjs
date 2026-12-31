@@ -20,7 +20,7 @@ import { esc, loc } from "../shared.mjs";
 
 /** Checks whose repairs change effects, directly or by replacing items: derived HP max, scores and slots may go down. */
 const EFFECTS = new Set(["clean-midi", "phb-effects", "item-effects", "past-repairs", "scrolls", "ddb", "data-fixes", "magical-effects", "phb3-items",
-  "modify-item", "unknown-statuses"]);
+  "modify-item"]);
 const declaredBy = task => ({ removes: task.removes ?? [], effects: EFFECTS.has(task.check) || String(task.check).startsWith("imported-") });
 
 /** The sensitive changes of the effects at work on this creature now (`actorSummary`, `applied`). */

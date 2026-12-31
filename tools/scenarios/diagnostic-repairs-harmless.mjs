@@ -7,7 +7,8 @@
  *  - the Guide's own Ring of Resistance without its effects (one choice among ten);
  *  - the Guide's own Cloak of Protection without its effect: the only one whose power the repair may give back, when the GM ticks it;
  *  - Sacred Weapon in its 2.2.0 form (without its light, its activity naming no light);
- *  - a Backpack with coins and a Midi trace, holding two items.
+ *  - a Backpack with coins and a Midi trace, holding two items;
+ *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points.
  * Then, each time with the whole sheet read before and after (source data and the resistances, immunities, vulnerabilities, languages and
  * light at work):
  *  1. the repairs as the window ticks them: nothing changes but the Midi flags;
@@ -67,6 +68,8 @@ if ( sacred ) {
   add("sacred", sacred);
 }
 await actor.createEmbeddedDocuments("Item", items, { keepId: true });
+await actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Mixed effect (test)", statuses: ["das-test-gone", "deafened"],
+  system: { changes: [{ key: "system.attributes.hp.bonuses.overall", type: "add", value: "2" }] } }]);
 await actor.items.get(args.packId).update({ "system.currency": { gp: 200, sp: 7 }, "flags.dae": { macro: "x" } });
 await actor.update({ "_stats.compendiumSource": "Compendium.dnd5e.heroes.Actor.AAAAAAAAAAAAAAAA" });
 await new Promise(r => setTimeout(r, 1500));
@@ -152,6 +155,8 @@ export async function play(ctx, { lang="" }={}) {
   }
   if ( ids.cloak ) ctx.expect(two.items[ids.cloak]?.effects?.length === 1 && two.ac === beforeTwo.ac + 1,
     `all ticked: the Cloak of Protection has its +1 back (AC ${beforeTwo.ac} → ${two.ac})`);
+  const mixed = (two.sheet.effects ?? []).find(e => /^Mixed effect/.test(e.name));
+  ctx.expect(JSON.stringify(mixed?.statuses) === '["deafened"]', `all ticked: only the unknown condition left the effect that also gives hit points (${JSON.stringify(mixed?.statuses ?? null)})`);
   const purse = two.items[hero.packId]?.system?.currency ?? {};
   ctx.expect(purse.gp === 200 && purse.sp === 7, `all ticked: the replaced Backpack keeps its coins (${purse.gp} gp, ${purse.sp} sp)`);
   ctx.expect(!two.items[hero.packId]?.flags?.dae, "all ticked: the Backpack was handled (no DAE flag left)");

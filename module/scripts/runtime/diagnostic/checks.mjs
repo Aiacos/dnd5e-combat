@@ -1086,7 +1086,8 @@ const sourceLinks = {
 /**
  * Effects on creatures that carry a status nobody declares any more (a module switched off, a pack removed, a deleted custom
  * condition — core/effects/statuses.mjs). Such an effect is an ordinary ActiveEffect: it stays, but the token HUD no longer removes it and
- * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect.
+ * what the status did has stopped. Nothing is preselected: the status may come back with its module. The repair deletes the effect,
+ * or only takes the unknown status off an effect that does something else too (§884: a bonus or a known condition left with it).
  */
 const unknownStatuses = {
   id: "unknown-statuses", icon: "fa-solid fa-circle-question",
@@ -1100,7 +1101,9 @@ const unknownStatuses = {
         tasks.push({ root, where: `<b>${esc(where)}</b>`, text: esc(`${found.name} — ${found.statuses.join(", ")}`), preselect: false,
           apply: async () => {
             const now = fresh(actor);
-            if ( now.effects.has(found.id) ) await now.deleteEmbeddedDocuments("ActiveEffect", [found.id]);
+            if ( !now.effects.has(found.id) ) return esc(found.name);
+            if ( found.keep ) await now.updateEmbeddedDocuments("ActiveEffect", [{ _id: found.id, statuses: found.keep }]);
+            else await now.deleteEmbeddedDocuments("ActiveEffect", [found.id]);
             return esc(found.name);
           } });
       }
