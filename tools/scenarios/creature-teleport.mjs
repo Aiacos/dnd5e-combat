@@ -30,6 +30,7 @@ export default {
   async run(ctx) {
     const s = await creatureStage(ctx);
     if ( !s ) return;
+    const check = (r, ok, text) => ctx.expect(ok, ok ? text : text + s.told(r));
     for ( const [pack, id] of READ ) {
       const c = await s.bring(pack, id);
       if ( c?.missing ) { ctx.log(`${pack} ${id}: not installed`); continue; }
@@ -43,26 +44,26 @@ export default {
       await s.turn(c);
       for ( const way of ["escape", "rightclick"] ) {
         const r = await s.use(side, c, [{ do: way, ...aim }]);
-        ctx.expect(r.seen[0] === "teleport aim" && !r.costs.length && !r.left, `${who}: ${way === "escape" ? "Escape" : "right click"} during the aim — nothing spent, nothing left open${r.costs.length || r.left || r.error ? ` (${[...r.costs, r.left, r.error].filter(Boolean).join("; ")})` : ""}`);
+        check(r, r.seen[0] === "teleport aim" && !r.costs.length && !r.left, `${who}: ${way === "escape" ? "Escape" : "right click"} during the aim — nothing spent, nothing left open${r.costs.length || r.left || r.error ? ` (${[...r.costs, r.left, r.error].filter(Boolean).join("; ")})` : ""}`);
       }
       if ( far ) {
         const r = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -far) }, { do: "button", on: "window", label: RENOUNCE }, { do: "escape", ...aim }]);
-        ctx.expect(/^window/.test(r.seen[1] ?? "") && !r.costs.length, `${who}: ${far} squares away, out of range — refused with a window, given up, nothing spent (${[...r.costs, ...(r.notes ?? [])].join("; ")})`);
+        check(r, /^window/.test(r.seen[1] ?? "") && !r.costs.length, `${who}: ${far} squares away, out of range — refused with a window, given up, nothing spent (${[...r.costs, ...(r.notes ?? [])].join("; ")})`);
         await s.wall(c, true);
         const hidden = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -4) }, { do: "button", on: "window", label: RENOUNCE }, { do: "escape", ...aim }]);
-        ctx.expect(/^window/.test(hidden.seen[1] ?? "") && !hidden.costs.length, `${who}: a space behind a wall — refused with a window, nothing spent (${[...hidden.costs, ...(hidden.notes ?? [])].join("; ")})`);
+        check(hidden, /^window/.test(hidden.seen[1] ?? "") && !hidden.costs.length, `${who}: a space behind a wall — refused with a window, nothing spent (${[...hidden.costs, ...(hidden.notes ?? [])].join("; ")})`);
         await s.wall(c, false);
       }
       const r = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -3) }]);
       const text = r.costs.join("; ");
-      ctx.expect((r.jump?.cols === -3) && (r.jump?.rows === 0), `${who}: lands 3 squares away, where it was aimed (${JSON.stringify(r.jump ?? r.error)})`);
-      ctx.expect(/(^|; )1 chat card/.test(text) && s.spent(r, cost), `${who}: one card, one ${cost} spent (${text})`);
+      check(r, (r.jump?.cols === -3) && (r.jump?.rows === 0), `${who}: lands 3 squares away, where it was aimed (${JSON.stringify(r.jump ?? r.error)})`);
+      check(r, /(^|; )1 chat card/.test(text) && s.spent(r, cost), `${who}: one card, one ${cost} spent (${text})`);
       await s.leave(c);
       if ( !far ) continue;
       const d = await s.bring(pack, id, { rows: -4 });
       await s.turn(d);
       const forced = await s.use(side, d, [{ do: "click", ...aim, at: await s.square(d, -far) }, { do: "button", on: "window", label: ANYWAY }]);
-      ctx.expect((forced.jump?.cols === -far) && s.spent(forced, cost), `${who}: out of range, « do it anyway » — lands ${far} squares away, paid once (${forced.costs.join("; ")})`);
+      check(forced, (forced.jump?.cols === -far) && s.spent(forced, cost), `${who}: out of range, « do it anyway » — lands ${far} squares away, paid once (${forced.costs.join("; ")})`);
       await s.leave(d);
     }
     await s.noErrors();

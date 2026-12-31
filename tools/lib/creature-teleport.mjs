@@ -16,7 +16,7 @@ const [token] = await canvas.scene.createEmbeddedDocuments("Token", [data.toObje
 const scripts = "/modules/dnd5e-combat/scripts/";
 const { selfTeleportOf } = await import(scripts + "runtime/movement/teleport.mjs");
 const { identifierOf } = await import(scripts + "adapter/content/content.mjs");
-const item = token.actor.items.find(i => (i.type === "feat") && args.features.includes(identifierOf(i).id) && i.system.activities?.size);
+const item = token.actor.items.find(i => (i.type === "feat") && args.features.some(f => identifierOf(i).id?.startsWith(f)) && i.system.activities?.size);
 return { actor: actor.id, token: token.id, name: token.name, width: token.width, item: item?.id ?? null, itemName: item?.name ?? null,
   identifier: item ? identifierOf(item).id : null, original: !!item?.flags?.babele?.originalPayload?.description,
   activities: (item?.system.activities?.contents ?? []).map(a => ({ id: a.id, type: a.type, rule: selfTeleportOf(a) })) };`;
@@ -67,6 +67,8 @@ export async function creatureStage(ctx, { settings={} }={}) {
     const names = { [c.token]: c.name, [dummy.id]: "Mannequin", [mage.id]: "Mage" };
     return { ...r, costs: costsOf(r.before, r.after, { names }), jump: { cols: (ax - bx) / g, rows: (ay - by) / g } };
   };
+  /** What a use showed, in words, for the line of a check that fails. */
+  const told = r => ` [saw: ${(r.seen ?? []).join(" > ") || "nothing"}; ${[...(r.costs ?? []), ...(r.notes ?? []), r.returned ? `returned ${r.returned}` : null, r.left ? `left ${r.left}` : null, r.error].filter(Boolean).join("; ")}${(r.said ?? []).length ? `; console: ${r.said.slice(-6).join(" | ")}` : ""}]`;
   /** The centre of the square `cols`, `rows` away from the creature's own top-left square. */
   const square = async (c, cols, rows=0) => {
     const at = await k.gm(`const t = canvas.scene.tokens.get(args.id); return { x: t.x, y: t.y };`, { id: c.token });
@@ -105,6 +107,6 @@ export async function creatureStage(ctx, { settings={} }={}) {
   ctx.restore(() => walls.length ? wall(null, false) : null);
   const darkness = () => k.gm(`return { regions: canvas.scene.regions.size - args.regions, negative: canvas.scene.lights.filter(l => l.config.negative).length - args.negative };`, base);
   const base = await k.gm(`return { regions: canvas.scene.regions.size, negative: canvas.scene.lights.filter(l => l.config.negative).length };`);
-  return { ...k, mage, dummy, home, bring, leave, use, square, at, spent, attack, wall, darkness,
+  return { ...k, mage, dummy, home, bring, leave, use, told, square, at, spent, attack, wall, darkness,
     beside: (t, c) => at(t, c, 1, 0), away: t => k.put(t, dummyHome.x, dummyHome.y), turn: c => k.fight([token(c), dummy]) };
 }

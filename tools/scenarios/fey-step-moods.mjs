@@ -27,7 +27,7 @@ export default {
     const effects = token => s.gm(`return (canvas.scene.tokens.get(args.id)?.actor?.effects ?? []).map(e => e.name);`, { id: token });
     const statuses = () => s.statuses(s.dummy);
     const clear = () => s.gm(`const a = canvas.scene.tokens.get(args.id).actor; const ids = a.effects.map(e => e.id); if ( ids.length ) await a.deleteEmbeddedDocuments("ActiveEffect", ids); return true;`, { id: s.dummy.id });
-    const says = r => [...(r.costs ?? []), ...(r.notes ?? []), r.error].filter(Boolean).join("; ");
+    const says = r => s.told(r);
     const spirit = async id => { const c = await s.bring(PHB, id, { rows: -4 }); if ( !c?.missing ) await s.turn(c); return c; };
 
     for ( const side of ["gm", "player"] ) {

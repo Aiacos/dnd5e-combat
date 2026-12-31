@@ -20,7 +20,7 @@ export default {
     const s = await creatureStage(ctx);
     if ( !s ) return;
     const place = id => s.gm(`const t = canvas.scene.tokens.get(args.id)._source; return { x: t.x, y: t.y };`, { id });
-    const says = r => [...(r.costs ?? []), ...(r.notes ?? []), r.error].filter(Boolean).join("; ");
+    const says = r => s.told(r);
     const moved = (a, b) => ({ cols: (b.x - a.x) / s.grid, rows: (b.y - a.y) / s.grid });
 
     const balor = await s.bring(MM, "mmBalor000000000", { cols: 12, rows: -4 });
