@@ -52,8 +52,16 @@ describe("damageSteps", async () => {
     expect(damageSteps("clickNpcValidate", { playerAuthor: true })).toEqual({ click: false, validate: true });
     expect(damageSteps("clickNpcValidate", { playerAuthor: false })).toEqual({ click: true, validate: true });
   });
-  it("nine modes, « level » first (the default)", () => {
-    expect(DAMAGE_MODES).toEqual(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate", "clickNpc", "clickNpcValidate"]);
+  it("#455: the validation on one side only follows the author's side", () => {
+    expect(damageSteps("validatePlayers", { playerAuthor: true })).toEqual({ click: false, validate: true });
+    expect(damageSteps("validatePlayers", { playerAuthor: false })).toEqual({ click: false, validate: false });
+    expect(damageSteps("clickValidateNpc", { playerAuthor: true })).toEqual({ click: true, validate: false });
+    expect(damageSteps("clickValidateNpc", { playerAuthor: false })).toEqual({ click: true, validate: true });
+  });
+  it("seventeen modes, « level » first (the default): four ways to roll, each with four ways to apply", () => {
+    expect(DAMAGE_MODES.length).toBe(17);
+    expect(DAMAGE_MODES[0]).toBe("level");
+    expect(new Set(DAMAGE_MODES).size).toBe(17);
   });
 });
 

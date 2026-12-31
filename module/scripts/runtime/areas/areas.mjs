@@ -416,10 +416,10 @@ async function onWorldTime(worldTime) {
 }
 
 /**
- * #476: creatures that may have changed side: the effects carried by an area that spares a side are judged again. One at a time (one change
- * of faction calls both hooks: two at once would lay the effect twice). Active GM.
+ * #476: creatures that may have changed side, or on whom the caster's choice has just come (`picked` / `spared`): the effects carried by an
+ * area that spares a side are judged again. One at a time (one change of faction calls both hooks: two at once would lay the effect twice). Active GM.
  */
-function resyncSides(tokens) {
+export function resyncSides(tokens) {
   const concerned = Array.from(tokens).filter(t => t.actor && t.parent?.regions.some(r => r.tokens?.has(t) && followsSave(r)));
   if ( !concerned.length ) return;
   return enqueue("carried-sides", async () => {

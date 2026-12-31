@@ -15,6 +15,7 @@ import { usageTokenOf, committedPosition } from "../../adapter/turn/turn.mjs";
 import { areaBandFor, spreadAcrossLevels } from "../../adapter/areas/area-preview.mjs";
 import { registerAllySpace } from "./ally-space.mjs";
 import { route } from "../router.mjs";
+import { holdPlacement, handPlacement, dropPlacement } from "../areas/placed-first.mjs";
 import { log, loc } from "../shared.mjs";
 
 export const VOLUMES_SETTING = "volumes";
@@ -30,6 +31,8 @@ function refresh() {
  */
 function onTemplateData(activity, regionData) {
   if ( !isSpaceAvailable() || !canvas?.scene ) return;
+  // #532: an area placed before its use was paid got its band and its level when its place was chosen.
+  if ( regionData.some(d => d?.flags?.[MODULE_ID]?.placedFirst) ) return;
   const originToken = usageTokenOf(activity);
   const shown = canvas.level?.id ?? null;
   // Areas the engine creates itself (a storm's bolt) cannot be held: aimed elsewhere, they stay on the level shown.
@@ -48,7 +51,8 @@ function onTemplateData(activity, regionData) {
   }
   if ( activity.range?.units === "self" ) warnOtherLevel(activity, originToken);
   if ( !elsewhere ) return void spreadAll(activity, regionData);
-  createOnLevel(activity, foundry.utils.deepClone(regionData), elsewhere, originToken).catch(err => log("area on the aimed level not created", err));
+  holdPlacement(activity);   // #532: placed before the use is paid — the wait goes on while the view switches
+  createOnLevel(activity, foundry.utils.deepClone(regionData), elsewhere, originToken).catch(err => { dropPlacement(activity); log("area on the aimed level not created", err); });
   return false;
 }
 
@@ -69,6 +73,8 @@ async function createOnLevel(activity, data, level, originToken) {
     ui.notifications.warn(loc("Zone.NiveauNonAffiche", { item: activity.item?.name ?? activity.name }));
   }
   spreadAll(activity, data);
+  // #532: an area placed before its use is paid is created once it is (runtime/areas/placed-first.mjs).
+  if ( handPlacement(activity, data) ) return;
   const created = await canvas.scene.createEmbeddedDocuments("Region", data);
   log(`area of ${activity.item?.name ?? activity.name}: created on level ${created[0]?.levels?.first?.() ?? "?"}`);
   Hooks.callAll("dnd5e.postCreateMeasuredTemplate", activity, created);

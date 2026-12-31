@@ -195,7 +195,7 @@ export function maximizeDialogConfig(mode, actor) {
 }
 
 /**
- * The pre-roll hook of a client that keeps « Rolls without dialog » (ui/pointer-offers.mjs) would set `dialog.configure = false`, which makes
+ * The pre-roll hook of a roll that goes by itself (ui/pointer-offers.mjs) would set `dialog.configure = false`, which makes
  * dnd5e ignore the application class and so skip the question. For a roll whose class asks the maximum, the dialog is skipped by swapping
  * in the class that builds the rolls without a window instead.
  * @param {object} dialog  dnd5e's dialog configuration of the roll.

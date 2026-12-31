@@ -203,6 +203,16 @@ export async function handlePickUp({ token: tokenUuid, region: regionUuid, force
   return true;
 }
 
+/**
+ * §188: is this ground item's area placed on use although its activity asks for no placement (`target.prompt` false)? Not for a
+ * caller that places the area itself (`areaPlaced`: test tools), nor once the place is chosen (#532, `placed`: ui/area-first.mjs).
+ */
+export function groundPlacedOnUse(activity, usageConfig) {
+  if ( !activity?.target?.template?.type || activity.target.prompt || !usageConfig?.create ) return false;
+  if ( usageConfig[MODULE_ID]?.areaPlaced || usageConfig[MODULE_ID]?.placed ) return false;
+  return scatterOf(activity) || (contentOf(activity.item).entry?.flammable?.ground === true);
+}
+
 export function registerScatter() {
   // The copy of the object, taken before dnd5e spends it (caltrops disappear from the inventory on use). §188:
   // the cell is placed on use — the Player's Handbook oil flask spread has a false `target.prompt`: dnd5e then sets
@@ -212,9 +222,7 @@ export function registerScatter() {
     const scatter = scatterOf(activity);
     const ground = contentOf(activity?.item).entry?.flammable?.ground === true;
     if ( !(scatter || ground) ) return;
-    if ( activity.target?.template?.type && !activity.target.prompt && usageConfig?.create && !usageConfig[MODULE_ID]?.areaPlaced ) {
-      usageConfig.create.measuredTemplate = true;
-    }
+    if ( groundPlacedOnUse(activity, usageConfig) ) usageConfig.create.measuredTemplate = true;
     if ( scatter && messageConfig ) foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.scatterItem`, activity.item.toObject());
   }, { label: "ground item: area placed on use, copy kept" });
   // The tile goes with its area (picked up, burned, or removed by hand by the GM).

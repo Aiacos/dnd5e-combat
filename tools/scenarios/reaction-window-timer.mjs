@@ -6,7 +6,7 @@
  *  1. Windows with a delay (3 s): the window has its line in the GM queue (« mine », with its seconds); left unanswered, it closes on
  *     its own, nobody reacts, the Mannequin keeps its Reaction.
  *  2. Opposite, windows without a delay: the window is still open after twice that time; answered from the GM queue (its line's
- *     « use » button), it closes and the reaction is played — the Mannequin's usage card, its Reaction spent.
+ *     « use » button), it closes and the reaction is played — the Mannequin's usage card, the Reaction it had before its own turn (issue #531).
  * Puts back both window settings, the test feat, the overlay, Hit Points and the combat.
  */
 const MODULE_ID = "dnd5e-combat";
@@ -112,7 +112,8 @@ export default {
       ctx.expect(closed, "answered from the queue: the window closes");
       await pause(2500);
       ctx.expect(dummyUsages(await ctx.messagesSince(since)).length === 1, "the reaction chosen in the queue is played (the Mannequin's usage card)");
-      ctx.expect((await reaction()) === 0, `its Reaction is spent (${await reaction()})`);
+      // Issue #531: the Mannequin acts next. The Reaction it took is the one it had before its turn (issue-531-enemy-turn-end-reaction).
+      ctx.expect((await reaction()) === 1, `taken before its own turn: the new one keeps its Reaction (${await reaction()})`);
     }
 
     const errors = await ctx.clientErrors();

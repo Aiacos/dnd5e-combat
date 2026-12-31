@@ -8,21 +8,32 @@ import { shortTitle } from "../core/support/settings-layout.mjs";
 import { sameValue } from "../core/support/settings-transfer.mjs";
 import { exportSettings, previewImport, applyImport } from "../runtime/support/settings-transfer.mjs";
 import { loc, esc } from "../runtime/shared.mjs";
+import { DAMAGE_KEY } from "../core/engine/auto-roll.mjs";
+import { autoRollLabel, damageModeText } from "./settings-autoroll.mjs";
 
 const WINDOW_ID = "das-settings-import";
 const tr = key => (key ? game.i18n.localize(key) : "");
 const configOf = (ns, key) => game.settings.settings.get(`${ns}.${key}`) ?? null;
 const moduleTitle = ns => shortTitle(game.modules.get(ns)?.title ?? ns);
-/** A setting's label; an object setting the window does not show (`floatTheme`, `factions`) has its own under `ReglagesTransfert.Nom`. */
-function settingName(ns, key) {
+/** The Core's hidden settings that a window of their own already titles. */
+const TITLED = { withoutDas: "SansDAS.Liste.Titre", imposedSettings: "Reglages.Imposes.Titre" };
+
+/**
+ * A setting's label: its own; for one the window does not show, the automatic roll table's words, the title of its own window, or
+ * `ReglagesTransfert.Nom` (`floatTheme`, and the retired settings an older file still holds). Its key only when nothing names it.
+ */
+export function settingName(ns, key) {
   const own = tr(configOf(ns, key)?.name);
   if ( own ) return own;
+  const hidden = (ns === MODULE_ID) ? (autoRollLabel(key) ?? (Object.hasOwn(TITLED, key) ? loc(TITLED[key]) : null)) : null;
+  if ( hidden ) return hidden;
   const named = `DND5ECOMBAT.ReglagesTransfert.Nom.${key}`;
   return ((ns === MODULE_ID) && game.i18n.has(named)) ? game.i18n.localize(named) : key;
 }
 
 /** A value as the GM reads it: on / off, a choice's label, a short text, « n entries » for an object or a list. */
 function shown(ns, key, value) {
+  if ( (ns === MODULE_ID) && (key === DAMAGE_KEY) ) return damageModeText(value);
   if ( typeof value === "boolean" ) return loc(value ? "ReglagesTransfert.Oui" : "ReglagesTransfert.Non");
   const choices = configOf(ns, key)?.choices;
   if ( choices && (typeof choices === "object") && !Array.isArray(choices) && (String(value) in choices) ) return tr(choices[String(value)]) || String(value);

@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1006 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1057 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -104,9 +104,11 @@ la sélection sans rien jouer.
 | `arcana-c7-soutien` |  |  | soutien et inspiration : Arcane Safeguard (Sheltering Aid), Arcane Artist, Arcane Undertaker |
 | `arcana-ever-ready-shot` |  |  | Ever-Ready Shot regagne une seule utilisation à l'initiative (V4) |
 | `arcana-familiers` |  | §107 | familiers élémentaire, d'outre-monde, du grimoire et du collier reconnus comme familiers (V6) |
+| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command (Core#513) |
 | `arcana-keyholes-dagger` |  |  | Keyholes Dagger : évolution distante, forme d'arme finie au tour suivant (V1, V5) |
 | `arcana-mastered-slot-count` | Arène des refus |  | a mastered school's at-will spell does not count as a spell cast with a slot |
 | `arcana-undead-thralls` |  |  | Undead Thralls : Animation des morts garde ses profils, 3 et 5 morts-vivants (V3) |
+| `area-choice-placed` |  |  | the caster is asked (#476) |
 | `arme-improvisee` |  | §213 | demande au MJ, accepter, refuser, comme une arme |
 | `armes-a-deux-mains-des-de-l-arme` |  | §654 | the weapon's own extra dice raised, a spell's dice left alone (§654) |
 | `armes-de-sort-mains-pleines` |  | §641 §640 §567 §76 | Spell weapons chained with both hands full: the new one takes the hand of the one put away and inherits its object (Core §641, §640, §567, Combat UI §76) |
@@ -138,6 +140,7 @@ la sélection sans rien jouer.
 | `avant-attaque` |  | §34 §36 | Esquive des ombres, Éclat protecteur, Présage cosmique (Péril, Fortune) |
 | `avantage-declare` |  | §16 | Tactique de meute (allié au contact), Lueurs féeriques (effet sur la cible) |
 | `avantage-manuel` |  | §480 | la carte et le MJ le savent |
+| `badge-bonus-reference` |  | §882 | a sheet bonus written with a reference (@prof) is counted, saves and attacks, GM and player (#537) |
 | `baguette-antimagie` |  | §448 | projectiles d'un objet : une charge, forçables dans le champ jusqu'au bout, un seul double clic |
 | `bait-and-switch` |  |  | sizes, refused, forced, the ally moved meanwhile; GM and player |
 | `balayage-aptitudes` |  |  | balayage des dons et aptitudes du Manuel des joueurs (Arène des sorts) |
@@ -170,7 +173,10 @@ la sélection sans rien jouer.
 | `chance-sauvegarde` |  | §15.3 | calcul = vrai jet, Bénédiction, échec d'office |
 | `chance-tenebreux` |  | §38 | 1d10 ajouté à une sauvegarde ratée |
 | `chance-toucher-joueurs` | Arène des refus |  | pourcentage et CA, pourcentage, avantage et désavantage seuls, rien (#247) |
+| `charge-cancel-costs-nothing` | Arène des refus |  | arrows, potion, scroll, feature uses: nothing is counted before the use is applied; confirmed, counted once (GM and player) |
 | `charge-size-limit` |  | §18.8 | Boar's Gore: no charge variant against a Large target (PR #260) |
+| `chat-follows-damage-player` |  |  | Core#524, player side: the player's chat log follows the GM's card, and stays put when scrolled up |
+| `chat-follows-damage` |  |  | Core#524: the chat log follows when a posted card grows, and stays put when scrolled up |
 | `chausse-trapes` |  | §187 | la zone reste, on s'arrête dessus, on la ramasse |
 | `chemins-moteur` |  |  | engine paths: doors opened on the way, no path, regions to avoid, creatures that block |
 | `chercher-ajouter-un-de` |  |  | « add a die? »: one window before the hidden roll, spent, read by the GMs only (spec VIS-177 to VIS-182) |
@@ -197,6 +203,7 @@ la sélection sans rien jouer.
 | `cone-vise-token` |  |  | the mouse alone aims a Cone at the token under it, up or down, else at the ground (#380 step 6) |
 | `cone-volume` |  |  | a Cone is a true cone: a flyer near its point is spared, the same flyer at its far end is taken (#380) |
 | `cones` |  | §182 | hors combat, une créature du MJ ne voit que devant elle |
+| `contest-won-by-player` |  | §472 | a contest won by a player binds a creature that is not theirs: Chain, Rope, opposed and exclusive; same as the GM |
 | `contresort-emplacement` |  | §298 | the Action is lost, no slot used, not the turn's slot spell |
 | `contresort` |  | §16 | un hostile contre le Rayon de givre du Magicien |
 | `cordon-de-fleches` |  | §75 | une sauvegarde à chaque entrée, quatre projectiles puis la fin |
@@ -219,6 +226,8 @@ la sélection sans rien jouer.
 | `dead-once` |  | §711 | third failure by damage or by roll, massive damage, NPC, in and out of combat, from the GM and from the player (§711) |
 | `death-save-healed-meanwhile` |  |  | Death Saving Throw answered after a healing: a conscious creature keeps its Hit Points and no failure (#363) |
 | `death-save-healed-player` |  |  | Death Saving Throw answered by a player after a healing: the character keeps its Hit Points and no failure (#363) |
+| `death-save-once-limits` |  |  | one Death Saving Throw per turn, limits: same instant on both pages, a whole round without an answer, player disconnected (PR #517) |
+| `death-save-once-per-turn` |  |  | one Death Saving Throw per turn: a player's window answered after the GM's page rolled, sheet, GM's choice, turn passed back (PR #517) |
 | `debogueur` |  | §380 | erreurs regroupées, piste, rapport sans noms |
 | `defenses` |  | §16.46 | Voile défensif, Résistance |
 | `degats-au-deplacement` |  | §594 | willing move after a hit: thunder damage, the charge ends; pushed: nothing; caster's next turn: ends (§594) |
@@ -448,10 +457,14 @@ la sélection sans rien jouer.
 | `furtivite-localisee` | Arène de la vision |  | vibrations : case connue d'une créature cachée, non vue, toujours cachée (#107) |
 | `furtivite-repaire` | Redbrand Hideout [30x20] | §184 §186 | BG3 dans le repaire : pièce sombre, doute puis repéré, pièce éclairée |
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
+| `group-roll-forced-mode-player` | Arène des refus |  | requested roll: a forced Advantage or Disadvantage wins over the opposite mode of the sheet, GM side and player side |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `guidance-refused-d4` |  | §838 | Guidance not cast (cancelled inside antimagic, or lost) gives no 1d4: Search and check window, player and GM (spec VIS-181, ROL-156) |
 | `hadar-piegeuse` |  | §80 | Faim de Hadar (froid au début du tour, acide à la fin) et Frappe piégeuse (dégâts au début du tour) |
+| `heroic-before-verdict-climb` | Escalade |  | Heroic Inspiration before the verdict: the climbing check of the house rules, asked of the player |
+| `heroic-before-verdict-contest` |  |  | Heroic Inspiration before the verdict: a contest, on the target's side and on the author's |
+| `heroic-before-verdict-escape` |  |  | Heroic Inspiration before the verdict: freeing a creature, getting out of a swallower, hiding under the BG3 rules |
 | `heroic-before-verdict` |  | §282 | Heroic Inspiration before the verdict: reading a scroll, Dispel Magic's check, Hide (player and GM) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
@@ -528,15 +541,25 @@ la sélection sans rien jouer.
 | `issue-488-inspiring-smite` |  |  | Inspiring Smite: the paladin divides the Temporary Hit Points |
 | `issue-491-poisoned-attack` | Arène des refus | §820 | Poisoned, Heavily Encumbered, 2014 Exhaustion: Disadvantage on attack rolls |
 | `issue-492-text-ending-wins` |  | §840 | the ending read from the text wins over the item's one-turn expiry (Spell Arena) |
+| `issue-510-plain-word-status-ending` |  | §840 | the ending of a curse's or a mark's own text holds (Spell Arena) |
+| `issue-519-bladesong-grip-rolls` |  |  | Bladesong and a Versatile weapon with real attack rolls, GM and player clients |
+| `issue-519-bladesong-grip-window` |  |  | Bladesong ends on the grip rolled in dnd5e's attack window |
+| `issue-531-enemy-turn-end-player` |  |  | a Reaction at the end of an enemy's turn never takes the one of the character's new turn |
+| `issue-531-enemy-turn-end-reaction` |  |  | a Reaction at the end of an enemy's turn never takes the one of the reactor's new turn |
+| `issue-533-own-damage-player` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
+| `issue-533-own-damage-reaction` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
-| `jet-automatique-attaque` | Arène des refus |  | attack switches are the default of the client settings, kept when chosen (#455) |
+| `jet-automatique-application` |  |  | damage applied or validated by the GM, side by side, older values kept (#455) |
+| `jet-automatique-attaque` |  |  | each attack and damage switch is obeyed, on and off, whatever the browser had stored (#455) |
+| `jet-automatique-chanceux` |  |  | the Lucky box, every ray of a spell, an attack held by a question (#455) |
 | `jet-automatique-degats` | Arène des refus |  | damage on click for the GM's creatures only: GM dialog, player automatic (#455) |
 | `jets-de-journal` | Arène des refus | §536 | inline journal checks → engine's requested roll (§536) |
 | `jets-demandes-bloques` |  | §638 §242 | a requested roll whose roll was deleted can be rolled again; the GM closes a stale request |
 | `jets-demandes-fenetre-joueur` | Arène des refus |  | requested roll: dnd5e's window on the player's screen closes when the GM rolls for them, not once the dice are leaving |
 | `jets-demandes` |  | §242 | test de groupe, DD caché, un jet par ligne, mode du système |
+| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once (Core#514) |
 | `kyllian-description-tchat` |  |  | the usage card shows the Chat Description when filled, the full one otherwise (dnd5e) |
 | `lame-assoiffee` |  | §16.25 | Lame assoiffée |
 | `lame-de-feu-flamme-tenue` |  | §640 §567 §554 §75 | Flame Blade with Produce Flame's flame and a sword in hand: the flame is one of the hand choices, put away it ends (Core §640, §567, Combat UI §76) |
@@ -552,6 +575,9 @@ la sélection sans rien jouer.
 | `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lanceur-parti-enchantement` |  |  | an unlinked caster gone to another scene: the enchantment on its weapon, its effects on an unlinked creature |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
+| `legendary-ask-changes` |  |  | legendary actions asked after each turn: the fight changes meanwhile |
+| `legendary-ask-gm` |  |  | legendary actions asked after each turn: the GM's side |
+| `legendary-ask-player` | Arène des refus |  | legendary actions asked after each turn: a player ends their turn |
 | `legendary-incapacitated` |  | §821 | an Incapacitated creature can't take a legendary action (§821) |
 | `legendary-rays-cost` |  |  | a legendary action costs its shown amount once, however many rays it makes |
 | `lenteur-attaque` |  | §267 | une seule attaque par action Attaquer |
@@ -563,6 +589,9 @@ la sélection sans rien jouer.
 | `ligne-visee-effets` |  | §634 | each look alone and together (§634) |
 | `los-between-levels` | keep |  | a target seen from a rampart is not refused as out of sight (Discord, Kai) |
 | `lot-c12-ravenloft` |  | §447 | Forme ombrale, Toucher de la mort, Courroux sauvage (aura, Représailles, fin), Seconde peau |
+| `lucky-before-return` |  |  | Lucky before the roll: the point of a requested roll that does not count comes back, once (#468) |
+| `lucky-before-save` |  |  | Lucky before the roll: a saving throw asked by a spell, on the player's client (#468) |
+| `lucky-before-window` |  |  | Lucky before the roll: the button in dnd5e's roll window, GM's side and player's side (#468) |
 | `lumiere-vive-scene` |  |  | la case de l'illumination globale dans la configuration de scène |
 | `lumieres-duree` |  | §121 | durée, extinction, huile, torche consumée |
 | `lumieres` |  | §52 §121 | lampe, lanterne sourde, torche par la boîte à amadou |
@@ -602,6 +631,12 @@ la sélection sans rien jouer.
 | `mislead-concentration` |  |  | Mislead: the caster's Invisible ends with his concentration (SUM-19) |
 | `modes` | keep | §17.4 | vol, marche, fouissement : élévation cohérente |
 | `moine` |  | §24 | Arts martiaux, Déluge de coups, main ouverte, Frappe étourdissante, Défense patiente, Pas du vent, Parade |
+| `monster-reach-data` |  |  | Core#523: a missing or wrong reach is fixed at creation and by the diagnostic, a reach typed by hand stays |
+| `monster-reach-empty` |  |  | Core#523: dragons whose reach is missing in the compendium attack from their printed reach |
+| `monster-reach-forms` |  |  | Core#523: a form whose reach is missing in the compendium attacks from its printed reach (Wild Shape, Polymorph, dnd5e's transformation) |
+| `monster-reach-others` |  |  | Core#523: the other monsters whose reach is missing in the compendium attack from their printed reach |
+| `monster-reach-right` |  |  | Core#523, controls: monsters whose reach is right attack from their printed reach (Tarrasque, Dragon Turtle's Tail) |
+| `monster-reach-wrong` |  |  | Core#523: monsters whose reach is wrong in the compendium attack from their printed reach |
 | `monstres-toucher` |  | §18.4 | porte de taille (M3) et sauvegarde sœur (M2) |
 | `monture` |  | §490 | monter, déplacement commun, monture contrôlée et ordre, chute (§490, B08) |
 | `morsure-agrippe` |  | §504 | au lieu d'infliger les dégâts, l'attaquant agrippe la cible (DD 11 pour s'échapper) ; ou il inflige les dégâts, sans empoignade (§504, brique B24) |
@@ -643,6 +678,7 @@ la sélection sans rien jouer.
 | `partage-case` |  | §105 | Forme d'air, Nuée |
 | `passifs-releve-2` |  | §236 | aptitudes passives du relevé des trous, niveaux 9 à 20 (Arène des sorts) |
 | `passifs-releve` |  | §235 | aptitudes passives du relevé des trous (Arène des sorts) |
+| `pastille-curseur` |  | §878 | the badge at the pointer never lies under the cursor image |
 | `perf-deplacement` |  |  | a walking token: requests to the server and engine hook time, step by step (baileywiki's report) |
 | `perf-planpath-murs` | keep |  | walls and doors: the core is only skipped where it would find nothing (issue #92) |
 | `perf-planpath` |  |  | what planPath costs on open ground, same answers without asking dnd5e or the core (issue #92) |
@@ -712,16 +748,18 @@ la sélection sans rien jouer.
 | `reglages-cadenas` |  |  | the padlock of level-dependent rows: follows the level when open, keeps its value when closed (#424 A2) |
 | `reglages-champs` |  |  | compact right-aligned fields, colour picker, visible slider track (dnd5e dark, BG3) |
 | `reglages-effacer` |  |  | the tab's defaults button removes the stored values of the visible rows (#424 A1) |
+| `reglages-fichier-noms` |  | §881 | the import window names every setting, the Automatic roll table's and the retired ones too (§881) |
 | `reglages-fichier-stocke` |  |  | export then import keeps each setting's value and its stored-or-not state (padlocks) (#424 A3) |
 | `reglages-fichier` |  | §630 | export to a JSON file and import back, with the confirmation window (§630) |
 | `reglages-imposes-clic` |  |  | the GM's « Players » tab by real clicks (SET-36) |
-| `reglages-imposes-defauts` |  |  | the imposed value comes before the automatic roll table's default (SET-40) |
+| `reglages-imposes-defauts` |  |  | the imposed value comes before the level's default (SET-40) |
 | `reglages-imposes-ecran` |  |  | the player's greyed row, the GM's « Players » tab (SET-36, SET-39) |
 | `reglages-imposes-voisin` |  |  | a neighbour's key, Loot & Trade's clickToLoot (SET-35, step 2) |
 | `reglages-imposes` |  |  | kept aside, imposed, given back; the GM's value untouched (SET-37, SET-38) |
 | `reglages-jet-automatique-ecran` |  |  | the Automatic roll table in en, fr, pt-BR, light and dark, and what a player sees (#455) |
-| `reglages-jet-automatique` |  |  | the Automatic roll table: five rows, damage switches keep validation, Custom level display (#455) |
+| `reglages-jet-automatique` |  |  | the Automatic roll table: rows, damage switches, Lucky box, levels, defaults, older worlds (#455) |
 | `reglages-joueur` |  |  | the GM-only client settings are hidden on a player's client, shown on the GM's (#425) |
+| `reglages-recherche` |  |  | the search finds a setting from everyday words, the automatic roll table too (#525) |
 | `reglages-vue-note` |  |  | one-time note on the simple view, clickable hidden-changed reminder, view memory out of file and defaults (#386 step 3) |
 | `reglages-vue-simple` |  |  | Advanced and House rules switches, search finds everything, defaults only what is shown (#386) |
 | `regle-forcee-discrete` | Arène des refus |  | dérogations visibles par toute la table, pas celles du MJ, MJ seulement (issue #178) |
@@ -867,6 +905,10 @@ la sélection sans rien jouer.
 | `sauvagerie-decochee` |  |  | Savage Attacker unticked in the On hit window (GM and player, in and out of combat) |
 | `sauvegarde-repetee` |  | §16 §16.8 | Immobilisation de personne, fin de tour du Guerrier |
 | `sauvegarde-zone` |  |  | Mains brûlantes sur un Zombi |
+| `save-activity-bonus` |  |  | GM and player (#528) |
+| `save-mode-both-sides-player` |  |  | the player's window opens on Normal (#526) |
+| `save-mode-both-sides` |  |  | the GM's window opens on Normal (#526) |
+| `save-own-modifier` |  |  | with Advantage, Portent and cover, alone and together, with and without an activity bonus (#526, #528) |
 | `scene-supprimee-vue` |  | §603 | deleted scene viewed by an absent player: world time changes throw nothing once the launcher drops it (Simple Timekeeping) |
 | `secours-roles` |  | §597 | a shipped rule reaches a home copy through its role fallbacks, the official item reads its ids |
 | `securite-requetes` |  | §471 | seulement ce qu'il a le droit de demander (§471) |
@@ -899,12 +941,18 @@ la sélection sans rien jouer.
 | `sous-classes-ravenloft` |  | §95 §441 | Patron Mort-vivant, Sorcellerie de l'ombre, Fantôme, Gardien creux |
 | `soutien-intention` |  | §15.2 | avantage d'un allié, action préparée |
 | `spell-antimagic-limits` | Arène des refus | §436 | Antimagic Field: GM alert for summons, unaffected target named on the card, teleport in or out refused and forceable |
+| `spell-cancel-costs-nothing-player` | Arène des refus |  | player: a cast given up before it is applied costs nothing and keeps the concentration held; a confirmed cast costs once |
+| `spell-cancel-costs-nothing` | Arène des refus |  | GM: a cast given up before it is applied costs nothing and keeps the concentration held; a confirmed cast costs once |
+| `spell-cancel-dynamic-stack` | Arène des refus |  | dynamic stack on: a cast given up over a pile costs nothing, confirmed it costs once (GM and player) |
 | `spell-legendary-ask` | Arène des refus | §18.9 | Legendary Resistance on "ask": the GM is asked after a failed save, yes spends one, no keeps the failure |
 | `spell-long-casting` | Arène des refus |  | a one-minute spell is cast at once in combat, Action free; refused to an Incapacitated caster |
 | `spell-refusals` | Arène des refus | §22 §17.3 §225 §408 | what stops a spell: charm, plane, sight, range in one forceable window; no spell while raging |
 | `sphere-otiluke` |  | §232 | cible consentante, rien ne traverse |
 | `spirit-guardians-allies-player` |  |  | a player's ally walks in unslowed, an enemy or an area without DAS is dnd5e's (#476) |
 | `spirit-guardians-allies` |  |  | the halved Speed spares the caster and its allies (#476) |
+| `spirit-guardians-choice-player` |  |  | cast by a player, the choice opens at the player's (#476) |
+| `spirit-guardians-choice-settings` |  |  | the choice: no answer, setting never / mixed / always, area gone (#476) |
+| `spirit-guardians-choice` |  | §401 | the caster chooses who is affected, saves and halved Speed follow (#476) |
 | `srd61-barbare` |  | §434 §433 | Coup brutal du SRD 6.1 : handicapant, puissant, chancelant, fendant, deux effets |
 | `srd61-clerc` |  | §434 §433 | Disciple de la vie du SRD 6.1 : sort enchanté, non enchanté, ancienne forme (bonus compté une fois) |
 | `srd61-roublard` |  | §434 §433 | Frappe rusée (Poison) et Frappes sournoises (Assommer) du SRD 6.1 : effet commun, sauvegarde rejouée, fin sur dégâts |
@@ -931,7 +979,9 @@ la sélection sans rien jouer.
 | `summons-spec-wildshape` |  |  | Wild Shape's ends: temporary HP kept, Incapacitated, duration, new form, 0 HP (SUM-110…114, 119, 123, T1, T2) |
 | `summons-spec-windows` |  |  | the form and profile windows, summons placed on cast, objects out of the combat (SUM-04, 05, 06, 08, 13, 14, 15, 20, 21, 29, 30, 31) |
 | `taille` |  | §16.26 | Taille |
+| `tashas-bladesong-2014` |  |  | Bladesong kept in light armor, Song of Defense and Song of Victory tied to it (issue #472) |
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
+| `tashas-namesakes-2014` |  |  | Tasha's 2014 Hand of Harm and Glorious Defense, told apart from the 2024 features of the same name (issue #518) |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
@@ -947,6 +997,8 @@ la sélection sans rien jouer.
 | `theme-theatre` |  |  | a themed window keeps its theme while Theater of the Mind is on (release notes) |
 | `theme-tour` |  |  | right-click menu (on the map), timed and untimed engine windows, countdown bar |
 | `thrown-click-beyond-reach` | Arène des refus | §16.29 | thrown in a targeting, walked up to with the plain click (javelin, dagger, handaxe) |
+| `tides-of-chaos-wait-player` |  |  | Tides of Chaos, from the player's client: the attack follows the answer without a wait (Core#515) |
+| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait (Core#515) |
 | `time-stop-edits` |  |  | previous turn, removed combatants, death and end of combat during the turns in a row |
 | `time-stop-ends-early` |  |  | ended early by the GM: no leftover turns in a later round |
 | `time-stop-once-per-turn` |  | §664 | once per turn comes back on each turn in a row (Savage Attacker) |
@@ -966,6 +1018,8 @@ la sélection sans rien jouer.
 | `type-degats-choisi-declaration` |  | §661 | activity.dealsType and damageType "weapon" read the picked type (Core#356, §661) |
 | `type-degats-choisi` |  |  | the chosen damage type counts: Elemental Adept, Conjure Minor Elementals' 2d8 (Core#321) |
 | `types-immunites` |  | §16.8 | pas un humanoïde, immunisé contre l'Épuisement, contre Empoisonné |
+| `ui53-free-casting-bar-player` |  |  | a spell with a free casting in the bar of a player without spell slots left, in combat |
+| `ui53-free-casting-bar` |  |  | a spell with a free casting is active in the bar of a character without spell slots, and a click makes it |
 | `une-cible-2` |  |  | the one-target part: halved by its target's save, reduced by its Resistance, named on the card (Core#358) |
 | `une-cible` |  |  | bonus damage for one target only: Radiant Soul and Celestial Revelation (Core#358) |
 | `usage-lifecycle` |  | §636 | begin at the click, end cancelled on Escape, end used at the card (§636) |
@@ -1021,10 +1075,7 @@ la sélection sans rien jouer.
 | Scénario | Scène | § | Ce qu'il vérifie |
 |---|---|---|---|
 | `arcana-illusory-dragon-breath-first` |  |  | Illusory Dragon: the breath first, on the turn it is cast, takes the Bonus Action |
-| `arcana-illusory-dragon-turn-end-save` |  |  | piloted summon: the save repeated at the end of the target's turn is not a command |
 | `arcana-panacea-both-conditions` | Arène des refus |  | Master Transmuter's Panacea ends Poisoned and Petrified together |
 | `audit-taille-g` |  |  | melee reach and cover around Large creatures (swarm, Ogre, controls), square and gridless scenes |
-| `killed-outright-dead-once` |  |  | killed outright by an item that kills at 0 Hit Points: the Dead condition is created once |
 | `phb-second-lot-limits` |  |  | Player's Handbook, second lot: what three entries do not carry |
 | `ravenloft-features-open` |  |  | Ravenloft creature features: Trapped Ground's end, Transfer Harm's podling |
-| `tides-of-chaos-wait` |  |  | Tides of Chaos: the attack follows the answer without a wait |

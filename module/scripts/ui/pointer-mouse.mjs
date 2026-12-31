@@ -338,7 +338,7 @@ const gmPlaceClick = event => opensPlaceMenuWithoutToken({ isGM: game.user.isGM,
 
 /** #470: does this press of the GM with no token selected open the engine's menu of `token` (MNU-66, MNU-68)? */
 const gmTokenClick = (event, token) => opensTokenMenuWithoutToken({ isGM: game.user.isGM, selected: canvas.tokens.controlled.length,
-  placement: !!canvas.regions?._placementContext,
+  placement: !!canvas.regions?._placementContext || !!canvas.tokens?._placementContext,   // #532: a creature being placed too — the right click is the core's (it gives the placement up)
   selecting: !!selecting(), actor: hasActorMenu(token), gesture: menuGesture() }, event);
 
 /** The button and modifier keys of a press, kept until its release (#460: the menu opens on the keys held at the press). */

@@ -18,6 +18,14 @@
  * @property {number} used     Activity uses made in this command (`uses` at most, one by default).
  */
 
+/**
+ * Core#513: is a use of this activity of the piloted object a command of its caster? Not one whose activation is a turn
+ * boundary: the save a Frightened creature repeats at the end of its own turn (Illusory Dragon) is nobody's action, so it
+ * costs the caster nothing and is not judged on the caster's turn.
+ * @param {string|undefined} activationType  dnd5e activation type of the activity.
+ */
+export const isCommandGesture = activationType => !["turnStart", "turnEnd"].includes(activationType);
+
 /** The state valid for this turn, or null. */
 export function currentCommand(state, turnKey) {
   return (state && (state.turn === turnKey)) ? state : null;

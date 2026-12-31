@@ -20,34 +20,49 @@ export function offersReaction(mode, { playerOwned=false }={}) {
 }
 
 /**
- * "Damage" setting (§419). `level`: according to the automation level — today rolled and applied automatically, as soon as
- * the level resolves actions.
+ * The damage setting (§419, `damageFlow`), read and written by the automatic roll table alone (spec `SETTINGS.md` §3). A mode says two
+ * things, each for the players' side and the GM's (« Npc » in the keys): the roll waits for a click (`click…`), the GM validates before
+ * the result is applied (`…Validate…`). No side named: both. `level`: nothing chosen — rolled and applied automatically.
  */
-export const DAMAGE_MODES = Object.freeze(["level", "auto", "click", "validate", "clickValidate", "clickPlayers", "clickPlayersValidate", "clickNpc", "clickNpcValidate"]);
+const BASES = ["auto", "click", "clickPlayers", "clickNpc"];
+const CHECKS = ["", "Validate", "ValidatePlayers", "ValidateNpc"];
+const named = (base, check) => !check ? base : (base === "auto") ? `v${check.slice(1)}` : `${base}${check}`;
+const MODES = new Map(BASES.flatMap(base => CHECKS.map(check => [named(base, check), {
+  click: { players: ["click", "clickPlayers"].includes(base), npc: ["click", "clickNpc"].includes(base) },
+  validate: { players: ["Validate", "ValidatePlayers"].includes(check), npc: ["Validate", "ValidateNpc"].includes(check) }
+}])));
+export const DAMAGE_MODES = Object.freeze(["level", ...MODES.keys()]);
+
+const NOTHING = { click: { players: false, npc: false }, validate: { players: false, npc: false } };
+
+/** What a mode asks for on each side (`level` or an unknown value: nothing). */
+export function readDamageMode(mode) {
+  const { click, validate } = MODES.get(mode) ?? NOTHING;
+  return { click: { ...click }, validate: { ...validate } };
+}
+
+/** The mode asking for this on each side. */
+export function damageModeOf({ click, validate }) {
+  const same = (a, b) => (a.players === !!b.players) && (a.npc === !!b.npc);
+  return [...MODES].find(([, m]) => same(m.click, click) && same(m.validate, validate))[0];
+}
 
 /**
  * The two gestures the setting can ask for around a damage or healing roll: `click` — the author rolls their own dice (a
- * window, a button) instead of the chained roll; `validate` — the GM confirms before the result is applied.
- * §524 (issue #173): `clickPlayers` / `clickPlayersValidate` — on click only when the author is a player; creatures played by the
- * GM stay automatic. Validation, however, applies to everyone.
+ * window) instead of the chained roll; `validate` — the GM confirms before the result is applied. Each follows the side of the author.
  * @param {string} mode
- * @param {{playerAuthor?: boolean}} [who]  Is the author of the action a player (not a GM)?
+ * @param {{playerAuthor?: boolean}} [who]  Is the author of the roll a player (not a GM)?
  * @returns {{click: boolean, validate: boolean}}
  */
 export function damageSteps(mode, { playerAuthor=false }={}) {
-  const m = (!DAMAGE_MODES.includes(mode) || (mode === "level")) ? "auto" : mode;
-  const players = (m === "clickPlayers") || (m === "clickPlayersValidate");
-  const npc = (m === "clickNpc") || (m === "clickNpcValidate");   // #455: on click for the GM's creatures only
-  return {
-    click: (m === "click") || (m === "clickValidate") || (players && (playerAuthor === true)) || (npc && (playerAuthor !== true)),
-    validate: (m === "validate") || (m === "clickValidate") || (m === "clickPlayersValidate") || (m === "clickNpcValidate")
-  };
+  const side = (playerAuthor === true) ? "players" : "npc";
+  const { click, validate } = readDamageMode(mode);
+  return { click: click[side], validate: validate[side] };
 }
 
 /**
  * #173 (§556): dnd5e's damage dialog for a roll the engine makes on the author's client. "required" — the setting asks the author to
- * roll (`click`): the dialog shows, whatever the client's "Rolls without dialog"; "offered" — it shows only on a client that turned
- * "Rolls without dialog" off (ui/pointer-offers.mjs).
+ * roll (`click`): the dialog shows; "offered" — the roll goes without it (ui/pointer-offers.mjs).
  * @param {{click: boolean}} steps  `damageSteps(…)`.
  * @returns {"required"|"offered"}
  */

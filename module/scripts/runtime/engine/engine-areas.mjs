@@ -19,7 +19,7 @@ import { leaveDifficultTerrain } from "../../adapter/areas/zone-effects.mjs";
 import { scatterOf, scatterState } from "../items/scatter.mjs";
 import { flammableOf, groundFlammableState, igniteUnder } from "../areas/flammable.mjs";
 import { log, logQuiet } from "../shared.mjs";
-import { enterAllInside } from "../areas/areas.mjs";
+import { enterAllInside, resyncSides } from "../areas/areas.mjs";
 import { LOOKBACK, TRANSIENT_LINGER_MS, dispatcher, openingFor } from "./engine.mjs";
 import { tokenArt } from "../../adapter/support/token-art.mjs";
 
@@ -82,6 +82,7 @@ export async function onRegionCreated(region) {
     if ( !usage?.area && !rules?.activity && !rules?.casterPulse ) return null;
     let targets = selectAreaTargets(area.candidates, area).map(({ token, actor, name }) => ({ token, actor, name }));
     // §401: "creatures of your choice" — the caster chooses among those the area can affect (checked in advance: the default).
+    // Here for an area that resolves its own placement; the others are asked below, once their state is written (#476).
     const picked = usage?.area ? await askAreaChoice(area, activity, targets) : null;
     if ( picked ) targets = picked.targets;
     log(`area placed: ${area.candidates.length} token(s) covered, ${targets.length} affected`);
@@ -125,6 +126,11 @@ export async function onRegionCreated(region) {
         ...(ground ? await groundFlammableState(region, activity) : {})
       });
       log(`lasting area: acts on ${rules.on.join(", ")}, once per turn${rules.activity ? ` (replays activity ${rules.activity})` : ""}`);
+      // #476, step 2: the effect the area carries (Spirit Guardians' halved Speed) follows the choice made before its state was written.
+      if ( picked ) await resyncSides(region.tokens);
+      // An area laid for a sister's save (Spirit Guardians 3.0.0) resolves nothing here: the caster is asked all the same, but once the
+      // state is written — the area already acts, by the default choice, while the window is open.
+      if ( !usage?.area ) await keepAreaChoice(region, await askAreaChoice(area, activity, targets));
       // C12-b: those it covers on appearing enter it (`enterOnPose`: Summon Celestial).
       // §438: only when the area is placed by an activity other than the one it replays (Spirit Guardians of the Player's
       // Handbook 3.0.0); the activity that both replays and places (2.2.0 form) resolves its placement itself, further down.
@@ -150,6 +156,16 @@ export async function onRegionCreated(region) {
     }
     return openingFor(message, { ...usage, targets });
   });
+}
+
+/**
+ * #476, step 2: the caster's choice, come after the state of the area was written (`setFlag` merges: what the area noted meanwhile stays).
+ * Nothing without a choice, or when the area ended while the window was open.
+ */
+async function keepAreaChoice(region, choice) {
+  if ( !choice || !region.parent?.regions.has(region.id) ) return;
+  await writeAreaState(region, { picked: choice.targets.map(t => t.token), spared: choice.spared });
+  await resyncSides(region.tokens);
 }
 
 /**

@@ -79,7 +79,7 @@ export function rollArguments(request, { requestId, actor, showDc=true, extra={}
   else if ( request.type !== "initiative" ) config[request.type] = request.key;
   if ( request.ability && ((request.type === "skill") || (request.type === "tool")) ) config.ability = request.ability;
   if ( (extra.mode === "advantage") || (extra.mode === "disadvantage") ) {
-    // Forced: both written, to override the sheet (dnd5e merges `config` on top, actor.mjs:1394).
+    // Forced: both written, to override the sheet (dnd5e merges `config` on top, actor.mjs:1394); `imposeForcedMode` does the rest.
     config.advantage = extra.mode === "advantage";
     config.disadvantage = extra.mode === "disadvantage";
   }
@@ -106,6 +106,23 @@ export function rollArguments(request, { requestId, actor, showDc=true, extra={}
       groupRollForced: extra.mode ?? null, groupRollPending: true } }
   } };
   return [config, message];
+}
+
+/**
+ * The mode forced on a requested roll, written last, just before dnd5e chooses the dice (`D20Roll.applyKeybindings` adds up the roll's
+ * options and the configuration): the sheet's mode of a save or a check sits in the roll's options, out of reach of `rollArguments`, and
+ * the engine's rules (Frightened, armor training…) write theirs there in the `dnd5e.preRoll…V2` hooks.
+ * @param {object} config   dnd5e's roll process configuration, modified in place.
+ * @param {object} message  Its message configuration, which carries the forced mode (`rollArguments`).
+ * @returns {boolean}  true when a mode was forced.
+ */
+export function imposeForcedMode(config, message) {
+  const mode = message?.data?.flags?.[MODULE_ID]?.groupRollForced;
+  if ( (mode !== "advantage") && (mode !== "disadvantage") ) return false;
+  const forced = { advantage: mode === "advantage", disadvantage: mode === "disadvantage" };
+  Object.assign(config, forced);
+  for ( const roll of config.rolls ?? [] ) roll.options = Object.assign(roll.options ?? {}, forced);
+  return true;
 }
 
 /**

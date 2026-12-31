@@ -101,7 +101,7 @@ export default {
     // Apart from the making: the connector waits ten seconds for one answer.
     await gm(`await scene.activate(); await scene.view(); await until(() => canvas.ready && (canvas.scene?.id === scene.id), 7000); await wait(1000); return true;`);
 
-    const wanted = { clickToAttack: "always", clickToMove: "off", stackUnfold: false, fastAttack: true };
+    const wanted = { clickToAttack: "always", clickToMove: "off", stackUnfold: false };
     const was = await ctx.asPlayer(`return Object.fromEntries(Object.keys(args.settings).map(k => [k, game.settings.get("dnd5e-combat", k)]));`, { settings: wanted });
     ctx.restorePlayer(`${TOOLS} unwatch(); for ( const [k, v] of Object.entries(args.settings) ) await game.settings.set("dnd5e-combat", k, v); return true;`, { ...s, settings: was });
     const play = async (label, extra) => { const r = await ctx.asPlayer(PLAY, { ...s, settings: wanted, ...extra }); ctx.log(`${label}: ${JSON.stringify(r)}`); return r ?? {}; };

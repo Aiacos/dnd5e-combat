@@ -174,6 +174,13 @@ export function registerBasics() {
     choices: { ask: "DND5ECOMBAT.Reglage.legendaryResistance.ask", always: "DND5ECOMBAT.Reglage.legendaryResistance.always",
       never: "DND5ECOMBAT.Reglage.legendaryResistance.never" }
   });
+  // The legendary actions of the creatures the GM plays: taken by hand, or the GM is asked when another creature's turn ends, and
+  // the turn waits for the answer and the action (runtime/turn/legendary-ask.mjs).
+  game.settings.register(MODULE_ID, "legendaryActions", {
+    name: "DND5ECOMBAT.Reglage.legendaryActions.Nom", hint: "DND5ECOMBAT.Reglage.legendaryActions.Aide",
+    scope: "world", config: true, type: String, default: "auto",
+    choices: { auto: "DND5ECOMBAT.Reglage.legendaryActions.auto", ask: "DND5ECOMBAT.Reglage.legendaryActions.ask" }
+  });
   game.settings.register(MODULE_ID, SETTING, {
     name: `DND5ECOMBAT.Reglage.${SETTING}.Nom`, hint: `DND5ECOMBAT.Reglage.${SETTING}.Aide`,
     scope: "world", config: true, type: Boolean, default: true
