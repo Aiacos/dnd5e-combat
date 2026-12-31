@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1467 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
+1468 identifiants dnd5e ont une entrée dans le contenu livré (`content/`, schéma `core/content/content.mjs`). Cette page
 répond à « quels items utilisent telle clé » ; ce qu'une clé veut dire est dans le schéma (`core/content/entry.mjs`). Pour un item
 précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 
@@ -203,7 +203,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `limitedAction` | 1 | `haste` |
 | `locksExhaustion` | 1 | `iron-body` |
 | `lowersSave` | 1 | `modify-magic` |
-| `magical` | 29 | `animate-trees`, `captains-charm`, `darkness-aura`, `deathly-teleport`, `ethereal-jaunt`, `ethereal-stride`, … |
+| `magical` | 30 | `animate-trees`, `captains-charm`, `darkness-aura`, `deathly-teleport`, `ethereal-jaunt`, `ethereal-stride`, … |
 | `magicEvasion` | 2 | `circle-of-power`, `elusion` |
 | `markSplash` | 1 | `superior-hunters-prey` |
 | `martialArts` | 1 | `martial-arts` |
@@ -352,7 +352,7 @@ précis en jeu : `api.content.of(item)`, `api.content.inspect(actor)`.
 | `swornEnemy` | 1 | `oathbow-enchanted` |
 | `targetedSummon` | 2 | `finger-of-death`, `negative-energy-flood` |
 | `targets` | 54 | `animal-friendship`, `blossom-rod`, `book-of-vile-darkness`, `calm-emotions`, `cause-fear`, `channel-divinity`, … |
-| `teleport` | 18 | `arcane-charge`, `bloodthirst`, `boon-of-dimensional-travel`, `clouds-jaunt`, `dimension-door`, `elemental-smite`, … |
+| `teleport` | 19 | `arcane-charge`, `bloodthirst`, `boon-of-dimensional-travel`, `clouds-jaunt`, `dimension-door`, `elemental-smite`, … |
 | `tempHpBonus` | 1 | `boon-of-bountiful-health` |
 | `tempHpPool` | 1 | `power-word-fortify` |
 | `temporaryExhaustion` | 1 | `waves-of-exhaustion` |

@@ -291,7 +291,7 @@ describe("shipped content", () => {
       "mass-suggestion", "master-transmuter", "mastered-abjuration", "mastered-conjuration", "mastered-divination", "mastered-enchantment", "mastered-evocation", "mastered-illusion", "mastered-necromancy", "mastered-transmutation", "masterful-shots", "maze", "mechanical-determination", "medium-armor-master", "melfs-acid-arrow", "menacing-attack", "mind-blank", "mind-corrosion", "mind-magic", "mind-sliver",
       "mind-spike", "mindless-rage", "minor-illusion", "mirror-image",
       "mirror-of-life-trapping", "mislead", "mist-walker", "misty-form",
-      "misty-step", "mm-balor-fire-aura", "mm-beholder-eye-rays", "mm-fire-aura-each", "mm-homunculus-bite",
+      "misty-step", "mm-balor-fire-aura", "mm-balor-teleport", "mm-beholder-eye-rays", "mm-fire-aura-each", "mm-homunculus-bite",
       "mm-pseudodragon-sting", "mm-riposte", "mm-werebear-bite", "mm-wereboar-gore", "mm-wererat-bite", "mm-weretiger-bite",
       "mm-werewolf-bite", "mm-wight-life-drain",
       "modify-magic", "modify-memory", "moment-of-prescience", "monks-focus", "moon-touched-sword", "moon-touched-sword-enchanted", "moonbeam", "mooncloak", "moonlight-step",

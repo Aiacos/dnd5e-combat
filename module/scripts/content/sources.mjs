@@ -64,6 +64,8 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // Fire Aura "each creature" (SRD 5.2), under the shared identifier "fire-aura" ("of its choice": Azers, Salamanders).
   "mmFireElemental0.mmFireAura000000": "mm-fire-aura-each",
   "mmBalor000000000.mmFireAura000000": "mm-balor-fire-aura",
+  // §884: its Teleport may send a willing demon instead (content/teleports.mjs).
+  "mmBalor000000000.mmTeleport000000": "mm-balor-teleport",
   // Bite of the other lycanthropes (SRD 5.2): same clause as the Wereboar's Tusk, under the shared identifier "bite".
   "mmWerebear000000.mmBite0000000000": "mm-werebear-bite",
   "mmWererat0000000.mmBite0000000000": "mm-wererat-bite",

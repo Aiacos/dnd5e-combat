@@ -45,24 +45,28 @@ describe("readingOf: a translated item's kept original", () => {
     expect(r.reading.language.rulesRead).toBe(false);
   });
 
-  // §884, seen on the bench in French (2026-12-31): the Balor's sentence takes « itself or a willing demon… » from its activity.
-  it("a sentence that quotes its activity's target: the English kept, not the translated target", () => {
-    const text = "<p>The X teleports [[lookup @target.affects.special activity=teleportActivity]] of itself up to [[lookup @range.value activity=teleportActivity]] feet to an unoccupied space the X can see.</p>";
-    const demon = (id, special, kept) => {
+  // §884, seen on the bench in French (2026-12-31): the Balor's sentence takes « itself or a willing demon… » from its activity, which a
+  // translation module translates without keeping the English. Its rule is declared for its sheet, whatever the language.
+  it("the Balor's Teleport: the same rule in English and in French; none below Full", () => {
+    const text = "<p>The X teleports [[lookup @target.affects.special activity=dnoRMdFzhUUku26D]] of itself up to [[lookup @range.value activity=dnoRMdFzhUUku26D]] feet to an unoccupied space the X can see.</p>";
+    const teleport = (name, special, creature="mmBalor000000000") => {
       const it = item(text, "<p>Traduit.</p>");
-      Object.assign(it, { id, uuid: `Actor.a.Item.${id}` });
-      it.system.activities.set("teleportActivity", { id: "teleportActivity", type: "utility", activation: { type: "bonus" }, effects: [],
+      Object.assign(it, { id: "mmTeleport000000", name, uuid: `Actor.${creature}${name}.Item.mmTeleport000000` });
+      it.system.identifier = "teleport";
+      Object.assign(it.actor, { id: "worldActor000001", _stats: { compendiumSource: `Compendium.dnd-monster-manual.actors.Actor.${creature}` } });
+      it.system.activities.set("dnoRMdFzhUUku26D", { id: "dnoRMdFzhUUku26D", type: "utility", activation: { type: "bonus" }, effects: [],
         range: { value: "60", units: "ft", special: "" }, target: { affects: { type: "willing", count: "1", special } } });
-      if ( kept ) it.flags.babele.originalPayload.activities = { teleportActivity: { target: { affects: { special: kept } } } };
-      return contentOf(it).entry?.teleport ?? null;
+      return contentOf(it).entry;
     };
-    const rule = { activity: "teleportActivity", mover: { within: 10, units: "ft", subtype: "demon" } };
-    expect(demon("translatedDemon1", "un démon consentant ou lui-même", "itself or a willing demon within 10 feet")).toEqual(rule);
-    expect(demon("englishDemon0001", "itself or a willing demon within 10 feet", null)).toEqual(rule);
-    expect(demon("noOriginalDemon1", "un démon consentant ou lui-même", null)).toBeNull();
+    const rule = { activity: "dnoRMdFzhUUku26D", mover: { within: 10, units: "ft", subtype: "demon" } };
+    for ( const entry of [teleport("Téléportation", "un démon consentant ou lui-même"), teleport("Teleport", "itself or a willing demon within 10 feet")] ) {
+      expect(entry.teleport).toEqual(rule);
+      expect(entry.magical).toBe(true);
+    }
+    expect(teleport("Autre", "un démon consentant ou lui-même", "someOtherActor01")?.teleport).toBeUndefined();
     // Below Full (Essentials and Assisted alike: one switch, runtime/engine/levels.mjs `registerLevel`), no rule: dnd5e's card and cost.
     setContentEnabled(false);
-    try { expect(demon("englishDemon0001", "itself or a willing demon within 10 feet", null)).toBeNull(); }
+    try { expect(teleport("Teleport", "itself or a willing demon within 10 feet")).toBeNull(); }
     finally { setContentEnabled(true); }
   });
 });
