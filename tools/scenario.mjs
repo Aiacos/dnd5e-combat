@@ -41,6 +41,7 @@ import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { connect } from "./lib/connector.mjs";
 import { withoutNoise } from "./lib/console-noise.mjs";
+import { closeLeftoverWindows } from "./lib/leftover-windows.mjs";
 import { matches, scenarioMeta } from "./lib/scenario-meta.mjs";
 import { byScene } from "./lib/scenario-order.mjs";
 import { ARENA, ARENE_ABJURATION, ARENE_FRAPPES, ARENE_INVOCATIONS, ARENE_PRIX, ARENE_REFUS, ARENE_SORTS, ARENE_VISION, RESTORED_KEEP } from "./lib/stages.mjs";
@@ -1156,11 +1157,12 @@ for ( const file of files ) {
       if ( forgotten.length ) console.log(`    deleted scene forgotten on the GM's side for: ${forgotten.join(", ")}`);
     }
     await sleep(1500);   // the restoration's removals (auras, conditions) propagate
+    // Windows the scenario left: closed now (their default applies here, not during a later scenario), then the world is restored.
+    await closeLeftoverWindows({ known: windows0, list: openWindows, close: id => callEngine(mcp, "closeWindow", { id }), sleep,
+      log: line => console.log(line), keep: !!(scenario.interactive || scenario.audit) });
     await restoreScene(mcp, snap).catch(err => console.log(`    ! safety net: ${err.message}`));
     const dice = await mcp.call("run-script", { code: RESET_DICE_SCRIPT, waitMs: 8000 }).catch(err => ({ error: err.message }));
     if ( dice?.result?.leftover ) console.log(`    ↺ ${scenario.name ?? basename(file)}: forced dice left over, put back`);
-    const left = (await openWindows()).filter(w => !windows0.has(w.id));
-    if ( left.length ) console.log(`    ⚠ window(s) left open by the scenario: ${left.map(w => w.title ?? w.id).join(", ")}`);
     if ( seq0?.available ) {
       const now = await ctx.engine("sequencer").catch(() => null);
       const effects = (now?.effects ?? []).filter(e => !seq0.effects.some(x => x.id === e.id)).map(e => e.id);

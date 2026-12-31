@@ -53,11 +53,19 @@
  *                                               `then`: id of an activity of the item used on arrival (§67 quater);
  *                                               `passengers: { count, within?, units? }` (§264): up to `count` non-hostile
  *                                               creatures within `within` (5 ft) leave with it, placed next to it (Dimension Door);
+ *                                               §884: `rider: true` — who shares its space goes too, unasked, and stays on it (a
+ *                                               steed); `grappled: true` — a creature it grapples, asked, the grapple holds;
+ *                                               `mover: { within, units, subtype? }` (§884): the user or a willing creature within
+ *                                               `within` teleports — asked, the user first ("itself or a willing demon");
+ *                                               `targets: { count, within, units }` (§884): the activity affects creatures chosen after
+ *                                               the jump, near the new space (Fey Step, Mirthful) — no aim before the use;
  *                                               `maxLight: "dim"|"dark"` (§367): departure and arrival no more lit than that
  *                                               (Shadow Step);
  *                                               `area: "left"` (§462): the activity's area is placed automatically around the space
  *                                               left, before the jump, and does not catch its author ("Deathly Teleport");
  *                                               `"arrival"` (§463): around it, once arrived ("Radiant Teleport");
+ *                                               `{ near, units }` (§884): placed with the mouse once arrived, at most `near` from
+ *                                               the new space (Fey Step, Tricksy);
  *                                               `after: "attack"` (§464): offered once the attack is judged, hit or
  *                                               missed, not on use (Claws of the Yugoloth Spirit);
  *                                               `destination: { near, within, units, trigger? }` (§465): the arrival within
@@ -176,12 +184,12 @@
  *     revealsInvisible?: true                   the bearer of an effect of the item "can't benefit from the Invisible
  *                                               condition" (Starry Wisp, Faerie Fire, §16.36): the simulated
  *                                               vision and the flat condition judge it as if it were not
- *     light?: { on, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity?, sunlight? }
+ *     light?: { on, effect?, bright?, dim?, units?, darkness?, dispels?, carried?, single?, color?, animation?, activity?, sunlight? }
  *                                               light or darkness of the spell (§16.31, core/vision/light.mjs). `on`: "area" = a
  *                                               source on the placed area, which follows it and leaves with it (`darkness: true`:
  *                                               magical darkness of the area's radius, which blocks sight like fog,
  *                                               except Truesight and Devil's Sight; `dispels: n`: dispels the
- *                                               darkness of level ≤ n that it covers); "effect" = the item's effects
+ *                                               darkness of level ≤ n that it covers); "effect" = the item's effects (`effect`: this one only)
  *                                               make their bearer shine; "summon" = the summoned object carries its light,
  *                                               `carried`: at cast time, the player chooses "on the ground" or "on me" (the
  *                                               caster shines) and the colour (§16.35);
@@ -452,9 +460,10 @@
  *                                               without `seconds`: until dispelled; `concentration: false`: dnd5e does not start it
  *                                               (Bestow Curse: 10 min at level 4, 8 h without Concentration at level 5…) —
  *                                               runtime/spells/cantrips.mjs
- *     zoneLasts?: { seconds }              §403: the area of an activity of the item lasts this long (world time), even
+ *     zoneLasts?: { seconds, until? }      §403: the area of an activity of the item lasts this long (world time), even
  *                                               instantaneous, and replays what its triggers say (Symbol: the 18 m sphere, 10
- *                                               minutes)
+ *                                               minutes); `until: "nextTurnEnd"` (§884): in combat, until the end of its
+ *                                               creature's next turn; the seconds count out of combat only
  *     formLock?: true                      §403: in the lasting area, no "transform" activity (Moonbeam: "can't
  *                                               take a different form" — legality issue, runtime/turn/turn.mjs)
  *     formLock?: { worn: true, onAttempt?, forms? }  B09 (§488): while the item is worn (equipped, or on the sheet if it cannot be
@@ -958,8 +967,8 @@
  *                                               hits, this effect of the item is applied to it ("Shielding Smite")
  *     wardsConditions?: { types?, statuses }     §268: the bearer of an effect of the item is immune to these conditions when they
  *                                               come from a creature of these types, from any source without `types` (Protection from Evil and Good)
- *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can neither attack nor cast spells
- *                                               (Gaseous Form) — a legality issue, the item itself excepted
+ *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can neither attack nor cast (Gaseous
+ *                                               Form) — a legality issue, the item itself excepted; `noObjects?: true`: nor use the objects it carries
  *     noTeleport?: true                         the bearer of an effect of the item cannot teleport (Dimensional
  *                                               Shackles): forceable refusal of the teleports that the engine knows
  *     noSpells?: true                           §284: the bearer of an effect of the item can neither cast spells nor take the
@@ -1290,8 +1299,8 @@
  *                                               behavior when the activity lacks it (the Handbook's Antimagic Field, Antimagic
  *                                               Cone)
  *     recastCost?: "bonus"|"action"             §164: the cost of a recast during concentration (Swift Quiver: a Bonus Action)
- *     levitate?: { effect, height, units }      §164: the bearer of the effect rises by `height` when it is applied, comes back
- *                                               down when it drops (Levitate)
+ *     levitate?: { effect, height, units }      §164: the bearer rises by `height` as the effect is applied, comes down as it drops
+ *     takesFlight?: { effects, only? }          these effects make their bearer fly; it lands or falls at their end (keys-flight.mjs)
  *     prismatic?: { indigo, violet }            §164: a d8 per target chooses the colour — 1 to 5: the damage type (Fire, Acid,
  *                                               Lightning, Poison, Cold); 6: the effect `indigo`, 7: the effect `violet`, without
  *                                               damage; 8: two rays (Prismatic Spray); `all` (§173): all the layers at once

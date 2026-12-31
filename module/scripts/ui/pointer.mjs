@@ -61,6 +61,7 @@ import { chainOf } from "../adapter/spells/chain.mjs";
 import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
 import { areaAim } from "./area-aim.mjs";
 import { configureFirst, noDialog } from "./area-first.mjs";
+import { noAimBeforeJump } from "./teleport-arrival.mjs";
 import { holdPlacement, handPlacement, reopenPlacement, dropPlacement, placedRegions } from "../runtime/areas/placed-first.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
@@ -295,6 +296,8 @@ function ruleOf(activity) {
   if ( enchantTargetOf(activity) === "weapon" ) return { self: true, side: null };
   // §53: the spell a potion makes one cast is for the drinker (adapter/engine/usage.mjs) — nothing to aim at.
   if ( potionCastsOnDrinker(activity?.item) ) return null;
+  // §884: the creature is chosen after the jump, near the new space (Fey Step, Mirthful), or by the question « who teleports » (Balor).
+  if ( noAimBeforeJump(activity) ) return null;
   // §101: a "touch" potion is drunk without a target (the drinker), or goes to the creature already designated — no aiming.
   if ( isPotion(activity?.item) && (activity.range?.units === "touch") ) return null;
   // §123: the range corrected by the content (Lay on Hands: "personal" in the data, touch in truth).

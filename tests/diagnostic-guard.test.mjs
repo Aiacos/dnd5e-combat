@@ -4,13 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * §729: the guard's own failures never stop the pass. The root is a fake world item whose reading (`toObject`) can be made to fail;
  * backup.mjs and shared.mjs are mocked, the summary and comparison are the real pure rules.
  */
-const item = { documentName: "Item", data: { name: "Rope", type: "loot", folder: null, ownership: { default: 0 }, system: { quantity: 5 } } };
+const item = { documentName: "Item", data: { _id: "rope", name: "Rope", type: "loot", folder: null, ownership: { default: 0 }, system: { quantity: 5 } } };
 let fails = 0;   // how many readings of the root throw from now on
 const doc = { documentName: "Item", toObject: () => {
   if ( fails > 0 ) { fails--; throw new Error("unreadable"); }
   return structuredClone(item.data);
 } };
 const restoreRoot = vi.fn(async ({ data }) => { item.data = structuredClone(data); });
+
+const vouched = vi.fn(async (_item, id) => id === "given");   // what the item's original gives
 
 async function load({ failingKey=null }={}) {
   vi.resetModules();
@@ -21,6 +23,7 @@ async function load({ failingKey=null }={}) {
     esc: t => t, log: () => {},
     loc: (key, data) => { if ( key.endsWith(failingKey) ) throw new Error("no text"); return `${key}${data ? ` ${JSON.stringify(data)}` : ""}`; }
   }));
+  vi.doMock("../module/scripts/runtime/diagnostic/reference.mjs", () => ({ vouched }));
   return (await import("../module/scripts/runtime/diagnostic/guard.mjs")).repairGuarded;
 }
 const backup = { name: "the backup" };
@@ -31,7 +34,8 @@ describe("repairGuarded — the guard's own failures", () => {
   afterEach(() => {
     fails = 0; restoreRoot.mockClear(); vi.restoreAllMocks();
     item.data.system.quantity = 5;
-    vi.doUnmock("../module/scripts/runtime/diagnostic/backup.mjs"); vi.doUnmock("../module/scripts/runtime/shared.mjs");
+    delete item.data.effects;
+    for ( const m of ["diagnostic/backup", "diagnostic/reference", "shared"] ) vi.doUnmock(`../module/scripts/runtime/${m}.mjs`);
   });
   const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -68,6 +72,18 @@ describe("repairGuarded — the guard's own failures", () => {
     const r = await repairGuarded(task(lower), {}, backup);
     expect(r.guard.losses).toEqual(["quantity: Rope"]);
     expect(item.data.system.quantity).toBe(5);
+  });
+
+  it("§885: a power nothing vouches for is put back, whatever the check declares; one the original gives stays", async () => {
+    const repairGuarded = await load(); quiet();
+    const give = id => async () => { item.data.effects = [{ _id: id, name: id, transfer: true, system: { changes: [{ key: "system.traits.dr.value", value: "fire" }] } }]; return "done"; };
+    const wrong = await repairGuarded({ ...task(give("stranger")), check: "item-effects" }, {}, backup);
+    expect(wrong).toMatchObject({ ok: false, guard: { restored: true } });
+    expect(wrong.line).toContain("Diagnostic.Guard.Gained");
+    expect(item.data.effects).toBeUndefined();
+    const right = await repairGuarded({ ...task(give("given")), check: "item-effects" }, {}, backup);
+    expect(right).toMatchObject({ ok: true, line: "done" });
+    expect(item.data.effects).toHaveLength(1);
   });
 
   it("a task that vanished: not a failure when nothing was lost, the guard acts when something was", async () => {

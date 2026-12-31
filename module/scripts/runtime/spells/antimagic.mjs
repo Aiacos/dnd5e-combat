@@ -61,7 +61,7 @@ async function onTurnChange(combat, prior, current) {
   if ( !id ) return;
   for ( const region of Array.from(combat.scene?.regions ?? []) ) {
     const turn = region.getFlag(MODULE_ID, "endsOnTurn");
-    if ( !turn || (turn.combat !== combat.id) || (turn.combatant !== id) || !(combat.round > turn.round) ) continue;
+    if ( !turn || (turn.at === "end") || (turn.combat !== combat.id) || (turn.combatant !== id) || !(combat.round > turn.round) ) continue;
     const name = region.name;
     await region.delete();
     log(`area "${name}": start of ${combat.combatants.get(id)?.name ?? "?"}'s turn, removed`);

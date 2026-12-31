@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1059 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1070 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -192,6 +192,8 @@ la sélection sans rien jouer.
 | `click-move-deselect` |  |  | click-to-move with Foundry's « Left Click to Release » on, GM and player (issue #43) |
 | `college-esprits` |  | §96 | Esprits vengeur, brute, couard, diseur de bonne aventure, prêtre, de l'ombre ; Canalisation renforcée |
 | `combat-remove-dead` |  |  | dead combatants leave the initiative, tokens kept (api.combat.removeDead) |
+| `command-ends-without-item-player` | Arène des refus | §888 | cast by a player, the order ends at the end of the target's next turn, its spell or scroll gone |
+| `command-ends-without-item` |  | §888 | the order ends at the end of the target's next turn, its spell or scroll gone or not |
 | `compteur-action-fin` |  | §43 | Pétrification, Danse irrésistible d'Otto, Sommeil |
 | `concentration-vide-barre` |  | §627 | Combat UI Bar: right-click on a concentration spell's effect icon, the question to end concentration opens (§627) |
 | `concentration-vide-joueur` |  | §627 | the question opens on the player's client (§627) |
@@ -210,6 +212,7 @@ la sélection sans rien jouer.
 | `cout-pv` |  |  | hpCost (#276) |
 | `crane-des-morts` |  |  | big / small / none, whoever sets Dead, and a change with the dead already there (DAM-155/156) |
 | `crapaud` |  | §45 | Engloutissement posé par le moteur, acide en fin de tour, libéré à la mort |
+| `creature-teleport` | Arène des refus | §884 | a creature's Teleport or Fey Step: aimed after its use, given up for nothing, refused with a reason, paid once |
 | `critique-par-cible` |  | §545 | deux cibles touchées, une seule Paralysée : seule elle prend les dés du critique |
 | `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
 | `curseurs-remplacables` |  |  | the board's situational cursors read a CSS variable per kind (#417) |
@@ -258,6 +261,8 @@ la sélection sans rien jouer.
 | `diagnostic-no-loss-paths` |  | §729 | a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership |
 | `diagnostic-no-loss` |  |  | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
 | `diagnostic-phb3` |  | §438 | sous-classes et objets du Manuel des joueurs 3.0.0 |
+| `diagnostic-repairs-harmless-fr` |  | §885 | the same with the French translation: no power given, no container emptied |
+| `diagnostic-repairs-harmless` |  | §885 | no repair gives a sheet a power its items do not give, nor empties a container |
 | `diagnostic-traduction` |  | §203 | textes restés en anglais, traduction du compendium reprise |
 | `diagnostic-window` |  | §729 | the diagnostic window in English and French, light and dark: option, preview lines, a red failure line |
 | `diagnostic` |  | §177 | analyse, réparation sauvegardée, restauration exacte |
@@ -434,6 +439,7 @@ la sélection sans rien jouer.
 | `fenetre-tir` | Arène des refus | §518 | tirer par une fenêtre, attaque forcée malgré un abri total (§518) |
 | `fenetres-sans-delai` |  | §290 §568 | le MJ voit qui il attend, et force |
 | `feu-gregeois` |  | §49 | En feu, dégâts au début du tour, s'éteindre à terre |
+| `fey-step-moods` | Arène des refus | §884 | Fey Step of the fey spirits: the jump, then the effect of the mood |
 | `file-mj-vide` |  | §568 | the GM queue stays open when empty, faded until hovered |
 | `fin-de-combat` | Arène des refus | §555 | signaux pour les voisins (§555) |
 | `fin-generique-enchantement` |  | §521 | les profils de Gourdin magique restent (#246) |
@@ -443,20 +449,24 @@ la sélection sans rien jouer.
 | `fins-et-durees` |  | §79 | Charme-monstre cesse sur les dégâts du lanceur, marque du Rayon traçant jusqu'à la fin de son tour |
 | `fins-generiques` |  | §258 | armure enfilée, personne d'affecté, lien trop loin |
 | `first-spell-player` | Arène des refus |  | the first spell of a player after a page load does not build the actor of every unlinked token of the world |
+| `fly-spell` |  | §224 | the Speed with the spell, the token lands or falls at its end (GM, player, NPC, two casters) |
 | `flying-status-fall` |  |  | token HUD, GM and player, in and out of combat |
 | `formation-armure-effet` |  | §214 | armor training given by an Active Effect lets the wearer cast |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
 | `forme-limitee` |  | §498 | forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18) |
 | `forme-sauvage-concentration` |  |  | concentration held, broken and started in a Wild Shape follows the druid on revert (#370) |
 | `forme-sauvage` |  | §16.39 | prendre une forme, la quitter, la perdre à 0 PV |
+| `fount-of-moonlight-light` |  |  | its light, on every client, gone with the spell (GM, player, NPC, two casters) |
 | `frappe-occulte` |  | §47 | proposée au toucher, emplacement de pacte, À terre, une fois par tour |
 | `frappe-piegeuse` |  | §206 | proposée après un coup d'arme, jet de Force, Avantage des créatures Grandes |
+| `french-monster-rules` | Arène des refus | §889 | on a French sheet, a monster's Advantage by its condition and a teleport that quotes its target |
 | `frise-flash-pv-silencieux` |  |  | initiative card: no flash for the players on the GM's silent HP changes (Combat UI) |
 | `furtivite-bg3` |  | §184 | BG3 : repéré en pleine lumière, tests à l'entrée dans le noir, doute puis repéré |
 | `furtivite-ecran` | Arène de la vision | §185 | une créature cachée n'est plus dessinée chez ses ennemis, ses alliés la voient (§185) |
 | `furtivite-localisee` | Arène de la vision |  | vibrations : case connue d'une créature cachée, non vue, toujours cachée (#107) |
 | `furtivite-repaire` | Redbrand Hideout [30x20] | §184 §186 | BG3 dans le repaire : pièce sombre, doute puis repéré, pièce éclairée |
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
+| `gaseous-form-flight` |  |  | the cloud takes off, uses no object, comes down at the end (GM, player, two casters) |
 | `group-roll-forced-mode-player` | Arène des refus |  | requested roll: a forced Advantage or Disadvantage wins over the opposite mode of the sheet, GM side and player side |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
@@ -985,6 +995,7 @@ la sélection sans rien jouer.
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
 | `tashas-namesakes-2014` |  |  | Tasha's 2014 Hand of Harm and Glorious Defense, told apart from the 2024 features of the same name (issue #518) |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
+| `teleport-companions` | Arène des refus | §884 | a creature's teleport that moves another one: a willing demon, a rider, a grappled creature |
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
 | `tentacules-reussite` |  |  | rien sur une sauvegarde réussie (Manuel et SRD) |

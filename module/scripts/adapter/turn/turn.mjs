@@ -10,6 +10,7 @@
  *  - speeds: `system.attributes.movement.speeds.<type>` in 6.0, unit in `movement.units`
  */
 
+import { UTILIZE_TYPES } from "../../core/turn/objects.mjs";
 import { spentMovement, actionSpeed } from "../../core/movement/movement.mjs";
 import { turnKey } from "../../core/turn/extra-turns.mjs";
 import { oneThingBudget, oneThingStopsMove } from "../../core/turn/one-thing.mjs";
@@ -310,9 +311,6 @@ function isUnarmedOption(activity) {
   if ( UNARMED_OPTION_ITEMS.has(id) ) return activity.activation?.type === "action";
   return (activity.type === "save") && (item.type === "weapon") && (id === "unarmed-strike");
 }
-
-/** The objects whose use is the Utilize action (PHB 2024): neither weapon, nor spell, nor feature. */
-const UTILIZE_TYPES = new Set(["consumable", "tool", "loot", "equipment", "container"]);
 
 /**
  * B10 (§157): is this activity the Utilize action — "use a nonmagical object"? A magic item requires the Magic

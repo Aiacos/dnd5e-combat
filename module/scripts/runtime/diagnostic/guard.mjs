@@ -6,16 +6,44 @@
  *
  * What a task announces is internal to the Core: `task.removes` (ids of the items it deletes), and `EFFECTS` (checks that add, remove
  * or replace effects, so that the values effects move may go down). A check that declares nothing may lose nothing.
+ *
+ * §885: a power nobody chose is damage too. Whatever the task and whatever it declares, an effect newly at work must be one the item's own
+ * original gives (reference.mjs, `vouched`), and nothing may be written on the sheet's own resistances, immunities, vulnerabilities or
+ * languages. Otherwise the root is put back, as for a loss.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { actorSummary, lossesOf, worldItemSummary } from "../../core/diagnostic/sheet-summary.mjs";
+import { actorSummary, gainsOf, lossesOf, worldItemSummary } from "../../core/diagnostic/sheet-summary.mjs";
 import { restoreRoot, rootDocument, snapshot } from "./backup.mjs";
+import { vouched } from "./reference.mjs";
+import { isSensitive } from "../../core/diagnostic/effect-roles.mjs";
 import { esc, loc } from "../shared.mjs";
 
 /** Checks whose repairs change effects, directly or by replacing items: derived HP max, scores and slots may go down. */
-const EFFECTS = new Set(["clean-midi", "phb-effects", "item-effects", "scrolls", "ddb", "data-fixes", "magical-effects", "phb3-items",
-  "modify-item", "unknown-statuses"]);
+const EFFECTS = new Set(["clean-midi", "phb-effects", "item-effects", "past-repairs", "scrolls", "ddb", "data-fixes", "magical-effects", "phb3-items",
+  "modify-item"]);
 const declaredBy = task => ({ removes: task.removes ?? [], effects: EFFECTS.has(task.check) || String(task.check).startsWith("imported-") });
+
+/** The sensitive changes of the effects at work on this creature now (`actorSummary`, `applied`). */
+function appliedNow(actor) {
+  const out = [];
+  for ( const e of actor.appliedEffects ?? [] ) for ( const c of e.system?.changes ?? e.changes ?? [] ) {
+    if ( isSensitive(c.key) ) out.push(JSON.stringify([(e.parent?.documentName === "Item") ? e.parent.id : "", e.id, c.key, String(c.value)]));
+  }
+  return out;
+}
+
+/** The powers the sheet has now that nothing vouches for: `[{ kind: "gained", what }]`. `copy`: the root's data before the task. */
+async function unvouched(root, before, copy) {
+  const out = [];
+  const doc = rootDocument(root);
+  const itemOf = id => (doc.documentName === "Item") ? doc : doc.items.get(id);
+  const dataOf = id => (doc.documentName === "Item") ? copy : (copy?.items ?? []).find(i => i._id === id) ?? null;
+  for ( const gain of gainsOf(before, summaryOf(root)) ) {
+    if ( (gain.kind === "effect") && gain.item && await vouched(itemOf(gain.item), gain.effect, dataOf(gain.item)) ) continue;
+    out.push({ kind: "gained", what: gain.what });
+  }
+  return out;
+}
 
 /** The summary of a root now, or null when it is gone. */
 function summaryOf(root) {
@@ -25,7 +53,7 @@ function summaryOf(root) {
   const sys = doc.system ?? {};
   const values = (obj, key) => Object.fromEntries(Object.entries(obj ?? {}).map(([k, v]) => [k, Number(v?.[key]) || 0]));
   return actorSummary(doc.toObject(), { level: sys.details?.level, hpMax: sys.attributes?.hp?.max,
-    slots: values(sys.spells, "max"), abilities: values(sys.abilities, "value") });
+    slots: values(sys.spells, "max"), abilities: values(sys.abilities, "value"), applied: appliedNow(doc) });
 }
 
 /** One loss in plain words. */
@@ -42,6 +70,14 @@ function describe(loss, before) {
     type: () => g("Type", { name: what })
   }[kind];
   if ( label ) return g("Changed", { what: label(), before: b ?? 0, after: a ?? 0 });
+  if ( kind === "gained" ) return g("Gained", { what });
+  if ( kind === "coins" ) {
+    const [item, coin] = what.split("|");
+    return g("Changed", { what: g("Coins", { name: item, coin: CONFIG.DND5E.currencies?.[coin]?.label ?? coin }), before: b, after: a });
+  }
+  if ( kind === "container" ) return g("Container", { what });
+  if ( kind === "prepared" ) return g("Prepared", { what });
+  if ( kind === "freeCasts" ) return g("FreeCasts", { what });
   if ( ["equipped", "attuned", "identified"].includes(kind) ) return g("Unset", { what, state: g(`State.${kind}`) });
   if ( kind === "proficiency" ) {
     const [type, key] = what.split(".");
@@ -66,7 +102,8 @@ function merged(losses) {
 async function putBack(root, copy, before) {
   try {
     await restoreRoot({ ...root, data: copy });
-    return !lossesOf(before, summaryOf(root)).length;
+    const now = summaryOf(root);
+    return !lossesOf(before, now).length && !gainsOf(before, now).length;
   } catch(err) {
     console.error(`${MODULE_ID} | diagnostic guard: putting back ${root.uuid} failed`, err);
     return false;
@@ -93,7 +130,9 @@ export async function repairGuarded(task, options, backup, active=true) {
   try { line = await task.apply(options); } catch(err) { error = err; }
   if ( error && !error.vanished ) console.error(`${MODULE_ID} | repair ${task.id}`, error);
   let losses = [];
-  try { if ( before ) losses = merged(lossesOf(before, summaryOf(task.root), declaredBy(task))); }
+  try {
+    if ( before ) losses = [...merged(lossesOf(before, summaryOf(task.root), declaredBy(task))), ...await unvouched(task.root, before, copy)];
+  }
   catch(err) {
     // The state after cannot be vouched for: the root goes back to its copy.
     const restored = await putBack(task.root, copy, before);

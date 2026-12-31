@@ -14,6 +14,7 @@ import { nothingRolledYet } from "../../core/engine/given-up.mjs";
 import { concentrationEffectOf } from "../../adapter/spells/concentration.mjs";
 import { settleFormer } from "../spells/former-concentration.mjs";
 import { erased, giveUpHpCost, hpCostPaid, releaseHpCost, tellHpCostPaid } from "../health/hp-cost.mjs";
+import { refundLegendary } from "../turn/legendary-refund.mjs";
 import { log, loc } from "../shared.mjs";
 
 /** Beyond that, a card is no longer "the action in progress". */
@@ -94,6 +95,7 @@ async function eraseUsage(message) {
   const activity = message.getAssociatedActivity?.();
   if ( activity ) await settleFormer(activity, false);
   if ( activity && message.system?.deltas ) await activity.refund(message.system.deltas);
+  await refundLegendary(message);
   const effect = concentrationEffectOf(message);
   if ( effect ) await effect.parent?.endConcentration?.(effect);
   if ( !message.getFlag(MODULE_ID, "cancelled") ) await message.setFlag(MODULE_ID, "cancelled", true);

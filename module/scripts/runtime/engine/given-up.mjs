@@ -20,7 +20,7 @@ import { isVanilla } from "../../adapter/table/vanilla-state.mjs";
 import { cancelUsage, paidUsageOf, pendingUsageOf, latestUsageOf, noteApplied } from "./cancel.mjs";
 import { tellHpCostPaid } from "../health/hp-cost.mjs";
 import { settleFormer } from "../spells/former-concentration.mjs";
-import { teleportSelf } from "../movement/teleport.mjs";
+import { teleportSelf, selfTeleportOf } from "../movement/teleport.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 
@@ -75,7 +75,8 @@ export async function teleportOrGiveUp(activity, message) {
   const done = await teleportSelf(activity);
   // The creature has moved: a use that also rolls (a save at the arrival) is past « before any roll », whatever its card shows.
   if ( done ) noteApplied(message);
-  if ( teleportOutcome({ done, onScene: !!token?.object, card: !!message && game.messages.has(message.id), type: activity.type }) === "applied" ) {
+  if ( teleportOutcome({ done, onScene: !!token?.object, card: !!message && game.messages.has(message.id), type: activity.type,
+    first: !!selfTeleportOf(activity)?.targets }) === "applied" ) {
     await settleFormer(activity, true);
     return done;
   }

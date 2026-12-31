@@ -167,7 +167,7 @@ describe("Divination Adept, Familiar Friend, Spellguard, Martialist's Quartersta
   });
 });
 
-describe("Potion of Tirelessness: the consumable's identifier kept on its effect", () => {
+describe("Potion of Tirelessness: the item's identifier kept on its effect", () => {
   let factsFor, stampOriginIdentifier;
   const docs = new Map();
   beforeAll(async () => {
@@ -186,18 +186,21 @@ describe("Potion of Tirelessness: the consumable's identifier kept on its effect
   const potion = { documentName: "Item", uuid: "Actor.drinker.Item.potion", type: "consumable", name: "Potion of Tirelessness",
     actor: drinker, system: { identifier: "potion-of-tirelessness" }, flags: {}, effects: [] };
 
-  it("stamped at creation on an actor, from a consumable only", () => {
+  it("stamped at creation on an actor, from any item (§888), not on a concentration effect", () => {
     docs.set(potion.uuid, potion);
     const updates = [];
     const effect = { parent: { documentName: "Actor" }, origin: potion.uuid, system: { origin: { item: potion.uuid } }, flags: {},
       _stats: {}, updateSource: u => updates.push(u) };
     expect(stampOriginIdentifier(effect)).toEqual({ id: "potion-of-tirelessness", actor: "Actor.drinker" });
     expect(updates).toEqual([{ "flags.dnd5e-combat.originIdentifier": { id: "potion-of-tirelessness", actor: "Actor.drinker" } }]);
-    // Not on an item's own effect, not from a feature.
+    // Not on an item's own effect.
     expect(stampOriginIdentifier({ ...effect, parent: { documentName: "Item" } })).toBeNull();
     const feat = { ...potion, uuid: "Actor.drinker.Item.feat", type: "feat" };
     docs.set(feat.uuid, feat);
-    expect(stampOriginIdentifier({ ...effect, origin: feat.uuid, system: { origin: { item: feat.uuid } } })).toBeNull();
+    const fromFeat = { ...effect, origin: feat.uuid, system: { origin: { item: feat.uuid } } };
+    expect(stampOriginIdentifier(fromFeat)).toEqual({ id: "potion-of-tirelessness", actor: "Actor.drinker" });
+    // §616: the caster's concentration effect does not carry the rules of the target.
+    expect(stampOriginIdentifier({ ...fromFeat, statuses: new Set(["concentrating"]) })).toBeNull();
   });
 
   it("target.hasEffect still holds once the potion is gone; nothing without the stamp", () => {

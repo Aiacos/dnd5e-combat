@@ -7,14 +7,14 @@
 import { readText } from "../../core/text/spell-text.mjs";
 import { readingVerdict } from "../../core/content/reading.mjs";
 import { normalizeText, fingerprint } from "../../core/text/normalize.mjs";
-import { contentOf } from "./content.mjs";
+import { contentOf, englishCondition } from "./content.mjs";
 import { verdictOf } from "./verdict.mjs";
 
 /** An item's activities, effects and range as the plain data the reader takes. */
 export function readerDataOf(item) {
   const activities = Array.from(item?.system?.activities ?? []).map(a => ({
     id: a.id, type: a.type, name: a.name ?? "",
-    activation: { type: a.activation?.type ?? "", condition: a.activation?.condition ?? "" },
+    activation: { type: a.activation?.type ?? "", condition: englishCondition(item, a) },
     effects: (a.effects ?? []).map(e => e._id ?? e.id), onSave: a.damage?.onSave ?? null,
     template: !!(a._source ?? a).target?.template?.type
   }));
