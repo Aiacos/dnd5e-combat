@@ -13,6 +13,7 @@
  * Below the « full » automation level the token does nothing by itself.
  */
 import { END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, castSpell, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { moverFirst, walkAway } from "../lib/opportunity-offer.mjs";
 
 const cloud = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly === 10) && !s.walk && s.hover && !s.statuses.includes("falling");
 const POTION = "Compendium.dnd-players-handbook.equipment.Item.phbagPotionofHea";
@@ -150,27 +151,27 @@ export default {
     ctx.expect(cloud(s) && onGround(over) && [during, then].every(o => (o.mode === left.mode) && (o.elevation === left.elevation)),
       `9. an old token 20 ft up on another scene is left alone (${JSON.stringify([left, during, then])}; the Wizard: ${brief(s)}, then ${brief(over)})`);
 
-    // 8. Opportunity Attack: the witness hovers at the same height, by Fly.
+    // 8. Opportunity Attack: the witness hovers at the same height, by Fly. The engine is asked who would strike, then the Zombie really
+    // walks away and the window is waited for.
     const fly = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" }, byUuid: true });
-    const offered = async (item, takeOff) => {
+    const leaving = async (item, takeOff) => {
       await reset();
       await cast("GM", warrior, item);
       if ( takeOff ) await gm(ctx, `await canvas.tokens.get(args.t).document.update({ movementAction: "fly" }).catch(() => {}); await new Promise(r => setTimeout(r, 1500)); return true;`, { t: warrior.id });
       const at = await see("GM", warrior);
       await ctx.call("move-token", { tokenId: zombie.id, x: at.x + size, y: at.y, elevation: 0 });
-      await ctx.startCombat([zombie, warrior]);
-      const state = await ctx.combat(), combat = state.combat ?? state.combats?.[0] ?? state;
-      for ( const [t, value] of [[zombie, 20], [warrior, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
-      await pause(1500);
-      // Who would strike as the Zombie walks away, as its real move asks the engine; and why the others would not.
+      const turn = await moverFirst(ctx, zombie, warrior);
       const away = { tokenId: zombie.id, point: { x: at.x + (4.5 * size), y: at.y + (size / 2) } };
-      return { at, threats: await ctx.engine("threats", away), missed: await ctx.engine("missedOpportunities", away) };
+      const threats = await ctx.engine("threats", away), missed = await ctx.engine("missedOpportunities", away);
+      return { at, turn, threats, missed, ...(await walkAway(ctx, zombie, warrior, { x: at.x + (4 * size), y: at.y })) };
     };
-    const strikes = r => r.threats.includes(warrior.name);
-    const witness = await offered(fly, true);
-    ctx.expect((witness.at.elevation === 5) && strikes(witness), `8. witness flying by Fly: it has its Opportunity Attack (${brief(witness.at)}, ${JSON.stringify([witness.threats, witness.missed])})`);
-    const none = await offered(spell, false);
-    ctx.expect(cloud(none.at) && !strikes(none), `8. as a cloud: it has none (${brief(none.at)}, ${JSON.stringify([none.threats, none.missed])})`);
+    const say = ({ at, ...r }) => `${brief(at)}, ${JSON.stringify(r)}`;
+    const witness = await leaving(fly, true);
+    ctx.expect((witness.at.elevation === 5) && witness.turn && witness.threats.includes(warrior.name), `8. witness flying by Fly: it has its Opportunity Attack (${say(witness)})`);
+    ctx.expect(witness.offer && witness.arrived, "8. witness: the Zombie walks away, the window opens; declined, the Zombie arrives");
+    const none = await leaving(spell, false);
+    ctx.expect(cloud(none.at) && none.turn && !none.threats.includes(warrior.name), `8. as a cloud: it has none (${say(none)})`);
+    ctx.expect(!none.offer && none.arrived, "8. as a cloud: the Zombie walks away and arrives, no window opens");
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
