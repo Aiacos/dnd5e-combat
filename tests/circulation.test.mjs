@@ -428,7 +428,6 @@ const DIRECT_HP_EXCEPTIONS = {
   "runtime/damage/lifesteal.mjs#onApplyDamage": "before §892 — healing of the attacker as its damage lands",
   "runtime/effects/burning.mjs#onTurnStart": "before §892 — start of turn: can meet Regeneration or an area's damage of the same turn start",
   "runtime/engine/engine-commands.mjs#COMMANDS": "before §892 — « it drops to 0 HP »: the amount is every Hit Point left, clamped at 0 whatever else lands",
-  "runtime/health/hp-cost.mjs#onUsage": "before §892 — the user's own cost, at its use",
   "runtime/health/ward.mjs#settleHeldWard": "before §892 — the rest of a held damage, after a reaction window",
   "runtime/items/oil.mjs#onApplied": "before §892 — right after a fire damage has landed on the same creature",
   "runtime/monsters/drain.mjs#drain": "before §892 — healing of the drinker as its damage lands",

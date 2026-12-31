@@ -17,7 +17,8 @@ import { MODULE_ID } from "../../constants.mjs";
 import { summonOutcome, teleportOutcome, closedRollWindow, appliedOnceUsed } from "../../core/engine/given-up.mjs";
 import { closedByTheDelay } from "../../adapter/table/dialogs.mjs";
 import { isVanilla } from "../../adapter/table/vanilla-state.mjs";
-import { cancelUsage, pendingUsageOf, latestUsageOf, noteApplied } from "./cancel.mjs";
+import { cancelUsage, paidUsageOf, pendingUsageOf, latestUsageOf, noteApplied } from "./cancel.mjs";
+import { tellHpCostPaid } from "../health/hp-cost.mjs";
 import { settleFormer } from "../spells/former-concentration.mjs";
 import { teleportSelf, selfTeleportOf } from "../movement/teleport.mjs";
 import { route } from "../router.mjs";
@@ -88,13 +89,15 @@ export async function teleportOrGiveUp(activity, message) {
 function onRollWindowClosed(app) {
   const activity = app?.config?.subject;
   const action = !!activity?.uuid && !!activity.item;   // else an ability check, not an action
-  const message = action ? pendingUsageOf(activity) : null;
+  const pending = action ? pendingUsageOf(activity) : null;
+  const message = pending ?? (action ? paidUsageOf(activity) : null);
   // Rolled: `dnd5e.rollAttack` / `rollDamage` settle it. Closed by the table's delay: the card keeps its roll button, the use stands.
   const outcome = closedRollWindow({ action, engine: !!app?.config?.[MODULE_ID]?.dialog, rolled: !!app?.rolls?.length,
-    byDelay: closedByTheDelay(app), pending: !!message, chained: !!message?.getFlag(MODULE_ID, "projectileOf"),
+    byDelay: closedByTheDelay(app), pending: !!pending, paid: !!message && !pending, chained: !!message?.getFlag(MODULE_ID, "projectileOf"),
     vanilla: action && (isVanilla(app.config) || isVanilla(message)) });
   if ( outcome === "ignore" ) return;
-  if ( outcome === "applied" ) return void settleFormer(activity, true).catch(failed(activity.item.name));
+  if ( outcome === "paid" ) tellHpCostPaid(message);
+  if ( outcome !== "erase" ) return void settleFormer(activity, true).catch(failed(activity.item.name));
   cancelUsage(message).catch(failed(activity.item.name));
 }
 

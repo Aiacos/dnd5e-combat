@@ -34,6 +34,9 @@ const ROLLED = `
 
 export default {
   name: "damage — applications started at the same instant on one creature all count (§892)",
+  levels: ["full"],
+  kind: "regression",
+  fails: "2. two applications of 3 started together",
 
   async run(ctx) {
     const { tokens } = await ctx.scene();

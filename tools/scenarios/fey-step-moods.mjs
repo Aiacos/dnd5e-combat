@@ -82,7 +82,8 @@ export default {
       ctx.expect((r.jump?.cols === -3) && s.spent(r, "bonus") && !/area\(s\) created/.test(r.costs.join("; ")), `${side}, Tricksy: Escape at the area — the jump stands, no darkness (${says(r)})`);
       await s.leave(c);
       c = await spirit("phbelsTricksyFey");
-      const corner = async cols => { const p = await s.square(c, cols, 1); return { x: p.x + (s.grid / 2), y: p.y + (s.grid / 2) }; };
+      // The pointer holds the top left corner of the Cube: one row below the spirit's own, against it diagonally at -3 (it jumps three squares).
+      const corner = async cols => { const p = await s.square(c, cols, 0); return { x: p.x + (s.grid / 2), y: p.y + (s.grid / 2) }; };
       r = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -3) }, { do: "click", on: "area placement", at: await corner(4) },
         { do: "button", on: "window", label: CANCEL }, { do: "click", on: "area placement", at: await corner(-3) }], { settle: 3500 });
       ctx.expect(/^window/.test(r.seen[2] ?? ""), `${side}, Tricksy: an area too far is refused with its reason (${says(r)})`);
