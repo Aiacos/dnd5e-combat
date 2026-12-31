@@ -8,6 +8,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { identifierOf } from "../content/content.mjs";
+import { ORIGIN_IDENTIFIER_FLAG, originStampOf } from "../engine/facts.mjs";
 import { handsHeld } from "./hands.mjs";
 import { traceOn, traceRuleOf } from "../effects/traces.mjs";
 import { carriedLightEffect, setCarriedLight } from "../vision/carried-lights.mjs";
@@ -21,14 +22,20 @@ export function orderOn(actor) {
   return null;
 }
 
-/** The effect carrying the order, to create on the target. Ends at the end of its next turn (content: `remove` at endOfTurn). */
+/**
+ * The effect carrying the order, to create on the target. Ends at the end of its next turn (content: `remove` at endOfTurn).
+ * §888: the item may leave the sheet before the order is placed (its window is open) or after it — its identifier is written here, from
+ * the item in hand. One round of duration, for an order given out of combat; in combat, runtime/spells/cantrips.mjs notes the turn and
+ * gives it a minute, the end of the turn being the engine's.
+ */
 export function orderEffectData({ item, activity, order, label, fromToken, message }) {
   return {
     name: game.i18n.format("DND5ECOMBAT.LabelValue", { label: item.name, value: label }),
     img: item.img,
     origin: item.uuid,
     system: { origin: { item: item.uuid, activity: activity?.uuid ?? null, message: message?.uuid ?? null } },
-    flags: { [MODULE_ID]: { order: { order, from: fromToken ?? null } } }
+    duration: { value: 6, units: "seconds", expiry: null },
+    flags: { [MODULE_ID]: { order: { order, from: fromToken ?? null }, [ORIGIN_IDENTIFIER_FLAG]: originStampOf(item) } }
   };
 }
 
