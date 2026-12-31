@@ -54,7 +54,10 @@ function onPostUse(activity, usageConfig, results) {
   const outcome = summonOutcome({ summons: !!results && (activity?.type === "summon") && !!usageConfig?.create?.summons,
     placed: Array.isArray(results?.summoned) ? results.summoned.length : null, notChosen, card: !!results?.message });
   if ( outcome === "ignore" ) return;
-  if ( outcome === "applied" ) return void settleFormer(activity, true).catch(failed(activity.item?.name));
+  if ( outcome === "applied" ) {
+    noteApplied(results.message);   // the creature is on the scene: nothing takes this use back any more
+    return void settleFormer(activity, true).catch(failed(activity.item?.name));
+  }
   log(`${activity.item?.name}: no creature ${notChosen ? "chosen" : "placed"}, the use is given up`);
   cancelUsage(results.message).catch(failed(activity.item?.name));
 }
@@ -69,6 +72,8 @@ function onPostUse(activity, usageConfig, results) {
 export async function teleportOrGiveUp(activity, message) {
   const token = activity?.getUsageToken?.() ?? activity?.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
   const done = await teleportSelf(activity);
+  // The creature has moved: a use that also rolls (a save at the arrival) is past « before any roll », whatever its card shows.
+  if ( done ) noteApplied(message);
   if ( teleportOutcome({ done, onScene: !!token?.object, card: !!message && game.messages.has(message.id), type: activity.type }) === "applied" ) {
     await settleFormer(activity, true);
     return done;

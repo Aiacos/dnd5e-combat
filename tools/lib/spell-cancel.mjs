@@ -10,7 +10,7 @@ import { moreCasts } from "./spell-cancel-more.mjs";
 
 const SLOTS = { spell1: 4, spell2: 3, spell3: 3, spell4: 3, spell5: 2, spell7: 1 };
 const SPELLS = ["Fog Cloud", "Bless", "Fireball", "Hypnotic Pattern", "Fire Storm", "Fear", "Wall of Fire", "Magic Missile", "Scorching Ray",
-  "Hold Person", "Witch Bolt", "Summon Beast", "Misty Step", "Elemental Weapon", "Polymorph", "Call Lightning", "Burning Hands"];
+  "Hold Person", "Witch Bolt", "Summon Beast", "Misty Step", "Elemental Weapon", "Polymorph", "Call Lightning", "Burning Hands", "Thunderwave"];
 
 /**
  * Plays the table: each cast of `only` (all when empty) on each side of `sides` ("gm", "player"), given up or confirmed as its row says.
@@ -85,6 +85,16 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
       { how: "sheet", where: "CONFIRMED (aimed at nobody, then the card's damage window closed)", confirm: { slot: "spell1" }, settle: 5000,
         steps: [{ do: "submit", on: "level window" }, { do: "click", on: "area placement|aim", at: at(-3) }, { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 },
           { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
+    ] },
+    { id: "thunderwave-window", item: "Thunderwave", slot: "spell1", kind: "cube from the caster, damage window shown", world: damageWindows, tries: [
+      { how: "bar", where: "CONFIRMED (on nobody, then the card's damage window closed)", confirm: { slot: "spell1" }, settle: 5000,
+        steps: [{ do: "click", on: "area placement|aim", at: at(-3), optional: true, ms: 4000 }, { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 },
+          { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
+    ] },
+    { id: "wall-window", item: "Wall of Fire", slot: "spell4", kind: "wall aimed by points, concentration, damage window shown", world: damageWindows, tries: [
+      { how: "bar", where: "CONFIRMED (two points on nobody, then the card's damage window closed)", confirm: { slot: "spell4", concentration: true }, settle: 5000,
+        steps: [{ do: "click", on: "aim", at: at(6, -2) }, { do: "click", on: "aim", at: at(6, 2) }, { do: "enter", on: "aim" },
+          { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 }, { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
     ] },
     { id: "hypnotic", item: "Hypnotic Pattern", slot: "spell3", kind: "area at a point, concentration", tries: [
       { how: "bar", where: "placement, Escape", steps: cancelAtPlacement },
