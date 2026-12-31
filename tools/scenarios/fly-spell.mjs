@@ -11,7 +11,7 @@
  *  8. « Climbing and falling » switched off: the mode comes back, the height is left to the GM (dnd5e's Falling).
  * Below the « full » automation level the end changes nothing by itself: dnd5e marks the creature Falling.
  */
-import { CAST, EFFECT, END, FLY, FLY_2014, GIVE_UP, brief, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { EFFECT, END, FLY, FLY_2014, GIVE_UP, brief, castSpell, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 
 const inAir = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly >= 60) && !s.statuses.includes("falling");
 const ready = s => (s.mode === "walk") && (s.elevation === 0) && (s.fly === 60) && !s.statuses.includes("falling");
@@ -30,7 +30,7 @@ export default {
   async run(ctx) {
     const { mage, warrior, zombie, scene, reset, automatic, level, see } = await flightStage(ctx);
     const spell = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" } });
-    const cast = (who, target, item=spell, by=mage) => on(ctx, who, CAST, { t: by.id, item, on: [target.id], scene });
+    const cast = (who, target, item=spell, by=mage) => castSpell(ctx, who, { t: by.id, item, on: [target.id], scene });
     const end = (who, by=mage, wait=2500) => on(ctx, who, END, { t: by.id, wait });
     const takeOff = (who, target) => on(ctx, who, TAKE_OFF, { t: target.id });
     const offered = async target => (await ctx.engine("flight", { tokenId: target.id })).choice === "takeOff";

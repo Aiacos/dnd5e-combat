@@ -12,7 +12,7 @@
  *  9. an old token of the Wizard, 20 ft up on a scene nobody looks at: it does not move, and the Wizard does not fall because of it.
  * Below the « full » automation level the token does nothing by itself.
  */
-import { CAST, END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, castSpell, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 
 const cloud = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly === 10) && !s.walk && s.hover && !s.statuses.includes("falling");
 const POTION = "Compendium.dnd-players-handbook.equipment.Item.phbagPotionofHea";
@@ -24,7 +24,7 @@ export default {
   async run(ctx) {
     const { mage, warrior, zombie, scene, size, reset, automatic, level, see } = await flightStage(ctx);
     const spell = await ctx.ensureItem(mage, GASEOUS_FORM, { system: { method: "atwill" } });
-    const cast = (who, target, item=spell, by=mage) => on(ctx, who, CAST, { t: by.id, item, on: [target.id], scene });
+    const cast = (who, target, item=spell, by=mage) => castSpell(ctx, who, { t: by.id, item, on: [target.id], scene });
     const end = (who, by=mage, wait=2500) => on(ctx, who, END, { t: by.id, wait });
     let s;
 

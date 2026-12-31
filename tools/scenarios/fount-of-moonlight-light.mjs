@@ -7,7 +7,7 @@
  *  5. the creature it blinds sheds no light, and is Blinded until the end of the caster's next turn.
  * Below the « full » automation level: no light by itself.
  */
-import { CAST, EFFECT, END, FOUNT, GIVE_UP, flightStage, gm, on, pause } from "../lib/flight-spells.mjs";
+import { castSpell, EFFECT, END, FOUNT, GIVE_UP, flightStage, gm, on, pause } from "../lib/flight-spells.mjs";
 
 const REACTION = "dnd5eactivity000";
 const light = s => s ? `${s.bright}/${s.dim}` : "nothing";
@@ -19,7 +19,7 @@ export default {
   async run(ctx) {
     const { mage, warrior, zombie, scene, reset, automatic, level, see } = await flightStage(ctx);
     const spell = await ctx.ensureItem(mage, FOUNT, { system: { method: "atwill" } });
-    const cast = (who, by=mage, item=spell) => on(ctx, who, CAST, { t: by.id, item, on: [by.id], scene });
+    const cast = (who, by=mage, item=spell) => castSpell(ctx, who, { t: by.id, item, on: [by.id], scene });
     const end = (who, by=mage) => on(ctx, who, END, { t: by.id });
     const both = async token => [await see("GM", token), await see("player", token)];
     const base = await see("GM", mage);
@@ -88,7 +88,7 @@ export default {
     ctx.restore(() => gm(ctx, `await canvas.tokens.get(args.t).actor.update({ "system.abilities.con.value": args.v }); return true;`, { t: warrior.id, v: con }));
     let blind = null;
     for ( let i = 0; (i < 4) && !blind; i++ ) {
-      await gm(ctx, CAST, { t: mage.id, item: spell, on: [warrior.id], activity: REACTION, wait: 5000 });
+      await castSpell(ctx, "GM", { t: mage.id, item: spell, on: [warrior.id], activity: REACTION, wait: 5000 });
       const w = await see("GM", warrior);
       if ( w.statuses.includes("blinded") ) blind = w;
     }

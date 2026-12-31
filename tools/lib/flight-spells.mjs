@@ -23,30 +23,39 @@ export const READ = `
     source: canvas.tokens.get(args.t).light?.active ?? false, hp: a.system.attributes.hp.value, statuses: [...a.statuses].sort(),
     effects: a.effects.filter(e => e.active).map(e => e.name).sort(), concentrating: a.concentration.effects.size };`;
 
-/**
- * Casts an item of the token on targets, as the caster's client does; `args`: `t`, `item`, `on` (token ids), `activity` (an id, or the first).
- * The effect lands a few seconds after the use: waited for on every target (12 s at most), then `wait` ms for what follows it.
- */
-export const CAST = `
+/** Starts the use (body of a script): the connector gives a command 10 s, so what follows the use is waited for by `castSpell`. */
+const CAST = `
   if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
   const doc = canvas.tokens.get(args.t)?.document;
   if ( !doc?.isOwner ) return { error: "no token, or not its owner" };
-  for ( let i = 0; (i < 40) && !doc.actor.items.get(args.item); i++ ) await new Promise(r => setTimeout(r, 250));
+  for ( let i = 0; (i < 16) && !doc.actor.items.get(args.item); i++ ) await new Promise(r => setTimeout(r, 250));
   const item = doc.actor.items.get(args.item);
   if ( !item ) return { error: "no item" };
   canvas.tokens.get(args.t).control({ releaseOthers: true });
   canvas.tokens.setTargets(args.on ?? []);
   const activity = args.activity ? item.system.activities.get(args.activity) : item.system.activities.contents[0];
-  const bearers = (args.on?.length ? args.on : [args.t]).map(id => canvas.tokens.get(id).actor).map(a => ({ a, known: new Set(a.effects.map(e => e.id)) }));
-  const landed = ({ a, known }) => a.effects.some(e => !known.has(e.id) && e.active && !e.statuses.has("concentrating"));
   const used = activity.use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false });
-  const r = await Promise.race([used.then(r => ({ ok: !!r }), err => ({ error: err.message })), new Promise(r => setTimeout(() => r({ slow: true }), 8000))]);
+  return Promise.race([used.then(r => ({ ok: !!r }), err => ({ error: err.message })), new Promise(r => setTimeout(() => r({ slow: true }), 1500))]);`;
+
+/**
+ * Casts an item of the token on targets, as the caster's client does. `args`: `t`, `item`, `on` (token ids), `scene`, `activity` (an id,
+ * or the first), `wait` (ms, once landed). The effect lands a few seconds after the use: waited for on every target, 15 s at most
+ * (`landed`: false, none came — a save made).
+ */
+export async function castSpell(ctx, who, { wait=2000, ...args }) {
+  const effects = () => gm(ctx, `return args.on.map(id => canvas.tokens.get(id).actor.effects.filter(e => e.active && !e.statuses.has("concentrating")).map(e => e.id));`, { on: args.on });
+  const before = await effects();
+  const used = await on(ctx, who, CAST, args);
   const from = Date.now();
-  while ( !bearers.every(landed) && (Date.now() - from < 12000) ) await new Promise(r => setTimeout(r, 200));
-  const after = Date.now() - from;
-  await new Promise(r => setTimeout(r, args.wait ?? 2000));
-  canvas.tokens.setTargets([]);
-  return { ...r, landed: bearers.every(landed), after };`;
+  let landed = false;
+  while ( !landed && !used?.error && (Date.now() - from < 15000) ) {
+    await pause(300);
+    landed = (await effects()).every((ids, i) => ids.some(id => !before[i].includes(id)));
+  }
+  await pause(wait);
+  await on(ctx, who, `canvas.tokens.setTargets([]); return true;`);
+  return { ...used, landed, after: Date.now() - from - wait };
+}
 
 /** Ends the concentration of a token's creature, as its owner does (body of a script; `args.t`). */
 export const END = `const a = canvas.tokens.get(args.t).actor;
@@ -55,7 +64,7 @@ export const END = `const a = canvas.tokens.get(args.t).actor;
   return a.concentration.effects.size;`;
 
 /** The GM's client runs `code`. */
-export const gm = async (ctx, code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 25000 }))?.result;
+export const gm = async (ctx, code, args={}) => (await ctx.call("run-script", { code, args, waitMs: 9500 }))?.result;
 
 /** `code` on the client of `who` ("GM" or "player"). */
 export const on = (ctx, who, code, args={}) => (who === "player") ? ctx.asPlayer(code, args) : gm(ctx, code, args);
