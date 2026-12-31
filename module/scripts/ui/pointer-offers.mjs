@@ -13,6 +13,7 @@ import { damageFlow } from "../runtime/engine/flow.mjs";
 import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
 import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
+import { teleportOrGiveUp } from "../runtime/engine/given-up.mjs";
 import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
 import { originItemOf } from "../adapter/engine/facts.mjs";
 import { forgetInFlight } from "../adapter/engine/show-targets.mjs";
@@ -232,7 +233,8 @@ export function onPostUseActivity(activity, usageConfig, results) {
   // §464: a teleportation "after the attack" waits for the attack to be judged (`offerTeleportAfterAttack`).
   if ( !results || !setting("teleportPlanning") || !selfTeleportOf(activity) || selfTeleportOf(activity).after ) return;
   if ( usageConfig?.subsequentActions === false ) return;   // a caller that chains by itself (connector, scenarios)
-  teleportSelf(activity).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
+  // #532: aiming given up, the use is erased when the teleportation was all it did.
+  teleportOrGiveUp(activity, results.message ?? null).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
 }
 
 /**

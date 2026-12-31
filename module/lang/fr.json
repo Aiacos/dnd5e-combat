@@ -2601,6 +2601,8 @@
   "DND5ECOMBAT.Embrase.Allumer": "Allumer : {item}",
   "DND5ECOMBAT.Embrase.SansMJ": "Il faut un MJ connecté pour allumer.",
   "DND5ECOMBAT.Zone.HorsPortee": "{item} : hors de portée ({max} {units} au plus).",
+  "DND5ECOMBAT.Zone.Placer": "{item} : placez la zone — rien n’est dépensé avant (clic droit ou Échap pour renoncer).",
+  "DND5ECOMBAT.Zone.NonCreee": "{item} : la zone n’a pas pu être créée (détail en console). Le bouton « Placer la zone » de la carte reste utilisable.",
   "DND5ECOMBAT.Zone.AutreNiveau": "{item} : la zone reste au niveau du lanceur ; {name} est sur un autre niveau, hors de sa portée.",
   "DND5ECOMBAT.Zone.NiveauNonAffiche": "{item} : le niveau visé ne peut pas être affiché ; la zone reste au niveau affiché, à la hauteur du lanceur.",
   "DND5ECOMBAT.Zone.SansChemin": "{item} : aucun chemin dégagé jusqu'à ce point (un mur ou un plancher le sépare du lanceur).",

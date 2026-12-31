@@ -60,6 +60,8 @@ import { isPotion } from "../adapter/items/potions.mjs";
 import { chainOf } from "../adapter/spells/chain.mjs";
 import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
 import { areaAim } from "./area-aim.mjs";
+import { configureFirst, noDialog } from "./area-first.mjs";
+import { holdPlacement, handPlacement, reopenPlacement, dropPlacement, placedRegions } from "../runtime/areas/placed-first.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
 import { closeMenu, onMenuPortraitKey, onMenuShift } from "./pointer-menu.mjs";
@@ -172,6 +174,14 @@ function endPlacing(mine) {
   return true;
 }
 
+/** #532: dnd5e's own placement opened before the use is paid (ui/area-first.mjs) — the engine's mouse stands aside meanwhile, as for §59. */
+export async function whilePlacing(activity, place) {
+  const mine = placing = { activity };
+  promptTargeting(loc("Zone.Placer", { item: activity.item.name }));
+  try { return await place(); }
+  finally { endPlacing(mine); announceTargeting(); }
+}
+
 /** §118: which aiming is open, for neighbouring modules. */
 function targetingKind() {
   if ( picking ) return picking.group ? "group" : "projectiles";
@@ -274,9 +284,6 @@ export function openTargeting(token, activity, usage, { prompt, notice=null, not
   if ( notice ) floatNotice(noticeOn, notice);
   if ( reticle ) showReticle(reticle);
 }
-
-/** The window options of a use, without the dnd5e window (the choice is already made). */
-const noDialog = dialogConfig => ({ ...(dialogConfig ?? {}), configure: false });
 
 /** Whom the activity targets with a click (core/engine/targeting.mjs), or null if it is not targeted that way. */
 function ruleOf(activity) {
@@ -679,6 +686,7 @@ export async function stormAfterUse(activity, usageConfig) {
   const ours = usageConfig?.[MODULE_ID] ?? {};
   let cloud = ours.recast ? cloudOf(activity.item) : null;
   if ( !cloud ) {
+    await placedRegions(activity, usageConfig);   // #532: a cloud placed before the use is created now that it is paid
     cloud = freshCloudOf(activity.item);
     if ( !cloud ) return;
     await dressStorm(activity, cloud, { stormy: ours.stormy === true });
@@ -747,7 +755,7 @@ function onPreTemplate(activity) {
  */
 function onCreateTemplate(activity, regionData) {
   if ( stormOf(activity?.item) ) return;
-  if ( (regionData ?? []).some(d => d?.flags?.[MODULE_ID]?.enginePlaced || d?.flags?.[MODULE_ID]?.forcedPlacement) ) return;
+  if ( (regionData ?? []).some(d => d?.flags?.[MODULE_ID]?.enginePlaced || d?.flags?.[MODULE_ID]?.placedFirst || d?.flags?.[MODULE_ID]?.forcedPlacement) ) return;
   const area = rangedAreaOf(activity);
   if ( !area ) return;
   const shapes = (regionData ?? []).flatMap(d => d.shapes ?? []);
@@ -760,32 +768,15 @@ function onCreateTemplate(activity, regionData) {
   // dnd5e would have done, canvas/template-placement.mjs:175-187), the GM notified; given up, the placement reopens as before.
   // The hook is synchronous: we cancel, we ask, then we create.
   const data = foundry.utils.deepClone(regionData).map(d => foundry.utils.mergeObject(d, { [`flags.${MODULE_ID}.forcedPlacement`]: true }, { inplace: false }));
+  holdPlacement(activity);   // #532: placed before the use is paid — the wait goes on while the question is open
   askAnyway(`${activity.item.name} — ${activity.actor?.name ?? ""}`, [loc(key, { item: activity.item.name, max: area.max, units: area.units })],
     { actor: activity.actor, item: activity.item, token: activity.getUsageToken?.() ?? null }).then(async go => {
-    if ( !go ) return dnd5e.canvas.TemplatePlacement.fromActivity(activity);
+    if ( !go ) return reopenPlacement(activity) || dnd5e.canvas.TemplatePlacement.fromActivity(activity);
+    if ( handPlacement(activity, data) ) return;
     const created = await canvas.scene.createEmbeddedDocuments("Region", data);
     Hooks.callAll("dnd5e.postCreateMeasuredTemplate", activity, created);
-  }).catch(err => console.error(`${MODULE_ID} | ranged area placement`, err));
+  }).catch(err => { dropPlacement(activity); console.error(`${MODULE_ID} | ranged area placement`, err); });
   return false;
-}
-
-/**
- * The dnd5e use window (spell slot level…), without casting: returns the chosen configuration and the level, or
- * null if the window was closed.
- */
-async function configureFirst(activity, usageConfig, dialogConfig) {
-  let config = usageConfig;
-  if ( (dialogConfig?.configure !== false) && activity._requiresConfigurationDialog?.(usageConfig) && dialogConfig?.applicationClass ) {
-    try { config = (await dialogConfig.applicationClass.create(activity, usageConfig, dialogConfig.options ?? {})) ?? usageConfig; }
-    catch(err) {
-      // Window closed: dnd5e rejects without error (activity-usage-dialog.mjs:556) — nothing is cast. A real error is logged.
-      if ( err ) console.warn(`${MODULE_ID} | usage dialog of ${activity.item?.name}`, err);
-      return null;
-    }
-  }
-  const slot = config.spell?.slot;
-  const level = slot ? (activity.actor?.system.spells?.[slot]?.level ?? activity.item.system.level ?? 0) : (activity.item.system.level ?? 0);
-  return { config, level };
 }
 
 /** §16.33: can the activity aim at several creatures (number of targets > 1, or depending on the level)? Not an attack. */
