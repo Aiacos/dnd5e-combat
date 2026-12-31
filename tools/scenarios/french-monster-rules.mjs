@@ -3,7 +3,7 @@
  * otherwise not applicable. « Arène des refus », creatures imported from their compendium as a GM does (Babele and dnd5e at work):
  *  - Hunter Shark, Bite (its condition is translated, the English kept): no Advantage on an unhurt target, Advantage on a hurt one;
  *  - Dire Worg, Warp Step (its target and range are translated, no English kept): recognized as a teleport that takes one creature along,
- *    3 squares accepted; refused at the first square beyond 30 ft, counted between the nearest squares of its two spaces (9 squares for this Huge creature).
+ *    3 squares accepted; 7 squares (35 ft) refused, whatever its size (§891).
  *  - before them, a reading sweep, nothing played: each of the 23 features concerned (Monster Manual, Ravenloft) and its copies (SRD 5.2,
  *    Ravenloft's own bestiary) is read from its translated compendium; the rule the Core gives it must be the one of its English text.
  * The same features on made-up sheets, in both languages: tests/french-monster-rules.test.mjs.
@@ -156,12 +156,10 @@ export default {
     await pause(1500);
     const at = await ctx.position(worg);
     ctx.expect(near?.accepted && (at.x === go.x) && (at.y === go.y), `3 squares (15 ft): it teleports (${near?.error ?? `${(at.x - from.x) / g} square(s)`})`);
-    // The Core counts between the nearest squares of the two spaces: a creature w squares wide, moved by n, goes n - w + 1 squares far.
-    const beyond = 6 + (await k.gm(`return canvas.scene.tokens.get(args.id).width;`, { id: worg.id }));
-    const far = await ctx.engine("teleport", { tokenId: worg.id, itemId: worg.item, x: at.x + (beyond * g), y: at.y }).catch(err => ({ error: err.message }));
+    const far = await ctx.engine("teleport", { tokenId: worg.id, itemId: worg.item, x: at.x + (7 * g), y: at.y }).catch(err => ({ error: err.message }));
     await pause(1000);
     const still = await ctx.position(worg);
-    ctx.expect(!far?.error && !far?.accepted && (still.x === at.x), `${beyond} squares (35 ft between the two spaces, range 30 ft): refused, it stays (${far?.error ?? JSON.stringify(far?.accepted ?? null)})`);
+    ctx.expect(!far?.error && !far?.accepted && (still.x === at.x), `7 squares (35 ft, range 30 ft): refused, it stays (${far?.error ?? JSON.stringify(far?.accepted ?? null)})`);
     await k.noErrors();
   }
 };

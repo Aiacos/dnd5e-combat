@@ -459,7 +459,7 @@ la sélection sans rien jouer.
 | `fount-of-moonlight-light` |  |  | its light, on every client, gone with the spell (GM, player, NPC, two casters) |
 | `frappe-occulte` |  | §47 | proposée au toucher, emplacement de pacte, À terre, une fois par tour |
 | `frappe-piegeuse` |  | §206 | proposée après un coup d'arme, jet de Force, Avantage des créatures Grandes |
-| `french-monster-rules` | Arène des refus | §889 | on a French sheet, a monster's Advantage by its condition and a teleport that quotes its target |
+| `french-monster-rules` | Arène des refus | §889 §891 | on a French sheet, a monster's Advantage by its condition and a teleport that quotes its target |
 | `frise-flash-pv-silencieux` |  |  | initiative card: no flash for the players on the GM's silent HP changes (Combat UI) |
 | `furtivite-bg3` |  | §184 | BG3 : repéré en pleine lumière, tests à l'entrée dans le noir, doute puis repéré |
 | `furtivite-ecran` | Arène de la vision | §185 | une créature cachée n'est plus dessinée chez ses ennemis, ses alliés la voient (§185) |
