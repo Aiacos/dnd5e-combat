@@ -218,7 +218,10 @@ async function planDeclaredTeleport(activity, object, { distance, units }) {
 
 let teleporting = null;
 
-/** The teleportation whose destination is being chosen on this client (`{ token, limit }`, range in the scene's unit), or null. */
+/**
+ * The teleportation whose destination is being chosen on this client (`{ token, limit, user }`, range in the scene's unit), or null.
+ * `user`: the actor whose use it is, when the creature that jumps may be another (§884, `teleport.mover`).
+ */
 export const currentTeleport = () => teleporting;
 
 /**
@@ -264,7 +267,7 @@ export async function teleportSelf(activity) {
   if ( !object ) return false;
   // Its own aiming, kept here: another teleportation launched during this one replaces `teleporting`, and the end of the first
   // set it back to null under the second (issue #108: "Cannot read properties of null (reading 'chosen')").
-  const own = teleporting = { token, limit: teleportLimit(activity, token.parent) };
+  const own = teleporting = { token, limit: teleportLimit(activity, token.parent), user: activity.actor };
   // §465: an arrival near a plant (Tree Stride) — trees are not objects of the scene: the reminder, the GM judges it.
   if ( rule.destination?.near === "plant" ) {
     const within = Math.round(lengthIn(rule.destination.within, rule.destination.units, token.parent.grid.units) * 10) / 10;

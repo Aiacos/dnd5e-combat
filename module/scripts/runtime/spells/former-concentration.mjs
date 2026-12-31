@@ -61,7 +61,9 @@ async function endFormer(actor, effectId, why) {
  * offered, a refusal to force, a choice of the roll) that may come before them, as runtime/engine/lifecycle.mjs reads a use in progress?
  */
 export function stillOpen(actor, activityUuid) {
-  if ( currentTeleport()?.token?.actor === actor ) return true;
+  const jump = currentTeleport();
+  // §884: the creature that jumps may be another than the user (« itself or a willing demon »).
+  if ( jump && [jump.token?.actor, jump.user].includes(actor) ) return true;
   if ( localPrompts().length ) return true;
   const Dialog = globalThis.dnd5e?.applications?.dice?.RollConfigurationDialog;
   const { DialogV2 } = foundry.applications.api;
