@@ -304,18 +304,19 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 43. Exhaustion: level not raised by an item effect _(MJ)_
 44. Blink: permanent Ethereal not removed _(MJ)_
 45. Levitate: not lifted _(MJ)_
-46. passive perception _(MJ)_
-47. hearing: ranges to read again
-48. enchanted weapon: light not updated _(MJ)_
-49. invisibility: not suspended _(MJ)_
-50. Wild Shape: end if Incapacitated _(MJ)_
-51. floating texts: effect
-52. perception: Devil's Sight or blind hearing not granted after an update
-53. perception: hearing mark not drawn
-54. perception: display not refreshed
-55. ethereal: view not updated
-56. ethereal: movement action not switched _(MJ)_
-57. sneak: cones redrawn
+46. flying spell: not taken off _(MJ)_
+47. passive perception _(MJ)_
+48. hearing: ranges to read again
+49. enchanted weapon: light not updated _(MJ)_
+50. invisibility: not suspended _(MJ)_
+51. Wild Shape: end if Incapacitated _(MJ)_
+52. floating texts: effect
+53. perception: Devil's Sight or blind hearing not granted after an update
+54. perception: hearing mark not drawn
+55. perception: display not refreshed
+56. ethereal: view not updated
+57. ethereal: movement action not switched _(MJ)_
+58. sneak: cones redrawn
 
 ### `createActor`
 
@@ -497,19 +498,20 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 30. Ready: broken concentration not noted _(MJ)_
 31. temporary Exhaustion not taken back _(MJ)_
 32. Levitate: not brought down _(MJ)_
-33. passive perception _(MJ)_
-34. hearing: ranges to read again
-35. enchanted weapon: light not updated _(MJ)_
-36. invisibility: not restored _(MJ)_
-37. light source: remaining time not kept _(MJ)_
-38. tether: not forgotten _(MJ)_
-39. floating texts: effect
-40. perception: Devil's Sight or blind hearing not granted after an update
-41. perception: hearing mark not drawn
-42. perception: display not refreshed
-43. ethereal: view not updated
-44. ethereal: movement action not switched _(MJ)_
-45. sneak: cones redrawn
+33. flying spell: not brought down _(MJ)_
+34. passive perception _(MJ)_
+35. hearing: ranges to read again
+36. enchanted weapon: light not updated _(MJ)_
+37. invisibility: not restored _(MJ)_
+38. light source: remaining time not kept _(MJ)_
+39. tether: not forgotten _(MJ)_
+40. floating texts: effect
+41. perception: Devil's Sight or blind hearing not granted after an update
+42. perception: hearing mark not drawn
+43. perception: display not refreshed
+44. ethereal: view not updated
+45. ethereal: movement action not switched _(MJ)_
+46. sneak: cones redrawn
 
 ### `deleteAmbientLight`
 
@@ -1272,15 +1274,16 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. area: carried effect not checked against whom the area spares _(stop)_
 5. spell effect end not recorded _(stop)_
 6. weapon ability: enchantment not rewritten
-7. potion: effect not completed
-8. invisibility: not suspended
-9. light effect not completed
-10. effect: stale start not reset
-11. effect: consumable origin not kept
-12. effect: end on rest or next turn not applied
-13. antimagic: applied effect not marked magical
-14. size: change not added
-15. Flying condition: Fly Speed not added
+7. flying spell: not noted on its effect
+8. potion: effect not completed
+9. invisibility: not suspended
+10. light effect not completed
+11. effect: stale start not reset
+12. effect: consumable origin not kept
+13. effect: end on rest or next turn not applied
+14. antimagic: applied effect not marked magical
+15. size: change not added
+16. Flying condition: Fly Speed not added
 
 ### `preCreateCombatant`
 
@@ -1522,17 +1525,18 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 15. Prone: crawl mode not set or not removed _(MJ)_
 16. climbing: fall not triggered _(MJ)_
 17. fall: not triggered automatically _(MJ)_
-18. hearing: ranges to read again
-19. enchanted weapon: light not updated _(MJ)_
-20. invisibility: not restored _(MJ)_
-21. light source: not burnt out _(MJ)_
-22. floating texts: effect
-23. perception: Devil's Sight or blind hearing not granted after an update
-24. perception: hearing mark not drawn
-25. perception: display not refreshed
-26. ethereal: view not updated
-27. ethereal: movement action not switched _(MJ)_
-28. sneak: cones redrawn
+18. flying spell: effect switched on or off, token not followed _(MJ)_
+19. hearing: ranges to read again
+20. enchanted weapon: light not updated _(MJ)_
+21. invisibility: not restored _(MJ)_
+22. light source: not burnt out _(MJ)_
+23. floating texts: effect
+24. perception: Devil's Sight or blind hearing not granted after an update
+25. perception: hearing mark not drawn
+26. perception: display not refreshed
+27. ethereal: view not updated
+28. ethereal: movement action not switched _(MJ)_
+29. sneak: cones redrawn
 
 ### `updateActor`
 

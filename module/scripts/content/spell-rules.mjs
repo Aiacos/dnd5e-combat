@@ -60,8 +60,13 @@ export const SPELL_RULES = Object.freeze({
     } },
   // Gaseous Form: "or if it takes a Magic action to end the spell on itself".
   // §295: "the spell ends if the target drops to 0 HP"; "its only means of movement is a Fly Speed of 3 m".
-  "gaseous-form": { actionEnds: { QeYsfnjEj2T9A3C8: { by: "bearer" } }, endsWhen: { zeroHp: true },
-    effectChanges: { QeYsfnjEj2T9A3C8: ["walk", "swim", "climb", "burrow"].map(m => ({ key: `system.attributes.movement.${m}`, type: "override", value: "0" })) } },
+  // Second effect: the 2014 spell ("hovers even when Incapacitated", which its effect does not say; no action to end it).
+  "gaseous-form": { actionEnds: { QeYsfnjEj2T9A3C8: { by: "bearer" } }, endsWhen: { zeroHp: true }, noOpportunityAttacks: true,
+    takesFlight: { effects: ["QeYsfnjEj2T9A3C8", "gICakgyAi1hrs8ug"], only: true },
+    effectChanges: { QeYsfnjEj2T9A3C8: ["walk", "swim", "climb", "burrow"].map(m => ({ key: `system.attributes.movement.${m}`, type: "override", value: "0" })),
+      gICakgyAi1hrs8ug: [{ key: "system.attributes.movement.hover", type: "override", value: "true" }] } },
+  // Fly: the 2024 effect, then the 2014 one.
+  "fly": { takesFlight: { effects: ["EHFLuTHqI6cXn1zb", "QscuTnvFFOf6QfJp"] } },
   // Earthquake, "Buried in Rubble": "a DC 20 Strength (Athletics) check as an action to extricate itself".
   // §91: "when cast and at the end of each of your turns, each creature in contact with the ground in the area makes a
   // Dexterity save; on a failure, Prone and its Concentration broken" — the casting save repeated at the end of the caster's

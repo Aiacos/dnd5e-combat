@@ -153,6 +153,7 @@ import { registerBlink } from "./runtime/spells/blink.mjs";
 import { registerWalls } from "./runtime/areas/walls.mjs";
 import { registerWallSide } from "./runtime/areas/wall-side.mjs";
 import { registerElevationSpells } from "./runtime/spells/elevation-spells.mjs";
+import { registerFlightSpells } from "./runtime/spells/flight-spells.mjs";
 import { registerCureUi } from "./ui/cure.mjs";
 import { registerWallSideUi } from "./ui/wall-side.mjs";
 import { registerKindleUi } from "./ui/kindle.mjs";
@@ -665,6 +666,7 @@ Hooks.once("init", () => {
   gated(registerWalls);
   gated(registerWallSide);   // §169: Wall of Fire — burning side, thin ring, burning face
   gated(registerElevationSpells);
+  gated(registerFlightSpells);
   gated(registerStabilize);   // §50: Healer's Kit
   gated(registerPotions);   // §53: spell of a potion without Concentration
   gated(registerOil);   // §54: the oil catches fire

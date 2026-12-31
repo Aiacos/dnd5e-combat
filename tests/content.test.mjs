@@ -254,7 +254,7 @@ describe("shipped content", () => {
       "fast-movement", "fear", "fear-aura", "feather-fall", "feign-death", "feinting-attack",
       "fell-word", "feral-pounce", "feral-strike", "festering-blast", "fetid-aura", "fetid-cloud", "fey-ancestry", "find-familiar", "find-steed",
       "finger-of-death", "fire-aura", "fire-element", "fire-form", "fire-shield", "fires-burn", "flame-aura", "flame-blade",
-      "flame-tongue-enchanted", "flaming-sphere", "flask-of-holy-water", "fleet-step", "flesh-to-stone", "flyby", "focused-conjuration", "focused-strike", "foe-slayer",
+      "flame-tongue-enchanted", "flaming-sphere", "flask-of-holy-water", "fleet-step", "flesh-to-stone", "fly", "flyby", "focused-conjuration", "focused-strike", "foe-slayer",
       "fog-cloud", "font-of-inspiration", "fool", "forbiddance", "forbidden-knowledge", "forcecage", "forceful-hand", "foresight",
       "form-of-dread", "fortifying-soul", "fortitude-ioun-stone", "fortune-teller-spirit", "fount-of-moonlight", "fractured-awareness", "freedom-of-movement", "freeze",
       "freezing-sphere", "frenzied-rush", "frenzy", "friends", "frightening-appearance", "frigid-explorer", "frost-axe", "frosts-chill", "frozen-haunt", "gaseous-form", "gate",

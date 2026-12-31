@@ -16,7 +16,7 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
-import { originItemOf, isConcentration } from "../engine/facts.mjs";
+import { originItemOf, isConcentration, comesFromItemEffect } from "../engine/facts.mjs";
 import { summonItemOf } from "../summons/summons.mjs";
 import { shapeCenter } from "../../core/areas/area.mjs";
 import { areaLightRadii, tokenLightChanges, dispelledBy, recolored, lightFromChanges } from "../../core/vision/light.mjs";
@@ -300,7 +300,7 @@ export function addEffectLight(effect) {
   if ( effect.parent?.documentName !== "Actor" ) return false;
   const item = originItemOf(effect);
   const rule = lightRuleOf(item);
-  if ( rule?.on !== "effect" ) return false;
+  if ( (rule?.on !== "effect") || (rule.effect && !comesFromItemEffect(effect, rule.effect)) ) return false;
   // §616: the caster's concentration effect is not the spell's effect (Faerie Fire: the outlined creatures shed light, not the
   // caster) — unless the spell has no effect of its own to carry the light.
   if ( isConcentration(effect) && ((item?.effects?.size ?? item?.effects?.length ?? 0) > 0) ) return false;
