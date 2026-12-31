@@ -66,6 +66,7 @@ import { SPELL_RULES } from "./spell-rules.mjs";
 import { GEAR } from "./gear.mjs";
 import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
+import { FEY_STEP } from "./fey-step.mjs";
 import { mergeEntries, hasSelectors } from "../core/content/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
 import { ROLES } from "./roles.mjs";
@@ -105,7 +106,8 @@ export const ENTRY_TABLES = Object.freeze([
   DUNGEON_MASTERS_GUIDE_SECOND_LOT,
   PLAYERS_HANDBOOK_SECOND_LOT,
   RAVENLOFT_FEATURES,
-  MONSTER_MANUAL_FEATURES
+  MONSTER_MANUAL_FEATURES,
+  FEY_STEP
 ]);
 
 /**

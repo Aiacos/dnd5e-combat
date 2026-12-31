@@ -35,6 +35,9 @@ export function areaFirstTools(given) {
   tools = { ...tools, ...given };
 }
 
+/** §884: a placement of dnd5e's opened outside a use, the engine's mouse aside (an area placed after a jump, ui/teleport-arrival.mjs). */
+export const asidePlacement = (activity, place) => tools.aside(activity, place);
+
 /** The window options of a use, without the dnd5e window (the choice is already made). */
 export const noDialog = dialogConfig => ({ ...(dialogConfig ?? {}), configure: false });
 

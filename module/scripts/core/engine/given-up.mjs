@@ -29,10 +29,11 @@ export function summonOutcome({ summons=false, placed=null, notChosen=false, car
  * @param {boolean} use.onScene  The caster's token is on the scene shown.
  * @param {boolean} use.card     The card of the use still exists.
  * @param {string} use.type      The activity's type.
+ * @param {boolean} [use.first]  §884: the rest of the activity follows the arrival (`teleport.targets`): given up, nothing happened.
  * @returns {"erase"|"applied"}
  */
-export function teleportOutcome({ done=false, onScene=false, card=false, type="" }={}) {
-  return (!done && onScene && card && TELEPORT_ONLY.has(type)) ? "erase" : "applied";
+export function teleportOutcome({ done=false, onScene=false, card=false, type="", first=false }={}) {
+  return (!done && onScene && card && (first || TELEPORT_ONLY.has(type))) ? "erase" : "applied";
 }
 
 /**

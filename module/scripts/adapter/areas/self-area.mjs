@@ -66,7 +66,8 @@ export function leavesArea(activity) {
  * §462 / §463: where the area of a declared self-teleportation hits — `"left"` (the space left), `"arrival"` (the arrival space),
  * or null.
  * @param {Activity} activity
- * @returns {"left"|"arrival"|null}
+ * §884: `{ near, units }`, placed with the mouse once arrived, near the new space (ui/teleport-arrival.mjs).
+ * @returns {"left"|"arrival"|{near: number, units: string}|null}
  */
 export function teleportAreaOf(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.teleport : null;

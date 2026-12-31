@@ -67,6 +67,9 @@ import { registerCarried } from "./runtime/areas/carried.mjs";
 import { registerCasterEffects } from "./runtime/spells/caster-effects.mjs";
 import { registerLingering } from "./runtime/areas/lingering.mjs";
 import { registerPassengers } from "./runtime/movement/passengers.mjs";
+import { registerTurnEnds } from "./runtime/areas/turn-ends.mjs";
+import { registerLateTargets } from "./runtime/engine/late-targets.mjs";
+import { registerTeleportArrival } from "./ui/teleport-arrival.mjs";
 import { registerBanish } from "./runtime/spells/banish.mjs";
 import { registerPolymorph } from "./runtime/spells/polymorph.mjs";
 import { registerPolymorphAgain } from "./runtime/spells/polymorph-again.mjs";
@@ -515,6 +518,7 @@ Hooks.once("init", () => {
   gated(registerLifecycle);   // §636: first of the preUseActivity listeners — a use begins before anything suspends it
   gated(registerRecast);   // before the mouse: a recast goes back through aiming and legality
   gated(registerPolymorphAgain);   // #463: before the aiming and the legality — choosing the form costs nothing
+  gated(registerTeleportArrival);   // §884: before the aims of the mouse — a target or an area chosen after the jump is not asked before
   gated(registerPointer);
   gated(registerAimStack);   // MNU-147: after the mouse — Tab over a pile during an aim changes the token the click takes
   gated(registerStackUnfold);   // the dynamic stack: the pile under a resting pointer unfolds, the chip under the pointer is the click's
@@ -569,6 +573,8 @@ Hooks.once("init", () => {
   gated(registerBanish);   // §265: the real Banishment (target Hidden, return at the end)
   gated(registerPolymorph);   // #463: the form after a failed save, the true form at the end of the spell
   gated(registerPassengers);   // §264: passengers of a teleportation (Dimension Door), placed by the active GM
+  gated(registerTurnEnds);   // §884: an area that lasts until the end of its creature's next turn
+  gated(registerLateTargets);   // §884: a use whose targets are chosen after its jump, resolved then
   gated(registerLingering);   // §261: the terrain left by an instantaneous area (Ice Storm)
   gated(registerContest);   // §72: contest (Insightful Fighting)
   gated(registerStorm);   // §70: Call Lightning, the storm die already there

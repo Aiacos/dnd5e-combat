@@ -252,7 +252,7 @@ describe("shipped content", () => {
       "eversmoking-bottle", "evocation-adept", "evocation-sculptor", "executioners-axe-enchanted", "expeditious-retreat", "expert-divination", "extended-spell", "eye-and-hand-of-vecna",
       "eye-rays", "eyebite", "eyes-of-the-eagle", "faerie-fire", "fairy-trickster", "faithful-hound", "falling-net", "familiar-friend", "fanatical-focus",
       "fast-movement", "fear", "fear-aura", "feather-fall", "feign-death", "feinting-attack",
-      "fell-word", "feral-pounce", "feral-strike", "festering-blast", "fetid-aura", "fetid-cloud", "fey-ancestry", "find-familiar", "find-steed",
+      "fell-word", "feral-pounce", "feral-strike", "festering-blast", "fetid-aura", "fetid-cloud", "fey-ancestry", "fey-step-any-mood", "fey-step-fuming", "fey-step-mirthful", "fey-step-tricksy", "find-familiar", "find-steed",
       "finger-of-death", "fire-aura", "fire-element", "fire-form", "fire-shield", "fires-burn", "flame-aura", "flame-blade",
       "flame-tongue-enchanted", "flaming-sphere", "flask-of-holy-water", "fleet-step", "flesh-to-stone", "flyby", "focused-conjuration", "focused-strike", "foe-slayer",
       "fog-cloud", "font-of-inspiration", "fool", "forbiddance", "forbidden-knowledge", "forcecage", "forceful-hand", "foresight",

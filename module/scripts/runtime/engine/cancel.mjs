@@ -77,6 +77,9 @@ async function eraseUsage(message) {
   if ( activity && message.system?.deltas ) await activity.refund(message.system.deltas);
   const effect = concentrationEffectOf(message);
   if ( effect ) await effect.parent?.endConcentration?.(effect);
+  // §884: the trace this use left on its user (the Advantage a jump gives) goes with it.
+  const traces = Array.from(activity?.actor?.effects ?? []).filter(e => e.getFlag(MODULE_ID, "trace") && (e._source.system?.origin?.message === message.uuid));
+  for ( const trace of traces ) await trace.delete();
   await message.setFlag(MODULE_ID, "cancelled", true);
   await message.delete();
   log(`action cancelled before any roll: ${activity?.item?.name ?? message.id}`);

@@ -25,6 +25,11 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(teleportOutcome({ done: true, onScene: true, card: true, type: "utility" })).toBe("applied");
   });
 
+  it("§884: a use that teleports first, the save after (Fey Step, Mirthful): its arrival not chosen, erased", () => {
+    expect(teleportOutcome({ done: false, onScene: true, card: true, type: "save", first: true })).toBe("erase");
+    expect(teleportOutcome({ done: true, onScene: true, card: true, type: "save", first: true })).toBe("applied");
+  });
+
   it("opposite: a teleportation attached to a use that also rolls keeps its use", () => {
     expect(teleportOutcome({ done: false, onScene: true, card: true, type: "attack" })).toBe("applied");
     expect(teleportOutcome({ done: false, onScene: true, card: true, type: "save" })).toBe("applied");

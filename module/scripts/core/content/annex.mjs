@@ -109,17 +109,36 @@ export function validateTeleport(teleport, at, errors) {
   if ( ("then" in teleport) && !isId(teleport.then) ) errors.push(`${at}.then: activity id (16 characters) expected`);
   if ( "passengers" in teleport ) {
     const p = teleport.passengers;
-    if ( !isObject(p) || !(Number.isInteger(p.count) && (p.count > 0)) ) errors.push(`${at}.passengers: { count, within?, units? }`);
+    if ( !isObject(p) || !(Number.isInteger(p.count) && (p.count > 0)) ) errors.push(`${at}.passengers: { count, within?, units?, rider?, grappled? }`);
     else {
       if ( ("within" in p) && !(Number.isFinite(p.within) && (p.within > 0)) ) errors.push(`${at}.passengers.within: positive number`);
-      for ( const key of Object.keys(p) ) if ( !["count", "within", "units"].includes(key) ) errors.push(`${at}.passengers.${key}: unknown key`);
+      for ( const key of Object.keys(p) ) if ( !["count", "within", "units", "rider", "grappled"].includes(key) ) errors.push(`${at}.passengers.${key}: unknown key`);
+      // §884: `rider`, who shares its space; `grappled`, whom it grapples — one or the other, not by distance.
+      for ( const key of ["rider", "grappled"] ) if ( (key in p) && ((p[key] !== true) || ("within" in p)) ) errors.push(`${at}.passengers.${key}: true, without within`);
+      if ( ("rider" in p) && ("grappled" in p) ) errors.push(`${at}.passengers: rider or grappled, not both`);
     }
   }
   if ( ("unseen" in teleport) && (teleport.unseen !== true) ) errors.push(`${at}.unseen: true or absent`);
   if ( ("maxLight" in teleport) && !["dim", "dark"].includes(teleport.maxLight) ) errors.push(`${at}.maxLight: "dim" or "dark"`);
   // §462: `area: "left"` — the activity's area is placed automatically on the space left (before the jump), without its author;
   // §463: `"arrival"`, around it after the jump.
-  if ( ("area" in teleport) && !["left", "arrival"].includes(teleport.area) ) errors.push(`${at}.area: "left", "arrival" or absent`);
+  // §884: `{ near, units }`, placed with the mouse after the jump, at most `near` from the new space.
+  const near = isObject(teleport.area) && (teleport.area.near > 0) && (typeof teleport.area.units === "string") && (Object.keys(teleport.area).length === 2);
+  if ( ("area" in teleport) && !near && !["left", "arrival"].includes(teleport.area) ) errors.push(`${at}.area: "left", "arrival", { near, units } or absent`);
+  // §884: `mover` — who teleports, the user or a willing creature near it; `targets` — whom the activity then affects, near the new space.
+  if ( "mover" in teleport ) {
+    const m = teleport.mover;
+    if ( !isObject(m) || !(m.within > 0) || (typeof m.units !== "string") || (("subtype" in m) && (typeof m.subtype !== "string"))
+      || Object.keys(m).some(k => !["within", "units", "subtype"].includes(k)) ) errors.push(`${at}.mover: { within, units, subtype? }`);
+    if ( "passengers" in teleport ) errors.push(`${at}.mover: not with passengers`);
+  }
+  if ( "targets" in teleport ) {
+    const t = teleport.targets;
+    if ( !isObject(t) || !(Number.isInteger(t.count) && (t.count > 0)) || !(t.within > 0) || (typeof t.units !== "string") || (Object.keys(t).length !== 3) ) {
+      errors.push(`${at}.targets: { count, within, units }`);
+    }
+    if ( !("activity" in teleport) ) errors.push(`${at}.targets: the activity must be named`);
+  }
   // §465: `destination: { near: "creature"|"plant", within, units, trigger? }` — arrival within `within` of a creature seen (the
   // designated target if `trigger`), or of a plant (the GM judges).
   if ( "destination" in teleport ) {
@@ -131,7 +150,7 @@ export function validateTeleport(teleport, at, errors) {
   }
   // §464: `after: "attack"` — the teleportation is offered once the activity's attack is judged (hit or miss), not at use.
   if ( ("after" in teleport) && (teleport.after !== "attack") ) errors.push(`${at}.after: "attack" or absent`);
-  for ( const key of Object.keys(teleport) ) if ( !["distance", "units", "activity", "then", "passengers", "unseen", "maxLight", "area", "after", "destination"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
+  for ( const key of Object.keys(teleport) ) if ( !["distance", "units", "activity", "then", "passengers", "unseen", "maxLight", "area", "after", "destination", "mover", "targets"].includes(key) ) errors.push(`${at}.${key}: unknown key`);
 }
 
 export function validateTargets(targets, at, facts, errors) {
