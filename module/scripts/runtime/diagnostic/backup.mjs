@@ -13,6 +13,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { EMBEDDED, backupName, restorePlan, rootFields, rootKey, verifyBackup } from "../../core/diagnostic/backup.mjs";
 import { failurePlace, sameData, withoutBrokenLinks } from "../../core/diagnostic/source-links.mjs";
 import { log, loc } from "../shared.mjs";
+import { createEffects } from "./rebuild.mjs";
 
 export const PACK_NAME = "das-backups";
 export const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
@@ -238,7 +239,8 @@ async function restoreDocument(doc, type, saved, notes=[]) {
     const update = plan.update.filter(d => !sameData(plain(now.get(d._id)), plain(d))).map(d => acceptable(d, notes, now.get(d._id)));
     const create = plan.create.map(d => acceptable(d, notes));
     if ( plan.remove.length ) await doc.deleteEmbeddedDocuments(name, plan.remove, restoreOptions());
-    if ( create.length ) await doc.createEmbeddedDocuments(name, create, { keepId: true, ...restoreOptions() });
+    if ( create.length && (name === "ActiveEffect") ) await createEffects(doc, create, restoreOptions());
+    else if ( create.length ) await doc.createEmbeddedDocuments(name, create, { keepId: true, ...restoreOptions() });
     if ( update.length ) await doc.updateEmbeddedDocuments(name, update, { diff: false, recursive: false, ...restoreOptions() });
   }
   const fields = acceptable(rootFields(type, saved), notes);

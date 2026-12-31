@@ -10,7 +10,7 @@
 import { esc, loc, logQuiet } from "../shared.mjs";
 import { rootOf } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { rebuildBlockersOf, rebuildItem } from "./rebuild.mjs";
+import { createEffects, rebuildBlockersOf, rebuildItem } from "./rebuild.mjs";
 import { referenceReader } from "./reference.mjs";
 import { markGiven, powerText } from "./powers.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -45,7 +45,7 @@ function leftText(left) {
 
 /** Creates these effects on an existing item; throws when dnd5e or another module refused one. */
 async function copyEffects(item, effects) {
-  await item.createEmbeddedDocuments("ActiveEffect", effects, { keepId: true });
+  await createEffects(item, effects);
   const refused = effects.filter(e => !item.effects.has(e._id));
   if ( refused.length ) throw new Error(t("EffectsRefused", { names: namesOf(refused) }));
   await markGiven(item, effects.map(e => e._id));

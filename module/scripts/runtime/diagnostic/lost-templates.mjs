@@ -13,6 +13,7 @@
 import { esc, loc, logQuiet } from "../shared.mjs";
 import { rootOf } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
+import { createEffects } from "./rebuild.mjs";
 import { appliedEffectIds, expiredTemplates, goneTemplates, itemInCreature, missingEffectIds, unreachableReason }
   from "../../core/diagnostic/lost-templates.mjs";
 
@@ -98,7 +99,7 @@ export async function lostTemplateTasks(items, whereOf) {
         const item = fresh(scanned);
         const now = goneTemplates(item.toObject(), found.original);
         if ( !now.length ) return t("NothingLeft", { names });
-        await item.createEmbeddedDocuments("ActiveEffect", now, { keepId: true });
+        await createEffects(item, now);
         const refused = now.filter(e => !fresh(scanned).effects.has(e._id)).map(e => e.name);
         if ( refused.length ) throw new Error(t("Refused", { names: esc(refused.join(", ")) }));
         return t("PutBack", { names });

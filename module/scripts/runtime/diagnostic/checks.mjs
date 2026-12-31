@@ -14,7 +14,7 @@ import { pastRepairTasks } from "./past-repairs.mjs";
 import { dataFixTasks } from "./data-fix-lines.mjs";
 import { powerText } from "./powers.mjs";
 import { isCachedSpell, isGrantedSpell, keepGranted, lostSpellGrant } from "./granted-spells.mjs";
-import { rebuildItem, replacementCost } from "./rebuild.mjs";
+import { createEffects, rebuildItem, replacementCost } from "./rebuild.mjs";
 import { phbEffectsCheck, itemEffectsCheck } from "./effect-copies.mjs";
 import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
 import { carryState, effectsNotCarried, keepEnchantments } from "../../core/diagnostic/carry-over.mjs";
@@ -371,7 +371,7 @@ const scrolls = {
               "flags.chris-premades": new ForcedDeletion()
             });
             if ( item.effects.size ) await item.deleteEmbeddedDocuments("ActiveEffect", item.effects.map(e => e.id));
-            if ( data.effects?.length ) await item.createEmbeddedDocuments("ActiveEffect", data.effects, { keepId: true });
+            if ( data.effects?.length ) await createEffects(item, data.effects);
             return t("LineRebuilt", { where, label, legacy, name: esc(data.name) });
           } });
       } else if ( noted !== spell.identifier ) {

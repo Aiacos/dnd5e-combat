@@ -3,6 +3,7 @@
  * do what a mistaken check would — alongside the real tasks of a scan, through the same `repairTasks` as the window.
  */
 import { repairTasks, scanWorld } from "../diagnostic/index.mjs";
+import { createEffects } from "../diagnostic/rebuild.mjs";
 
 /** The root of a document uuid: a world actor or item, or an unlinked token. */
 function rootFor(uuid) {
@@ -27,6 +28,8 @@ const FAULTS = {
   },
   "delete-item": async (doc, itemId) => ((doc.documentName === "Item") ? doc.delete() : doc.deleteEmbeddedDocuments("Item", [itemId])),
   "quantity": async (doc, itemId) => ((doc.documentName === "Item") ? doc : doc.items.get(itemId)).update({ "system.quantity": 1 }),
+  // A world item emptied of its effects, its quantity lost with them: putting it back creates the effects again.
+  "drop-effects": async (doc) => { await doc.deleteEmbeddedDocuments("ActiveEffect", doc.effects.map(e => e.id)); await FAULTS.quantity(doc); },
   "throw-halfway": async (doc, itemId) => {
     await FAULTS["delete-item"](doc, itemId);
     throw new Error("faulty repair stopped halfway (test)");
@@ -34,7 +37,7 @@ const FAULTS = {
   // §885: what a check written wrongly would give or lose. Every effect of the item's compendium original copied, whatever it is.
   "copy-all-effects": async (doc, itemId) => {
     const item = doc.items.get(itemId), original = await fromUuid(item._source._stats.compendiumSource);
-    await item.createEmbeddedDocuments("ActiveEffect", original.toObject().effects.filter(e => !item.effects.has(e._id)), { keepId: true });
+    await createEffects(item, original.toObject().effects.filter(e => !item.effects.has(e._id)));
   },
   "foreign-power": async (doc, itemId) => doc.items.get(itemId).createEmbeddedDocuments("ActiveEffect", [{ name: "Foreign power (test)", transfer: true,
     system: { changes: [{ key: "system.traits.di.value", type: "add", value: "fire" }] } }]),

@@ -9,6 +9,7 @@
  *  - the Guide's own Cloak of Protection without its effect: the only one whose power the repair may give back, when the GM ticks it;
  *  - the 2014 Rod of Alertness without the effect the Core's own data corrections give it;
  *  - Sacred Weapon in its 2.2.0 form (without its light, its activity naming no light);
+ *  - Martial Arts without the enchantment its own data uses, a dormant profile that dnd5e would wake if it were simply created there;
  *  - a Backpack with coins and a Midi trace, holding two items;
  *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points;
  *  - three spells with one free casting per long rest: Darkness granted by a feat of its own (dnd5e's settings, a Midi trace), Faerie Fire
@@ -21,7 +22,8 @@
  *  2. everything ticked, options on: the Cloak's bonus and what the options announce; no power on the others, coins and contents kept;
  *  3. the same again: nothing is left to repair, nothing changes any more;
  *  4. the backup of pass 2 restored: the sheet is the one before pass 2, field for field, source links included;
- *  5. faulty repairs played on purpose (a check written wrongly): every one is put back by the guard and says why;
+ *  5. faulty repairs played on purpose (a check written wrongly): every one is put back by the guard and says why; a world item emptied of a
+ *     dormant enchantment gets it back dormant;
  *  6. a sheet damaged by an older version (the same wrong copies, guard off; a purse emptied): "past-repairs" lists it, ticks nothing, removes
  *     the wrong effects and nothing else when asked (the dormant enchantment profiles copied with them do nothing and stay), and only reports the
  *     purse.
@@ -78,6 +80,8 @@ if ( sacred ) {
   if ( !riders.size ) missing.push("Sacred Weapon's light (Handbook before 3.0.0)");
   add("sacred", sacred);
 }
+const martial = await take("dnd-players-handbook.classes", e => (e.type === "feat") && (e.system?.identifier === "martial-arts"), "Martial Arts");
+if ( martial?.effects.some(e => e.type === "enchantment") ) { martial.effects = martial.effects.filter(e => e.type !== "enchantment"); add("martial", martial); }
 // Free castings: written by dnd5e itself, from the settings of a grant.
 const gift = { _id: foundry.utils.randomID(), name: "Gift of the test", type: "feat", system: { advancement: {} } };
 const free = [];
@@ -198,7 +202,12 @@ export async function play(ctx, { lang="" }={}) {
   samePowers("as ticked", start, one);
   const given = ["cloak", "rod"].filter(k => ids[k] && one.items[ids[k]]?.effects?.length);
   ctx.expect(!given.length && one.ac === start.ac, `as ticked: the sheet stays without these powers (AC ${start.ac} → ${one.ac}${given.length ? `, ${given.join(", ")}` : ""})`);
-  const changed = differences(start, one).filter(d => !midiFlag(d) && !d.startsWith(`items/${hero.ammoId}/`));
+  const changed = differences(start, one).filter(d => !midiFlag(d) && ![hero.ammoId, ids.martial].some(id => d.startsWith(`items/${id}/`)));
+  if ( ids.martial ) {
+    const [was, now] = [start, one].map(x => x.items[ids.martial].effects ?? []);
+    const back = now.filter(e => !was.some(o => o._id === e._id));
+    ctx.expect(back.length === 1 && back[0].type === "enchantment" && back[0].disabled && back[0].transfer, `as ticked: Martial Arts has its enchantment back, dormant (${back.map(e => `${e.name}: ${e.disabled ? "dormant" : "AT WORK"}`).join(", ") || "none"})`);
+  }
   const ammo = one.items[hero.ammoId]?.effects ?? [];
   ctx.expect(ammo.length === 1 && ammo[0].disabled, `as ticked: the ammunition has its enchantment back, dormant (${ammo.map(e => e.name).join(", ") || "none"})`);
   ctx.expect(!changed.length, `as ticked: nothing else on the sheet changes${changed.length ? ` — ${changed.slice(0, 8).join(" ; ")}` : ""}`);
@@ -261,6 +270,17 @@ export async function play(ctx, { lang="" }={}) {
   }
   const left = differences(calm, await read());
   ctx.expect(!left.length, `after the faulty repairs the sheet is unchanged${left.length ? ` — ${left.slice(0, 8).join(" ; ")}` : ""}`);
+  const sold = await script(`const ammo = await fromUuid("Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgWallopingAmmu");
+    const item = await Item.implementation.create({ ...ammo.toObject(), name: "World ammunition (test)" });
+    await item.update({ "system.quantity": 7 }); return item.uuid;`, {});
+  ctx.restore(() => script("await (await fromUuid(args.uuid))?.delete(); return true;", { uuid: sold }));
+  const worldEffects = () => script("const i = await fromUuid(args.uuid); return { quantity: i.system.quantity, effects: i._source.effects.map(e => ({ id: e._id, disabled: e.disabled, transfer: e.transfer })) };", { uuid: sold });
+  const shelf = await worldEffects();
+  const drop = await api("diagnosticGuardTrial", { faults: [{ uuid: sold, fault: "drop-effects" }] });
+  if ( drop.backup?.uuid ) backups.push(drop.backup.uuid);
+  const shelfAfter = await worldEffects();
+  ctx.expect(shelf.effects.some(e => e.disabled && e.transfer) && drop.results?.[0]?.guard?.restored && (JSON.stringify(shelf) === JSON.stringify(shelfAfter)),
+    `a world item put back: its enchantment dormant again, nothing added (${JSON.stringify(shelf)} → ${JSON.stringify(shelfAfter)})`);
   await ctx.clientErrors();   // the guard reports on the console what it put back
 
   ctx.log("6. A sheet damaged by an older version");
