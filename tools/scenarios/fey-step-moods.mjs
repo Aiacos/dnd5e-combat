@@ -6,7 +6,6 @@
  *  - Tricksy: then the Cube of darkness is placed with the mouse; too far, refused with its reason; Escape, no area; it goes at the end of
  *    the spirit's next turn.
  *  - The sheet with no mood: the jump, and a reminder to the GM. A spirit really summoned has the rule of its mood.
- * Mirthful is also played at the levels Essentials and Assisted.
  */
 import { creatureStage } from "../lib/creature-teleport.mjs";
 import { SUMMON } from "../lib/spell-cancel-page.mjs";
@@ -118,19 +117,6 @@ export default {
         return t ? { token: t.id, name: t.name, identifier: i ? identifierOf(i).id : null } : null;`, { known });
       ctx.expect(/^fey-step-(fuming|mirthful|tricksy)$/.test(got?.identifier ?? ""), `a spirit summoned by the spell has the rule of its mood (${JSON.stringify(got)})`);
       if ( got ) await s.gm(`await canvas.scene.deleteEmbeddedDocuments("Token", [args.id]); return true;`, { id: got.token });
-    }
-
-    // Other automation levels.
-    for ( const level of ["essentials", "assisted"] ) {
-      const was = await ctx.engine("setting", { key: "automationLevel", value: level });
-      const c = await spirit("phbelsMirthfulFe");
-      await s.at(s.dummy, c, -5, 0);
-      const r = await s.use("gm", c, [{ do: "click", ...aim, at: await s.square(c, -3) }, { do: "button", on: "window", label: USE }], { settle: 3000 });
-      const card = await s.gm(`const m = game.messages.contents.slice(-20).reverse().find(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === args.item)); return (m?.system.targets ?? []).map(t => t.name);`, { item: c.item });
-      ctx.expect((r.jump?.cols === -3) && /(^|; )1 chat card/.test(r.costs.join("; ")) && (card.length === 1), `level ${level}: jumped once, one card, the creature picked is its target (${card.join(", ")}; ${says(r)})`);
-      await s.leave(c);
-      await clear();
-      await ctx.engine("setting", { key: "automationLevel", value: was.before });
     }
     await s.noErrors();
   }

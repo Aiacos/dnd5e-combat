@@ -3,6 +3,8 @@
  * Manual, Player's Handbook, 2014 and 2024 SRD), on the GM's client and on the player's who owns the creature, with real pointer and key
  * events, on its turn (on another's for a legendary action). For each: the aim opens after the use; Escape and a right click give up and nothing is spent (use, action, card); a click in
  * range lands there once, paid once; a space out of range, or out of sight, is refused with its reason, « do it anyway » goes there.
+ * Below the level Full (a pass with `--niveau`: the level is read once, at load) the features of creatures are left to dnd5e: no rule, the
+ * card and its cost, the token stays.
  */
 import { creatureStage } from "../lib/creature-teleport.mjs";
 
@@ -31,6 +33,20 @@ export default {
     const s = await creatureStage(ctx);
     if ( !s ) return;
     const check = (r, ok, text) => ctx.expect(ok, ok ? text : text + s.told(r));
+    const full = await s.gm(`return game.modules.get("dnd5e-combat").api.levelAtLeast("full");`);
+    if ( !full ) {
+      for ( const { pack, id, cost, sides } of PLAYED.filter(p => p.cost !== "legendary") ) for ( const side of sides ) {
+        const c = await s.bring(pack, id, { rows: -4 });
+        if ( c?.missing ) { ctx.log(`${pack} ${id}: not installed`); break; }
+        await s.turn(c);
+        const r = await s.use(side, c, [{ do: "submit", on: "level window", ms: 3000, optional: true }]);
+        const ruled = c.activities?.some(a => a.rule);
+        check(r, !ruled && !r.jump?.cols && !r.jump?.rows && !r.left && /(^|; )1 chat card/.test(r.costs.join("; ")) && s.spent(r, cost),
+          `below Full — ${side}, ${c.name}: no rule of the engine, one card, one ${cost} spent, the token stays (${r.costs.join("; ")})`);
+        await s.leave(c);
+      }
+      return s.noErrors();
+    }
     for ( const [pack, id] of READ ) {
       const c = await s.bring(pack, id);
       if ( c?.missing ) { ctx.log(`${pack} ${id}: not installed`); continue; }
