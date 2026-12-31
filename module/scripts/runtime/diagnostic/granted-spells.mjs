@@ -3,7 +3,7 @@
  * it — and that its compendium version does not have. Any check that replaces an item puts it back (`keepGranted`, called by
  * `midiReplacement`): until §885 only `phb3-items` did, and the Midi and importer replacements removed the free castings of a species.
  */
-import { keepFreeCasts } from "../../core/diagnostic/free-casts.mjs";
+import { hasFreeCasts, keepFreeCasts } from "../../core/diagnostic/free-casts.mjs";
 import { keepAdvancementEnchantments, keepCastEnchantment } from "../../core/diagnostic/phb-update.mjs";
 
 /** Issue #297: a spell dnd5e cached on the sheet for a "cast" activity of another item (cast.mjs:118-145). */
@@ -19,6 +19,9 @@ export function spellGrantOf(item) {
   const grant = item.parent?.items?.get(itemId)?.advancement?.byId?.[advancementId];
   return grant?.configuration?.spell?.applySpellChanges ? grant : null;
 }
+
+/** Is this spell cast for free, by a grant found on the sheet or by what an importer wrote? Its extra activity is no difference from the book. */
+export const isGrantedSpell = item => !!spellGrantOf(item) || hasFreeCasts(item._source);
 
 /** §469: has this spell lost the free uses its advancement gives it (replacement from before the fix)? */
 export function lostSpellGrant(item) {

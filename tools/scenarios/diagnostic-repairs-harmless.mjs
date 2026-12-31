@@ -19,11 +19,12 @@
  *     decision, 2026-12-31); « Repair » without touching a box changes nothing but the Midi flags and the dormant
  *     enchantment put back on the ammunition;
  *  2. everything ticked, options on: the Cloak's bonus and what the options announce; no power on the others, coins and contents kept;
- *  3. the same again: nothing changes any more;
+ *  3. the same again: nothing is left to repair, nothing changes any more;
  *  4. the backup of pass 2 restored: the sheet is the one before pass 2, field for field, source links included;
  *  5. faulty repairs played on purpose (a check written wrongly): every one is put back by the guard and says why;
  *  6. a sheet damaged by an older version (the same wrong copies, guard off; a purse emptied): "past-repairs" lists it, ticks nothing, removes
- *     the wrong effects and nothing else when asked, and only reports the purse.
+ *     the wrong effects and nothing else when asked (the dormant enchantment profiles copied with them do nothing and stay), and only reports the
+ *     purse.
  * Not counted as a difference: how dnd5e stores the same thing when it writes (an empty list or object, a number kept as text, the name of
  * an unidentified item it fills in when there was none).
  * On main 174a4c17: passes 1, 2, 4, 5 and 6 fail. Played in the bench's language, or in French (diagnostic-repairs-harmless-fr).
@@ -94,6 +95,8 @@ if ( free.length ) {
   for ( const { key, d, adv } of free ) {
     model.advancement.byId[adv._id].configuration.spell.applySpellChanges(d, { ability: "cha" });
     if ( key === "faerie" ) d.system.uses.spent = 1;
+    // An activity the Handbook no longer has: the only reason to replace this one.
+    if ( key === "bless" ) d.system.activities.dasTestOldActiv0 = { _id: "dasTestOldActiv0", type: "utility", name: "Old activity (test)" };
     add(key, d);
   }
   items.unshift(gift);
@@ -232,8 +235,11 @@ export async function play(ctx, { lang="" }={}) {
   for ( const id of [ids.darkness, ids.faerie].filter(Boolean) ) ctx.expect((r2.results ?? []).some(r => (r.check === "clean-midi") && r.line.includes(two.items[id].name) && /♻/.test(r.line)),
     `all ticked: « ${two.items[id].name} » was replaced by the official one`);
 
+  if ( ids.bless ) ctx.expect((r2.results ?? []).some(r => (r.check === "phb3-items") && r.line.includes(two.items[ids.bless].name)), `all ticked: « ${two.items[ids.bless].name} » was replaced by the official one`);
+
   ctx.log("3. The same again");
-  await repair({ options });
+  const r3 = await repair({ options });
+  ctx.expect(!r3.results?.length, `second run: nothing left to repair (${(r3.results ?? []).map(r => `${r.check}: ${r.line}`).join(" | ") || "none"})`);
   const again = differences(two, await read());
   ctx.expect(!again.length, `second run: nothing changes any more${again.length ? ` — ${again.slice(0, 8).join(" ; ")}` : ""}`);
 
@@ -273,7 +279,11 @@ export async function play(ctx, { lang="" }={}) {
   ctx.expect(found.some(t => !t.fixable && /200/.test(t.text)), "the emptied Backpack is reported, with the coins its backup shows");
   const mended = await repair({ checks: ["past-repairs"] });
   ctx.expect((mended.results ?? []).length === 1 && mended.results[0].ok, "one repair, successful");
-  const after = differences(healthy, await read()).filter(d => !/system\/currency/.test(d));
+  const mendedSheet = await read(), ring = mendedSheet.items[ids.resist];
+  const asleep = ring.effects.filter(e => (e.type === "enchantment") && e.disabled);
+  ctx.expect(asleep.length === ring.effects.length, `the ring keeps no effect at work, only ${asleep.length} dormant enchantment profile(s)`);
+  ring.effects = [];
+  const after = differences(healthy, mendedSheet).filter(d => !/system\/currency/.test(d));
   ctx.expect(!after.length, `the sheet is the healthy one again, coins aside${after.length ? ` — ${after.slice(0, 8).join(" ; ")}` : ""}`);
   await ctx.clientErrors();
 }

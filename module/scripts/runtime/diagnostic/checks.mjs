@@ -13,7 +13,7 @@ import { lostTemplateTasks } from "./lost-templates.mjs";
 import { pastRepairTasks } from "./past-repairs.mjs";
 import { dataFixTasks } from "./data-fix-lines.mjs";
 import { powerText } from "./powers.mjs";
-import { isCachedSpell, keepGranted, lostSpellGrant, spellGrantOf } from "./granted-spells.mjs";
+import { isCachedSpell, isGrantedSpell, keepGranted, lostSpellGrant } from "./granted-spells.mjs";
 import { rebuildItem, replacementCost } from "./rebuild.mjs";
 import { phbEffectsCheck, itemEffectsCheck } from "./effect-copies.mjs";
 import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
@@ -736,7 +736,7 @@ async function phb3Outdated(actor) {
     // Not differences from the Handbook: another item's ModifyItem enchantment and its riders (issue #361), a granted spell's free-cast
     // activity (§547, added at the grant and at our replacement), a cast activity's "Spell Changes" enchantment (issue #297).
     let own = phbShape(withoutAdvancementEnchantments(item.toObject(), refData));
-    if ( spellGrantOf(item) ) own = withoutGrantedForwards(own, ref);
+    if ( isGrantedSpell(item) ) own = withoutGrantedForwards(own, ref);
     if ( isCachedSpell(item) ) own = withoutCastEnchantment(own);
     const reasons = phbDifferences(own, ref);
     if ( lostSpellGrant(item) ) reasons.push("grant");
