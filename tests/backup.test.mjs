@@ -19,6 +19,11 @@ describe("backups of the diagnostic (§177)", () => {
     expect(rootFields("Item", { ...data, items: undefined })).toEqual({ name: "N", system: { a: 1 }, flags: { m: 1 }, items: undefined });
   });
 
+  it("§884: a restore puts the root's source links back, not what the server writes", () => {
+    const _stats = { compendiumSource: "Compendium.a.b.Actor.c", duplicateSource: null, modifiedTime: 3, coreVersion: "14" };
+    expect(rootFields("Actor", { name: "N", _stats })).toEqual({ name: "N", _stats: { compendiumSource: "Compendium.a.b.Actor.c" } });
+  });
+
   it("each root is backed up only once", () => {
     const a = { type: "Actor", uuid: "Actor.a" };
     const b = { type: "Token", uuid: "Scene.s.Token.t" };

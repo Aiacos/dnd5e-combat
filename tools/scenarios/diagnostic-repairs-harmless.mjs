@@ -1,0 +1,209 @@
+/**
+ * §884 (bug): no repair of the world diagnostic gives a sheet a power its items do not give, nor empties a container.
+ *
+ * A level 5 Fighter (the sheet of diagnostic-no-loss) plus, worn and attuned:
+ *  - the 2014 Dragon Scale Mail and Armor of Vulnerability (dnd5e.items), a homebrew ring under the identifier "ring-of-resistance", the
+ *    generic Ring of Elemental Command: they share an identifier with Dungeon Master's Guide items whose powers are "one of these";
+ *  - the Guide's own Ring of Resistance without its effects (one choice among ten);
+ *  - the Guide's own Cloak of Protection without its effect: the only one whose power the repair may give back, when the GM ticks it;
+ *  - Sacred Weapon in its 2.2.0 form (without its light, its activity naming no light);
+ *  - a Backpack with coins and a Midi trace, holding two items.
+ * Then, each time with the whole sheet read before and after (source data and the resistances, immunities, vulnerabilities, languages and
+ * light at work):
+ *  1. the repairs as the window ticks them: nothing changes but the Midi flags;
+ *  2. everything ticked, options on: the Cloak's bonus and what the options announce; no power on the others, coins and contents kept;
+ *  3. the same again: nothing changes any more;
+ *  4. the backup of pass 2 restored: the sheet is the one before pass 2, field for field, source links included;
+ *  5. faulty repairs played on purpose (a check written wrongly): every one is put back by the guard and says why;
+ *  6. a sheet damaged by an older version (the same wrong copies, guard off; a purse emptied): "past-repairs" lists it, ticks nothing, removes
+ *     the wrong effects and nothing else when asked, and only reports the purse.
+ * On main 174a4c17: passes 1, 2, 4, 5 and 6 fail. Played in the bench's language, or in French (diagnostic-repairs-harmless-fr).
+ */
+import { BUILD } from "./diagnostic-no-loss.mjs";
+
+const MODULE_ID = "dnd5e-combat";
+
+const ADD = `
+const actor = game.actors.get(args.actorId);
+const missing = [];
+const take = async (packId, pred, label) => {
+  const pack = game.packs.get(packId);
+  const hit = pack ? [...await pack.getIndex({ fields: ["system.identifier"] })].find(pred) : null;
+  if ( !hit ) { missing.push(label); return null; }
+  const doc = await pack.getDocument(hit._id), d = doc.toObject();
+  d._id = foundry.utils.randomID(); d._stats = { compendiumSource: doc.uuid };
+  return d;
+};
+const DMG = "dnd-dungeon-masters-guide.equipment";
+const worn = d => { Object.assign(d.system, { equipped: true, attuned: true, identified: true }); return d; };
+const ids = {}, items = [];
+const add = (key, d) => { if ( !d ) return; ids[key] = d._id; items.push(d); };
+const original = e => e.flags?.babele?.originalName ?? e.name;
+const mail = await take("dnd5e.items", e => e.system?.identifier === "dragon-scale-mail", "2014 Dragon Scale Mail");
+if ( mail ) { mail.effects = []; add("mail", worn(mail)); }
+const armor = await take("dnd5e.items", e => e.system?.identifier === "armor-of-vulnerability", "2014 Armor of Vulnerability");
+if ( armor ) { armor.effects = []; add("armor", worn(armor)); }
+add("homebrew", { _id: foundry.utils.randomID(), name: "Homebrew ring (test)", type: "equipment", system: { identifier: "ring-of-resistance",
+  description: { value: "<p>A ring of my own.</p>" }, type: { value: "ring" }, equipped: true, attuned: true, identified: true } });
+const command = await take(DMG, e => (e.system?.identifier === "ring-of-elemental-command") && !/\\(|Air|Earth|Fire|Water/.test(e.name.replace(/^.*?Command/, "")) && (original(e) === "Ring of Elemental Command"), "generic Ring of Elemental Command")
+  ?? await take("dnd5e.equipment24", e => e.system?.identifier === "ring-of-elemental-command", "SRD Ring of Elemental Command");
+if ( command ) { command.effects = []; add("command", worn(command)); }
+const resist = await take(DMG, e => e.system?.identifier === "ring-of-resistance", "Ring of Resistance");
+if ( resist ) { resist.effects = []; resist.system.activities = {}; delete resist.flags?.dnd5e?.riders; add("resist", worn(resist)); }
+const cloak = await take(DMG, e => e.system?.identifier === "cloak-of-protection", "Cloak of Protection");
+if ( cloak ) { cloak.effects = []; add("cloak", worn(cloak)); }
+const sacred = await take("dnd-players-handbook.classes", e => (e.type === "feat") && (e.system?.identifier === "sacred-weapon"), "Sacred Weapon");
+if ( sacred ) {
+  // The 2.2.0 form: no light effect, an enchant activity that names none.
+  const riders = new Set();
+  for ( const a of Object.values(sacred.system.activities ?? {}) ) for ( const p of a.effects ?? [] ) {
+    for ( const id of p.riders?.effect ?? [] ) riders.add(id);
+    if ( p.riders ) p.riders.effect = [];
+  }
+  for ( const e of sacred.effects ) if ( e.system?.rider?.effects ) e.system.rider.effects = [];
+  sacred.effects = sacred.effects.filter(e => !riders.has(e._id));
+  if ( sacred.flags?.dnd5e ) delete sacred.flags.dnd5e.riders;
+  if ( !riders.size ) missing.push("Sacred Weapon's light (Handbook before 3.0.0)");
+  add("sacred", sacred);
+}
+await actor.createEmbeddedDocuments("Item", items, { keepId: true });
+await actor.items.get(args.packId).update({ "system.currency": { gp: 200, sp: 7 }, "flags.dae": { macro: "x" } });
+await actor.update({ "_stats.compendiumSource": "Compendium.dnd5e.heroes.Actor.AAAAAAAAAAAAAAAA" });
+await new Promise(r => setTimeout(r, 1500));
+return { ids, missing };`;
+
+/** The whole sheet as stored, and the powers at work. Left out: what the server stamps at each write, and the basic actions DAS adds. */
+const READ = `
+const a = game.actors.get(args.actorId);
+const clean = d => {
+  if ( Array.isArray(d) ) return d.map(clean);
+  if ( !d || (typeof d !== "object") ) return d;
+  return Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== undefined).sort(([x], [y]) => x.localeCompare(y)).map(([k, v]) => [k, (k === "_stats")
+    ? { compendiumSource: v?.compendiumSource ?? null, duplicateSource: v?.duplicateSource ?? null } : clean(v)]));
+};
+const src = clean(JSON.parse(JSON.stringify(a.toObject())));
+const items = Object.fromEntries(src.items.filter(i => !i.flags?.["${MODULE_ID}"]?.basicAction && !i.flags?.dnd5e?.cachedFor).map(i => [i._id, i]));
+delete src.items;
+const t = a.system.traits;
+const list = v => [...(v?.value ?? [])].map(String).sort();
+return { sheet: src, items, powers: { dr: list(t.dr), di: list(t.di), dv: list(t.dv), ci: list(t.ci), languages: list(t.languages),
+  light: a.appliedEffects.flatMap(e => e.system?.changes ?? e.changes ?? []).filter(c => /^(token|ATL)\\.light/.test(c.key)).map(c => c.key + " " + c.value).sort() },
+  ac: a.system.attributes.ac.value, hpMax: a.system.attributes.hp.max, level: a.system.details.level };`;
+
+/** The paths whose values differ between two readings. */
+function differences(x, y, path="", out=[]) {
+  if ( JSON.stringify(x) === JSON.stringify(y) ) return out;
+  const branch = v => v && (typeof v === "object");
+  if ( !branch(x) || !branch(y) ) { out.push(`${path}: ${String(JSON.stringify(x)).slice(0, 70)} → ${String(JSON.stringify(y)).slice(0, 70)}`); return out; }
+  for ( const k of new Set([...Object.keys(x), ...Object.keys(y)]) ) differences(x[k], y[k], path ? `${path}/${k}` : k, out);
+  return out;
+}
+
+export async function play(ctx, { lang="" }={}) {
+  const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 300000 });
+  const script = async (code, args) => { const r = await ctx.call("run-script", { code, args, waitMs: 30000 }); return r?.result ?? r; };
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const actors = [], backups = [];
+  const hadPack = JSON.stringify((await ctx.call("list-compendiums", {}).catch(() => [])) ?? "").includes("world.das-backups");
+  ctx.restore(() => api("diagnosticForget", { uuids: backups, dropPack: !hadPack, actors }));
+  const hero = await script(BUILD, { name: `DAS repairs harmless ${lang}(test)`, scenario: "diagnostic-repairs-harmless" });
+  if ( hero?.actorId ) actors.push(hero.actorId);
+  if ( !ctx.expect(!!hero?.actorId, `levelled character built (${hero?.error ?? "ok"})`) ) return;
+  const { ids, missing } = await script(ADD, hero);
+  if ( missing.length ) ctx.log(`not installed here, left out: ${missing.join(", ")}`);
+  if ( !ctx.expect(!!ids?.mail && !!ids?.homebrew, "the trigger items are on the sheet") ) return;
+  const root = `Actor.${hero.actorId}`;
+  const read = async () => { await wait(1500); return script(READ, { actorId: hero.actorId }); };
+  const repair = async args => {
+    const r = await api("diagnosticRepair", { roots: [root], ...args });
+    if ( r.backup?.uuid ) backups.push(r.backup.uuid);
+    for ( const x of r.results ?? [] ) ctx.log(`   ${x.ok ? "ok" : "FAILED"} [${x.check}] ${x.line}`);
+    return r;
+  };
+  const samePowers = (label, before, after) => {
+    for ( const k of Object.keys(before.powers) ) ctx.expect(JSON.stringify(before.powers[k]) === JSON.stringify(after.powers[k]),
+      `${label}: ${k} unchanged (${before.powers[k].join(", ") || "none"} → ${after.powers[k].join(", ") || "none"})`);
+  };
+  const midiFlag = d => /flags\/(midi-qol|dae)/.test(d);
+
+  const start = await read();
+  const scan = Object.values(await api("diagnosticScan", {})).flat().filter(t => t.root?.uuid === root);
+  for ( const t of scan ) ctx.log(`preview [${t.check}${t.preselect ? ", ticked" : ""}${t.fixable ? "" : ", report only"}] ${t.text}`);
+
+  ctx.log("1. As the window ticks them");
+  await repair({ preselected: true });
+  const one = await read();
+  samePowers("as ticked", start, one);
+  const changed = differences(start, one).filter(d => !midiFlag(d));
+  ctx.expect(!changed.length, `as ticked: nothing else on the sheet changes${changed.length ? ` — ${changed.slice(0, 8).join(" ; ")}` : ""}`);
+
+  ctx.log("2. Everything ticked, options on");
+  const options = { "clean-midi": { replace: true }, ddb: { lock: true } };
+  await script(`await game.actors.get(args.actorId).items.get(args.packId).update({ "flags.dae": { macro: "x" } }); return true;`, hero);
+  const beforeTwo = await read();
+  const r2 = await repair({ options });
+  ctx.expect((r2.results ?? []).every(r => r.ok), "all ticked: every repair succeeds");
+  const two = await read();
+  samePowers("all ticked", beforeTwo, two);
+  for ( const [k, n] of [["level", "level"], ["hpMax", "maximum hit points"]] ) ctx.expect(beforeTwo[k] === two[k], `all ticked: ${n} unchanged (${beforeTwo[k]} → ${two[k]})`);
+  for ( const key of ["mail", "armor", "homebrew", "command", "resist"].filter(k => ids[k]) ) {
+    const given = (two.items[ids[key]]?.effects ?? []).filter(e => e.transfer && !e.disabled).map(e => e.name);
+    ctx.expect(!given.length, `all ticked: « ${two.items[ids[key]]?.name} » gets no power${given.length ? ` (${given.join(", ")})` : ""}`);
+  }
+  if ( ids.cloak ) ctx.expect(two.items[ids.cloak]?.effects?.length === 1 && two.ac === beforeTwo.ac + 1,
+    `all ticked: the Cloak of Protection has its +1 back (AC ${beforeTwo.ac} → ${two.ac})`);
+  const purse = two.items[hero.packId]?.system?.currency ?? {};
+  ctx.expect(purse.gp === 200 && purse.sp === 7, `all ticked: the replaced Backpack keeps its coins (${purse.gp} gp, ${purse.sp} sp)`);
+  ctx.expect(!two.items[hero.packId]?.flags?.dae, "all ticked: the Backpack was handled (no DAE flag left)");
+  for ( const id of [hero.ropeId, hero.ammoId] ) ctx.expect(two.items[id]?.system?.container === hero.packId, `all ticked: « ${two.items[id]?.name} » still in the Backpack`);
+
+  ctx.log("3. The same again");
+  await repair({ options });
+  const again = differences(two, await read());
+  ctx.expect(!again.length, `second run: nothing changes any more${again.length ? ` — ${again.slice(0, 8).join(" ; ")}` : ""}`);
+
+  ctx.log("4. The backup restored");
+  const restored = await api("diagnosticRestore", { uuid: r2.backup?.uuid });
+  if ( restored?.before?.uuid ) backups.push(restored.before.uuid);
+  const back = differences(beforeTwo, await read());
+  ctx.expect(!back.length, `restored: the sheet is the one before the repairs, field for field${back.length ? ` — ${back.length} difference(s): ${back.slice(0, 12).join(" ; ")}` : ""}`);
+
+  ctx.log("5. Repairs written wrongly");
+  const calm = await read();
+  const faults = [["copy-all-effects", ids.resist], ["foreign-power", hero.swordId], ["sheet-light"], ["sheet-resistance"], ["coins", hero.packId], ["contents", hero.ropeId]]
+    .filter(([fault, id]) => id || fault.startsWith("sheet")).map(([fault, itemId]) => ({ uuid: root, fault, itemId }));
+  const trial = await api("diagnosticGuardTrial", { faults });
+  if ( trial.backup?.uuid ) backups.push(trial.backup.uuid);
+  for ( const [i, f] of faults.entries() ) {
+    const r = trial.results?.[i];
+    ctx.expect(!!r && !r.ok && r.guard?.restored === true, `faulty repair « ${f.fault} »: stopped and put back (${r?.line ?? "—"})`);
+  }
+  const left = differences(calm, await read());
+  ctx.expect(!left.length, `after the faulty repairs the sheet is unchanged${left.length ? ` — ${left.slice(0, 8).join(" ; ")}` : ""}`);
+  await ctx.clientErrors();   // the guard reports on the console what it put back
+
+  ctx.log("6. A sheet damaged by an older version");
+  const healthy = await read();
+  const trace = async () => ((await api("diagnosticScan", { checks: ["past-repairs"] }))["past-repairs"] ?? []).filter(t => t.root?.uuid === root);
+  const quiet = await trace();
+  ctx.expect(!quiet.some(t => t.fixable), `a healthy sheet: nothing to remove (${quiet.map(t => t.text).join(" | ") || "nothing listed"})`);
+  const damage = await api("diagnosticGuardTrial", { guard: false, faults: [["copy-all-effects", ids.resist], ["coins", hero.packId]].filter(([, id]) => id)
+    .map(([fault, itemId]) => ({ uuid: root, fault, itemId })) });
+  if ( damage.backup?.uuid ) backups.push(damage.backup.uuid);
+  const hurt = await read();
+  ctx.expect(hurt.powers.dr.length > healthy.powers.dr.length + 5, `the damage is there: ${hurt.powers.dr.length} resistances`);
+  const found = await trace();
+  for ( const t of found ) ctx.log(`preview [past-repairs${t.preselect ? ", ticked" : ""}${t.fixable ? "" : ", report only"}] ${t.text}`);
+  ctx.expect(found.filter(t => t.fixable).length === 1 && !found.some(t => t.preselect), "the ring's effects are offered for removal, not ticked");
+  ctx.expect(found.some(t => !t.fixable && /200/.test(t.text)), "the emptied Backpack is reported, with the coins its backup shows");
+  const mended = await repair({ checks: ["past-repairs"] });
+  ctx.expect((mended.results ?? []).length === 1 && mended.results[0].ok, "one repair, successful");
+  const after = differences(healthy, await read()).filter(d => !/system\/currency/.test(d));
+  ctx.expect(!after.length, `the sheet is the healthy one again, coins aside${after.length ? ` — ${after.slice(0, 8).join(" ; ")}` : ""}`);
+  await ctx.clientErrors();
+}
+
+export default {
+  name: "diagnostic-repairs-harmless — no repair gives a sheet a power its items do not give, nor empties a container",
+  run: ctx => play(ctx)
+};

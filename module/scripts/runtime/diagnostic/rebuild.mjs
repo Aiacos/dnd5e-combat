@@ -5,7 +5,7 @@
  * not created (an error, or a `preCreateItem` hook of another module refusing it), the original is put back under its id.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { loc, log, sleep } from "../shared.mjs";
+import { esc, loc, log, sleep } from "../shared.mjs";
 import { favoritesOf, rebuildBlockers, withFavorites } from "../../core/diagnostic/no-loss.mjs";
 
 /** §456: an item deleted to be created again at once — `leavesEffects` must not run (runtime/effects/leaves.mjs). */
@@ -26,11 +26,15 @@ export function rebuildBlockersOf(item) {
   return rebuildBlockers({ concentration: concentratesOn(item), castSpells });
 }
 
-/** The preview's warning for a replacement the GM asks for on an item that holds a concentration or casts spells, or "". */
-export function replacementCost(item) {
-  const blockers = rebuildBlockersOf(item);
-  if ( !blockers.length ) return "";
-  return ` — ⚠ ${loc("Macro.RepairItems.ReplaceLoses", { reasons: blockers.map(b => loc(`Macro.RepairItems.Blocked.${b}`)).join(", ") })}`;
+/**
+ * The preview's warning for a replacement the GM asks for on an item that holds a concentration or casts spells, or that carries effects
+ * of its own the official version does not have (`effects`, their names), or "".
+ */
+export function replacementCost(item, effects=[]) {
+  const reasons = rebuildBlockersOf(item).map(b => loc(`Macro.RepairItems.Blocked.${b}`));
+  if ( effects.length ) reasons.push(loc("Macro.RepairItems.OwnEffects", { names: esc(effects.join(", ")) }));
+  if ( !reasons.length ) return "";
+  return ` — ⚠ ${loc("Macro.RepairItems.ReplaceLoses", { reasons: reasons.join(", ") })}`;
 }
 
 /** Waits until dnd5e has cleared these favourites (`_clearFavorites`, not awaited by the deletion), at most `maxMs`. */

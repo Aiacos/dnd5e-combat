@@ -31,6 +31,18 @@ const FAULTS = {
     await FAULTS["delete-item"](doc, itemId);
     throw new Error("faulty repair stopped halfway (test)");
   },
+  // §884: what a check written wrongly would give or lose. Every effect of the item's compendium original copied, whatever it is.
+  "copy-all-effects": async (doc, itemId) => {
+    const item = doc.items.get(itemId), original = await fromUuid(item._source._stats.compendiumSource);
+    await item.createEmbeddedDocuments("ActiveEffect", original.toObject().effects.filter(e => !item.effects.has(e._id)), { keepId: true });
+  },
+  "foreign-power": async (doc, itemId) => doc.items.get(itemId).createEmbeddedDocuments("ActiveEffect", [{ name: "Foreign power (test)", transfer: true,
+    system: { changes: [{ key: "system.traits.di.value", type: "add", value: "fire" }] } }]),
+  "sheet-light": async doc => doc.createEmbeddedDocuments("ActiveEffect", [{ name: "Foreign light (test)",
+    system: { changes: [{ key: "token.light.bright", type: "override", value: "20" }] } }]),
+  "sheet-resistance": async doc => doc.update({ "system.traits.dr.value": [...doc._source.system.traits.dr.value, "cold"] }),
+  "coins": async (doc, itemId) => doc.items.get(itemId).update({ "system.currency.gp": 0 }),
+  "contents": async (doc, itemId) => doc.items.get(itemId).update({ "system.container": null }),
   // An item deleted, then the sheet cannot be read once by the guard after the task.
   "unreadable-after": async (doc, itemId) => { await FAULTS["delete-item"](doc, itemId); unreadable(doc); }
 };
