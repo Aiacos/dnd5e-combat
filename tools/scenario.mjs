@@ -42,6 +42,7 @@ import { pathToFileURL } from "node:url";
 import { connect } from "./lib/connector.mjs";
 import { withoutNoise } from "./lib/console-noise.mjs";
 import { closeLeftoverWindows } from "./lib/leftover-windows.mjs";
+import { pauseFactor, withPauseFactor } from "./lib/pause-factor.mjs";
 import { matches, scenarioMeta } from "./lib/scenario-meta.mjs";
 import { byScene } from "./lib/scenario-order.mjs";
 import { ARENA, ARENE_ABJURATION, ARENE_FRAPPES, ARENE_INVOCATIONS, ARENE_PRIX, ARENE_REFUS, ARENE_SORTS, ARENE_VISION, RESTORED_KEEP } from "./lib/stages.mjs";
@@ -50,6 +51,9 @@ import { CANVAS_READY_SCRIPT, QUIET, QUIET_SCRIPT, TOKENS_DRAWN_SCRIPT, unmet, w
 const MODULE_ID = "dnd5e-combat";
 const TERMINAL = new Set(["done", "missed", "undone"]);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Trial (lib/pause-factor.mjs): fixed pauses shortened while a scenario plays. A green verdict then proves no absence.
+const PAUSE_FACTOR = pauseFactor(process.env.DAS_PAUSE_FACTOR);
+if ( PAUSE_FACTOR !== 1 ) console.log(`⚠ trial: fixed pauses × ${PAUSE_FACTOR} — the checks that something does NOT happen prove nothing in this run`);
 
 /**
  * One line when a wait of the context runs to its timeout, printed whether or not the scenario catches the error it throws next: a
@@ -1193,7 +1197,7 @@ for ( const file of files ) {
         return false;`).catch(() => false);
       console.log(`    player client opened (${Math.round((Date.now() - t0) / 1000)} s${canvasReady ? "" : ", canvas not ready after 30 s"})`);
     }
-    await scenario.run(ctx);
+    await withPauseFactor(PAUSE_FACTOR, () => scenario.run(ctx));
     ownChecks = ctx.checks;
     if ( ctx.failures.length ) for ( const line of await ctx.engineLog() ) console.log(`      · ${line.slice(0, 200)}`);
     const errors = await ctx.clientErrors();
