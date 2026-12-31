@@ -224,8 +224,10 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     if ( r.left || r.notes?.length ) ctx.log(`        left open: ${r.left ?? "nothing"} · ${(r.notes ?? []).join(" | ")}`);
     if ( r.stalled ) return void ctx.expect(false, `${label}: the step « ${r.stalled} » found nothing open (${r.seen.at(-1)}) — ${(r.said ?? []).slice(-6).join(" | ")}`);
     if ( row.paid ) {
+      // Essentials applies nothing by itself: the healing stays on its card.
+      if ( level === "essentials" ) s1.healed = 0;
       const hp = !row.heals ? row.paid.hp : (row.heals === "full") ? Math.max(0, row.paid.hp - s1.healed) : row.paid.hp - s1.healed;
-      if ( row.heals ) ctx.expect(s1.healed > 0, `${label}: the healing is rolled (${s1.healed})`);
+      if ( row.heals && (level !== "essentials") ) ctx.expect(s1.healed > 0, `${label}: the healing is rolled (${s1.healed})`);
       ctx.expect((lost.hp === hp) && (lost.temp === row.paid.temp) && (s1.costCards === (cost ? 1 : 0)),
         `${label}: the cost is paid once (lost ${lost.hp} and ${lost.temp} temporary, expected ${hp} and ${row.paid.temp}; ${s1.costCards} cost card)`);
       ctx.expect(s1.useCards >= 1, `${label}: the use stands (${s1.useCards} card)`);
@@ -240,7 +242,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     ctx.expect(!s1.costCards, `${label}: no cost card in the chat (${s1.costCards})`);
     ctx.expect(!s1.others.length, `${label}: no save asked by the cost (${s1.others.join(" | ") || "none"})`);
     // « Bloodied » follows the Hit Points the GM wrote.
-    if ( row.edit ) s1.statuses = s1.statuses.filter(s => s !== "bloodied");
+    if ( row.edit ) for ( const key of ["statuses", "effects"] ) s1[key] = s1[key].filter(s => !/^bloodied$|^ensanglanté/i.test(s));
     ctx.expect(JSON.stringify([s0.concentration, s0.statuses, s0.effects, s0.death, s0.defeated]) === JSON.stringify([s1.concentration, s1.statuses, s1.effects, s1.death, s1.defeated]),
       `${label}: Concentration, conditions, effects and death saves as before (${s1.concentration.join(", ") || "no Concentration"}; ${s1.statuses.join(", ") || "no condition"})`);
   };
