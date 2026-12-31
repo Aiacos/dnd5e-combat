@@ -37,7 +37,7 @@ export async function creatureStage(ctx, { settings={} }={}) {
   const actors = [];
   ctx.restore(() => k.gm(`const gone = args.actors.filter(id => game.actors.has(id)); if ( gone.length ) await Actor.deleteDocuments(gone); return true;`, { actors }));
   /** `cols`, `rows`: squares from the Mage's own. */
-  const bring = async (pack, id, { cols=8, rows=0, features=["teleport", "fey-step"], disposition }={}) => {
+  const bring = async (pack, id, { cols=8, rows=0, features=["teleport", "fey-step", "mm-balor-teleport"], disposition }={}) => {
     const c = await k.gm(IMPORT, { pack, id, features, disposition, x: home.x + (cols * g), y: home.y + (rows * g) });
     if ( c?.actor ) actors.push(c.actor);
     return c;
