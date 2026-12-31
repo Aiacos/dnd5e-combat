@@ -22,7 +22,7 @@ import { chargedFeet } from "../monsters/variants.mjs";
 import { lightOnToken, inSunlight } from "../vision/illumination.mjs";
 import { inRunningWater } from "../monsters/running-water.mjs";
 import { LIGHT } from "../../core/vision/illumination.mjs";
-import { contentOf, identifierOf, enchantmentSourcesOf, hasClassFeature } from "../content/content.mjs";
+import { contentOf, entryOfIdentifier, identifierOf, enchantmentSourcesOf, hasClassFeature } from "../content/content.mjs";
 import { distanceBetween } from "../turn/turn.mjs";
 import { readUnitFactors } from "../movement/units.mjs";
 import { isWithinRange } from "../../core/movement/units.mjs";
@@ -145,29 +145,51 @@ export function originItemOf(effect) {
 export const ORIGIN_ACTOR_FLAG = "originActor";
 
 /**
- * Arcana lot 9: the flag that keeps, on an effect a consumable placed on an actor, that consumable's identifier and owner
- * (`{ id, actor }`). A potion drunk to its last dose is deleted (`autoDestroy`); once the usage card that kept a copy of it is gone,
- * `originItemOf` finds nothing — `*.hasEffect` still recognises the effect by this flag (Potion of Tirelessness: "magic can't put you
- * to sleep" for 24 hours).
+ * Arcana lot 9: the flag that keeps, on an effect an item placed on an actor, that item's identifier and owner (`{ id, actor }`). A
+ * potion drunk to its last dose is deleted (`autoDestroy`); once the usage card that kept a copy of it is gone, `originItemOf` finds
+ * nothing — `*.hasEffect` still recognises the effect by this flag (Potion of Tirelessness: "magic can't put you to sleep" for 24 hours).
+ * §888: of every item, not only of a consumable — a spell, a feature, a summoned creature's action can leave its sheet too, and the
+ * rules that end its effects must survive it (`originRulesOf`).
  */
 export const ORIGIN_IDENTIFIER_FLAG = "originIdentifier";
 
 /**
  * Arcana lot 9: at the creation of an effect on an actor (`preCreateActiveEffect`, on the client that writes it), the identifier of
- * the consumable it comes from, written on the effect. Other items are left alone: they stay on the sheet. Returns what was written,
- * or null.
+ * the item it comes from, written on the effect. Not on the caster's concentration effect, which does not carry the rules of the
+ * target (§616). Returns what was written, or null.
  * @param {ActiveEffect} effect
  * @returns {{id: string, actor: string|null}|null}
  */
 export function stampOriginIdentifier(effect) {
   if ( (effect?.parent?.documentName !== "Actor") || effect.flags?.[MODULE_ID]?.[ORIGIN_IDENTIFIER_FLAG] ) return null;
-  const item = originItemOf(effect);
-  if ( item?.type !== "consumable" ) return null;
-  const id = identifierOf(item).id;
-  if ( !id ) return null;
-  const value = { id, actor: item.actor?.uuid ?? null };
-  effect.updateSource({ [`flags.${MODULE_ID}.${ORIGIN_IDENTIFIER_FLAG}`]: value });
+  if ( isConcentration(effect) ) return null;
+  const value = originStampOf(originItemOf(effect));
+  if ( value ) effect.updateSource({ [`flags.${MODULE_ID}.${ORIGIN_IDENTIFIER_FLAG}`]: value });
   return value;
+}
+
+/** What `originIdentifier` keeps of an item, or null when the item has no identifier. */
+export function originStampOf(item) {
+  const id = item ? identifierOf(item).id : null;
+  return id ? { id, actor: item.actor?.uuid ?? null } : null;
+}
+
+/**
+ * §888: the content rules of the item an effect comes from, the item gone or not. With the item: its entry, as `contentOf` gives it.
+ * Without it: the entry of the identifier kept on the effect (`originIdentifier`) — module content and world overlay; what the item wrote
+ * in its own flags, or what is read in a monster's text, left with it. An order placed before §888 has no identifier: only Command gives
+ * one. Null when nothing says where the effect comes from.
+ * @param {ActiveEffect} effect
+ * @returns {{item: Item|null, id: string|null, entry: object|null, actor: Actor|null}|null}
+ */
+export function originRulesOf(effect) {
+  const item = originItemOf(effect);
+  if ( item ) return { item, id: identifierOf(item).id, entry: contentOf(item).entry ?? null, actor: item.actor ?? null };
+  const flags = effect?.flags?.[MODULE_ID];
+  const kept = flags?.[ORIGIN_IDENTIFIER_FLAG] ?? (flags?.order ? { id: "command", actor: null } : null);
+  if ( !kept?.id || isConcentration(effect) ) return null;
+  const actor = kept.actor ? fromUuidSync(kept.actor, { strict: false }) : null;
+  return { item: null, id: kept.id, entry: entryOfIdentifier(kept.id), actor: (actor?.documentName === "Actor") ? actor : null };
 }
 
 /**
@@ -363,7 +385,7 @@ function hasEffectFrom(actor, spec, source=null, { bearer=false, summons=false }
     if ( effect.disabled || effect.isSuppressed ) continue;
     if ( effectId && !comesFromItemEffect(effect, effectId) ) continue;
     const item = originItemOf(effect);
-    // Arcana lot 9: a consumable gone with its usage card — its identifier was kept on the effect (`stampOriginIdentifier`).
+    // Arcana lot 9: an item gone (a consumable with its usage card) — its identifier was kept on the effect (`stampOriginIdentifier`).
     if ( !item ) {
       const kept = effect.flags?.[MODULE_ID]?.[ORIGIN_IDENTIFIER_FLAG];
       if ( (kept?.id === identifier) && (!source || (kept.actor === source.uuid)) ) return true;
