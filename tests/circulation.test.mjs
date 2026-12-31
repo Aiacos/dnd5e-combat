@@ -5,7 +5,7 @@
  * Reference: prive/ARCHITECTURE.md, "Règles de circulation".
  */
 import { describe, it, expect } from "vitest";
-import { allFiles, callsIn, code, lineAt, enclosing } from "./source-scan.mjs";
+import { allFiles, callsIn, code, lineAt, enclosing, argsAt } from "./source-scan.mjs";
 
 const FILES = allFiles();
 const key = site => `${site.file}#${site.fn}`;
@@ -181,7 +181,14 @@ const TYPED_DAMAGE_EXCEPTIONS = {
 
 describe("circulation 4 — applyDamage receives typed damage", () => {
   it("any applyDamage of the engine passes a [{ value, type }] list, or is a justified exception", () => {
-    const sites = FILES.filter(f => !/testing/.test(f)).flatMap(file => callsIn(file, /applyDamage/).map(c => {
+    // `applyDamageInOrder(actor, damages, options)` (adapter/health/hp-order.mjs) is the same call in the creature's turn: its
+    // damage is the second argument.
+    const inOrder = file => {
+      const text = code(file);
+      return [...text.matchAll(/(?<![.\w])applyDamageInOrder\(/g)].filter(m => !/function\s+$/.test(text.slice(0, m.index)))
+        .map(m => ({ line: lineAt(text, m.index), fn: enclosing(text, m.index), args: argsAt(text, m.index + m[0].length - 1).replace(/^[^,]*,/, "") }));
+    };
+    const sites = FILES.filter(f => !/testing/.test(f)).flatMap(file => [...callsIn(file, /applyDamage/), ...inOrder(file)].map(c => {
       const first = c.args.trim();
       const ok = first.startsWith("[") || /^(damages|applied)\b/.test(first);
       return { file, line: c.line, fn: c.fn.name, ok, what: `applyDamage(${first.replace(/\s+/g, " ").slice(0, 40)}…)` };
@@ -390,6 +397,47 @@ describe("circulation 11 — a turn of play is keyed by turnKeyOf / turnKeyAt", 
       }
     }
     const { bad, stale } = check(sites, TURN_KEY_EXCEPTIONS);
+    expect(bad).toEqual([]);
+    expect(stale).toEqual([]);
+  });
+});
+
+/* -------------------------------------------- */
+/*  12. One Hit Point application at a time per creature
+/* -------------------------------------------- */
+
+/**
+ * dnd5e's `applyDamage` reads the Hit Points, writes ABSOLUTE values computed from them, then awaits the write; the client's sheet
+ * changes when the server answers. Two applications started together on one creature read the same Hit Points: one is lost (§892,
+ * two traps of 5 damage set off by one arrival: 5 lost instead of 10). An application goes through the creature's order
+ * (adapter/health/hp-order.mjs: `applyDamageInOrder`, or `inHpOrder` around everything that reads the sheet) — as the engine's own
+ * path and the damage a creature takes along with another do. The direct calls below date from before §892; each says what it
+ * can meet. A NEW direct call fails this test: use `applyDamageInOrder`.
+ */
+const DIRECT_HP_EXCEPTIONS = {
+  "adapter/engine/messages.mjs#applyDamageToToken": "inside `inHpOrder`: this call IS the creature's turn",
+  "adapter/health/hp-order.mjs#applyDamageInOrder": "the order itself",
+  "adapter/damage/defenses.mjs#spendHitDiceToHeal": "before §892 — healing on the bearer's own use; meets damage only by chance",
+  "runtime/characters/empower.mjs#empower": "before §892 — healing after a window answered by the biter",
+  "runtime/characters/feats.mjs#offerOverchannel": "before §892 — the caster's own backlash, at the damage roll",
+  "runtime/characters/maneuver-dice.mjs#sweep": "before §892 — after a window answered by the attacker",
+  "runtime/characters/smite.mjs#blastAround": "before §892 — creatures around the target, after their saves",
+  "runtime/characters/smite.mjs#onMissed": "before §892 — half damage on a miss, nothing else is applied to that target then",
+  "runtime/damage/lifesteal.mjs#onApplyDamage": "before §892 — healing of the attacker as its damage lands",
+  "runtime/engine/engine-commands.mjs#COMMANDS": "before §892 — « it drops to 0 HP »: the amount is every Hit Point left, clamped at 0 whatever else lands",
+  "runtime/health/ward.mjs#settleHeldWard": "before §892 — the rest of a held damage, after a reaction window",
+  "runtime/monsters/drain.mjs#drain": "before §892 — healing of the drinker as its damage lands",
+  "runtime/movement/climb.mjs#onFallCard": "before §892 — fall damage, after the fall reactions",
+  "runtime/spells/effect-hit-dice.mjs#offer": "before §892 — healing after a window answered by the caster",
+  "runtime/table/correction.mjs#applyCorrection": "before §892 — the GM's own correction, by hand",
+  "runtime/vision/ethereal.mjs#returnToken": "before §892 — back from the Ethereal Plane on an occupied space"
+};
+
+describe("circulation 12 — a Hit Point application takes the creature's turn (§892)", () => {
+  it("no direct applyDamage outside the creature's order, apart from the calls listed with what they can meet", () => {
+    const sites = FILES.filter(f => !/testing/.test(f)).flatMap(file => callsIn(file, /applyDamage/)
+      .map(c => ({ file, line: c.line, fn: c.fn.name, ok: false, what: "direct applyDamage — use applyDamageInOrder (adapter/health/hp-order.mjs)" })));
+    const { bad, stale } = check(sites, DIRECT_HP_EXCEPTIONS);
     expect(bad).toEqual([]);
     expect(stale).toEqual([]);
   });

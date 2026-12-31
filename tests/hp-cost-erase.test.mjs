@@ -77,6 +77,7 @@ beforeEach(async () => {
   vi.stubGlobal("game", { messages: { has: () => world.exists, get: id => ((id === "card") && world.exists) ? world.cards.gm : undefined,
     contents: [world.cards.author] } });
   vi.stubGlobal("Hooks", { callAll: () => {} });
+  vi.stubGlobal("fromUuidSync", () => actor);   // the cost is applied in the creature's turn (§892)
   vi.stubGlobal("ChatMessage", { implementation: { getSpeaker: () => ({}) } });
   vi.stubGlobal("Roll", class { evaluate() { this.total = COST; return Promise.resolve(this); } toMessage() { world.costCards++; return Promise.resolve({}); } });
   vi.stubGlobal("ui", { notifications: { info: text => world.told.push(text), warn: text => world.told.push(text) } });

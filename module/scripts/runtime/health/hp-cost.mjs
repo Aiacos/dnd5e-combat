@@ -22,6 +22,7 @@ import { hpCostFor, hpCostDamage, costWaits, costDue } from "../../core/health/h
 import { askedAfterPayment, settleFormer, stillOpen } from "../spells/former-concentration.mjs";
 import { route } from "../router.mjs";
 import { log, loc, sleep, waitForDice } from "../shared.mjs";
+import { applyDamageInOrder } from "../../adapter/health/hp-order.mjs";
 
 /** Public hook, on the executor, once the cost is paid: `({ actor, item, activity, total, applied })`. */
 export const HP_COST_HOOK = `${MODULE_ID}.hpCost`;
@@ -178,7 +179,8 @@ async function payCost(message) {
   if ( !cost ) return;
   const before = Number(actor.system?.attributes?.hp?.value ?? 0) + Number(actor.system?.attributes?.hp?.temp ?? 0);
   const { damages, options } = cost;
-  await actor.applyDamage(damages, options);
+  // In the creature's turn (§892): a damage reaching the payer at the same instant counts too.
+  await applyDamageInOrder(actor, damages, options);
   const after = Number(actor.system?.attributes?.hp?.value ?? 0) + Number(actor.system?.attributes?.hp?.temp ?? 0);
   log(`${item.name}: ${actor.name} pays ${roll.total} hit points (${before} → ${after})`);
   Hooks.callAll(HP_COST_HOOK, { actor, item, activity, total: roll.total, applied: before - after });
