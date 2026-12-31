@@ -10,6 +10,7 @@ const world = vi.hoisted(() => ({
 
 vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
   distanceBetween: (a, _b, { posB }={}) => ({ value: Math.abs((posB?.x ?? a._source.x) - a._source.x) / 20 }),
+  displacementOf: (a, to) => Math.abs(to.x - a._source.x) / 20,
   tokenCenter: t => ({ x: t._source.x, y: t._source.y }),
   committedPosition: t => t._source,
   combatantFor: () => null, readBudget: () => ({}), writeBudget: async () => {}, isOwnTurn: () => false
