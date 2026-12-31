@@ -1,7 +1,7 @@
 /**
  * §884: a monster's « Teleport » and a fey spirit's « Fey Step » move the token by themselves, whatever sheet they come from (Monster
  * Manual, Player's Handbook, 2014 and 2024 SRD), on the GM's client and on the player's who owns the creature, with real pointer and key
- * events. For each: the aim opens after the use; Escape and a right click give up and nothing is spent (use, action, card); a click in
+ * events, on its turn (on another's for a legendary action). For each: the aim opens after the use; Escape and a right click give up and nothing is spent (use, action, card); a click in
  * range lands there once, paid once; a space out of range, or out of sight, is refused with its reason, « do it anyway » goes there.
  */
 import { creatureStage } from "../lib/creature-teleport.mjs";
@@ -12,7 +12,7 @@ const PLAYED = [
   { pack: MM, id: "mmBlinkDog000000", cost: "bonus", far: 10, sides: ["gm", "player"] },
   { pack: MM, id: "mmNalfeshnee0000", cost: "action", sides: ["gm"] },
   { pack: PHB, id: "phbmobFeySpirit0", cost: "bonus", far: 8, sides: ["gm", "player"] },
-  { pack: SRD14, id: "6wbasdWWqtXeIAyD", cost: "action", sides: ["gm", "player"] },
+  { pack: SRD14, id: "6wbasdWWqtXeIAyD", cost: "legendary", sides: ["gm", "player"] },
   { pack: SRD14, id: "egsSDYbqoLCelb0J", cost: "action", sides: ["gm"] }
 ];
 /** Read only: the sheets whose rule the engine must give, without playing them. */
@@ -41,7 +41,7 @@ export default {
       const c = await s.bring(pack, id, { rows: -4 });
       if ( c?.missing ) { ctx.log(`${pack} ${id}: not installed`); break; }
       const who = `${side}, ${c.name}`;
-      await s.turn(c);
+      await ((cost === "legendary") ? s.othersTurn(c) : s.turn(c));
       for ( const way of ["escape", "rightclick"] ) {
         const r = await s.use(side, c, [{ do: way, ...aim }]);
         check(r, r.seen[0] === "teleport aim" && !r.costs.length && !r.left, `${who}: ${way === "escape" ? "Escape" : "right click"} during the aim — nothing spent, nothing left open${r.costs.length || r.left || r.error ? ` (${[...r.costs, r.left, r.error].filter(Boolean).join("; ")})` : ""}`);
@@ -57,7 +57,7 @@ export default {
       const r = await s.use(side, c, [{ do: "click", ...aim, at: await s.square(c, -3) }]);
       const text = r.costs.join("; ");
       check(r, (r.jump?.cols === -3) && (r.jump?.rows === 0), `${who}: lands 3 squares away, where it was aimed (${JSON.stringify(r.jump ?? r.error)})`);
-      check(r, /(^|; )1 chat card/.test(text) && s.spent(r, cost), `${who}: one card, one ${cost} spent (${text})`);
+      check(r, /(^|; )1 chat card/.test(text) && ((cost === "legendary") ? !/turn budget/.test(text) : s.spent(r, cost)), `${who}: one card, one ${cost} ${cost === "legendary" ? "action: no Action nor Bonus Action" : ""} spent (${text})`);
       await s.leave(c);
       if ( !far ) continue;
       const d = await s.bring(pack, id, { rows: -4 });

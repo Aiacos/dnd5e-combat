@@ -108,5 +108,7 @@ export async function creatureStage(ctx, { settings={} }={}) {
   const darkness = () => k.gm(`return { regions: canvas.scene.regions.size - args.regions, negative: canvas.scene.lights.filter(l => l.config.negative).length - args.negative };`, base);
   const base = await k.gm(`return { regions: canvas.scene.regions.size, negative: canvas.scene.lights.filter(l => l.config.negative).length };`);
   return { ...k, mage, dummy, home, bring, leave, use, told, square, at, spent, attack, wall, darkness,
-    beside: (t, c) => at(t, c, 1, 0), away: t => k.put(t, dummyHome.x, dummyHome.y), turn: c => k.fight([token(c), dummy]) };
+    beside: (t, c) => at(t, c, 1, 0), away: t => k.put(t, dummyHome.x, dummyHome.y), turn: c => k.fight([token(c), dummy]),
+    /** A legendary action is taken on someone else's turn. */
+    othersTurn: c => k.fight([dummy, token(c)]) };
 }
