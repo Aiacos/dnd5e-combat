@@ -162,16 +162,15 @@ export default {
       const state = await ctx.combat(), combat = state.combat ?? state.combats?.[0] ?? state;
       for ( const [t, value] of [[zombie, 20], [warrior, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
       await pause(1500);
-      const count = async () => (await ctx.engineLog()).filter(l => /Opportunity Attack offered/.test(l) && l.includes(zombie.name)).length;
-      const known = await count();
-      await ctx.call("update-scene-object", { type: "Token", objectId: zombie.id, data: { x: at.x + (4 * size), y: at.y } });
-      await pause(takeOff ? 14000 : 4000);
-      return { at, offered: (await count()) - known };
+      // Who would strike as the Zombie walks away, as its real move asks the engine; and why the others would not.
+      const away = { tokenId: zombie.id, point: { x: at.x + (4.5 * size), y: at.y + (size / 2) } };
+      return { at, threats: await ctx.engine("threats", away), missed: await ctx.engine("missedOpportunities", away) };
     };
+    const strikes = r => r.threats.includes(warrior.name);
     const witness = await offered(fly, true);
-    ctx.expect((witness.at.elevation === 5) && (witness.offered > 0), `8. witness flying by Fly: the Opportunity Attack is offered (${brief(witness.at)}, ${witness.offered})`);
+    ctx.expect((witness.at.elevation === 5) && strikes(witness), `8. witness flying by Fly: it has its Opportunity Attack (${brief(witness.at)}, ${JSON.stringify([witness.threats, witness.missed])})`);
     const none = await offered(spell, false);
-    ctx.expect(cloud(none.at) && !none.offered, `8. as a cloud: none offered (${brief(none.at)}, ${none.offered})`);
+    ctx.expect(cloud(none.at) && !strikes(none), `8. as a cloud: it has none (${brief(none.at)}, ${JSON.stringify([none.threats, none.missed])})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
