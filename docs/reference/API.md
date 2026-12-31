@@ -114,7 +114,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | Chemin | Signature | Fichier | Description |
 |---|---|---|---|
 | `api.content.aliases` | `()` | `content/index.mjs` | Registered aliases: `{ source: { foreign identifier: engine identifier } }`. |
-| `api.content.builtin` | _données (1469 clés)_ |  |  |
+| `api.content.builtin` | _données (1472 clés)_ |  |  |
 | `api.content.facts` | _liste (112)_ |  |  |
 | `api.content.identifierOf` | `(item)` | `adapter/content/content.mjs` | The identifier under which an item is recognized, and where it comes from. §19.9: a premium item without an identifier (Ravenloft) gets one when created on a sheet — dnd5e 6 writes it from the name (documents/item.mjs:1… |
 | `api.content.inspect` | `(actor)` | `adapter/content/content.mjs` | For in-play inspection: what each item of an actor declares, and where from. |
@@ -137,7 +137,7 @@ fonctions (`active`, `reason`…) sont l'état du module. `mcp` : fonctions de t
 | `api.content.register` | `(source, table, { sources={}, aliases={} }={})` | `runtime/content/content.mjs` | Registers another module's content table (see the header). Validated entry by entry like the shipped content. @param {string} source The id of the module that provides it. @param {Record<string, object>} table `{ identi… |
 | `api.content.registered` | `()` | `content/index.mjs` | What is registered: `{ source: [identifiants] }`. |
 | `api.content.set` | `(identifier, entry)` | `adapter/content/content.mjs` | Writes (or removes, with `null`) the entry of an identifier in the world overlay. GM only. |
-| `api.content.shipped` | _données (1469 clés)_ |  |  |
+| `api.content.shipped` | _données (1472 clés)_ |  |  |
 | `api.content.sources` | `()` | `content/index.mjs` | The registered sources: `{ source: { id de document: identifiant } }`. |
 | `api.content.textFingerprint` | `(item)` | `adapter/content/reading.mjs` | The fingerprint of the text a reading of this item would be made from — to tell, without reading anything, that the text a stored draft came from has changed since. "" for an item without text. @param {Item} item @retur… |
 | `api.content.unregister` | `(source)` | `content/index.mjs` | Removes a module's table (and its sources, §277). @returns {boolean} Whether it was registered. |

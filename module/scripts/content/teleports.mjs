@@ -22,5 +22,11 @@ export const TELEPORTS = Object.freeze({
   "travel-along-the-tree": { distance: 60, units: "ft", activity: "4e13OzT2UzbhQICL" },
   // §884, the Balor (SRD 5.2): itself or a willing demon within 10 feet of itself, at the range of the activity. Declared rather than read:
   // its text takes that clause from the activity, which a translation module translates without keeping the English.
-  "mm-balor-teleport": { activity: "dnoRMdFzhUUku26D", mover: { within: 10, units: "ft", subtype: "demon" } }
+  "mm-balor-teleport": { activity: "dnoRMdFzhUUku26D", mover: { within: 10, units: "ft", subtype: "demon" } },
+  // §889: monsters' features read in their English text until then (§461-465), which takes « within… », « to a space… » from the activity's
+  // target or range: translated on a French sheet, without the English being kept. Declared; the distance stays that of the activity.
+  "warp-step": { activity: "xKCUfhoRUHj6f8TE", passengers: { count: 1, within: 5, units: "ft" } },
+  "deathly-teleport": { activity: "zvj61Na7MlcIN2xw", area: "left" },
+  "whirlwind-of-sand": { activity: "EsBmMUQMO4b0g6Yw", area: "arrival" },
+  "pursuit": { activity: "blUXkjLhs9kD2ofo", destination: { near: "creature", within: 10, units: "ft", trigger: true } }
 });
