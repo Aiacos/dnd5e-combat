@@ -3,6 +3,8 @@
  * `openStage(ctx, cast)`: `cast` is label -> { uuid, at: [x, y] in squares, disposition }. Returns null when a creature is missing. The scene and
  * the actors are deleted at the end. Nothing here holds a text of a module: creatures and items are named by their ids.
  */
+import { TOKENS_DRAWN_SCRIPT } from "./waits.mjs";
+
 const MODULE_ID = "dnd5e-combat";
 const G = 100;
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,10 +37,12 @@ const ADD = `
   }
   return { actors, tokens };`;
 
-const CLEAN = `
+const LEAVE = `
   if ( args.active ) await game.scenes.get(args.active)?.activate();
   await game.scenes.get(args.viewed)?.view();
-  await new Promise(r => setTimeout(r, 3000));   // the last writes on its tokens end before the scene goes
+  return true;`;
+
+const CLEAN = `
   await game.scenes.get(args.scene)?.delete();
   const ids = args.actors.filter(id => game.actors.has(id));
   if ( ids.length ) await Actor.implementation.deleteDocuments(ids);
@@ -60,14 +64,20 @@ export async function openStage(ctx, cast) {
   if ( built?.missing ) { ctx.log(`missing from the compendiums: ${built.missing.join(", ")}: not applicable`); return null; }
   if ( !built?.scene ) { ctx.expect(false, "the temporary scene is built"); return null; }
   built.actors = {}; built.tokens = {};
-  ctx.restore(() => gm(CLEAN, { scene: built.scene, viewed: built.viewed, active: built.active, actors: Object.values(built.actors) }));
+  ctx.restore(async () => {
+    await gm(LEAVE, { viewed: built.viewed, active: built.active });
+    // The last writes on its tokens end before the scene goes; it goes whatever happens.
+    await ctx.quiet("last writes on the temporary scene").catch(err => ctx.log(err.message));
+    await gm(CLEAN, { scene: built.scene, actors: Object.values(built.actors) });
+  });
   const list = Object.entries(cast);
   for ( let i = 0; i < list.length; i += 4 ) {
     const added = await gm(ADD, { scene: built.scene, cast: Object.fromEntries(list.slice(i, i + 4)) }, 30000);
     if ( !ctx.expect(!!added?.tokens, `creatures ${i + 1} to ${Math.min(i + 4, list.length)} are placed`) ) return null;
     Object.assign(built.actors, added.actors); Object.assign(built.tokens, added.tokens);
   }
-  await pause(2000);
+  await ctx.until("the stage's tokens are drawn", () => gm(TOKENS_DRAWN_SCRIPT, { ids: Object.values(built.tokens) }), { timeoutMs: 15000 });
+  await ctx.quiet("the stage is set");
   const known = {};
   for ( const [name, t] of Object.entries(built.tokens) ) known[name] = await gm("return canvas.scene.tokens.get(args.t).actor.effects.map(e => e.id);", { t });
   const token = name => ({ id: built.tokens[name], actorId: built.actors[name], name });
@@ -135,7 +145,13 @@ export async function openStage(ctx, cast) {
       return stage.turnOf(names[0]);
     },
     async turnOf(name, { leave=false }={}) {
-      for ( let i = 0; (i < 8) && ((leave && !i) || ((await stage.current()) !== built.tokens[name])); i++ ) { await ctx.nextTurn(); await pause(2200); }
+      // The turns passed on the way: until their follow-ups are written. The turn asked for: a fixed pause, absences are checked there.
+      let now = await stage.current();
+      for ( let i = 0; (i < 8) && ((leave && !i) || (now !== built.tokens[name])); i++ ) {
+        await ctx.nextTurn();
+        now = await stage.current();
+        if ( now === built.tokens[name] ) await pause(2200); else await ctx.quiet("a turn passed on the way");
+      }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
     },
     /** Advantage mode (-1, 0, 1) of the last attack rolled. */
