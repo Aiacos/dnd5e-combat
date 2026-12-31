@@ -31,6 +31,11 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // either; the 2024 entries of those names cite activities the 2014 items do not have. Ids from the issue, not read on disk.
   tcoemerHarmHand0: "tce-hand-of-harm",
   tcoegloGloriousD: "tce-glorious-defense",
+  // §884: the Fey Step of the fey spirits, one mood per sheet (content/fey-step.mjs); the steeds keep "fey-step".
+  "phbelsFumingFeyS.phbaoiFeyStep000": "fey-step-fuming",
+  "phbelsMirthfulFe.phbaoiFeyStep000": "fey-step-mirthful",
+  "phbelsTricksyFey.phbaoiFeyStep000": "fey-step-tricksy",
+  "phbmobFeySpirit0.phbaoiFeyStep000": "fey-step-any-mood",
   // K6 (§327): Monster Manual and Ravenloft abilities whose identifier is that of a PHB rule — the Pirate Captain's Riposte
   // is not the Battle Master maneuver, the Shield Guardian's Protection is not the fighting style, the Oracle Cyclops's Foretelling
   // is not the Diviner's, the Vampire's Misty Escape is not the Warlock invocation, the Giant Spider's Web is not the
@@ -59,6 +64,8 @@ export const SOURCE_IDENTIFIERS = Object.freeze({
   // Fire Aura "each creature" (SRD 5.2), under the shared identifier "fire-aura" ("of its choice": Azers, Salamanders).
   "mmFireElemental0.mmFireAura000000": "mm-fire-aura-each",
   "mmBalor000000000.mmFireAura000000": "mm-balor-fire-aura",
+  // §884: its Teleport may send a willing demon instead (content/teleports.mjs).
+  "mmBalor000000000.mmTeleport000000": "mm-balor-teleport",
   // Bite of the other lycanthropes (SRD 5.2): same clause as the Wereboar's Tusk, under the shared identifier "bite".
   "mmWerebear000000.mmBite0000000000": "mm-werebear-bite",
   "mmWererat0000000.mmBite0000000000": "mm-wererat-bite",

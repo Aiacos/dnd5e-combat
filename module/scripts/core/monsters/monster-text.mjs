@@ -897,8 +897,10 @@ function resolveLookups(html, activity) {
   const template = (typeof activity.template === "object") ? activity.template : {};
   const read = { "range.value": activity.range?.value, "range.units": activity.range?.units, "range.special": activity.range?.special,
     "target.affects.special": activity.target?.special, "target.affects.type": activity.target?.type,
-    "target.template.size": template?.size, "target.template.units": template?.units };
-  return String(html ?? "").replace(/\[\[lookup @(range\.(?:value|units|special)|target\.affects\.(?:special|type)|target\.template\.(?:size|units))\b[^\]]*\]\]/g,
+    "target.template.size": template?.size, "target.template.units": template?.units, "teleport.value": activity.teleport?.value,
+    // dnd5e's own label of a range in feet ("120 feet": the 2014 bestiary).
+    "labels.description.range": ((activity.range?.units === "ft") && activity.range?.value) ? `${activity.range.value} feet` : null };
+  return String(html ?? "").replace(/\[\[lookup @(range\.(?:value|units|special)|target\.affects\.(?:special|type)|target\.template\.(?:size|units)|teleport\.value|labels\.description\.range)\b[^\]]*\]\]/g,
     (whole, path) => ((read[path] ?? "") !== "" ? String(read[path]) : whole));
 }
 
@@ -918,8 +920,11 @@ function resolveLookups(html, activity) {
  * §463: or the ARRIVAL space ("in a 10-foot Emanation originating from it at its destination space", "within 5 feet of its
  * destination space") → `area: "arrival"` (area placed after the jump). NOT read: an attack (the order is not that of
  * the use), "taking creatures it is grappling with it" (who takes the area, grappled creatures carried along?), a
- * constrained destination ("within 5 feet of a creature", "of a second tree"), "of your choice" (mount and rider), "itself
- * or a willing demon" (another creature), the Teleport spell.
+ * constrained destination ("within 5 feet of a creature", "of a second tree"), the Teleport spell.
+ * §884: dnd5e's own "teleport" activity is read like a utility one (its range is a length: the system does not plan it); "along with
+ * any equipment it is wearing or carrying" says nothing more; "itself or a willing creature (demon) within 10 feet" → `mover`;
+ * "along with its rider, to an unoccupied space of your choice" → `passengers.rider`, sight not required (`unseen`); "can
+ * teleport one creature it is grappling" → `passengers.grappled`.
  * @param {string} html
  * @param {Array<{id: string, type?: string, range?: {value?: *, units?: string, special?: string},
  *   template?: boolean|{type?: string, size?: *, units?: string, count?: *},
@@ -940,6 +945,10 @@ export function monsterSelfTeleport(html, activities=[]) {
   const [activity] = activities;
   const text = plainText(resolveLookups(html, activity));
   if ( !text || (segments(text).length > 1) ) return null;
+  if ( ["utility", "teleport"].includes(activity.type) && !activity.template ) {
+    const shared = sharedTeleport(text, activity);
+    if ( shared ) return shared;
+  }
   // §465: a constrained destination — a single utility activity with no template.
   if ( (activity.type === "utility") && !activity.template ) {
     const constrained = constrainedTeleport(text, activity);
@@ -957,8 +966,8 @@ export function monsterSelfTeleport(html, activities=[]) {
     if ( !said || !(size > 0) || (Number(said[1]) !== size) ) return null;
     if ( !["utility", "damage", "save"].includes(activity.type) || /\btaking (?:the )?creatures? (?:it|he|she) is grappling\b/i.test(text) ) return null;
     area = left ? "left" : "arrival";
-  } else if ( activity.type !== "utility" ) return null;
-  const m = text.match(/\b(?:magically )?teleports?(, along with [^,.]*? of its choice within [^,.]*? of it,)? (?:up to (\d+) (?:feet|ft)\.? )?to an unoccupied space (?:it|he|she|they) can see(?: within (\d+) (?:feet|ft))?(?: of (?:itself|himself|herself))?(?=[ ,.]|$)/i);
+  } else if ( !["utility", "teleport"].includes(activity.type) ) return null;
+  const m = text.replace(EQUIPMENT, "").match(/\b(?:magically )?teleports?(, along with [^,.]*? of its choice within [^,.]*? of it,)? (?:up to (\d+) (?:feet|ft)\.? )?to an unoccupied space (?:it|he|she|they) can see(?: within (\d+) (?:feet|ft))?(?: of (?:itself|himself|herself))?(?=[ ,.]|$)/i);
   if ( !m ) return null;
   const range = activity.range ?? {};
   const value = Number(range.value);
@@ -974,8 +983,36 @@ export function monsterSelfTeleport(html, activities=[]) {
     if ( !(within > 0) ) return null;
     rule.passengers = { count: Math.max(1, Number(activity.target?.count) || 1), within, units: "ft" };
   }
+  // §884: "It can teleport one creature it is grappling to an unoccupied space within 5 feet of its destination space."
+  if ( !m[1] && /\bcan teleport one creature (?:it|he|she) is grappling to an unoccupied space within 5 (?:feet|ft)\.? of (?:its|his|her) destination space\b/i.test(text) ) {
+    rule.passengers = { count: 1, grappled: true };
+  }
   if ( area ) rule.area = area;
   return rule;
+}
+
+/** What the 2014 bestiary says of every teleport, and that changes nothing. */
+const EQUIPMENT = /, along with any equipment (?:it|he|she) is wearing or carrying,/i;
+
+/**
+ * §884: a teleport that is not the user's alone —
+ *  - "teleports itself or a willing demon within 10 feet of itself up to 60 feet to an unoccupied space the X can see" (the range of
+ *    the activity is the distance), or the same with dnd5e's "teleport" activity (its range is who can be sent, `teleport.value` the
+ *    distance: the number of the text counts);
+ *  - "The steed teleports, along with its rider, to an unoccupied space of your choice up to 60 feet away from itself".
+ * @returns {object|null}  The `teleport` rule, or null.
+ */
+function sharedTeleport(text, activity) {
+  const range = activity.range ?? {};
+  const reach = distance => ((activity.type === "utility") && LENGTH_UNITS.has(range.units) && (Number(range.value) === distance)) ? {} : { distance, units: "ft" };
+  const sent = text.match(/\bteleports itself or an? willing (creature|demon)(?: (?:it|he|she) can see)? within (\d+) (?:feet|ft)\.?(?: of (?:itself|himself|herself|it|him|her))?,? up to (\d+) (?:feet|ft)\.? to an unoccupied space (?:it|he|she|the [^.]{1,40}?) can see\b/i);
+  if ( sent ) {
+    return { activity: activity.id, ...reach(Number(sent[3])),
+      mover: { within: Number(sent[2]), units: "ft", ...((sent[1].toLowerCase() === "demon") ? { subtype: "demon" } : {}) } };
+  }
+  const ridden = text.match(/\bteleports, along with (?:its|his|her) rider, to an unoccupied space of your choice up to (\d+) (?:feet|ft)\.? away from (?:itself|himself|herself)\b/i);
+  if ( ridden ) return { activity: activity.id, ...reach(Number(ridden[1])), unseen: true, passengers: { count: 1, rider: true } };
+  return null;
 }
 
 /**

@@ -19,5 +19,8 @@ export const TELEPORTS = Object.freeze({
   "boon-of-dimensional-travel": { distance: 30, units: "ft" },
   // C12-d: Travel along the Tree (World Tree 10) — "as a Bonus Action, teleport up to 18 m to an unoccupied space you
   // can see" (the short activity; the long one, 45 m with six passengers, is left to the player).
-  "travel-along-the-tree": { distance: 60, units: "ft", activity: "4e13OzT2UzbhQICL" }
+  "travel-along-the-tree": { distance: 60, units: "ft", activity: "4e13OzT2UzbhQICL" },
+  // §884, the Balor (SRD 5.2): itself or a willing demon within 10 feet of itself, at the range of the activity. Declared rather than read:
+  // its text takes that clause from the activity, which a translation module translates without keeping the English.
+  "mm-balor-teleport": { activity: "dnoRMdFzhUUku26D", mover: { within: 10, units: "ft", subtype: "demon" } }
 });

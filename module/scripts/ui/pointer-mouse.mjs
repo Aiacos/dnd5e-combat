@@ -166,6 +166,13 @@ export function onPointerDown(event) {
     teleportClick(scenePoint(event));
     return;
   }
+  // §884: a right click gives the jump up, like Escape and like every other aim (the core's planning ignores it). A right drag still
+  // pans the map, and a token being dragged to its destination is the core's.
+  if ( tp && corePlanning() && (event.button === 2) && onBoard(event) && !(event.buttons & 1) ) {
+    down = { x: event.clientX, y: event.clientY, button: 2, jump: true };
+    if ( hoveredToken() ) swallow(event);   // no Token HUD under the jump given up
+    return;
+  }
   if ( corePlanning() || placing ) { down = null; return; }
   if ( menu && !menu.contains(event.target) ) closeMenu();
   hideHitChance();
@@ -217,7 +224,12 @@ export function onPointerUp(event) {
   const start = down;
   down = null;
   dropHeldPress();
-  if ( corePlanning() || placing ) return;
+  if ( start?.jump && (event.button === 2) && corePlanning() && currentTeleport()
+    && (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= CLICK_SLOP_PX) ) {
+    canvas.tokens._cancelMovementPlanning();
+    return ui.notifications.info(loc("Visee.Annulee"));
+  }
+  if ( corePlanning() || placing || start?.jump ) return;
   if ( !start || (start.button !== event.button) || !onBoard(event) ) return;
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX ) return;   // it was a drag
   // A long press is the core's ping (500 ms): it is not a movement order.

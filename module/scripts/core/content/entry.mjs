@@ -268,7 +268,8 @@ export function validateEntry(entry, { facts={}, at="" }={}) {
     if ( !ok ) errors.push(`${at}saveAdvantageFrom: { types: [creature types], statuses: [conditions] }`);
   }
   if ( ("zoneLasts" in entry) && !(isObject(entry.zoneLasts) && Number.isFinite(entry.zoneLasts.seconds) && (entry.zoneLasts.seconds > 0)
-    && (Object.keys(entry.zoneLasts).length === 1)) ) errors.push(`${at}zoneLasts: { seconds }`);
+    && (!("until" in entry.zoneLasts) || (entry.zoneLasts.until === "nextTurnEnd"))
+    && Object.keys(entry.zoneLasts).every(k => ["seconds", "until"].includes(k))) ) errors.push(`${at}zoneLasts: { seconds, until? } (until: "nextTurnEnd")`);
   if ( "durationByLevel" in entry ) {
     const d = entry.durationByLevel;
     const ok = Array.isArray(d) && d.length && d.every(t => isObject(t) && Number.isInteger(t.from) && (t.from >= 1) && (t.from <= 9)

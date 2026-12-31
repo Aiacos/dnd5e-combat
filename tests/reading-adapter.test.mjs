@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 describe("readingOf: a translated item's kept original", () => {
-  let readingOf;
+  let readingOf, contentOf, setContentEnabled;
   beforeAll(async () => {
     globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
     globalThis.game = { user: { isGM: true }, users: {}, modules: { get: () => null },
@@ -19,6 +19,7 @@ describe("readingOf: a translated item's kept original", () => {
       String.prototype.slugify = function() { return this.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
     }
     ({ readingOf } = await import("../module/scripts/adapter/content/reading.mjs"));
+    ({ contentOf, setContentEnabled } = await import("../module/scripts/adapter/content/content.mjs"));
   }, 60000);
 
   const item = (original, description) => {
@@ -42,5 +43,30 @@ describe("readingOf: a translated item's kept original", () => {
     expect(r.source).toBe("description");
     expect(r.reading.language.language).toBe("fr");
     expect(r.reading.language.rulesRead).toBe(false);
+  });
+
+  // §884, seen on the bench in French (2026-12-31): the Balor's sentence takes « itself or a willing demon… » from its activity, which a
+  // translation module translates without keeping the English. Its rule is declared for its sheet, whatever the language.
+  it("the Balor's Teleport: the same rule in English and in French; none below Full", () => {
+    const text = "<p>The X teleports [[lookup @target.affects.special activity=dnoRMdFzhUUku26D]] of itself up to [[lookup @range.value activity=dnoRMdFzhUUku26D]] feet to an unoccupied space the X can see.</p>";
+    const teleport = (name, special, creature="mmBalor000000000") => {
+      const it = item(text, "<p>Traduit.</p>");
+      Object.assign(it, { id: "mmTeleport000000", name, uuid: `Actor.${creature}${name}.Item.mmTeleport000000` });
+      it.system.identifier = "teleport";
+      Object.assign(it.actor, { id: "worldActor000001", _stats: { compendiumSource: `Compendium.dnd-monster-manual.actors.Actor.${creature}` } });
+      it.system.activities.set("dnoRMdFzhUUku26D", { id: "dnoRMdFzhUUku26D", type: "utility", activation: { type: "bonus" }, effects: [],
+        range: { value: "60", units: "ft", special: "" }, target: { affects: { type: "willing", count: "1", special } } });
+      return contentOf(it).entry;
+    };
+    const rule = { activity: "dnoRMdFzhUUku26D", mover: { within: 10, units: "ft", subtype: "demon" } };
+    for ( const entry of [teleport("Téléportation", "un démon consentant ou lui-même"), teleport("Teleport", "itself or a willing demon within 10 feet")] ) {
+      expect(entry.teleport).toEqual(rule);
+      expect(entry.magical).toBe(true);
+    }
+    expect(teleport("Autre", "un démon consentant ou lui-même", "someOtherActor01")?.teleport).toBeUndefined();
+    // Below Full (Essentials and Assisted alike: one switch, runtime/engine/levels.mjs `registerLevel`), no rule: dnd5e's card and cost.
+    setContentEnabled(false);
+    try { expect(teleport("Teleport", "itself or a willing demon within 10 feet")).toBeNull(); }
+    finally { setContentEnabled(true); }
   });
 });

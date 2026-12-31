@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1064 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1067 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -212,6 +212,7 @@ la sélection sans rien jouer.
 | `cout-pv` |  |  | hpCost (#276) |
 | `crane-des-morts` |  |  | big / small / none, whoever sets Dead, and a change with the dead already there (DAM-155/156) |
 | `crapaud` |  | §45 | Engloutissement posé par le moteur, acide en fin de tour, libéré à la mort |
+| `creature-teleport` | Arène des refus | §884 | a creature's Teleport or Fey Step: aimed after its use, given up for nothing, refused with a reason, paid once |
 | `critique-par-cible` |  | §545 | deux cibles touchées, une seule Paralysée : seule elle prend les dés du critique |
 | `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
 | `curseurs-remplacables` |  |  | the board's situational cursors read a CSS variable per kind (#417) |
@@ -438,6 +439,7 @@ la sélection sans rien jouer.
 | `fenetre-tir` | Arène des refus | §518 | tirer par une fenêtre, attaque forcée malgré un abri total (§518) |
 | `fenetres-sans-delai` |  | §290 §568 | le MJ voit qui il attend, et force |
 | `feu-gregeois` |  | §49 | En feu, dégâts au début du tour, s'éteindre à terre |
+| `fey-step-moods` | Arène des refus | §884 | Fey Step of the fey spirits: the jump, then the effect of the mood |
 | `file-mj-vide` |  | §568 | the GM queue stays open when empty, faded until hovered |
 | `fin-de-combat` | Arène des refus | §555 | signaux pour les voisins (§555) |
 | `fin-generique-enchantement` |  | §521 | les profils de Gourdin magique restent (#246) |
@@ -990,6 +992,7 @@ la sélection sans rien jouer.
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
 | `tashas-namesakes-2014` |  |  | Tasha's 2014 Hand of Harm and Glorious Defense, told apart from the 2024 features of the same name (issue #518) |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
+| `teleport-companions` | Arène des refus | §884 | a creature's teleport that moves another one: a willing demon, a rider, a grappled creature |
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
 | `tentacules-reussite` |  |  | rien sur une sauvegarde réussie (Manuel et SRD) |

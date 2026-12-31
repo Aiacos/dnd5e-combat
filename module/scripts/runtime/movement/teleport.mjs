@@ -15,6 +15,7 @@ import { LIGHT } from "../../core/vision/illumination.mjs";
 import { teleportReach } from "../../core/movement/movement.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
 import { carryPassengers, choosePassengers } from "./passengers.mjs";
+import { chooseMover } from "./teleport-mover.mjs";
 import { loc, notice, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { occupiedAt } from "../engine/actions.mjs";
@@ -37,7 +38,8 @@ const refusedTeleports = new Map();   // §411: token uuid → `{ to, lines }`, 
  * of the activity used (monster abilities). null: no limit.
  */
 function teleportLimit(activity, scene) {
-  const rule = (activity?.type === "teleport") ? { distance: activity.teleport?.value, units: activity.teleport?.units }
+  // §884: a native activity with no distance of its own (the 2014 sphinxes: the range is the distance) — the content's, as below.
+  const rule = ((activity?.type === "teleport") && Number(activity.teleport?.value)) ? { distance: activity.teleport.value, units: activity.teleport.units }
     : (activity?.item ? teleportReach(contentOf(activity.item).entry?.teleport ?? null, activity.range) : null);
   if ( !rule || !Number.isFinite(Number(rule.distance)) ) return null;
   return lengthIn(Number(rule.distance), rule.units, scene.grid.units);
@@ -95,12 +97,18 @@ export function teleportIssues(activity, doc, to) {
   // §367: "Marche dans l'ombre" — "in Dim Light or Darkness, to a space … also in Dim Light or Darkness".
   const lit = tooBrightFor(activity, doc, { ...center, elevation: to.elevation ?? doc._source.elevation ?? 0 });
   if ( lit ) issues.push({ line: loc(`Teleport.TropEclaire.${lit}`), notice: "Retour.TropEclaire" });
-  const unseen = activity?.item ? contentOf(activity.item).entry?.teleport?.unseen === true : false;
-  if ( !unseen && isVisionAvailable() && (canSeePoint(doc, { ...center, elevation: to.elevation ?? 0 }) === false) ) {
+  const declared = activity?.item ? contentOf(activity.item).entry?.teleport : null;
+  const unseen = declared?.unseen === true;
+  // §884: "itself or a willing demon … to an unoccupied space the balor can see" — the sight of the user of the feature.
+  const viewer = declared?.mover ? (usageTokenFor(activity) ?? doc) : doc;
+  if ( !unseen && isVisionAvailable() && (canSeePoint(viewer, { ...center, elevation: to.elevation ?? 0 }) === false) ) {
     issues.push({ line: loc("Teleport.NonVue"), notice: "Retour.NonVue" });
   }
   return issues;
 }
+
+/** The token that uses the activity. */
+const usageTokenFor = activity => activity?.getUsageToken?.() ?? activity?.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 
 /**
  * §465: is the arrival cell within `within` of a creature the token sees? `trigger`: first the designated targets (the creature
@@ -172,7 +180,7 @@ export function selfTeleportOf(activity) {
   const reach = teleportReach(rule, activity.range) ?? ((rule.destination?.near === "creature") ? { distance: null, units: null } : null);
   if ( !reach ) return null;
   return { native: false, distance: reach.distance, units: reach.units, then: rule.then ?? null, passengers: rule.passengers ?? null,
-    area: rule.area ?? null, after: rule.after ?? null, destination: rule.destination ?? null };
+    mover: rule.mover ?? null, targets: rule.targets ?? null, area: rule.area ?? null, after: rule.after ?? null, destination: rule.destination ?? null };
 }
 
 /**
@@ -248,9 +256,12 @@ export async function teleportTo(activity, token, { x, y }) {
  */
 export async function teleportSelf(activity) {
   const rule = selfTeleportOf(activity);
-  const token = activity?.getUsageToken?.() ?? activity?.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  const user = usageTokenFor(activity);
+  if ( !rule || !user?.object ) return false;
+  // §884: "itself or a willing creature" — who jumps; the question closed gives the teleportation up.
+  const token = await chooseMover(user, rule.mover);
   const object = token?.object ?? null;
-  if ( !rule || !object ) return false;
+  if ( !object ) return false;
   // Its own aiming, kept here: another teleportation launched during this one replaces `teleporting`, and the end of the first
   // set it back to null under the second (issue #108: "Cannot read properties of null (reading 'chosen')").
   const own = teleporting = { token, limit: teleportLimit(activity, token.parent) };

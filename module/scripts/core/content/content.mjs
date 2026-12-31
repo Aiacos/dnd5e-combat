@@ -53,11 +53,19 @@
  *                                               `then`: id of an activity of the item used on arrival (§67 quater);
  *                                               `passengers: { count, within?, units? }` (§264): up to `count` non-hostile
  *                                               creatures within `within` (5 ft) leave with it, placed next to it (Dimension Door);
+ *                                               §884: `rider: true` — who shares its space goes too, unasked, and stays on it (a
+ *                                               steed); `grappled: true` — a creature it grapples, asked, the grapple holds;
+ *                                               `mover: { within, units, subtype? }` (§884): the user or a willing creature within
+ *                                               `within` teleports — asked, the user first ("itself or a willing demon");
+ *                                               `targets: { count, within, units }` (§884): the activity affects creatures chosen after
+ *                                               the jump, near the new space (Fey Step, Mirthful) — no aim before the use;
  *                                               `maxLight: "dim"|"dark"` (§367): departure and arrival no more lit than that
  *                                               (Shadow Step);
  *                                               `area: "left"` (§462): the activity's area is placed automatically around the space
  *                                               left, before the jump, and does not catch its author ("Deathly Teleport");
  *                                               `"arrival"` (§463): around it, once arrived ("Radiant Teleport");
+ *                                               `{ near, units }` (§884): placed with the mouse once arrived, at most `near` from
+ *                                               the new space (Fey Step, Tricksy);
  *                                               `after: "attack"` (§464): offered once the attack is judged, hit or
  *                                               missed, not on use (Claws of the Yugoloth Spirit);
  *                                               `destination: { near, within, units, trigger? }` (§465): the arrival within
@@ -452,9 +460,10 @@
  *                                               without `seconds`: until dispelled; `concentration: false`: dnd5e does not start it
  *                                               (Bestow Curse: 10 min at level 4, 8 h without Concentration at level 5…) —
  *                                               runtime/spells/cantrips.mjs
- *     zoneLasts?: { seconds }              §403: the area of an activity of the item lasts this long (world time), even
+ *     zoneLasts?: { seconds, until? }      §403: the area of an activity of the item lasts this long (world time), even
  *                                               instantaneous, and replays what its triggers say (Symbol: the 18 m sphere, 10
- *                                               minutes)
+ *                                               minutes); `until: "nextTurnEnd"` (§884): in combat, until the end of its
+ *                                               creature's next turn; the seconds count out of combat only
  *     formLock?: true                      §403: in the lasting area, no "transform" activity (Moonbeam: "can't
  *                                               take a different form" — legality issue, runtime/turn/turn.mjs)
  *     formLock?: { worn: true, onAttempt?, forms? }  B09 (§488): while the item is worn (equipped, or on the sheet if it cannot be

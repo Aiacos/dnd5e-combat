@@ -478,7 +478,8 @@ const textCache = new Map();
 const activityShape = a => ({ range: { value: a.range?.value ?? null, units: a.range?.units ?? "", special: a.range?.special ?? "" },
   template: a.target?.template?.type ? { type: a.target.template.type, size: a.target.template.size ?? "", units: a.target.template.units ?? "",
     count: a.target.template.count ?? "" } : false,
-  target: { type: a.target?.affects?.type ?? "", count: a.target?.affects?.count ?? "", special: a.target?.affects?.special ?? "" } });
+  target: { type: a.target?.affects?.type ?? "", count: a.target?.affects?.count ?? "", special: a.target?.affects?.special ?? "" },
+  ...((a.type === "teleport") ? { teleport: { value: a.teleport?.value ?? null, units: a.teleport?.units ?? "" } } : {}) });
 
 function textLayer(item) {
   if ( (item?.actor?.type !== "npc") || (item.type === "spell") ) return null;
