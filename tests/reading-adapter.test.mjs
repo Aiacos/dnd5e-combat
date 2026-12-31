@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { CONTENT_VERSION } from "../module/scripts/core/content/content.mjs";
 
 describe("readingOf: a translated item's kept original", () => {
-  let readingOf, contentOf;
+  let readingOf, contentOf, setContentEnabled;
   beforeAll(async () => {
     globalThis.Hooks ??= { on() {}, once() {}, callAll() {}, call: () => true };
     globalThis.game = { user: { isGM: true }, users: {}, modules: { get: () => null },
@@ -19,7 +19,7 @@ describe("readingOf: a translated item's kept original", () => {
       String.prototype.slugify = function() { return this.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); };
     }
     ({ readingOf } = await import("../module/scripts/adapter/content/reading.mjs"));
-    ({ contentOf } = await import("../module/scripts/adapter/content/content.mjs"));
+    ({ contentOf, setContentEnabled } = await import("../module/scripts/adapter/content/content.mjs"));
   }, 60000);
 
   const item = (original, description) => {
@@ -60,5 +60,9 @@ describe("readingOf: a translated item's kept original", () => {
     expect(demon("translatedDemon1", "un démon consentant ou lui-même", "itself or a willing demon within 10 feet")).toEqual(rule);
     expect(demon("englishDemon0001", "itself or a willing demon within 10 feet", null)).toEqual(rule);
     expect(demon("noOriginalDemon1", "un démon consentant ou lui-même", null)).toBeNull();
+    // Below Full (Essentials and Assisted alike: one switch, runtime/engine/levels.mjs `registerLevel`), no rule: dnd5e's card and cost.
+    setContentEnabled(false);
+    try { expect(demon("englishDemon0001", "itself or a willing demon within 10 feet", null)).toBeNull(); }
+    finally { setContentEnabled(true); }
   });
 });
