@@ -8,7 +8,7 @@
  *  5. the use window closed: no slot, no effect, still walking;
  *  6. two casters on the same creature: the first spell ends, it still flies; the second ends, it lands; an NPC casts on itself;
  *  7. a creature with wings of its own stays in the air at the end; one that climbs goes on climbing;
- *  8. « Climbing and falling » switched off: the mode comes back, the height is left to the GM (dnd5e's Falling).
+ *  8. « Climbing and falling » switched off: the mode comes back, the height is left to the GM, and nobody is marked Falling (§224).
  * Below the « full » automation level the end changes nothing by itself: dnd5e marks the creature Falling.
  */
 import { EFFECT, END, FLY, FLY_2014, GIVE_UP, brief, castSpell, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
@@ -145,7 +145,7 @@ export default {
     await raise(ctx, mage, 5);
     await end("GM");
     s = await see("GM", mage);
-    ctx.expect((s.mode === "walk") && (s.elevation === 5) && s.statuses.includes("falling"), `8. climbing switch off, the spell over: walking, the height left to the GM (${brief(s)})`);
+    ctx.expect((s.mode === "walk") && (s.elevation === 5) && !s.statuses.includes("falling"), `8. climbing switch off, the spell over: walking, the height left to the GM, not Falling (${brief(s)})`);
     await reset();
     await ctx.engine("setting", { key: "climbSystem", value: true });
 
