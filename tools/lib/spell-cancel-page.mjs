@@ -225,6 +225,13 @@ for ( const step of args.steps ?? [] ) {
   } else if ( step.do === "click" ) {
     const p = step.token ? canvas.tokens.get(step.token).center : step.at;
     await hoverAt(p);
+    // The core confirms an area where its preview stands, not where the click lands: told, so that a place refused can be explained.
+    const shape = canvas.regions._placementContext?.preview?.document?.shapes?.at(-1);
+    if ( shape ) {
+      const cells = (at, from) => Math.round(((at - from) / canvas.grid.size) * 100) / 100;
+      out.notes.push("area at (" + cells(shape.x, tok.document._source.x) + ", " + cells(shape.y, tok.document._source.y) + ") squares from the caster's corner, pointer at ("
+        + cells(p.x, tok.document._source.x) + ", " + cells(p.y, tok.document._source.y) + ")");
+    }
     await clickAt(p, 0);
   } else if ( step.do === "rest" ) {
     // The pointer rests on a spot: does the dynamic stack unfold a pile there (ui/stack-unfold.mjs)?
