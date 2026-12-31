@@ -36,7 +36,8 @@ const rendered = () => [...foundry.applications.instances.values()].filter(a => 
 const client = p => canvas.clientCoordinatesFromCanvas(p);
 const mk = (type, at, o={}) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, pointerId: 1, pointerType: "mouse", isPrimary: true, button: -1, buttons: 0, ...o });
 const hoverAt = async p => {
-  view.dispatchEvent(mk("pointermove", { x: 5, y: 5 }));
+  // From the middle, never a corner: within 50 px of an edge the core scrolls the view of an area being placed, away from the point aimed at.
+  view.dispatchEvent(mk("pointermove", { x: window.innerWidth / 2, y: window.innerHeight / 2 }));
   await pause(120);
   const at = client(p);
   view.dispatchEvent(mk("pointermove", at));
