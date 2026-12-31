@@ -79,7 +79,7 @@ export default {
     ctx.expect(uses.length === 2, `2. the Warrior has a weapon and a potion (${uses.map(u => u[0]).join(", ")})`);
     for ( const [name, id, type] of uses ) { const l = await lines(id, type); ctx.expect(!held(l), `2. before the spell, ${name}: not a word about it (${l.join(" | ") || "nothing"})`); }
     await cast("GM", warrior);
-    for ( const [name, id, type] of uses ) { const l = await lines(id, type); ctx.expect(held(l), `2. as a cloud, ${name}: the reason is given (${l.join(" | ") || "nothing"})`); }
+    for ( const [name, id, type] of uses ) { const l = await lines(id, type), objects = l.some(t => /objects|objets/i.test(t)); ctx.expect(held(l) && (objects === (id === potion)), `2. as a cloud, ${name}: its own reason is given (${l.join(" | ") || "nothing"})`); }
 
     // 3. At 0 hit points.
     await ctx.setHp(warrior, 0);

@@ -3,7 +3,7 @@ import { actsFor } from "../../core/engine/requests.mjs";
 import { checkUse, spendUse, refundUse, basicAction, BASIC_ACTION_FLAGS, effectiveCost, addDash } from "../../core/turn/turn.mjs";
 import { rangeIssue, tooClose } from "../../core/movement/range.mjs";
 import { forgetRememberedOffhand, throwableAttackMode, versatileGrip } from "../../core/attack/attack.mjs";
-import { UTILIZE_TYPES, combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
+import { combatantFor, isOwnTurn, readBudget, writeBudget, requestFor, afterUseRestrictionOf, attacksPerAction, rangeOf, reachOf, canBeThrown,
   distanceBetween, usageTokenOf as usageToken, currentTurnKey, movementOf } from "../../adapter/turn/turn.mjs";
 import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../adapter/turn/limits.mjs";
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
@@ -297,8 +297,8 @@ export function useIssues(activity, { cost: forcedCost=null, attackMode=null, re
   // Already forced before `use` (runtime/spells/antimagic.mjs, `useDespiteAntimagic`): no second window.
   const antimagicArea = (!pilot && magicalUse(activity) && !usageConfig?.[MODULE_ID]?.antimagicForced) ? antimagicAround(usageToken(activity)) : null;
   const antimagic = (antimagicArea && (antimagicArea.status || isSpellCast(activity.item))) ? antimagicArea : null;
-  // §269: Gaseous Form — no attack, no spell, no use of the objects carried (the action that ends it remains allowed).
-  const shapeless = ((activity.type === "attack") || isSpellCast(activity.item) || UTILIZE_TYPES.has(activity.item?.type))
+  // §269: Gaseous Form — "the target can neither attack nor cast spells" (the action that ends it remains allowed).
+  const shapeless = ((activity.type === "attack") || isSpellCast(activity.item))
     ? (activity.actor?.effects ?? []).map(e => (!e.disabled && !e.isSuppressed) ? borneItemOf(e) : null)
       .find(item => item && (item !== activity.item) && (contentOf(item).entry?.noAttacksOrSpells === true)) ?? null
     : null;

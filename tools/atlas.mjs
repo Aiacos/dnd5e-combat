@@ -90,7 +90,7 @@ const CATS = {
     "recastCost", "holdsStill"],
   ef: ["effectChanges", "effectWhile", "effectStatuses", "effectThen", "effectsIf", "grantsSpeeds", "grantsResistances", "seesInvisible",
     "revealsInvisible", "levitate", "takesFlight", "blink", "resize", "endsOwnConditions", "endsCurses", "dispel", "potionEffect", "light",
-    "carriedLight", "noReactions", "noActions", "noOpportunityAttacks", "duplicates"],
+    "carriedLight", "noReactions", "noActions", "noOpportunityAttacks", "noObjects", "duplicates"],
   su: ["summon", "placesSummons", "orders"],
   us: ["usageLimits", "actionOrBonus", "grantsAction", "limitedAction", "basicActions", "slotRecovery", "regainOnInitiative", "metamagic",
     "ritualAdept", "extraFirstTurn", "pact", "spellRecall"],

@@ -958,8 +958,8 @@
  *                                               hits, this effect of the item is applied to it ("Shielding Smite")
  *     wardsConditions?: { types?, statuses }     §268: the bearer of an effect of the item is immune to these conditions when they
  *                                               come from a creature of these types, from any source without `types` (Protection from Evil and Good)
- *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can't attack, cast or use objects
- *                                               (Gaseous Form) — a legality issue, the item itself excepted
+ *     noAttacksOrSpells?: true                  §269: the bearer of an effect of the item can neither attack nor cast (Gaseous
+ *                                               Form) — a legality issue, the item itself excepted; `noObjects?: true`: nor use the objects it carries
  *     noTeleport?: true                         the bearer of an effect of the item cannot teleport (Dimensional
  *                                               Shackles): forceable refusal of the teleports that the engine knows
  *     noSpells?: true                           §284: the bearer of an effect of the item can neither cast spells nor take the
