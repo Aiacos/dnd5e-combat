@@ -43,6 +43,7 @@ import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { claimedByNeighbour } from "./click-claim.mjs";
 import { clickAttackTarget, hoverStrike } from "./click-attack.mjs";
+import { endDeafHover } from "./stale-hover.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -792,9 +793,10 @@ export const onPointerMove = foundry.utils.throttle(event => {
 
 /** Alt or Ctrl pressed or released without moving the mouse: the displayed chance follows (after Foundry has noted the key). */
 export let lastPointer = null;
-/** The last mouse movement, to replay the hover when a key changes (`onModifierKey`). */
+/** The last mouse movement, to replay the hover when a key changes (`onModifierKey`); and no hover left behind by a placement (#532). */
 export function trackPointer(event) {
   lastPointer = event;
+  if ( onBoard(event) ) endDeafHover(canvas.tokens, event);
 }
 
 /**

@@ -123,6 +123,8 @@ export default {
     await ctx.removeEffectsFrom(bearer, "death-armor");
     for ( let i = 0; (i < 8) && (await carried()); i++ ) { await script(`const a = canvas.tokens.get(args.t).actor; for ( const e of a.effects.filter(e => String(e.origin ?? "").includes(args.item)) ) await e.delete(); return true;`, { t: bearer.id, item: armorId }); await pause(500); }
     ctx.expect((await carried()) === 0, "the effect is removed");
+    // One Death Saving Throw per turn (PR #517): the first one counted for the turn the bearer had last; this one needs a new turn of theirs.
+    ctx.expect(await fight.turnOf(bearer), "the bearer's own turn, for a new death saving throw");
     save = await deathSave();
     ctx.log(`death save without the effect: ${JSON.stringify(save)}`);
     ctx.expect(!!save && (save.mode !== 1) && (save.hasAdvantage !== true) && (save.dice !== 2), `without the effect: a normal death saving throw (${JSON.stringify(save)})`);
