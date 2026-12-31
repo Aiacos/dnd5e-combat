@@ -23,7 +23,10 @@ export const READ = `
     source: canvas.tokens.get(args.t).light?.active ?? false, hp: a.system.attributes.hp.value, statuses: [...a.statuses].sort(),
     effects: a.effects.filter(e => e.active).map(e => e.name).sort(), concentrating: a.concentration.effects.size };`;
 
-/** Casts an item of the token on targets, as the caster's client does; `args`: `t`, `item`, `on` (token ids), `activity` (an id, or the first). */
+/**
+ * Casts an item of the token on targets, as the caster's client does; `args`: `t`, `item`, `on` (token ids), `activity` (an id, or the first).
+ * The effect lands a few seconds after the use: waited for on every target (12 s at most), then `wait` ms for what follows it.
+ */
 export const CAST = `
   if ( args.scene && (canvas.scene?.id !== args.scene) ) { await game.scenes.get(args.scene)?.view(); await new Promise(r => setTimeout(r, 3000)); }
   const doc = canvas.tokens.get(args.t)?.document;
@@ -34,11 +37,16 @@ export const CAST = `
   canvas.tokens.get(args.t).control({ releaseOthers: true });
   canvas.tokens.setTargets(args.on ?? []);
   const activity = args.activity ? item.system.activities.get(args.activity) : item.system.activities.contents[0];
+  const bearers = (args.on?.length ? args.on : [args.t]).map(id => canvas.tokens.get(id).actor).map(a => ({ a, known: new Set(a.effects.map(e => e.id)) }));
+  const landed = ({ a, known }) => a.effects.some(e => !known.has(e.id) && e.active && !e.statuses.has("concentrating"));
   const used = activity.use({ "dnd5e-combat": { confirmed: true, autoReact: "none" } }, { configure: false });
   const r = await Promise.race([used.then(r => ({ ok: !!r }), err => ({ error: err.message })), new Promise(r => setTimeout(() => r({ slow: true }), 8000))]);
-  await new Promise(r => setTimeout(r, args.wait ?? 2500));
+  const from = Date.now();
+  while ( !bearers.every(landed) && (Date.now() - from < 12000) ) await new Promise(r => setTimeout(r, 200));
+  const after = Date.now() - from;
+  await new Promise(r => setTimeout(r, args.wait ?? 2000));
   canvas.tokens.setTargets([]);
-  return r;`;
+  return { ...r, landed: bearers.every(landed), after };`;
 
 /** Ends the concentration of a token's creature, as its owner does (body of a script; `args.t`). */
 export const END = `const a = canvas.tokens.get(args.t).actor;
