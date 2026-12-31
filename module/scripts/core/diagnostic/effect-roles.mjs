@@ -88,7 +88,8 @@ export function sameText(own, originals) {
  *  - `left`: "choice" (one power among several, or one that comes with the item's use), "elsewhere" (the item does not come from this
  *    official item: another edition, a homebrew item with the same identifier, another variant), "text" (its text is no longer the
  *    official one, and the effect gives a resistance, a language, a light…).
- * An inert effect nothing on the item uses is of no use: left out without a word.
+ * An inert effect that only an activity uses (an enchantment profile, a template) is of no use on an item without that activity: left out
+ * without a word.
  * @param {object} item       The sheet's item (source data).
  * @param {object} reference  The official item (source data).
  * @param {{ own: boolean, text: boolean, cited?: Iterable<string> }} facts  `own`: the item comes from this official item; `text`: its text is
@@ -99,13 +100,14 @@ export function copyPlan(item, reference, { own, text, cited=[] }) {
   const have = new Set((item?.effects ?? []).map(e => e._id));
   const asleep = ridersOf(item).effect;
   const used = new Set([...usedEffectIds(item), ...cited]);
+  const byActivity = usedEffectIds(reference);
   const copy = [], left = [];
   for ( const effect of reference?.effects ?? [] ) {
     if ( have.has(effect._id) ) continue;
     const role = effectRole(reference, effect);
     if ( asleep.has(effect._id) ) copy.push({ effect, passive: false });
     else if ( (role === "rider") && isAwake(effect) ) left.push({ effect, reason: "choice" });
-    else if ( role !== "passive" ) { if ( own || used.has(effect._id) ) copy.push({ effect, passive: false }); }
+    else if ( role !== "passive" ) { if ( used.has(effect._id) || (own && !byActivity.has(effect._id)) ) copy.push({ effect, passive: false }); }
     else if ( !own ) left.push({ effect, reason: "elsewhere" });
     else if ( !text && givesSensitive(effect) ) left.push({ effect, reason: "text" });
     else copy.push({ effect, passive: true });

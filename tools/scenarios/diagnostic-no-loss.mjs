@@ -9,8 +9,8 @@
  *  - Walloping Ammunition (Dungeon Master's Guide, enchantment effect) without its effect, edited by hand, equipped, attuned, not
  *    identified, 17 of them, inside a Backpack that holds a Rope too, a favourite.
  * Two passes, each on a fresh copy of that sheet, every repair of every check limited to it:
- *  1. as the window ticks them, default options: nothing on the sheet changes but the Midi flags; the preview names the replacement
- *     option, and the missing enchantment, listed but not ticked (§884: a repair that gives a power back is the GM's to tick);
+ *  1. as the window ticks them, default options: nothing on the sheet changes but the Midi flags and the missing enchantment (the
+ *     ammunition keeps its id and every field); the preview names the replacement option;
  *  2. everything ticked, options on (« Replace with the official version »): only the Longsword and Fire Bolt are replaced (same id, the
  *     state the replacement keeps), the ammunition is rebuilt with every field, everything else on the sheet unchanged, favourites kept.
  * Plus: a subclass under its pre-3.0.0 identifier, cited by a formula: listed, with its warning, not ticked.
@@ -199,14 +199,16 @@ export default {
     ctx.expect(/Replace with the official version|Remplacer par la version officielle/.test(midi?.text ?? ""),
       "pass 1: the preview names what the replacement option would do");
     const effects = mine.find(t => t.check === "item-effects");
-    ctx.expect(!!effects?.fixable && !effects.preselect && /same id|même id/.test(effects?.text ?? ""), `pass 1: item-effects lists the ammunition, not ticked, to be rebuilt under the same id (${effects?.text ?? "—"})`);
+    ctx.expect(!!effects?.preselect && /same id|même id/.test(effects?.text ?? ""), `pass 1: item-effects lists the ammunition, ticked, rebuilt under the same id (${effects?.text ?? "—"})`);
     const r1 = await api("diagnosticRepair", { roots: [root1], preselected: true });
     if ( r1.backup?.uuid ) backups.push(r1.backup.uuid);
     ctx.log(`pass 1: repair — ${(r1.results ?? []).map(r => `${r.ok ? "ok" : "FAILED"} [${r.check}] ${r.line}`).join(" | ")}`);
     ctx.expect((r1.results ?? []).length && r1.results.every(r => r.ok), "pass 1: every repair succeeds");
     await new Promise(resolve => setTimeout(resolve, 1500));
     const after1 = await snap(one.actorId);
-    compare("pass 1", before1, after1);
+    compare("pass 1", before1, after1, { rebuilt: [one.ammoId] });
+    const ammo1 = after1?.items.find(i => i.id === one.ammoId);
+    ctx.expect(one.ammoEffects.every(e => ammo1?.effects.includes(e)), `pass 1: the ammunition has its enchantment (${ammo1?.effects ?? "—"})`);
     ctx.expect(!after1?.items.some(i => i.midi.length), "pass 1: no Midi or DAE flag left on the items");
 
     // 2. Everything ticked, options on.

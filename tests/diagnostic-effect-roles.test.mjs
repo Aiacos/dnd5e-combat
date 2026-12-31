@@ -42,8 +42,8 @@ describe("roles", () => {
 describe("copyPlan", () => {
   it("own original: the power, never the choices", () => {
     const plan = copyPlan(bare(), mail(), { own: true, text: true });
-    expect(ids(plan)).toEqual(["ench", "ac"]);
-    expect(plan.copy.map(c => c.passive)).toEqual([false, true]);
+    expect(ids(plan)).toEqual(["ac"]);   // the enchantment profile is of no use without its activity
+    expect(plan.copy.map(c => c.passive)).toEqual([true]);
     expect(plan.left.map(l => `${l.effect._id} ${l.reason}`)).toEqual(["fire choice", "cold choice", "acid choice"]);
   });
   it("own original, and the item still has the activity that puts them to sleep: all of them", () => {
@@ -66,7 +66,7 @@ describe("copyPlan", () => {
     expect(plan.left[0].reason).toBe("text");
   });
   it("never what the item already has", () => {
-    expect(ids(copyPlan(bare({ effects: [effect("ac")] }), mail(), { own: true, text: true }))).toEqual(["ench"]);
+    expect(ids(copyPlan(bare({ effects: [effect("ac")] }), mail(), { own: true, text: true }))).toEqual([]);
   });
 });
 
@@ -137,6 +137,17 @@ describe("what older repairs left", () => {
     const bag = (id, gp) => ({ _id: id, name: id, type: "container", system: { currency: { gp, sp: 0 } } });
     expect(emptiedContainers([bag("a", 200), bag("b", 5), bag("c", 0), bag("d", 9)], [bag("a", 0), bag("b", 2), bag("c", 0)]))
       .toEqual([{ id: "a", name: "a", currency: { gp: 200 } }]);
+  });
+});
+
+describe("a dormant effect of the item's own original", () => {
+  const off = { transfer: true, disabled: true, type: "enchantment" };
+  it("is copied when the item can use it, or when no activity is what uses it", () => {
+    const reference = { system: { activities: { a: { effects: [{ _id: "profile" }] } } }, effects: [effect("profile", null, null, off), effect("toggle", DR, "fire", { disabled: true })] };
+    const facts = { own: true, text: true };
+    expect(ids(copyPlan(bare(), reference, facts))).toEqual(["toggle"]);
+    expect(ids(copyPlan(bare({ system: reference.system }), reference, facts))).toEqual(["profile", "toggle"]);
+    expect(ids(copyPlan(bare(), reference, { ...facts, cited: ["profile"] }))).toEqual(["profile", "toggle"]);
   });
 });
 

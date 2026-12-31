@@ -256,7 +256,7 @@ la sélection sans rien jouer.
 | `diagnostic-lost-templates` |  |  | lost effect templates (V14 expiry): reset, put back from the original, nothing lost, applies again |
 | `diagnostic-monde` |  | §177 §203 | whole world in French: analysis, repair, new analysis empty, exact restore |
 | `diagnostic-no-loss-paths` |  | §729 | a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership |
-| `diagnostic-no-loss` |  | §884 | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
+| `diagnostic-no-loss` |  |  | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
 | `diagnostic-phb3` |  | §438 | sous-classes et objets du Manuel des joueurs 3.0.0 |
 | `diagnostic-repairs-harmless-fr` |  | §884 | the same with the French translation: no power given, no container emptied |
 | `diagnostic-repairs-harmless` |  | §884 | no repair gives a sheet a power its items do not give, nor empties a container |

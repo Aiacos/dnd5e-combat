@@ -9,7 +9,7 @@
 import { esc, loc } from "../shared.mjs";
 import { rootOf } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
-import { powerText } from "./powers.mjs";
+import { markGiven, powerText } from "./powers.mjs";
 import { applyDataFixes, correctedData, dataFixPlanOf } from "../../adapter/content/data-fixes.mjs";
 import { newPowers, splitPlan } from "../../core/diagnostic/new-powers.mjs";
 
@@ -32,7 +32,9 @@ export function dataFixTasks(items, whereOf) {
     apply: async () => {
       const item = fresh(scanned);
       const now = partsOf(item)?.[part];
-      if ( now?.fields.length ) await applyDataFixes(item, now);
+      if ( !now?.fields.length ) return text;
+      await applyDataFixes(item, now);
+      await markGiven(item, now.create.map(e => e._id));
       return text;
     } });
   for ( const scanned of items ) {

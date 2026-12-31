@@ -12,7 +12,7 @@ import { rootOf } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
 import { rebuildBlockersOf, rebuildItem } from "./rebuild.mjs";
 import { referenceReader } from "./reference.mjs";
-import { powerText } from "./powers.mjs";
+import { markGiven, powerText } from "./powers.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
 import { missingCitedIds, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
@@ -48,6 +48,7 @@ async function copyEffects(item, effects) {
   await item.createEmbeddedDocuments("ActiveEffect", effects, { keepId: true });
   const refused = effects.filter(e => !item.effects.has(e._id));
   if ( refused.length ) throw new Error(t("EffectsRefused", { names: namesOf(refused) }));
+  await markGiven(item, effects.map(e => e._id));
 }
 
 export const phbEffectsCheck = {
@@ -141,6 +142,7 @@ export const itemEffectsCheck = {
           const now = rebuildBlockersOf(item);
           if ( now.length ) throw new Error(blockedText(now));
           await rebuildItem(item, withRiderFlags(rebuiltWithEffects(item.toObject(), effects)));
+          await markGiven(item, effects.map(e => e._id));
           return t("LineRebuilt", { where, names });
         } });
     }

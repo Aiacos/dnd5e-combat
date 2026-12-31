@@ -12,8 +12,11 @@
  *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points.
  * Then, each time with the whole sheet read before and after (source data and the resistances, immunities, vulnerabilities, languages and
  * light at work):
+ * Not counted as a difference: how dnd5e stores the same thing when it writes (an empty list or object, a number kept as text, the name of
+ * an unidentified item it fills in when there was none).
  *  1. the repairs as the window ticks them: the lines that give a power are listed, say what they would add and are not ticked (owner's
- *     decision, 2026-12-31); « Repair » without touching a box changes nothing but the Midi flags;
+ *     decision, 2026-12-31); « Repair » without touching a box changes nothing but the Midi flags and the dormant
+ *     enchantment put back on the ammunition;
  *  2. everything ticked, options on: the Cloak's bonus and what the options announce; no power on the others, coins and contents kept;
  *  3. the same again: nothing changes any more;
  *  4. the backup of pass 2 restored: the sheet is the one before pass 2, field for field, source links included;
@@ -105,6 +108,12 @@ return { sheet: src, items, powers: { dr: list(t.dr), di: list(t.di), dv: list(t
 function differences(x, y, path="", out=[]) {
   if ( JSON.stringify(x) === JSON.stringify(y) ) return out;
   const branch = v => v && (typeof v === "object");
+  const empty = v => (v === undefined) || (branch(v) && Object.values(v).every(empty));
+  if ( empty(x) && empty(y) ) return out;
+  if ( branch(x) && (y === undefined) ) y = {};
+  if ( branch(y) && (x === undefined) && /flags(\/dnd5e)?$|unidentified$/.test(path) ) x = {};
+  if ( !branch(x) && !branch(y) && (x !== undefined) && (y !== undefined) && (String(x) === String(y)) ) return out;
+  if ( (x === undefined) && path.endsWith("/unidentified/name") ) return out;
   if ( !branch(x) || !branch(y) ) { out.push(`${path}: ${String(JSON.stringify(x)).slice(0, 70)} → ${String(JSON.stringify(y)).slice(0, 70)}`); return out; }
   for ( const k of new Set([...Object.keys(x), ...Object.keys(y)]) ) differences(x[k], y[k], path ? `${path}/${k}` : k, out);
   return out;
@@ -155,7 +164,9 @@ export async function play(ctx, { lang="" }={}) {
   samePowers("as ticked", start, one);
   const given = ["cloak", "rod"].filter(k => ids[k] && one.items[ids[k]]?.effects?.length);
   ctx.expect(!given.length && one.ac === start.ac, `as ticked: the sheet stays without these powers (AC ${start.ac} → ${one.ac}${given.length ? `, ${given.join(", ")}` : ""})`);
-  const changed = differences(start, one).filter(d => !midiFlag(d));
+  const changed = differences(start, one).filter(d => !midiFlag(d) && !d.startsWith(`items/${hero.ammoId}/`));
+  const ammo = one.items[hero.ammoId]?.effects ?? [];
+  ctx.expect(ammo.length === 1 && ammo[0].disabled, `as ticked: the ammunition has its enchantment back, dormant (${ammo.map(e => e.name).join(", ") || "none"})`);
   ctx.expect(!changed.length, `as ticked: nothing else on the sheet changes${changed.length ? ` — ${changed.slice(0, 8).join(" ; ")}` : ""}`);
 
   ctx.log("2. Everything ticked, options on");
