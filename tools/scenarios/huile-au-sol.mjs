@@ -57,7 +57,7 @@ export default {
       const used = await ctx.use({ tokenId: mage.id, itemId: id, activityType: "damage", consume: false,
         area: { shape: "rectangle", x: spot.x, y: spot.y, width: g, height: g } });
       if ( used.regionId ) regions.push(used.regionId);
-      await pause(1800);
+      if ( used.regionId ) await ctx.until("the engine knows the puddle", () => zoneState(used.regionId));
       return used.regionId ?? null;
     };
 
@@ -79,11 +79,11 @@ export default {
     await part("Puddle + fire damage (a), out of combat", async () => {
       const id = await spread();
       if ( !ctx.expect(!!id, "puddle set") ) return;
+      await pause(1800);   // it must NOT ignite by itself
       const z = await zoneState(id);
       ctx.expect(!!z && !z.burning, `the puddle stays on the ground without burning (${z ? "present" : "absent"})`);
       await ctx.engine("hurt", { tokenId: zombi.id, amount: 1, type: "fire" });
-      await pause(1500);
-      const lit = await zoneState(id);
+      const lit = await ctx.until("the puddle burns", async () => { const s = await zoneState(id); return s?.burning && s; });
       if ( !ctx.expect(!!lit?.burning, "the Zombi, in the puddle, takes fire damage: it ignites") ) return;
       // Out of combat, each entry burns (exit to the south: the cell to the east is often taken in the arena).
       await ctx.call("move-token", { tokenId: zombi.id, x: home.x, y: home.y + g });
@@ -92,7 +92,7 @@ export default {
       await ctx.call("move-token", { tokenId: zombi.id, x: home.x, y: home.y, action: "walk" });
       await pause(2500);
       ctx.expect((hp - (await ctx.hp(zombi))) === 5, `entering the burning oil: ${hp - (await ctx.hp(zombi))} damage (expected 5)`);
-      await pause(11000);
+      await ctx.until("the fire out, 12 seconds after it was lit", async () => !(await zoneState(id)), { timeoutMs: 11000, stepMs: 400 });
       ctx.expect(!(await zoneState(id)), "out of combat, the fire goes out after 12 seconds (area removed)");
     });
 
@@ -104,7 +104,7 @@ export default {
         area: { shape: "circle", x: spot.x + (g / 2), y: spot.y + (g / 2), radius: g * 0.6 } });
       if ( used.regionId ) regions.push(used.regionId);
       if ( used.usageMessageId ) await ctx.settle(used.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-      await pause(1500);
+      await ctx.until("the puddle burns", async () => (await zoneState(id))?.burning);
       ctx.expect(!!(await zoneState(id))?.burning, "a fire area placed on the puddle ignites it");
     });
 
@@ -150,10 +150,13 @@ export default {
       const lit = await flammable({ ignite: true, regionId: id });
       if ( !ctx.expect(lit.lit === true, "lit") ) return;
       const next = async () => { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(3500); };
+      const pass = async () => { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await ctx.quiet("a turn passed"); };
       const hp = await ctx.hp(zombi);
-      await next();   // end of the Magicien's turn (round 1)
-      await next();   // end of the Zombi's turn: burns
-      await next();   // end of the Magicien's turn (round 2)
+      await pass();   // end of the Magicien's turn (round 1)
+      await pass();   // end of the Zombi's turn: burns
+      await ctx.until("the Zombi burned at the end of its turn", async () => (await ctx.hp(zombi)) < hp);
+      await pass();   // end of the Magicien's turn (round 2)
+      // Fixed from here: the exact total also says that nothing burned twice.
       await next();   // end of the Zombi's turn: burns
       ctx.expect((hp - (await ctx.hp(zombi))) === 10, `two ends of turn in the burning oil: ${hp - (await ctx.hp(zombi))} damage (expected 10)`);
       ctx.expect(!!(await zoneState(id))?.burning, "still on fire on the Magicien's turn, two rounds after the lighting");
@@ -187,7 +190,8 @@ export default {
       await next();   // start of the Zombi's turn: 2d4
       const lost = hp - (await ctx.hp(zombi));
       ctx.expect((lost >= 2) && (lost <= 8), `start of turn in the burning web: ${lost} damage (2d4)`);
-      await next();   // end of the Zombi's turn
+      await ctx.call("next-turn", { combatId: ctx.ownCombat });   // end of the Zombi's turn
+      await ctx.quiet("a turn passed");
       await next();   // end of the Wizard's turn (round 2): burned out
       ctx.expect(!(await zoneState(id)), "the web has burned (area removed)");
       const still = (await ctx.effects(zombi)).some(e => (e.statuses ?? []).includes("restrained"));
