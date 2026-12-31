@@ -532,6 +532,23 @@ export function distanceBetween(a, b, { posA, posB }={}) {
 }
 
 /**
+ * §891: how far a token goes when it is set down elsewhere, in the grid's unit: from one square of its space to the same square of its
+ * new space, the change of height included. "Teleports up to 30 feet" is this distance; "a space within 30 feet of it" is
+ * `distanceBetween`, nearest square to nearest square, which for a creature w squares wide is w - 1 squares less.
+ * Without a grid or on hexagons, both take the centre of the space, so they agree on the flat.
+ * @param {TokenDocument} token
+ * @param {{x: number, y: number, elevation?: number}} to  Top-left corner of the arrival.
+ * @returns {number}
+ */
+export function displacementOf(token, to) {
+  const from = committedPosition(token);
+  const [a] = occupiedCenters(token, from);
+  const [b] = occupiedCenters(token, { ...from, x: to.x, y: to.y });
+  const rise = Math.abs((to.elevation ?? from.elevation ?? 0) - (from.elevation ?? 0));
+  return token.parent.grid.measurePath([{ x: a.x, y: a.y, elevation: 0 }, { x: b.x, y: b.y, elevation: rise }]).distance;
+}
+
+/**
  * The movement history of a token's turn, split into spent and teleported (`blink`, `displace`: actions
  * that the core marks `teleport`, CONFIG.Token.movement.actions; the core nevertheless measures a `blink` as a step).
  * @returns {{spent: number, excluded: number}}
