@@ -98,6 +98,7 @@ return true;`;
 
 export default {
   name: "diagnostic-no-loss-paths — a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership",
+  covers: ["module/scripts/runtime/diagnostic/", "module/scripts/core/diagnostic/"],
 
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 300000 });
