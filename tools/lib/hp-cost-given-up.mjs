@@ -17,8 +17,9 @@ const COSTLY = { "fire-bolt": "necrotic", "misty-step": null, "summon-beast": nu
 /** What the use left behind, read on the GM's client. */
 const STATE = String.raw`
 const t = canvas.scene.tokens.get(args.token), a = t.actor, hp = a.system.attributes.hp;
-const since = args.since ? game.messages.contents.findIndex(m => m.id === args.since) : -1;
-const recent = game.messages.contents.slice(since + 1);
+// The cards of before the row, by id: a card taken as a landmark may be erased since.
+if ( args.mark ) globalThis.__dasCards = new Set(game.messages.map(m => m.id));
+const recent = game.messages.contents.filter(m => !globalThis.__dasCards.has(m.id));
 const text = m => (m.type + ": " + (m.flavor || m.content || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).slice(0, 90);
 return { hp: hp.value, temp: hp.temp ?? 0, statuses: [...a.statuses].sort(), effects: a.effects.map(e => e.name).sort(),
   concentration: [...(a.concentration?.effects ?? [])].map(e => e.name).sort(),
@@ -67,7 +68,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   // The level the client runs at, read before anything is written: `hpCost` belongs to Full, below it no use costs Hit Points.
   const level = (await ctx.call("run-script", { waitMs: 8000, code: `return game.modules.get("dnd5e-combat").api.level();` }))?.result ?? "full";
   const cost = ["full", "cinematic"].includes(level) ? COST : 0;
-  const k = await setUp(ctx, ["Mage des refus", "Mannequin des refus"], { settings: { automationLevel: level, reactionPrompts: "off", autoRollAttackPlayers: false, autoRollAttackNpc: false } });
+  const k = await setUp(ctx, ["Mage des refus", "Mannequin des refus"], { settings: { automationLevel: level, reactionPrompts: "off", autoRollAttackPlayers: false, autoRollAttackNpc: false, damageFlow: "auto" } });
   if ( !k ) return;
   ctx.log(`automation level: ${level} — a use of the table costs ${cost} Hit Points`);
   const [mage, dummy] = k.tokens;
@@ -109,11 +110,13 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   await pause(1500);
   const base = await k.gm(`const t = canvas.scene.tokens.get(args.token); const c = game.combat.combatants.find(x => x.tokenId === t.id); const a = t.actor;
     return { budget: c.getFlag("dnd5e-combat", "turn") ?? null, hp: a.system.attributes.hp.value, temp: a.system.attributes.hp.temp ?? 0,
-      regions: canvas.scene.regions.map(r => r.id), tokens: canvas.scene.tokens.map(x => x.id), effects: a.effects.map(e => e.name), dr: [...(a.system.traits?.dr?.value ?? [])] };`, { token: mage.id });
+      regions: canvas.scene.regions.map(r => r.id), tokens: canvas.scene.tokens.map(x => x.id), effects: a.effects.map(e => e.name), dr: [...(a._source.system.traits?.dr?.value ?? [])] };`, { token: mage.id });
+  // The Mage resists Necrotic damage on its own sheet: taken off, so that the rows « Resistance » are the only ones reduced.
+  const plain = base.dr.filter(t => t !== "necrotic");
   const dummyHp = await ctx.hp(dummy);
-  const tidy = () => k.gm(TIDY, { token: mage.id, effects: base.effects, hp: base.hp, temp: base.temp, dr: base.dr });
+  const tidy = (dr=plain) => k.gm(TIDY, { token: mage.id, effects: base.effects, hp: base.hp, temp: base.temp, dr });
   const reset = (hp, keep=null) => k.gm(RESET, { token: mage.id, keep, regions: base.regions, tokens: base.tokens, effects: null, slots: SLOTS, budget: base.budget, hp });
-  ctx.restore(async () => { await tidy().catch(() => {}); await ctx.setHp(dummy, dummyHp).catch(() => {}); });
+  ctx.restore(async () => { await tidy(base.dr).catch(() => {}); await ctx.setHp(dummy, dummyHp).catch(() => {}); });
 
   const write = update => k.gm(`await canvas.scene.tokens.get(args.token).actor.update(args.update); return true;`, { token: mage.id, update });
   const holdBlur = async face => {
@@ -128,7 +131,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   const close = [target, look(roll), { do: "close", on: roll }];
   const throwIt = { do: "roll", on: roll, ms: 12000 };
   const land = { do: "button", on: "window", label: "Land" };
-  const resist = () => write({ "system.traits.dr.value": [...new Set([...base.dr, "necrotic"])] });
+  const resist = () => write({ "system.traits.dr.value": [...plain, "necrotic"] });
   const paid = (hp=cost, temp=0) => ({ hp, temp });
   const forced = Math.min(cost, 2);
 
@@ -151,14 +154,15 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     { id: "edited", where: "the GM writes 20 Hit Points while the window is open, then it is closed", steps: [target, look(roll, 9000), { do: "close", on: roll }], edit: 20 },
     { id: "auto", where: "CONFIRMED (attack rolled without a window)", paid: paid(), alone: true, steps: [target] },
     // The cost is paid first, then the healing lands: none of the two writes loses the other.
-    { id: "heal-full", item: "Cure Wounds", slot: "spell1", where: "on oneself at full Hit Points, CONFIRMED", heals: "full", paid: paid(), settle: 8000, steps: [self, throwIt] },
-    { id: "heal-low", item: "Cure Wounds", slot: "spell1", where: "on oneself at 10 Hit Points, CONFIRMED", heals: "low", hp: 10, paid: paid(), settle: 8000, steps: [self, throwIt] },
+    { id: "heal-full", windowed: true, item: "Cure Wounds", slot: "spell1", where: "on oneself at full Hit Points, CONFIRMED", heals: "full", paid: paid(), settle: 8000, steps: [self, throwIt] },
+    { id: "heal-low", windowed: true, item: "Cure Wounds", slot: "spell1", where: "on oneself at 10 Hit Points, CONFIRMED", heals: "low", hp: 10, paid: paid(), settle: 8000, steps: [self, throwIt] },
     { id: "heal-auto", item: "Cure Wounds", slot: "spell1", where: "on oneself at 10 Hit Points, CONFIRMED (rolled without a window)", heals: "low", hp: 10, alone: true, paid: paid(), settle: 8000, steps: [self] },
-    { id: "heal", item: "Cure Wounds", slot: "spell1", where: "on oneself, window closed", hp: 10, steps: [self, look(roll), { do: "close", on: roll }] },
+    { id: "heal", windowed: true, item: "Cure Wounds", slot: "spell1", where: "on oneself, window closed", hp: 10, steps: [self, look(roll), { do: "close", on: roll }] },
     { id: "misty", item: "Misty Step", slot: "spell2", where: "destination, Escape", steps: [look("teleport aim|aim"), { do: "escape", on: "teleport aim|aim" }] },
-    { id: "misty-done", item: "Misty Step", slot: "spell2", where: "CONFIRMED (arrived)", paid: paid(), steps: [{ do: "click", on: "teleport aim|aim", at: at(-3), ms: 12000 }] },
+    { id: "misty-done", item: "Misty Step", slot: "spell2", where: "CONFIRMED (arrived)", paid: paid(),
+      steps: [look("teleport aim|aim"), { do: "disarm", on: "teleport aim|aim" }, { do: "click", on: "teleport aim|aim", at: at(-3), ms: 12000 }] },
     { id: "summon", item: "Summon Beast", slot: "spell2", where: "creature not placed, Escape", steps: [land, look("token placement"), { do: "escape", on: "token placement" }] },
-    { id: "summon-done", item: "Summon Beast", slot: "spell2", where: "CONFIRMED (creature placed)", paid: paid(), concentrates: true, settle: 9000,
+    { id: "summon-done", item: "Summon Beast", slot: "spell2", where: "CONFIRMED (creature placed)", paid: paid(), concentrates: true, settle: 9000, before: () => k.rig(19, 19, 19),
       steps: [land, { do: "click", on: "token placement", at: at(4, 3), ms: 12000 }] },
     { id: "save", item: "Sacred Flame", where: "CONFIRMED (a save: nothing left to give up)", paid: paid(), steps: [target], settle: 7000 },
     { id: "area", item: "Burning Hands", slot: "spell1", where: "CONFIRMED (aimed at nobody)", paid: paid(), settle: 7000,
@@ -190,24 +194,25 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     await reset(row.hp ?? base.hp);
     await ctx.setHp(dummy, dummyHp);
     if ( row.alone ) for ( const key of ["autoRollAttackPlayers", "autoRollAttackNpc"] ) await ctx.engine("setting", { key, value: true });
+    if ( row.windowed ) await ctx.engine("setting", { key: "damageFlow", value: "click" });
     const trouble = row.before ? await row.before() : null;
     if ( typeof trouble === "string" ) ctx.log(`        preparation: ${trouble}`);
     if ( row.keep ) await reset(row.hp ?? base.hp, items[row.keep]);
     if ( row.late ) await k.gm(LATE, { ms: 4000 });
     await pause(500);
-    const since = await ctx.lastMessageId();
-    const s0 = await k.gm(STATE, { token: mage.id, since, item: itemId });
+    const s0 = await k.gm(STATE, { token: mage.id, mark: true, item: itemId });
     const args = { scene: k.sceneId, token: mage.id, item: itemId, how: "bar", slot: row.slot ?? null, steps: row.steps, watch: [], settings: {}, settle: row.settle ?? 4000, panDx: 0 };
     const going = ((side === "gm") ? launched(args) : ctx.asPlayer(PROBE, args)).catch(err => ({ error: String(err?.message ?? err).slice(0, 200) }));
     // The GM corrects the sheet once the window is open (the row leaves it open 9 seconds).
     if ( row.edit ) {
-      for ( const stop = Date.now() + 20000; Date.now() < stop; await pause(500) ) if ( (await k.gm(STATE, { token: mage.id, since, item: itemId })).useCards ) break;
+      for ( const stop = Date.now() + 20000; Date.now() < stop; await pause(500) ) if ( (await k.gm(STATE, { token: mage.id, item: itemId })).useCards ) break;
       await pause(2500);
       await write({ "system.attributes.hp.value": row.edit });
     }
     const r = await going;
-    const s1 = await k.gm(STATE, { token: mage.id, since, item: itemId });
+    const s1 = await k.gm(STATE, { token: mage.id, item: itemId });
     if ( row.alone ) for ( const key of ["autoRollAttackPlayers", "autoRollAttackNpc"] ) await ctx.engine("setting", { key, value: false });
+    if ( row.windowed ) await ctx.engine("setting", { key: "damageFlow", value: "auto" });
     if ( !r || r.error ) return void ctx.expect(false, `${label}: ${r?.error ?? "no answer"}`);
     const others = costsOf(r.before, r.after).filter(c => !/^Hit Points/.test(c));
     const start = row.edit ?? s0.hp;
@@ -216,6 +221,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     ctx.log(`${label}\n        opened: ${r.seen.join(" → ")} · Hit Points ${start}+${s0.temp} → ${s1.hp}+${s1.temp} · cost card(s) ${s1.costCards} · use card(s) ${s1.useCards}`
       + ` · concentration ${s0.concentration.join(", ") || "none"} → ${s1.concentration.join(", ") || "none"} · conditions ${s1.statuses.join(", ") || "none"}${s1.defeated ? " · defeated" : ""}`
       + `\n        changed: ${others.join("; ") || "nothing"} · other cards: ${s1.others.join(" | ") || "none"}\n        said: ${said.join(" | ") || "—"}`);
+    if ( r.left || r.notes?.length ) ctx.log(`        left open: ${r.left ?? "nothing"} · ${(r.notes ?? []).join(" | ")}`);
     if ( r.stalled ) return void ctx.expect(false, `${label}: the step « ${r.stalled} » found nothing open (${r.seen.at(-1)}) — ${(r.said ?? []).slice(-6).join(" | ")}`);
     if ( row.paid ) {
       const hp = !row.heals ? row.paid.hp : (row.heals === "full") ? Math.max(0, row.paid.hp - s1.healed) : row.paid.hp - s1.healed;
@@ -233,6 +239,8 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     ctx.expect(!lost.hp && !lost.temp, `${label}: no Hit Point is missing (lost ${lost.hp} and ${lost.temp} temporary)`);
     ctx.expect(!s1.costCards, `${label}: no cost card in the chat (${s1.costCards})`);
     ctx.expect(!s1.others.length, `${label}: no save asked by the cost (${s1.others.join(" | ") || "none"})`);
+    // « Bloodied » follows the Hit Points the GM wrote.
+    if ( row.edit ) s1.statuses = s1.statuses.filter(s => s !== "bloodied");
     ctx.expect(JSON.stringify([s0.concentration, s0.statuses, s0.effects, s0.death, s0.defeated]) === JSON.stringify([s1.concentration, s1.statuses, s1.effects, s1.death, s1.defeated]),
       `${label}: Concentration, conditions, effects and death saves as before (${s1.concentration.join(", ") || "no Concentration"}; ${s1.statuses.join(", ") || "no condition"})`);
   };
@@ -242,7 +250,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     ctx.log(`=== ${side === "gm" ? "On the GM's client" : "On the player's client"}`);
     for ( const row of ROWS ) if ( !only.length || only.includes(row.id) ) await play(side, row);
   }
-  await tidy();
+  await tidy(base.dr);
   await reset(base.hp);
   // The token preview of a summon whose image is a wildcard path (« wolf-*.webp »): the core's own message, as in tools/lib/spell-cancel.mjs.
   const errors = (await ctx.clientErrors()).filter(e => !/Invalid Asset .*\*\.webp/.test(String(e.message ?? e.text ?? "")));

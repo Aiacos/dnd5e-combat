@@ -206,6 +206,8 @@ for ( const step of args.steps ?? [] ) {
     }
   } else if ( step.do === "enter" ) {
     await press("Enter");
+  } else if ( step.do === "disarm" ) {
+    neighbourPicker += await disarmNeighbour();   // else its own picker takes the click that follows, and moves the caster by itself
   } else if ( step.do === "rightclick" ) {
     const p = step.at ?? { x: tok.center.x + (3 * canvas.grid.size), y: tok.center.y + (2 * canvas.grid.size) };
     await hoverAt(p);
