@@ -75,6 +75,10 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(appliedOnceUsed({ placed: 1 })).toBe(true);
     expect(appliedOnceUsed({ templates: 2 })).toBe(true);
     expect(appliedOnceUsed({ placed: 0, templates: 0 })).toBe(false);
+    // The engine's own areas, placed as the use is made: a Cone or a Line aimed before the use, an area on its user.
+    expect(appliedOnceUsed({ aimed: true })).toBe(true);
+    expect(appliedOnceUsed({ onSelf: true })).toBe(true);
+    expect(appliedOnceUsed({ aimed: false, onSelf: false })).toBe(false);
     expect(appliedOnceUsed()).toBe(false);
   });
 });

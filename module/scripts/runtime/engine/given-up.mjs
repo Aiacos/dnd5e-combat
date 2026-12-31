@@ -44,9 +44,9 @@ function onBrowserShown() {
 /** `dnd5e.postUseActivity`: a summon whose creature was placed nowhere is given up; placed, it is applied. */
 function onPostUse(activity, usageConfig, results) {
   // An area on the scene: the use is applied, whatever roll window the card opens later.
-  if ( appliedOnceUsed({ placed: usageConfig?.[MODULE_ID]?.placed?.regions?.length ?? 0, templates: results?.templates?.length ?? 0 }) ) {
-    noteApplied(results?.message);
-  }
+  const ours = usageConfig?.[MODULE_ID] ?? {};
+  if ( results && appliedOnceUsed({ placed: ours.placed?.regions?.length ?? 0, templates: results.templates?.length ?? 0,
+    aimed: !!ours.aimed, onSelf: !!ours.selfArea }) ) noteApplied(results.message);
   // `summoned` undefined: the placement was handed over (`dnd5e.preSummon` refused by a listener that places itself) — not given
   // up; or dnd5e's browser was closed with no creature chosen — given up.
   const notChosen = choosing.get(activity?.uuid) === true;

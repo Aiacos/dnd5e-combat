@@ -10,7 +10,7 @@ import { moreCasts } from "./spell-cancel-more.mjs";
 
 const SLOTS = { spell1: 4, spell2: 3, spell3: 3, spell4: 3, spell5: 2, spell7: 1 };
 const SPELLS = ["Fog Cloud", "Bless", "Fireball", "Hypnotic Pattern", "Fire Storm", "Fear", "Wall of Fire", "Magic Missile", "Scorching Ray",
-  "Hold Person", "Witch Bolt", "Summon Beast", "Misty Step", "Elemental Weapon", "Polymorph", "Call Lightning"];
+  "Hold Person", "Witch Bolt", "Summon Beast", "Misty Step", "Elemental Weapon", "Polymorph", "Call Lightning", "Burning Hands"];
 
 /**
  * Plays the table: each cast of `only` (all when empty) on each side of `sides` ("gm", "player"), given up or confirmed as its row says.
@@ -72,6 +72,16 @@ export async function runTable(ctx, { sides=["gm", "player"], only=[], groups=["
       { how: "sheet", where: "level window closed", steps: [{ do: "close", on: "level window" }] },
       { how: "sheet", where: "placement, Escape", steps: [{ do: "submit", on: "level window" }, { do: "escape", on: "area placement" }] },
       { how: "bar", where: "CONFIRMED", confirm: { slot: "spell3" }, steps: placeAndConfirm, settle: 9000 }
+    ] },
+    // An area on the scene is the use applied: the damage window its card opens later, closed without rolling, takes nothing back.
+    { id: "fireball-window", item: "Fireball", slot: "spell3", kind: "area at a point, damage window shown", world: damageWindows, tries: [
+      { how: "bar", where: "CONFIRMED (placed on nobody, then the card's damage window closed)", confirm: { slot: "spell3" }, settle: 5000,
+        steps: [...placeAndConfirm, { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
+    ] },
+    { id: "hands-window", item: "Burning Hands", slot: "spell1", kind: "cone aimed from the caster, damage window shown", world: damageWindows, tries: [
+      { how: "bar", where: "CONFIRMED (aimed at nobody, then the card's damage window closed)", confirm: { slot: "spell1" }, settle: 5000,
+        steps: [{ do: "click", on: "area placement|aim", at: at(-3) }, { do: "button", on: "^window", label: "Use anyway", optional: true, ms: 3000 },
+          { do: "card", action: "rollDamage" }, { do: "close", on: "roll window", ms: 6000 }] }
     ] },
     { id: "hypnotic", item: "Hypnotic Pattern", slot: "spell3", kind: "area at a point, concentration", tries: [
       { how: "bar", where: "placement, Escape", steps: cancelAtPlacement },

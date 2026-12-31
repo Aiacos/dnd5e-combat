@@ -69,12 +69,15 @@ export function nothingRolledYet({ noted=false, rollInChat=false, resolution=nul
 }
 
 /**
- * Is a paid use applied as soon as it has its card, whatever is still asked? An area placed before the payment is on the scene.
+ * Is a paid use applied as soon as it has its card, whatever is still asked? Its area is on the scene — also when it covers
+ * nobody, and when it is already gone again (an instantaneous area).
  * @param {object} use
  * @param {number} use.placed     Regions placed before the payment (runtime/areas/placed-first.mjs).
  * @param {number} use.templates  Areas dnd5e placed itself after the payment.
+ * @param {boolean} use.aimed     The engine aimed its area before the use (Cone, Line, wall) and places it as it is used.
+ * @param {boolean} use.onSelf    The engine places its area on its user as it is used (§47).
  * @returns {boolean}
  */
-export function appliedOnceUsed({ placed=0, templates=0 }={}) {
-  return (placed > 0) || (templates > 0);
+export function appliedOnceUsed({ placed=0, templates=0, aimed=false, onSelf=false }={}) {
+  return (placed > 0) || (templates > 0) || aimed || onSelf;
 }

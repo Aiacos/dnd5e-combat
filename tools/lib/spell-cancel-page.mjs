@@ -159,6 +159,15 @@ const moved = Hooks.on("updateToken", (doc, changes, _options, userId) => {
   if ( (doc.id === tok.id) && (("x" in changes) || ("y" in changes)) ) out.notes.push("caster moved by " + (game.users.get(userId)?.name ?? userId));
 });
 for ( const step of args.steps ?? [] ) {
+  if ( step.do === "card" ) {
+    // A button of the card of this use, clicked as the user does once the use is made.
+    await pause(step.wait ?? 3000);
+    const card = game.messages.contents.slice(-30).reverse().find(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === item.id));
+    const button = card ? document.querySelector('[data-message-id="' + card.id + '"] button[data-action="' + step.action + '"]') : null;
+    out.seen.push("card button " + step.action + (button ? " clicked" : " absent"));
+    button?.click();
+    continue;
+  }
   const s = await waitFor(step.on ?? null, step.ms ?? 7000);
   out.seen.push(s ?? ("nothing open (expected " + (step.on ?? "anything") + ")"));
   // What the user is told while an area waits for its place: the engine's banner, else its notice.
