@@ -45,6 +45,7 @@ import { closeLeftoverWindows } from "./lib/leftover-windows.mjs";
 import { matches, scenarioMeta } from "./lib/scenario-meta.mjs";
 import { byScene } from "./lib/scenario-order.mjs";
 import { ARENA, ARENE_ABJURATION, ARENE_FRAPPES, ARENE_INVOCATIONS, ARENE_PRIX, ARENE_REFUS, ARENE_SORTS, ARENE_VISION, RESTORED_KEEP } from "./lib/stages.mjs";
+import { CANVAS_READY_SCRIPT, QUIET, QUIET_SCRIPT, TOKENS_DRAWN_SCRIPT, unmet, waitUntil } from "./lib/waits.mjs";
 
 const MODULE_ID = "dnd5e-combat";
 const TERMINAL = new Set(["done", "missed", "undone"]);
@@ -57,6 +58,20 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
  */
 function gaveUp(wait, timeoutMs, detail) {
   console.log(`    ⏱ ${wait} gave up after ${Math.round(timeoutMs / 1000)} s (${detail})`);
+}
+
+/**
+ * Waits until the GM client writes nothing any more (lib/waits.mjs, `QUIET_SCRIPT`). Returns null, or the text of a wait that ran out, also
+ * printed (`⏱`): the runner's own steps say it and go on (its safety net re-reads the scene), a scenario's `ctx.quiet` throws it.
+ */
+async function quietGm(mcp, what, options={}) {
+  const args = { ...QUIET, ...options };
+  const started = Date.now();
+  const r = await mcp.call("run-script", { code: QUIET_SCRIPT, args, waitMs: args.maxMs + 1500 }).catch(err => ({ error: err }));
+  if ( r?.result?.quiet ) return null;
+  const last = r?.result?.last ? `still written: ${r.result.last}` : (r?.error?.message ?? "no answer");
+  gaveUp(`quiet (${what})`, Date.now() - started, last);
+  return unmet(`quiet, ${what} — ${last}`, { waitedMs: Date.now() - started });
 }
 
 /** A short engine test function (answer within 8 s). */
@@ -225,7 +240,10 @@ function makeContext(mcp) {
         present.add(name);
       }
       scene = null;   // the list of `ctx.scene()` is re-read with them
-      await sleep(800);   // the GM's canvas draws the new tokens
+      const ids = Object.values(out).filter(Boolean).map(t => t.id);
+      await ctx.until(`the tokens placed (${Object.keys(out).join(", ")}) are drawn`,
+        async () => (await mcp.call("run-script", { code: TOKENS_DRAWN_SCRIPT, args: { ids } }))?.result === true);
+      await ctx.quiet("creatures placed");
       return out;
     },
 
@@ -278,6 +296,27 @@ function makeContext(mcp) {
           await sleep(400);
         }
       });
+    },
+
+    /* ---- waits ---- */
+
+    /**
+     * Waits for an exact state, the one the next line reads: `check()` truthy. Returns its value. Past `timeoutMs`, the scenario is
+     * interrupted by an error that names `what`. Not for what must NOT happen: that keeps a fixed pause.
+     */
+    async until(what, check, { timeoutMs=8000, stepMs=150 }={}) {
+      const r = await waitUntil(check, { ceilingMs: timeoutMs, stepMs });
+      if ( r.met ) return r.value;
+      gaveUp(`until (${what})`, r.waitedMs, r.error?.message ?? "condition not met");
+      throw new Error(unmet(what, r));
+    },
+    /**
+     * Waits until the GM client writes nothing any more: a turn that passed, a movement, a clean-up whose follow-ups have no single state to
+     * read. Past `maxMs` (8 s), the scenario is interrupted by an error that names `what`.
+     */
+    async quiet(what, options={}) {
+      const failed = await quietGm(mcp, what, options);
+      if ( failed ) throw new Error(failed);
     },
 
     /* ---- the scene and its tokens ---- */
@@ -359,17 +398,24 @@ function makeContext(mcp) {
         const changesLevel = !!layout.level && (before.level !== layout.level);
         if ( (before.x === x) && (before.y === y) && (before.elevation === 0) && !changesLevel ) continue;
         await mcp.call("move-token", { tokenId: t.id, x, y, elevation: 0, ...(changesLevel ? { levelId: layout.level } : {}) });
-        await sleep(500);
         moved.push({ id: t.id, name, before, changesLevel });
       }
       if ( moved.length ) {
+        await ctx.until(`the staging: ${moved.map(m => m.name).join(", ")} at their place`, async () => {
+          for ( const m of moved ) {
+            const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: m.id });
+            if ( (data.x !== layout.tokens[m.name][0]) || (data.y !== layout.tokens[m.name][1]) ) return false;
+          }
+          return true;
+        });
+        await ctx.quiet("staging set");
         console.log(`    ⇄ staging set: ${moved.map(m => m.name).join(", ")}`);
         restorations.push(async () => {
           for ( const m of moved ) {
             await mcp.call("move-token", { tokenId: m.id, x: m.before.x, y: m.before.y, elevation: m.before.elevation,
               ...((m.changesLevel && m.before.level) ? { levelId: m.before.level } : {}) }).catch(err => console.log(`    ! ${m.name} not put back: ${err.message}`));
-            await sleep(400);
           }
+          await quietGm(mcp, "staging put back");
         });
       }
       scene = null;   // the kept list carried the old positions
@@ -585,7 +631,7 @@ function makeContext(mcp) {
       while ( Date.now() < until ) {
         last = await ctx.resolution(messageId);
         if ( last && TERMINAL.has(last.step) ) return last;
-        await sleep(500);
+        await sleep(250);
       }
       gaveUp("settle", timeoutMs, `step: ${last?.step ?? "none"}${messageId ? "" : ", no message id"}`);
       throw new Error(`resolution ${messageId} not settled after ${timeoutMs} ms (step: ${last?.step ?? "none"})`);
@@ -865,8 +911,10 @@ async function restoreScene(mcp, snap) {
       let now = data;
       for ( let attempt = 0; (attempt < 2) && away(now); attempt++ ) {
         await mcp.call("move-token", { tokenId: t.id, x: t.pos.x, y: t.pos.y, elevation: t.pos.elevation, ...(t.pos.level ? { levelId: t.pos.level } : {}) }).catch(() => {});
-        await new Promise(resolve => setTimeout(resolve, 600));
-        now = (await mcp.call("get-scene-object", { type: "Token", objectId: t.id }).catch(() => ({}))).data ?? now;
+        await waitUntil(async () => {
+          now = (await mcp.call("get-scene-object", { type: "Token", objectId: t.id })).data ?? now;
+          return !away(now);
+        }, { ceilingMs: 600 });   // not back in time: a second attempt, then said below
       }
       fixed.push(away(now) ? `${t.name} NOT put back in place (${now.x} × ${now.y} instead of ${t.pos.x} × ${t.pos.y})` : `${t.name} put back in place`);
     }
@@ -960,28 +1008,33 @@ const namedScene = name => sceneList.find(s => (s.name === name) || (s.id === na
 const activeAtStart = sceneList.find(s => s.active)?.id ?? null;
 let activeNow = activeAtStart;
 
-/** Activates a scene and waits for the GM's client to display it. */
+/** Activates a scene and waits for the GM's client to display it. Returns null, or what was awaited in vain (a failure of the scenario). */
 async function useScene(id) {
-  if ( !id ) return;
+  if ( !id ) return null;
   // The scene DISPLAYED on the GM's side, not just the active one: the GM may be looking at a scene other than the active one (seen
   // on 2026-10-22: sweep played against the displayed test Arena, while the Spell Arena was active).
   const viewed = (await mcp.call("list-scene-objects", { types: ["Token"] }).catch(() => ({}))).sceneId;
-  if ( (activeNow === id) && (viewed === id) ) return;
+  if ( (activeNow === id) && (viewed === id) ) return null;
   await mcp.call("activate-scene", { sceneId: id });
   if ( activeNow === id ) await mcp.call("call-module-api", { moduleId: "dnd5e-combat", fn: "viewScene", args: { sceneId: id }, waitMs: 8000 }).catch(() => null);
-  for ( let i = 0; i < 30; i++ ) {
-    await sleep(500);
-    const { sceneId } = await mcp.call("list-scene-objects", { types: ["Token"] }).catch(() => ({}));
-    if ( sceneId === id ) break;
-  }
-  await sleep(2500);   // the GM's canvas draws (vision, regions) before the engine reads anything from it
+  const name = sceneList.find(s => s.id === id)?.name ?? id;
+  // The GM's canvas draws (vision, regions) before the engine reads anything from it; the auras are recomputed once it is drawn.
+  const r = await waitUntil(async () => (await mcp.call("run-script", { code: CANVAS_READY_SCRIPT, args: { sceneId: id }, waitMs: 5000 }))?.result === true,
+    { ceilingMs: 20000, stepMs: 200 });
   activeNow = id;
-  console.log(`    ⇄ scene: ${sceneList.find(s => s.id === id)?.name ?? id}`);
+  console.log(`    ⇄ scene: ${name}`);
+  if ( !r.met ) {
+    gaveUp(`scene « ${name} » drawn`, r.waitedMs, r.error?.message ?? "canvas not ready");
+    return unmet(`scene « ${name} » drawn on the GM's client`, r);
+  }
+  await quietGm(mcp, `scene « ${name} » shown`);
+  return null;
 }
 
 /** In the arena, each token of the staging at its place, on the ground. The Spell Arena gives its positions in cells. */
 async function arrangeArena(layout=ARENA) {
   const { objects } = await mcp.call("list-scene-objects", { types: ["Token"] });
+  let moved = 0;
   for ( const t of objects.Token ?? [] ) {
     const cell = layout.tokens[t.name];
     const at = cell && layout.grid ? cell.map(c => c * layout.grid) : cell;
@@ -989,8 +1042,9 @@ async function arrangeArena(layout=ARENA) {
     const { data } = await mcp.call("get-scene-object", { type: "Token", objectId: t.id });
     if ( (data.x === at[0]) && (data.y === at[1]) && !(data.elevation ?? 0) ) continue;
     await mcp.call("move-token", { tokenId: t.id, x: at[0], y: at[1], elevation: 0 }).catch(err => console.log(`    ! ${t.name} not put back in place: ${err.message}`));
-    await sleep(300);
+    moved++;
   }
+  if ( moved ) await quietGm(mcp, "arena put in place");
 }
 
 let failed = 0;
@@ -1083,9 +1137,10 @@ for ( const file of files ) {
   const own = (scenario.scene && (scenario.scene !== "keep")) ? namedScene(scenario.scene) : null;
   if ( scenario.scene && (scenario.scene !== "keep") && !own ) { console.log(`    scene « ${scenario.scene} » missing: not applicable`); skipped++; continue; }
   if ( scenario.players && !playerDriver ) { console.log("    no player client (only the test bench opens one): not applicable"); skipped++; continue; }
+  let notShown = null;
   if ( own ) {
     if ( own.id !== activeNow ) previous = null;
-    await useScene(own.id);
+    notShown = await useScene(own.id);
     // The arenas whose positions are in cells: each token put back at its place before the scenario.
     const layout = [ARENE_SORTS, ARENE_PRIX, ARENE_INVOCATIONS, ARENE_VISION, ARENE_REFUS, ARENE_ABJURATION, ARENE_FRAPPES].find(l => l.name === own.name);
     if ( layout ) await arrangeArena(layout);
@@ -1094,11 +1149,12 @@ for ( const file of files ) {
     const target = (scenario.scene === "keep") ? keepScene : arenaScene;
     if ( target ) {
       if ( target.id !== activeNow ) previous = null;   // the state left in the other scene is not compared
-      await useScene(target.id);
+      notShown = await useScene(target.id);
       if ( target === arenaScene ) await arrangeArena();
     }
   }
   const ctx = makeContext(mcp);
+  if ( notShown ) ctx.expect(false, notShown);
   if ( scenario.players ) ctx.asPlayer = (code, args=null) => playerDriver.evaluer(code, args);
   let ownChecks = 0;
   if ( previous ) {
@@ -1156,7 +1212,7 @@ for ( const file of files ) {
       const forgotten = await forgetDeletedViews();
       if ( forgotten.length ) console.log(`    deleted scene forgotten on the GM's side for: ${forgotten.join(", ")}`);
     }
-    await sleep(1500);   // the restoration's removals (auras, conditions) propagate
+    await quietGm(mcp, "scenario put back");   // the restoration's removals (auras, conditions) propagate
     // Windows the scenario left: closed now (their default applies here, not during a later scenario), then the world is restored.
     await closeLeftoverWindows({ known: windows0, list: openWindows, close: id => callEngine(mcp, "closeWindow", { id }), sleep,
       log: line => console.log(line), keep: !!(scenario.interactive || scenario.audit) });
