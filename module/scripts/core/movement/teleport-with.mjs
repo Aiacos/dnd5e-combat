@@ -46,9 +46,28 @@ export function areaWithin(shape, body, { reach, cell, perUnit }) {
   return boxGap(box, body) <= (Math.max(0, reach - cell) * perUnit) + 1;
 }
 
-/** Do two spaces overlap (a rider in the space of its steed)? Contact alone does not count. */
+/**
+ * Do two spaces overlap (a rider in the space of its steed)? Contact alone does not count. In height too (`feet`, `head`) and on the
+ * same scene level (`level`), when both are known: whoever flies above the steed, or stands on another floor, is not on it.
+ */
 export function sharesSpaceWith(a, b) {
+  if ( (a.level ?? null) !== (b.level ?? null) ) return false;
+  if ( [a.feet, a.head, b.feet, b.head].every(Number.isFinite) && ((a.feet >= b.head - 1e-6) || (b.feet >= a.head - 1e-6)) ) return false;
   return (a.left < b.right - 1) && (b.left < a.right - 1) && (a.top < b.bottom - 1) && (b.top < a.bottom - 1);
+}
+
+/**
+ * Who leaves with a steed "along with its rider", among those who share its space. Only a Tiny creature may simply stand in another's
+ * space (Player's Handbook 2024, moving around other creatures): any other one there is its rider, and goes unasked. A Tiny one — a
+ * familiar — goes only if its user says it rides; beside a rider, it is not asked about.
+ * @param {{tiny: boolean}[]} sharing
+ * @param {number} count  How many riders the text takes along.
+ * @returns {{taken: object[], asked: object[]}}
+ */
+export function ridersAmong(sharing, count) {
+  const riders = sharing.filter(c => !c.tiny);
+  if ( !riders.length ) return { taken: [], asked: sharing };
+  return (riders.length <= count) ? { taken: riders, asked: [] } : { taken: [], asked: riders };
 }
 
 /**

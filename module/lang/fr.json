@@ -3071,6 +3071,7 @@
   "DND5ECOMBAT.Passagers.Question": "Une créature consentante à côté de vous peut se téléporter avec vous (jusqu'à {max}). Qui vient ?",
   "DND5ECOMBAT.Passagers.Personne": "Personne",
   "DND5ECOMBAT.Passagers.QuestionEmpoignee": "Une créature que vous empoignez peut se téléporter avec vous. Qui vient ?",
+  "DND5ECOMBAT.Passagers.QuestionCavalier": "Le cavalier se téléporte avec sa monture. Qui la monte ?",
   "DND5ECOMBAT.Passagers.SansMJ": "Pas de MJ actif : le passager reste sur place.",
   "DND5ECOMBAT.Retour.Teleporte": "Téléporté",
   "DND5ECOMBAT.Retour.Echange": "Places échangées",

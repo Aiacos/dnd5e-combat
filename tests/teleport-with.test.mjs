@@ -1,6 +1,6 @@
 /** §884: teleportations that are not their user's alone, or that act near their arrival — the pure part and the content's shape. */
 import { describe, it, expect } from "vitest";
-import { subtypeMatches, shapeBox, boxGap, areaWithin, sharesSpaceWith, endsWithTurn } from "../module/scripts/core/movement/teleport-with.mjs";
+import { subtypeMatches, shapeBox, boxGap, areaWithin, ridersAmong, sharesSpaceWith, endsWithTurn } from "../module/scripts/core/movement/teleport-with.mjs";
 import { validateEntry } from "../module/scripts/core/content/content.mjs";
 import { CONTENT } from "../module/scripts/content/index.mjs";
 import { SOURCE_IDENTIFIERS } from "../module/scripts/content/sources.mjs";
@@ -51,6 +51,24 @@ describe("§884: a rider in the space of its steed", () => {
     expect(sharesSpaceWith({ left: 0, right: 100, top: 0, bottom: 100 }, steed)).toBe(true);
     expect(sharesSpaceWith({ left: 50, right: 150, top: 50, bottom: 150 }, steed)).toBe(true);
     expect(sharesSpaceWith({ left: 200, right: 300, top: 0, bottom: 100 }, steed)).toBe(false);
+  });
+  it("same squares, another height or another level: not on it", () => {
+    const at = (feet, level="ground") => ({ left: 0, right: 100, top: 0, bottom: 100, feet, head: feet + 5, level });
+    const tall = { ...steed, feet: 0, head: 10, level: "ground" };
+    expect(sharesSpaceWith(at(0), tall)).toBe(true);
+    expect(sharesSpaceWith(at(5), tall)).toBe(true);    // seated on it
+    expect(sharesSpaceWith(at(10), tall)).toBe(false);  // flying right above
+    expect(sharesSpaceWith(at(30), tall)).toBe(false);
+    expect(sharesSpaceWith(at(-5), tall)).toBe(false);
+    expect(sharesSpaceWith(at(0, "upstairs"), tall)).toBe(false);
+  });
+  it("the rider goes unasked; a Tiny creature in the same space only if it is said to ride", () => {
+    const knight = { id: "knight", tiny: false }, squire = { id: "squire", tiny: false }, owl = { id: "owl", tiny: true };
+    expect(ridersAmong([knight], 1)).toEqual({ taken: [knight], asked: [] });
+    expect(ridersAmong([owl, knight], 1)).toEqual({ taken: [knight], asked: [] });
+    expect(ridersAmong([owl], 1)).toEqual({ taken: [], asked: [owl] });
+    expect(ridersAmong([knight, squire], 1)).toEqual({ taken: [], asked: [knight, squire] });
+    expect(ridersAmong([], 1)).toEqual({ taken: [], asked: [] });
   });
 });
 

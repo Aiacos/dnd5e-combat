@@ -3071,6 +3071,7 @@
   "DND5ECOMBAT.Passagers.Question": "A willing creature next to you can teleport with you (up to {max}). Who comes along?",
   "DND5ECOMBAT.Passagers.Personne": "Nobody",
   "DND5ECOMBAT.Passagers.QuestionEmpoignee": "A creature you are grappling can teleport with you. Who comes along?",
+  "DND5ECOMBAT.Passagers.QuestionCavalier": "The rider teleports with its mount. Who is riding it?",
   "DND5ECOMBAT.Passagers.SansMJ": "No active GM: the passenger stays behind.",
   "DND5ECOMBAT.Retour.Teleporte": "Teleported",
   "DND5ECOMBAT.Retour.Echange": "Swapped places",

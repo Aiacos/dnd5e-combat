@@ -6,8 +6,8 @@
  *  - After the jump, by the active GM (the caster does not necessarily own their ally's token): each is placed in contact with
  *    the caster, at the same relative place if the cell is free, otherwise at the nearest (`dragDestination`, like a dragged
  *    victim). Floating text for the whole table.
- *  - §884: `rider` ("along with its rider") — whoever shares the steed's space goes with it, unasked, and stays on it; a creature mounted
- *    through DAS already follows its mount (runtime/summons/mount.mjs). `grappled` ("one creature it is grappling") — asked, hostile or not.
+ *  - §884: `rider` ("along with its rider") — whoever shares the steed's space, at its height and on its level, goes with it, unasked, and
+ *    stays on it; a Tiny one (a familiar) only if its user says so (core/movement/teleport-with.mjs); a creature mounted through DAS already follows its mount (runtime/summons/mount.mjs). `grappled` ("one creature it is grappling") — asked, hostile or not.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
@@ -21,7 +21,7 @@ import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
 import { victimsOf } from "../../adapter/attack/grapple.mjs";
 import { riderOf } from "../../adapter/summons/mount.mjs";
 import { tokenBox } from "../../adapter/movement/teleport-with.mjs";
-import { sharesSpaceWith } from "../../core/movement/teleport-with.mjs";
+import { ridersAmong, sharesSpaceWith } from "../../core/movement/teleport-with.mjs";
 
 export const PASSENGERS_QUERY = `${MODULE_ID}.teleportPassengers`;
 /** §472: at most as many passengers as requested by a player (Dimension Door takes one along). */
@@ -48,17 +48,20 @@ function candidates(token, rule) {
  */
 export async function choosePassengers(token, rule) {
   if ( !rule?.count || !token?.parent ) return [];
-  const near = candidates(token, rule);
-  if ( !near.length ) return [];
-  const targeted = near.filter(t => game.user.targets.has(t.object));
+  const around = candidates(token, rule);
+  if ( !around.length ) return [];
   // A rider is not a choice when there is only one; a grappled creature always is.
-  let chosen = (rule.rider && (near.length <= rule.count)) ? near : (rule.grappled ? [] : targeted.slice(0, rule.count));
+  const riders = rule.rider ? ridersAmong(around.map(t => ({ token: t, tiny: t.actor.system?.traits?.size === "tiny" })), rule.count) : null;
+  const near = riders ? riders.asked.map(r => r.token) : around;
+  let chosen = riders?.taken.length ? riders.taken.map(r => r.token)
+    : (rule.grappled ? [] : near.filter(t => game.user.targets.has(t.object)).slice(0, rule.count));
   if ( !chosen.length ) {
+    const question = rule.rider ? "Passagers.QuestionCavalier" : (rule.grappled ? "Passagers.QuestionEmpoignee" : "Passagers.Question");
     const buttons = near.map(t => ({ action: t.id, label: t.name, icon: "fa-solid fa-user-group" }));
     buttons.push({ action: "none", label: loc("Passagers.Personne"), icon: "fa-solid fa-xmark", default: true });
     const answer = await foundry.applications.api.DialogV2.wait({
       classes: ["das-themed"],
-      window: { title: loc("Passagers.Titre") }, content: `<p>${loc(rule.grappled ? "Passagers.QuestionEmpoignee" : "Passagers.Question", { max: rule.count })}</p>`, rejectClose: false, buttons
+      window: { title: loc("Passagers.Titre") }, content: `<p>${loc(question, { max: rule.count })}</p>`, rejectClose: false, buttons
     }).catch(logQuiet);
     const picked = near.find(t => t.id === answer);
     chosen = picked ? [picked] : [];
