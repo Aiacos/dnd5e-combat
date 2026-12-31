@@ -602,6 +602,7 @@
   "DND5ECOMBAT.Compact.Masquer": "Nascondi dettagli",
   "DND5ECOMBAT.Reglage.situationalCursor.Nom": "Cursore contestuale",
   "DND5ECOMBAT.Reglage.situationalCursor.Aide": "Sul canvas, il cursore mostra cosa farebbe un clic: muoversi, effettuare un attacco in mischia o a distanza, lanciare un incantesimo, bersaglio fuori gittata in questo turno, oppure azione impossibile (nessun percorso, movimento esaurito, mirare a se stessi).",
+  "DND5ECOMBAT.CoutPV.DejaPaye": "{name}: its cost in Hit Points is already paid, so the action can no longer be cancelled. You can still roll it, from its chat card if the window is closed.",
   "DND5ECOMBAT.Annulation.Faite": "{name}: azione annullata, non è stato speso nulla.",
   "DND5ECOMBAT.Reglage.closeSheetOnUse.Nom": "Chiudi la scheda quando scegli un attacco o un incantesimo",
   "DND5ECOMBAT.Reglage.closeSheetOnUse.Aide": "Usare un attacco o un incantesimo dalla scheda del personaggio la chiude, per liberare la visuale sulla mappa (modalità mira inclusa).",

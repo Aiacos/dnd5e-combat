@@ -150,7 +150,9 @@ for ( const level of ["log", "warn", "error"] ) {
 }
 globalThis.__dasConsole = consoles;
 const event = new MouseEvent("click", { bubbles: true });
-const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}) };
+// args.chain false: dnd5e opens no roll window after the card, as when the table's delay closed it.
+const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}), ...((args.chain === false) ? { subsequentActions: false } : {}) };
+const heard = () => [...document.querySelectorAll("#notifications .notification")].map(n => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(t => t.includes(item.name));
 const going = (args.how === "bar")
   ? (api.antimagic?.use ?? ((s, ...rest) => s.use(...rest)))(activity, usage, args.slot ? { configure: false } : {})
   : activity.use({ event });
@@ -210,6 +212,8 @@ for ( const step of args.steps ?? [] ) {
     }
   } else if ( step.do === "enter" ) {
     await press("Enter");
+  } else if ( step.do === "disarm" ) {
+    neighbourPicker += await disarmNeighbour();   // else its own picker takes the click that follows, and moves the caster by itself
   } else if ( step.do === "rightclick" ) {
     const p = step.at ?? { x: tok.center.x + (3 * canvas.grid.size), y: tok.center.y + (2 * canvas.grid.size) };
     await hoverAt(p);
@@ -221,6 +225,13 @@ for ( const step of args.steps ?? [] ) {
   } else if ( step.do === "click" ) {
     const p = step.token ? canvas.tokens.get(step.token).center : step.at;
     await hoverAt(p);
+    // The core confirms an area where its preview stands, not where the click lands: told, so that a place refused can be explained.
+    const shape = canvas.regions._placementContext?.preview?.document?.shapes?.at(-1);
+    if ( shape ) {
+      const cells = (at, from) => Math.round(((at - from) / canvas.grid.size) * 100) / 100;
+      out.notes.push("area at (" + cells(shape.x, tok.document._source.x) + ", " + cells(shape.y, tok.document._source.y) + ") squares from the caster's corner, pointer at ("
+        + cells(p.x, tok.document._source.x) + ", " + cells(p.y, tok.document._source.y) + ")");
+    }
     await clickAt(p, 0);
   } else if ( step.do === "rest" ) {
     // The pointer rests on a spot: does the dynamic stack unfold a pile there (ui/stack-unfold.mjs)?
@@ -231,6 +242,7 @@ for ( const step of args.steps ?? [] ) {
     out.notes.push(unfolded ? "pile unfolded under the resting pointer: " + unfolded.names.join(", ") : "no pile unfolded under the resting pointer");
   }
   await pause(step.after ?? 700);
+  out.heard = [...new Set([...(out.heard ?? []), ...heard()])];
 }
 await pause(Math.max(500, Math.min(args.settle ?? 2500, 24000 - (Date.now() - started))));
 out.left = state();

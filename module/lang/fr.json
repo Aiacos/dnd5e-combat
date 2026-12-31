@@ -2081,6 +2081,7 @@
   "DND5ECOMBAT.Verdict.Gere.castSpells": "Lance des sorts : chaque sort apporte sa propre automatisation",
   "DND5ECOMBAT.Verdict.Gere.inCode": "Géré par son nom dans le code de DAS · Core",
   "DND5ECOMBAT.CoutPV.Carte": "{item} : {name} paie en points de vie",
+  "DND5ECOMBAT.CoutPV.DejaPaye": "{name} : le coût en points de vie est déjà payé, l'action ne peut plus être annulée. Le jet reste possible, depuis la carte du chat si la fenêtre est fermée.",
   "DND5ECOMBAT.LabelValue": "{label} : {value}",
   "DND5ECOMBAT.Macro.CleanMidi.GmOnly": "Nettoyage Midi/DAE/CPR : réservé au MJ.",
   "DND5ECOMBAT.Macro.CleanMidi.NothingFound": "<p><b>Nettoyage Midi/DAE/CPR</b> : aucune fiche ne porte de trace de Midi-QOL, DAE ou CPR — rien à faire.</p>",
