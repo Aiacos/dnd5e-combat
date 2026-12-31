@@ -127,6 +127,9 @@ async function officialFor(item) {
   return null;
 }
 
+/** The preview's warning: what this item loses if this official version replaces it (rebuild.mjs), its own effects included. */
+const costOf = (item, official) => replacementCost(item, effectsNotCarried(item._source, official.toObject()));
+
 function midiReplacement(item, doc) {
   const data = doc.toObject();
   const old = item.toObject();
@@ -197,7 +200,7 @@ export async function cleanActor(actor, dry, { onlyInvalid=false, replace=false,
     // Issue #456: a class, subclass, origin or item with advancements is never replaced (levels and choices live there): cleaned in place.
     const byHand = !!doc && !replaceable(item._source, doc._source);
     const action = midiItemAction({ official: !!doc, custom, byHand, replace });
-    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})${doc ? replacementCost(item, effectsNotCarried(item._source, doc.toObject())) : ""}`;
+    const replaced = `♻ ${esc(item.name)} ← ${esc(doc?.name)} (${esc(doc?.uuid.replace("Compendium.", ""))})${doc ? costOf(item, doc) : ""}`;
     if ( action === "replace" ) {
       lines.push(replaced);
       if ( !dry ) await rebuildItem(item, midiReplacement(item, doc));
@@ -476,7 +479,7 @@ const ddb = {
       const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
       if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
       const text = t("LineRepair", target);
-      return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: ticked by the GM, never by default
+      return { root, where, text: text + costOf(item, official), preselect: false,   // without loss: ticked by the GM, never by default
         apply: async ({ lock=false }={}) => {
           const current = fresh(item);
           await rebuildItem(current, ddbReplacement(current, official, { lock }));   // folder, ownership and favourites kept
@@ -509,7 +512,7 @@ function importedCheck(def) {
         const target = { name, official: esc(official.name), pack: esc(official.pack ?? "") };
         if ( !replaceable(item._source, official._source) ) return { root, where, text: t("LineByHand", target) };   // issue #456
         const text = t("LineRepair", target);
-        return { root, where, text: text + replacementCost(item), preselect: false,   // without loss: as « ddb »
+        return { root, where, text: text + costOf(item, official), preselect: false,   // without loss: as « ddb »
           apply: async () => {
             const current = fresh(item);
             await rebuildItem(current, midiReplacement(current, official));   // folder, ownership and favourites kept
@@ -811,7 +814,7 @@ const phb3Items = {
       const outdated = await phb3Outdated(actor);
       if ( !outdated.length ) continue;
       const lines = outdated.map(({ item, reference, reasons, byHand }) => reference
-        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : replacementCost(item)}`
+        ? `${byHand ? "✋" : "♻"} ${esc(item.name)} — ${reasons.map(r => t(`Reason.${r}`)).join(", ")}${byHand ? ` — ${t("ByHand")}` : costOf(item, reference)}`
         : `⚠ ${t("Gone", { name: esc(item.name) })}`);
       const toReplace = outdated.filter(o => o.reference && !o.byHand);
       tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text: lines.join("<br>"), preselect: false,
