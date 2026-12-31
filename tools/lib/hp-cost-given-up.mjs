@@ -12,7 +12,7 @@ import { PROBE, RESET, LEND, costsOf, pause } from "./spell-cancel-page.mjs";
 
 export const COST = 3;
 const SLOTS = { spell1: 4, spell2: 3 };
-const COSTLY = { "fire-bolt": "necrotic", "misty-step": null, "summon-beast": null, "sacred-flame": null, "burning-hands": null, "witch-bolt": null };
+const COSTLY = { "fire-bolt": "necrotic", "misty-step": null, "summon-beast": null, "sacred-flame": null, "burning-hands": null, "witch-bolt": null, "cure-wounds": null };
 
 /** What the use left behind, read on the GM's client. */
 const STATE = String.raw`
@@ -26,6 +26,7 @@ return { hp: hp.value, temp: hp.temp ?? 0, statuses: [...a.statuses].sort(), eff
   defeated: !!game.combat?.combatants.find(c => c.tokenId === t.id)?.defeated,
   costCards: recent.filter(m => m.flags?.["dnd5e-combat"]?.hpCost).length,
   useCards: recent.filter(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === args.item)).length,
+  healed: recent.flatMap(m => m.rolls ?? []).filter(r => r.options?.type === "healing").reduce((n, r) => n + r.total, 0),
   others: recent.filter(m => !m.flags?.["dnd5e-combat"]?.hpCost && (m.type !== "usage")).map(text) };`;
 
 /** The Mage as each row finds it: Hit Points, temporary ones, resistances, death saves, effects, the cost card's latency removed. */
@@ -74,7 +75,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
   const at = (c, r=0) => ({ x: home.x + (g / 2) + (c * g), y: home.y + (g / 2) + (r * g) });
 
   await setSlots(ctx, mage, SLOTS);
-  const lent = await k.gm(LEND, { token: mage.id, spells: ["Blur", "Fire Bolt", "Misty Step", "Summon Beast", "Sacred Flame", "Burning Hands", "Witch Bolt"], charges: false });
+  const lent = await k.gm(LEND, { token: mage.id, spells: ["Blur", "Fire Bolt", "Misty Step", "Summon Beast", "Sacred Flame", "Burning Hands", "Witch Bolt", "Cure Wounds"], charges: false });
   ctx.restore(() => k.gm(`const a = canvas.scene.tokens.get(args.token)?.actor; const ids = args.ids.filter(id => a?.items.get(id));
     if ( ids.length ) await a.deleteEmbeddedDocuments("Item", ids); return true;`, { token: mage.id, ids: Object.values(lent?.items ?? {}) }).catch(() => {}));
   if ( !lent?.items?.["Fire Bolt"] ) return void ctx.log("no Player's Handbook spells in this world: not applicable");
@@ -121,6 +122,7 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
     return used?.error ?? null;
   };
   const roll = "roll window", target = { do: "pick", on: "aim", token: dummy.id, ms: 9000 };
+  const self = { do: "pick", on: "aim", token: mage.id, ms: 9000 };
   // « look » is no step of the page: nothing is done, `after` is the time the user looks at what is open.
   const look = (on, after=2500) => ({ do: "look", on, ms: 12000, after });
   const close = [target, look(roll), { do: "close", on: roll }];
@@ -148,6 +150,11 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
       steps: [target, { ...throwIt, after: 300 }, { do: "rightclick", on: null, at: at(-4, -3), optional: true, ms: 1000 }] },
     { id: "edited", where: "the GM writes 20 Hit Points while the window is open, then it is closed", steps: [target, look(roll, 9000), { do: "close", on: roll }], edit: 20 },
     { id: "auto", where: "CONFIRMED (attack rolled without a window)", paid: paid(), alone: true, steps: [target] },
+    // The cost is paid first, then the healing lands: none of the two writes loses the other.
+    { id: "heal-full", item: "Cure Wounds", slot: "spell1", where: "on oneself at full Hit Points, CONFIRMED", heals: "full", paid: paid(), settle: 8000, steps: [self, throwIt] },
+    { id: "heal-low", item: "Cure Wounds", slot: "spell1", where: "on oneself at 10 Hit Points, CONFIRMED", heals: "low", hp: 10, paid: paid(), settle: 8000, steps: [self, throwIt] },
+    { id: "heal-auto", item: "Cure Wounds", slot: "spell1", where: "on oneself at 10 Hit Points, CONFIRMED (rolled without a window)", heals: "low", hp: 10, alone: true, paid: paid(), settle: 8000, steps: [self] },
+    { id: "heal", item: "Cure Wounds", slot: "spell1", where: "on oneself, window closed", hp: 10, steps: [self, look(roll), { do: "close", on: roll }] },
     { id: "misty", item: "Misty Step", slot: "spell2", where: "destination, Escape", steps: [look("teleport aim|aim"), { do: "escape", on: "teleport aim|aim" }] },
     { id: "misty-done", item: "Misty Step", slot: "spell2", where: "CONFIRMED (arrived)", paid: paid(), steps: [{ do: "click", on: "teleport aim|aim", at: at(-3), ms: 12000 }] },
     { id: "summon", item: "Summon Beast", slot: "spell2", where: "creature not placed, Escape", steps: [land, look("token placement"), { do: "escape", on: "token placement" }] },
@@ -211,8 +218,10 @@ export async function runHpCost(ctx, { sides=["gm"], bolt=null, boltName="Fire B
       + `\n        changed: ${others.join("; ") || "nothing"} · other cards: ${s1.others.join(" | ") || "none"}\n        said: ${said.join(" | ") || "—"}`);
     if ( r.stalled ) return void ctx.expect(false, `${label}: the step « ${r.stalled} » found nothing open (${r.seen.at(-1)}) — ${(r.said ?? []).slice(-6).join(" | ")}`);
     if ( row.paid ) {
-      ctx.expect((lost.hp === row.paid.hp) && (lost.temp === row.paid.temp) && (s1.costCards === (cost ? 1 : 0)),
-        `${label}: the cost is paid once (lost ${lost.hp} and ${lost.temp} temporary, expected ${row.paid.hp} and ${row.paid.temp}; ${s1.costCards} cost card)`);
+      const hp = !row.heals ? row.paid.hp : (row.heals === "full") ? Math.max(0, row.paid.hp - s1.healed) : row.paid.hp - s1.healed;
+      if ( row.heals ) ctx.expect(s1.healed > 0, `${label}: the healing is rolled (${s1.healed})`);
+      ctx.expect((lost.hp === hp) && (lost.temp === row.paid.temp) && (s1.costCards === (cost ? 1 : 0)),
+        `${label}: the cost is paid once (lost ${lost.hp} and ${lost.temp} temporary, expected ${hp} and ${row.paid.temp}; ${s1.costCards} cost card)`);
       ctx.expect(s1.useCards >= 1, `${label}: the use stands (${s1.useCards} card)`);
       if ( row.falls ) ctx.expect(s1.hp === 0, `${label}: the Mage falls to 0 once the attack is rolled (${s1.statuses.join(", ")})`);
       if ( row.only ) ctx.expect((s1.concentration.length === 1) && s1.concentration[0].includes(row.only), `${label}: one Concentration left, on ${row.only} (${s1.concentration.join(", ") || "none"})`);

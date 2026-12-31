@@ -74,18 +74,35 @@ function watchHeld(activity, _usageConfig, results) {
 
 /* ----- On the active GM: pay, once ----- */
 
-/** The cards whose payment has begun on this client. */
-const paying = new Set();
+/** The cards whose payment has begun on this client: id → the payment. */
+const paying = new Map();
 
-async function pay(message) {
-  if ( paying.has(message.id) || message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
+/** Pays the cost of this card, once. */
+function pay(message) {
+  if ( !paying.has(message.id) ) {
+    if ( paying.size >= 200 ) paying.delete(paying.keys().next().value);
+    paying.set(message.id, payCost(message));
+  }
+  return paying.get(message.id);
+}
+
+/**
+ * The cost of this use is paid, or it has none: what the use does may be applied (dnd5e's `applyDamage` reads the Hit Points, then
+ * writes them: two at once on the same creature would lose one). On the active GM, once a die of the use is rolled.
+ */
+export async function hpCostSettled(message) {
+  for ( let waited = 0; (message?.getFlag?.(MODULE_ID, HELD) === true) && (waited < 2 * RELEASE_MS); waited += 50 ) await sleep(50);
+  // A payment that fails is told by its own route.
+  await paying.get(message?.id)?.then(() => {}, () => {});
+}
+
+async function payCost(message) {
+  if ( message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
   const activity = message.getAssociatedActivity?.();
   const item = activity?.item ?? message.getAssociatedItem?.();
   const actor = message.getAssociatedActor?.() ?? item?.actor ?? null;
   const rule = item ? hpCostFor(contentOf(item).entry, activity?.id) : null;
   if ( !rule || !actor ) return;
-  if ( paying.size >= 200 ) paying.delete(paying.values().next().value);
-  paying.add(message.id);
   // Told on the card: a second roll of the same use, after a reload of this client or under another GM, pays nothing more.
   if ( message.getFlag(MODULE_ID, HELD) === true ) await message.setFlag(MODULE_ID, HELD, false);
   const data = activity?.getRollData?.() ?? item.getRollData?.() ?? actor.getRollData?.() ?? {};
