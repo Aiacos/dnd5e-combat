@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { copyPlan, effectRole, givenBy, isSensitive, ridersOf, sameText, withRiderFlags } from "../module/scripts/core/diagnostic/effect-roles.mjs";
 import { carryState, effectsNotCarried, keepEnchantments } from "../module/scripts/core/diagnostic/carry-over.mjs";
+import { newPowers, splitPlan } from "../module/scripts/core/diagnostic/new-powers.mjs";
+import { dataFixPlan, withDataFixes } from "../module/scripts/core/content/data-fixes.mjs";
 import { emptiedContainers, savedWithout, wrongCopies } from "../module/scripts/core/diagnostic/past-repairs.mjs";
 
 const effect = (_id, key, value, extra={}) => ({ _id, name: _id, type: "base", transfer: true, disabled: false,
@@ -135,5 +137,36 @@ describe("what older repairs left", () => {
     const bag = (id, gp) => ({ _id: id, name: id, type: "container", system: { currency: { gp, sp: 0 } } });
     expect(emptiedContainers([bag("a", 200), bag("b", 5), bag("c", 0), bag("d", 9)], [bag("a", 0), bag("b", 2), bag("c", 0)]))
       .toEqual([{ id: "a", name: "a", currency: { gp: 200 } }]);
+  });
+});
+
+describe("corrections of premium data that give a power (owner's decision of 2026-12-31)", () => {
+  const split = (item, fixes) => {
+    const powers = newPowers(item, withDataFixes(item, fixes).data);
+    return { names: powers.map(e => e._id), ...splitPlan(dataFixPlan(item, fixes), powers.map(e => e._id)) };
+  };
+  const robe = { effect: "robeofstarseffct", create: effect("x", "system.bonuses.abilities.save", "+1") };
+  const item = (effects=[]) => ({ system: { activities: {}, uses: { max: "3" } }, effects });
+  it("a created effect at work at once is apart from the data corrected beside it", () => {
+    const { names, data, powers } = split(item(), [robe, { path: "system.uses.max", value: "6" }]);
+    expect(names).toEqual(["robeofstarseffct"]);
+    expect(data).toMatchObject({ item: { "system.uses.max": "6" }, effects: [], create: [], fields: ["system.uses.max"] });
+    expect(powers).toMatchObject({ item: {}, effects: [], fields: ["effect robeofstarseffct (created)"] });
+    expect(powers.create).toHaveLength(1);
+  });
+  it("so is an effect woken up, or empty until then", () => {
+    const off = effect("sleepingeffect01", DR, "poison", { disabled: true });
+    expect(split(item([off]), [{ effect: off._id, path: "disabled", value: false }]).names).toEqual([off._id]);
+    const empty = effect("emptyeffect00001", "", "");
+    const value = [{ key: "system.attributes.movement.fly", value: 40 }];
+    expect(split(item([empty]), [{ effect: empty._id, path: "system.changes", value }]).names).toEqual([empty._id]);
+  });
+  it("a wrong value corrected, a template or an enchantment is no new power", () => {
+    const wrong = effect("wrongability0001", "system.abilities.str.value", 2);
+    expect(split(item([wrong]), [{ effect: wrong._id, path: "system.changes", value: [{ key: "system.abilities.con.value", value: 2 }] }]).names).toEqual([]);
+    const template = { effect: "templateeffect01", create: effect("x", DR, "fire", { transfer: false }) };
+    const enchantment = { effect: "enchantment00001", create: effect("x", "system.magicalBonus", 1, { type: "enchantment" }) };
+    const { names, powers, data } = split(item(), [template, enchantment]);
+    expect([names, powers.fields, data.create.length]).toEqual([[], [], 2]);
   });
 });

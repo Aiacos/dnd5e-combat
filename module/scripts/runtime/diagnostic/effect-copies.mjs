@@ -4,7 +4,7 @@
  * (core/diagnostic/effect-roles.mjs, `copyPlan`) — a power is given only when the item's own original gives it all the time; one power among
  * several, or one that comes with the item's use, is never copied awake. What is left aside is listed with its reason.
  *
- * What is ticked: a line that only puts back effects asleep until something uses them (they change nothing on the sheet). A line that gives a power back is left
+ * What is ticked (owner's decision, 2026-12-31): a line that only puts back effects asleep until something uses them (they change nothing on the sheet). A line that gives a power back is left
  * for the GM to tick: a GM who deleted the effect to write the bonus by hand leaves the same trace, and would get it twice.
  */
 import { esc, loc, logQuiet } from "../shared.mjs";
@@ -12,6 +12,7 @@ import { rootOf } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
 import { rebuildBlockersOf, rebuildItem } from "./rebuild.mjs";
 import { referenceReader } from "./reference.mjs";
+import { powerText } from "./powers.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { localizeEffectNames } from "../../core/diagnostic/localize.mjs";
 import { missingCitedIds, rebuiltWithEffects } from "../../core/diagnostic/no-loss.mjs";
@@ -30,7 +31,8 @@ const idsOf = data => new Set([...Object.keys(data.system?.activities ?? {}), ..
 function planFor(item, reference, facts) {
   const data = item.toObject(), official = reference.toObject();
   const plan = copyPlan(data, official, { ...facts, cited: missingCitedIds(contentOf(item).entry, idsOf(data), idsOf(official)) });
-  return { effects: readyToCopy(reference, plan.copy.map(c => c.effect)), passive: plan.copy.some(c => c.passive), left: plan.left };
+  return { effects: readyToCopy(reference, plan.copy.map(c => c.effect)), left: plan.left,
+    powers: readyToCopy(reference, plan.copy.filter(c => c.passive).map(c => c.effect)) };
 }
 
 const namesOf = effects => esc(effects.map(e => e.name).join(", "));
@@ -68,7 +70,7 @@ export const phbEffectsCheck = {
       const root = rootOf(scanned), where = whereOf(scanned);
       if ( !plan.effects.length ) { if ( left ) tasks.push({ root, where, text: left }); continue; }
       const names = namesOf(plan.effects);
-      tasks.push({ root, where, text: [names, plan.passive ? t("Passive") : "", left].filter(Boolean).join(" — "), preselect: !plan.passive,
+      tasks.push({ root, where, text: [names, plan.powers.length ? powerText(plan.powers) : "", left].filter(Boolean).join(" — "), preselect: !plan.powers.length,
         apply: async () => {
           const item = fresh(scanned);
           const now = planFor(item, doc, { own: true, text });
@@ -129,8 +131,8 @@ export const itemEffectsCheck = {
       const blockedText = reasons => t("LineBlocked", { where, names, reasons: reasons.map(b => t(`Blocked.${b}`)).join(", ") });
       const blocked = enchantment ? rebuildBlockersOf(scanned) : [];
       if ( blocked.length ) { tasks.push({ root, where, text: blockedText(blocked) }); continue; }
-      const text = [t("LineToCopy", { where, names }), enchantment ? t("RebuildNote") : "", plan.passive ? t("Passive") : "", left].filter(Boolean).join(" ");
-      tasks.push({ root, where, text, preselect: !plan.passive,
+      const text = [t("LineToCopy", { where, names }), enchantment ? t("RebuildNote") : "", plan.powers.length ? powerText(plan.powers) : "", left].filter(Boolean).join(" ");
+      tasks.push({ root, where, text, preselect: !plan.powers.length,
         apply: async () => {
           const item = fresh(scanned);
           const { effects } = planFor(item, doc, facts);

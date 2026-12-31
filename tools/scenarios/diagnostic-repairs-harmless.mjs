@@ -6,12 +6,14 @@
  *    generic Ring of Elemental Command: they share an identifier with Dungeon Master's Guide items whose powers are "one of these";
  *  - the Guide's own Ring of Resistance without its effects (one choice among ten);
  *  - the Guide's own Cloak of Protection without its effect: the only one whose power the repair may give back, when the GM ticks it;
+ *  - the 2014 Rod of Alertness without the effect the Core's own data corrections give it;
  *  - Sacred Weapon in its 2.2.0 form (without its light, its activity naming no light);
  *  - a Backpack with coins and a Midi trace, holding two items;
  *  - an effect that carries a condition nobody declares any more, a known one and +2 maximum hit points.
  * Then, each time with the whole sheet read before and after (source data and the resistances, immunities, vulnerabilities, languages and
  * light at work):
- *  1. the repairs as the window ticks them: nothing changes but the Midi flags;
+ *  1. the repairs as the window ticks them: the lines that give a power are listed, say what they would add and are not ticked (owner's
+ *     decision, 2026-12-31); « Repair » without touching a box changes nothing but the Midi flags;
  *  2. everything ticked, options on: the Cloak's bonus and what the options announce; no power on the others, coins and contents kept;
  *  3. the same again: nothing changes any more;
  *  4. the backup of pass 2 restored: the sheet is the one before pass 2, field for field, source links included;
@@ -53,6 +55,8 @@ const resist = await take(DMG, e => e.system?.identifier === "ring-of-resistance
 if ( resist ) { resist.effects = []; resist.system.activities = {}; delete resist.flags?.dnd5e?.riders; add("resist", worn(resist)); }
 const cloak = await take(DMG, e => e.system?.identifier === "cloak-of-protection", "Cloak of Protection");
 if ( cloak ) { cloak.effects = []; add("cloak", worn(cloak)); }
+const rod = await take("dnd5e.items", e => e.system?.identifier === "rod-of-alertness", "2014 Rod of Alertness");
+if ( rod ) { rod.effects = []; add("rod", worn(rod)); }
 const sacred = await take("dnd-players-handbook.classes", e => (e.type === "feat") && (e.system?.identifier === "sacred-weapon"), "Sacred Weapon");
 if ( sacred ) {
   // The 2.2.0 form: no light effect, an enchant activity that names none.
@@ -73,6 +77,10 @@ await actor.createEmbeddedDocuments("ActiveEffect", [{ name: "Mixed effect (test
 await actor.items.get(args.packId).update({ "system.currency": { gp: 200, sp: 7 }, "flags.dae": { macro: "x" } });
 await actor.update({ "_stats.compendiumSource": "Compendium.dnd5e.heroes.Actor.AAAAAAAAAAAAAAAA" });
 await new Promise(r => setTimeout(r, 1500));
+// Corrected as soon as it is created: put back as a sheet made before the Core knew this correction.
+const alertness = ids.rod && actor.items.get(ids.rod)?.effects.get("dasRodAlertness0");
+if ( alertness ) await alertness.delete();
+await new Promise(r => setTimeout(r, 500));
 return { ids, missing };`;
 
 /** The whole sheet as stored, and the powers at work. Left out: what the server stamps at each write, and the basic actions DAS adds. */
@@ -134,9 +142,19 @@ export async function play(ctx, { lang="" }={}) {
   for ( const t of scan ) ctx.log(`preview [${t.check}${t.preselect ? ", ticked" : ""}${t.fixable ? "" : ", report only"}] ${t.text}`);
 
   ctx.log("1. As the window ticks them");
+  const power = /(gives a power at once|donne un pouvoir tout de suite)\s*: .*\(.*1/;
+  for ( const [key, check] of [["cloak", "item-effects"], ["rod", "data-fixes"]].filter(([k]) => ids[k]) ) {
+    const name = start.items[ids[key]].name;
+    const line = scan.find(t => (t.check === check) && t.fixable && (`${t.where} ${t.text}`).includes(name) && /gives a power at once|donne un pouvoir/.test(t.text));
+    ctx.expect(!!line && !line.preselect && power.test(line.text), `« ${name} »: the line is there, says what it would add, and is not ticked (${line ? `${line.preselect ? "ticked" : "not ticked"} — ${line.text}` : "no line"})`);
+  }
+  const ticked = scan.filter(t => t.preselect && /gives a power at once|donne un pouvoir/.test(t.text));
+  ctx.expect(!ticked.length, `no line that gives a power is ticked${ticked.length ? ` (${ticked.map(t => t.text).join(" | ")})` : ""}`);
   await repair({ preselected: true });
   const one = await read();
   samePowers("as ticked", start, one);
+  const given = ["cloak", "rod"].filter(k => ids[k] && one.items[ids[k]]?.effects?.length);
+  ctx.expect(!given.length && one.ac === start.ac, `as ticked: the sheet stays without these powers (AC ${start.ac} → ${one.ac}${given.length ? `, ${given.join(", ")}` : ""})`);
   const changed = differences(start, one).filter(d => !midiFlag(d));
   ctx.expect(!changed.length, `as ticked: nothing else on the sheet changes${changed.length ? ` — ${changed.slice(0, 8).join(" ; ")}` : ""}`);
 
@@ -155,6 +173,7 @@ export async function play(ctx, { lang="" }={}) {
   }
   if ( ids.cloak ) ctx.expect(two.items[ids.cloak]?.effects?.length === 1 && two.ac === beforeTwo.ac + 1,
     `all ticked: the Cloak of Protection has its +1 back (AC ${beforeTwo.ac} → ${two.ac})`);
+  if ( ids.rod ) ctx.expect((two.items[ids.rod]?.effects ?? []).filter(e => e.transfer && !e.disabled).length === 1, "all ticked: the Rod of Alertness has its effect");
   const mixed = (two.sheet.effects ?? []).find(e => /^Mixed effect/.test(e.name));
   ctx.expect(JSON.stringify(mixed?.statuses) === '["deafened"]', `all ticked: only the unknown condition left the effect that also gives hit points (${JSON.stringify(mixed?.statuses ?? null)})`);
   const purse = two.items[hero.packId]?.system?.currency ?? {};

@@ -11,6 +11,8 @@ import { rootOf, validSourceUuid } from "./backup.mjs";
 import { fresh } from "./fresh.mjs";
 import { lostTemplateTasks } from "./lost-templates.mjs";
 import { pastRepairTasks } from "./past-repairs.mjs";
+import { dataFixTasks } from "./data-fix-lines.mjs";
+import { powerText } from "./powers.mjs";
 import { rebuildItem, replacementCost } from "./rebuild.mjs";
 import { phbEffectsCheck, itemEffectsCheck } from "./effect-copies.mjs";
 import { missingCitedIds, midiItemAction } from "../../core/diagnostic/no-loss.mjs";
@@ -21,7 +23,6 @@ import { scrollSpellOf } from "../../adapter/items/scrolls.mjs";
 import { DDB_IMPORTER, importerErrors, importerOf } from "../../core/diagnostic/importer.mjs";
 import { referenceReader, retranslationOf, applyRetranslation } from "../../adapter/support/retranslate.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
-import { dataFixPlanOf, applyDataFixes } from "../../adapter/content/data-fixes.mjs";
 import { sourceKind } from "../../core/diagnostic/item-sources.mjs";
 import { replaceable, recordedChoices } from "../../core/diagnostic/replaceable.mjs";
 import { withDataFixes } from "../../core/content/data-fixes.mjs";
@@ -634,30 +635,10 @@ const retranslate = {
 /*  8. Premium data to correct                    */
 /* -------------------------------------------- */
 
-/**
- * O1 (§335): the premium items whose data contradicts the rule and that the engine knows how to fix (`dataFixes`,
- * core/content/data-fixes.mjs) — what the active GM does at creation (runtime/content/data-fixes.mjs) for what already existed.
- * Only the fields of the plan change; a value edited by hand (different from the declared original) does not move.
- */
+/** Corrections of premium data (data-fix-lines.mjs): one line per item, and another, not ticked, when a correction gives a power at once. */
 const dataFixes = {
   id: "data-fixes", icon: "fa-solid fa-screwdriver-wrench",
-  async scan() {
-    const t = tr("DataFixes");
-    const tasks = [];
-    for ( const scanned of allItems() ) {
-      const plan = dataFixPlanOf(scanned);
-      if ( !plan ) continue;
-      const text = t("Line", { name: esc(scanned.name), count: plan.fields.length });
-      tasks.push({ root: rootOf(scanned), where: whereOf(scanned), text, preselect: true,
-        apply: async () => {
-          const item = fresh(scanned);
-          const now = dataFixPlanOf(item);
-          if ( now ) await applyDataFixes(item, now);
-          return text;
-        } });
-    }
-    return tasks;
-  }
+  scan: async () => dataFixTasks(allItems(), whereOf)
 };
 
 /* -------------------------------------------- */
@@ -924,6 +905,10 @@ const spellDuplicatesCheck = {
  * the feature (dnd5e then creates its riders at the creation of the effect, `_onCreateOperation` → `collectRiders`), and records it
  * in `value.modified` of the advancement, riders included, so that a level-down removes it.
  */
+/** §884: the effects an enchantment brings with it that are at work at once on the item's bearer. */
+const ridingPowers = effect => [...(effect?._source.system?.rider?.effects ?? [])].map(uuid => effect.parent?.effects?.get(String(uuid).split(".").at(-1)))
+  .filter(e => e?.transfer && !e.disabled).map(e => e.toObject());
+
 async function modifyItemFeatures(actor) {
   const features = [];
   for ( const item of actor.items ) {
@@ -933,7 +918,7 @@ async function modifyItemFeatures(actor) {
       const changes = [];
       for ( const c of adv.configuration?.changes ?? [] ) {
         const effect = c.uuid ? await fromUuid(c.uuid).catch(logQuiet) : item.effects.get(c._id);
-        changes.push({ _id: c._id, uuid: c.uuid ?? null, identifiers: c.identifiers ?? [], effectName: effect?.name ?? "", exists: !!effect });
+        changes.push({ _id: c._id, uuid: c.uuid ?? null, identifiers: c.identifiers ?? [], effectName: effect?.name ?? "", exists: !!effect, grants: ridingPowers(effect) });
       }
       advancements.push({ id: adv._id ?? id, changes, modified: adv.value?.modified ?? [] });
     }
@@ -991,8 +976,8 @@ const modifyItemCheck = {
       const missing = await missingEnchantmentsOf(actor);
       if ( !missing.length ) continue;
       const text = missing.map(m => `✨ ${t("Line", { feature: esc(m.feature.name), target: esc(m.target.name),
-        effect: esc(m.change.effectName || m.feature.name) })}`).join("<br>");
-      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text, preselect: actor.hasPlayerOwner,
+        effect: esc(m.change.effectName || m.feature.name) })}${m.change.grants.length ? ` — ${powerText(m.change.grants)}` : ""}`).join("<br>");
+      tasks.push({ root: rootOf(actor), where: `<b>${esc(actor.name)}</b>`, text, preselect: actor.hasPlayerOwner && !missing.some(m => m.change.grants.length),
         apply: async () => {
           const sheet = fresh(actor);
           const done = [];
