@@ -81,6 +81,12 @@ describe("§885: what a sheet gains, and what a container holds", () => {
   const ring = (effects=[]) => item("ring", "equipment", { equipped: true }, { effects });
   const gains = (a, b) => gainsOf(a, b).map(g => `${g.kind}:${g.item ?? ""}:${g.effect ?? g.what}`);
 
+  it("sees a free casting lost, not one spent", () => {
+    const activities = { free: { _id: "free", type: "forward", consumption: { targets: [{ type: "itemUses", value: "1" }] } } };
+    const spell = max => item("darkness", "spell", { uses: { max, spent: 0 }, activities });
+    expect(kinds(lossesOf(summary([spell("1")]), summary([spell("")])))).toEqual(["freeCasts:darkness"]);
+    expect(kinds(lossesOf(summary([spell("1")]), summary([spell("1")])))).toEqual([]);
+  });
   it("sees coins, a container and a preparation lost", () => {
     const bag = gp => item("bag", "container", { currency: { gp } });
     const inside = container => item("rope", "loot", { container });
