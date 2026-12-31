@@ -136,5 +136,17 @@ export async function flightStage(ctx) {
   return { mage, warrior, zombie, scene, size, reset, automatic: ["full", "cinematic"].includes(full), level: full, see: (who, token) => on(ctx, who, READ, { t: token.id, scene }) };
 }
 
+/** Leaves a second token of the creature 20 ft up on a scene nobody looks at, beside a region just created. Returns its reader. */
+export async function forgotten(ctx, token) {
+  const at = await gm(ctx, `const d = canvas.tokens.get(args.t).document, s = canvas.grid.size;
+    const scene = await Scene.create({ name: "Forgotten scene (scenario)", width: 2000, height: 2000, navigation: false });
+    const data = d.actor.prototypeToken.toObject();
+    const [t] = await scene.createEmbeddedDocuments("Token", [{ ...data, actorId: d.actor.id, actorLink: true, x: 5 * s, y: 5 * s, elevation: 20, movementAction: "walk" }]);
+    await scene.createEmbeddedDocuments("Region", [{ name: "region", shapes: [{ type: "rectangle", x: 0, y: 0, width: 2000, height: 2000 }] }]);
+    return { scene: scene.id, t: t.id };`, { t: token.id });
+  ctx.restore(() => gm(ctx, `await game.scenes.get(args.scene)?.delete(); return true;`, at));
+  return () => gm(ctx, `const d = game.scenes.get(args.scene).tokens.get(args.t); return { mode: d._source.movementAction ?? "walk", elevation: d._source.elevation };`, at);
+}
+
 export const brief = s => s ? `${s.mode} at ${s.elevation} ft, fly ${s.fly}${s.hover ? " (hover)" : ""}, ${s.hp} HP${s.statuses?.length ? `, ${s.statuses.join("/")}` : ""}` : "nothing";
 export const onGround = s => (s.mode === "walk") && (s.elevation === 0) && !s.fly && !s.statuses.includes("falling");

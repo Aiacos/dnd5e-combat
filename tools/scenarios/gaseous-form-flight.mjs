@@ -8,10 +8,11 @@
  *  5. the use window closed: nothing; two casters: the first spell ends, still a cloud;
  *  6. the 2014 spell: hovering too;
  *  7. « Climbing and falling » switched off: up 5 ft, then back where it was;
- *  8. the Zombie leaves the Warrior's reach: no Opportunity Attack offered to a cloud; offered to the same creature flying by Fly.
+ *  8. the Zombie leaves the Warrior's reach: no Opportunity Attack offered to a cloud; offered to the same creature flying by Fly;
+ *  9. an old token of the Wizard, 20 ft up on a scene nobody looks at: it does not move, and the Wizard does not fall because of it.
  * Below the « full » automation level the token does nothing by itself.
  */
-import { CAST, END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
+import { CAST, END, FLY, GASEOUS_FORM, GASEOUS_FORM_2014, GIVE_UP, brief, flightStage, forgotten, gm, on, onGround, pause, raise } from "../lib/flight-spells.mjs";
 
 const cloud = s => (s.mode === "fly") && (s.elevation === 5) && (s.fly === 10) && !s.walk && s.hover && !s.statuses.includes("falling");
 const POTION = "Compendium.dnd-players-handbook.equipment.Item.phbagPotionofHea";
@@ -134,6 +135,18 @@ export default {
     s = await see("GM", mage);
     ctx.expect(onGround(s), `7. climbing switch off, the spell over: back where it was (${brief(s)})`);
     await ctx.engine("setting", { key: "climbSystem", value: true });
+
+    // 9. A token left on an old scene.
+    await reset();
+    const forgottenOne = await forgotten(ctx, mage);
+    const left = await forgottenOne();
+    await cast("GM", mage);
+    s = await see("GM", mage);
+    const during = await forgottenOne();
+    await end("GM", mage, 4000);
+    const over = await see("GM", mage), then = await forgottenOne();
+    ctx.expect(cloud(s) && onGround(over) && [during, then].every(o => (o.mode === left.mode) && (o.elevation === left.elevation)),
+      `9. an old token 20 ft up on another scene is left alone (${JSON.stringify([left, during, then])}; the Wizard: ${brief(s)}, then ${brief(over)})`);
 
     // 8. Opportunity Attack: the witness hovers at the same height, by Fly.
     const fly = await ctx.ensureItem(mage, FLY, { system: { method: "atwill" } });

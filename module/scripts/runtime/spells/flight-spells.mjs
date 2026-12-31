@@ -26,9 +26,13 @@ import { log, notice } from "../shared.mjs";
 const FLAG = "flight";
 const flies = actor => Number(speedsOf(actor).fly) > 0;
 
-function tokensOf(actor) {
+/** Someone is looking at this scene: the one played, not an old one where the character left a token (which would fall, hurting it). */
+const watched = scene => game.users.some(u => u.active && (u.viewedScene === scene?.id));
+
+/** The tokens of a creature that follow the spell: on the scenes watched, and those it raised (`taken`) whatever happened since. */
+function tokensOf(actor, taken={}) {
   if ( actor.isToken ) return actor.token ? [actor.token] : [];
-  return actor.getDependentTokens?.({ concreteOnly: true }) ?? [];
+  return (actor.getDependentTokens?.({ concreteOnly: true }) ?? []).filter(t => taken[t.id] || watched(t.parent));
 }
 
 /** The `takesFlight` rule of the item this effect comes from, if it is one of its flying effects. */
@@ -46,6 +50,9 @@ function onPreCreate(effect) {
 
 const displace = (token, elevation, action) => {
   const { x, y, level } = token._source;
+  // Core trap (runtime/movement/space.mjs): a pure change of elevation crashes on a region whose polygons nobody read. That module
+  // reads them for the scene displayed; this token may be on another.
+  for ( const region of token.parent.regions ) region.polygonTree;
   return token.move([{ x, y, elevation, level: levelAt(token.parent, elevation, level), action }],
     { [MODULE_ID]: { cleared: true, altitude: true }, constrainOptions: { ignoreWalls: true } });
 };
@@ -107,7 +114,7 @@ async function land(effect) {
   const flight = (actor?.documentName === "Actor") ? effect.getFlag(MODULE_ID, FLAG) : null;
   // Another caster's spell, wings of its own, hover: the creature stays up.
   if ( !flight || flies(actor) || actor.system?.attributes?.movement?.hover ) return;
-  for ( const token of tokensOf(actor) ) await bringDown(token, flight.taken?.[token.id] ?? null);
+  for ( const token of tokensOf(actor, flight.taken) ) await bringDown(token, flight.taken?.[token.id] ?? null);
 }
 
 const inTurn = work => effect => (effect.getFlag?.(MODULE_ID, FLAG) ? enqueue(`flight:${effect.parent?.uuid}`, () => work(effect)) : undefined);
