@@ -11,6 +11,9 @@
  *    old computation: + 6 + bonus);
  *  - no Advantage nor Disadvantage, d20 9, reroll 6: the die is replaced, as it always was (bonus − 3): the control.
  * Each time the reroll card is ONE d20 ("1d20 + bonus") and the resolution's save total follows the card.
+ * The order of Command is set on the card (`order: "halt"`): a failed save would otherwise open the "Which order?" window, which
+ * times out into "Approach" during the next scenario and walks the Guerrier away (seen 2026-12-23 to 12-31 before the Rogue's).
+ * A failed save: the order's effect is waited for, so the clean-up removes it instead of racing it.
  * Restores effects, lent items, positions, HP.
  */
 import { answerChoice, lend, openDialogs } from "../lib/arcana.mjs";
@@ -72,10 +75,19 @@ export default {
       const known = await openDialogs(ctx);
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence: dice });
-      const u = await ctx.use({ tokenId: mage.id, itemId: command, consume: false, targetTokenIds: [fighter.id] });
+      const u = await ctx.use({ tokenId: mage.id, itemId: command, consume: false, targetTokenIds: [fighter.id],
+        usageConfig: { [MODULE_ID]: { order: "halt" } } });
       const asked = await answerChoice(ctx, /Indomitable|Inflexible/i, accept, { ms: 15000, known, before: () => ctx.engine("rigD20", { face: reroll, count: 1 }) });
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
       await pause(2000);
+      if ( r?.targets?.find(t => t.name === "Guerrier")?.save?.success === false ) {
+        let ordered = false;
+        for ( const until = Date.now() + 10000; !ordered && (Date.now() < until); ) {
+          ordered = (await ctx.effects(fighter)).some(e => e.flags?.[MODULE_ID]?.order);
+          if ( !ordered ) await pause(400);
+        }
+        ctx.expect(ordered, "failed save against Command: the order's effect is placed before the clean-up");
+      }
       const msgs = await ctx.messagesSince(since);
       const saveMsg = msgs.find(m => (m.type === "save") && (m.alias === "Guerrier"));
       const cardMsg = msgs.find(m => m.flags?.[MODULE_ID]?.rollBonus?.reroll);
