@@ -210,6 +210,8 @@ export function rangedAreaOf(activity) {
   const template = activity?.target?.template;
   const kind = CONFIG.DND5E?.areaTargetTypes?.[template?.type]?.template;
   if ( !["circle", "rect", "rectangle"].includes(kind) ) return null;
+  // §884: the range of the activity is its jump's; its area is judged from the new space (ui/teleport-arrival.mjs).
+  if ( teleportAreaOf(activity)?.near ) return null;
   // §286: several templates (Meteor Swarm, Fire Storm) — each within range; `contiguous`: Cubes that touch each other.
   const count = Math.max(1, Number(template.count) || 1);
   const value = Number(activity.range?.value);

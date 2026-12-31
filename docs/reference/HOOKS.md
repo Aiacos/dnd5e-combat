@@ -526,11 +526,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `deleteChatMessage`
 
 1. budget: spending refunded on cancel _(MJ)_
-2. GM queue: not refreshed (message deleted)
-3. group roll: cancellation not announced
-4. single card: dice blocks kept
-5. visual feedback: forget
-6. group roll: tracker not refreshed
+2. use given up: trace not removed _(MJ)_
+3. GM queue: not refreshed (message deleted)
+4. group roll: cancellation not announced
+5. single card: dice blocks kept
+6. visual feedback: forget
+7. group roll: tracker not refreshed
 
 ### `deleteCombat`
 

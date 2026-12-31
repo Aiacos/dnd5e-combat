@@ -626,6 +626,14 @@ async function onRolledPaidAdvantage(rolls, data) {
   log(`${actor.name}: ${pending.name}, a use spent for Advantage on the check`);
 }
 
+/** §884: removes the traces that this usage message left on its user. */
+async function dropTraces(message) {
+  const actor = message.getAssociatedActivity?.()?.actor ?? message.getAssociatedActor?.();
+  const traces = Array.from(actor?.effects ?? []).filter(e => e.getFlag(MODULE_ID, "trace") && (e._source.system?.origin?.message === message.uuid));
+  for ( const trace of traces ) await trace.delete();
+  if ( traces.length ) log(`${actor.name}: use given up, trace removed (${traces.map(t => t.name).join(", ")})`);
+}
+
 export function registerTriggers() {
   route("dnd5e.preRollAbilityCheckV2", onPreRollDisadvantage("check"), { label: "declared Disadvantage on ability checks" });
   route("dnd5e.preRollSavingThrowV2", onPreRollDisadvantage("save"), { label: "declared Disadvantage on saving throws" });
@@ -647,5 +655,10 @@ export function registerTriggers() {
     if ( (message.type !== "usage") || message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
     const effect = await leaveTrace(message);
     if ( effect ) log(`${effect.name}: trace placed on ${effect.parent?.name}`);
+    // §884: given up while the trace was being placed (a jump refused at once): the card is already gone.
+    if ( effect && !game.messages.has(message.id) ) await dropTraces(message);
   }, { executor: true, label: "trace or mark not handled" });
+  // §884: a use given up takes back the trace it left on its user (the Advantage a jump gives). A card the GM deletes is not that.
+  route("deleteChatMessage", message => ((message.type === "usage") && message.getFlag(MODULE_ID, "cancelled")) ? dropTraces(message) : null,
+    { executor: true, label: "use given up: trace not removed" });
 }

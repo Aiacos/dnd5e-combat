@@ -30,6 +30,11 @@ export function targetsAfterJump(activity) {
   return planning() && !!selfTeleportOf(activity)?.targets;
 }
 
+/** Is nobody aimed at before the jump: its targets come after it, or the question « who teleports » chooses the creature (Balor)? */
+export function noAimBeforeJump(activity) {
+  return targetsAfterJump(activity) || (planning() && !!selfTeleportOf(activity)?.mover);
+}
+
 /** Is this activity's area placed with the mouse after its jump? */
 export function areaAfterJump(activity) {
   return planning() && !!teleportAreaOf(activity)?.near;
@@ -40,7 +45,7 @@ const usageToken = activity => activity.getUsageToken?.() ?? activity.actor?.get
 /** `dnd5e.preUseActivity`: nobody is aimed at, nothing is placed before the jump. */
 function onPreUse(activity, usageConfig) {
   if ( usageConfig?.subsequentActions === false ) return;
-  if ( targetsAfterJump(activity) && game.user.targets.size ) canvas.tokens?.setTargets([]);
+  if ( noAimBeforeJump(activity) && game.user.targets.size ) canvas.tokens?.setTargets([]);
   if ( areaAfterJump(activity) ) (usageConfig.create ??= {}).measuredTemplate = false;
 }
 

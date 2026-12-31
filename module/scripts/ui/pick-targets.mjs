@@ -50,7 +50,7 @@ export async function askPickTargets(activity, { centers=null, rule=null }={}) {
     ],
     rejectClose: false
   }).catch(logQuiet);
-  if ( !answer ) return null;
+  if ( !answer?.tokens ) return null;   // closed, or its Cancel button (DialogV2 then answers the button's action)
   if ( !answer.tokens.length ) {
     ui.notifications.info(loc("Choisir.Aucune"));
     return null;

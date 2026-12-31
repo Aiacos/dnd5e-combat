@@ -30,6 +30,9 @@ export async function creatureStage(ctx, { settings={} }={}) {
   if ( !k ) return null;
   const [mage, dummy] = k.tokens;
   const g = k.grid;
+  // A paused game refuses every move of a player (core): the scenario plays unpaused.
+  const paused = await k.gm(`const was = game.paused; if ( was ) await game.togglePause(false, { broadcast: true }); return was;`);
+  if ( paused ) ctx.restore(() => k.gm(`if ( !game.paused ) await game.togglePause(true, { broadcast: true }); return true;`));
   const home = await ctx.position(mage);
   const actors = [];
   ctx.restore(() => k.gm(`const gone = args.actors.filter(id => game.actors.has(id)); if ( gone.length ) await Actor.deleteDocuments(gone); return true;`, { actors }));
@@ -64,6 +67,12 @@ export async function creatureStage(ctx, { settings={} }={}) {
     const r = await ((side === "gm") ? launched(args) : ctx.asPlayer(PROBE, args)).catch(err => ({ error: String(err?.message ?? err).slice(0, 200) }));
     if ( !r || r.error ) return { error: r?.error ?? "no answer", seen: [], costs: [] };
     const [bx, by] = r.before.place.split(",").map(Number), [ax, ay] = r.after.place.split(",").map(Number);
+    // The cards of the use alone: its save, played on it, writes a roll message that names the item too.
+    const fresh = r.after.cards.filter(id => !r.before.cards.includes(id));
+    if ( fresh.length ) {
+      const usages = await k.gm(`return args.ids.filter(id => game.messages.get(id)?.type === "usage");`, { ids: fresh });
+      r.after.cards = r.after.cards.filter(id => !fresh.includes(id) || usages.includes(id));
+    }
     const names = { [c.token]: c.name, [dummy.id]: "Mannequin", [mage.id]: "Mage" };
     return { ...r, costs: costsOf(r.before, r.after, { names }), jump: { cols: (ax - bx) / g, rows: (ay - by) / g } };
   };
@@ -80,6 +89,17 @@ export async function creatureStage(ctx, { settings={} }={}) {
     await k.gm(`const c = canvas.scene.tokens.get(args.c); await canvas.scene.tokens.get(args.id).update({ x: c.x + args.dx, y: c.y + args.dy }, { animate: false, teleport: true }); return true;`,
       { id: t.id, c: c.token, dx: cols * g, dy: rows * g });
     await pause(400);
+  };
+  /** Makes a creature one that can be mounted: a lent item whose rule sits in the world's overlay. */
+  const MOUNT_ID = "trial-mount-884";
+  let lentMount = false;
+  const lendMount = async c => {
+    if ( !lentMount ) {
+      const { before } = await ctx.engine("overrideContent", { identifier: MOUNT_ID, entry: { mount: {} } });
+      ctx.restore(() => ctx.engine("overrideContent", { identifier: MOUNT_ID, entry: before }));
+      lentMount = true;
+    }
+    await k.gm(`await canvas.scene.tokens.get(args.id).actor.createEmbeddedDocuments("Item", [{ name: "Trial: mount", type: "feat", system: { identifier: args.key } }]); return true;`, { id: c.token, key: MOUNT_ID });
   };
   const dummyHome = await ctx.position(dummy);
   /** Did this use cost exactly one action, or one bonus action? */
@@ -107,7 +127,7 @@ export async function creatureStage(ctx, { settings={} }={}) {
   ctx.restore(() => walls.length ? wall(null, false) : null);
   const darkness = () => k.gm(`return { regions: canvas.scene.regions.size - args.regions, negative: canvas.scene.lights.filter(l => l.config.negative).length - args.negative };`, base);
   const base = await k.gm(`return { regions: canvas.scene.regions.size, negative: canvas.scene.lights.filter(l => l.config.negative).length };`);
-  return { ...k, mage, dummy, home, bring, leave, use, told, square, at, spent, attack, wall, darkness,
+  return { ...k, mage, dummy, home, bring, leave, use, told, square, at, spent, lendMount, attack, wall, darkness,
     beside: (t, c) => at(t, c, 1, 0), away: t => k.put(t, dummyHome.x, dummyHome.y), turn: c => k.fight([token(c), dummy]),
     /** A legendary action is taken on someone else's turn. */
     othersTurn: c => k.fight([dummy, token(c)]) };

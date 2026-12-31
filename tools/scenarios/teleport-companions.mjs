@@ -45,6 +45,8 @@ export default {
       const steed = await s.bring(PHB, "phbostFey0000000", { cols: 12, rows: -4 });
       if ( steed?.missing ) { ctx.log("Player's Handbook missing"); break; }
       if ( mounted ) {
+        // The engine has no mount rule for this steed: lent here, as the world's overlay can.
+        await s.lendMount(steed);
         await s.at(s.mage, steed, -1, 0);
         const up = await ctx.engine("mount", { action: "mount", tokenId: s.mage.id, targetId: steed.token }, { timeoutMs: 60000 });
         if ( !ctx.expect(up.done === true, `the Mage mounts the steed (${JSON.stringify(up.issues)})`) ) { await s.leave(steed); continue; }
@@ -66,7 +68,8 @@ export default {
       const mezzo = await s.bring(MM, "mmMezzoloth00000", { cols: 12, rows: -4 });
       await s.at(s.dummy, mezzo, 1, 0);
       await s.gm(`const by = canvas.scene.tokens.get(args.by).actor, a = canvas.scene.tokens.get(args.id).actor;
-        await a.createEmbeddedDocuments("ActiveEffect", [{ name: "Grappled (test)", statuses: ["grappled"], origin: by.uuid }]); return true;`, { by: mezzo.token, id: s.dummy.id });
+        const activity = by.items.find(i => i.system.activities?.size).system.activities.contents[0];
+        await a.createEmbeddedDocuments("ActiveEffect", [{ name: "Grappled (test)", statuses: ["grappled"], origin: activity.uuid }]); return true;`, { by: mezzo.token, id: s.dummy.id });
       await pause(1500);
       await s.turn(mezzo);
       const jump = await s.use("gm", mezzo, [{ do: "button", on: "window", label: take ? "Mannequin" : "^\\s*(Nobody|Personne)\\s*$" }, { do: "click", ...aim, at: await s.square(mezzo, -6, 0) }], { settle: 3000 });
