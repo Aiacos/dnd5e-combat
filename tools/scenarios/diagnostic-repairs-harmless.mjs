@@ -210,5 +210,6 @@ export async function play(ctx, { lang="" }={}) {
 
 export default {
   name: "diagnostic-repairs-harmless — no repair gives a sheet a power its items do not give, nor empties a container",
+  covers: ["module/scripts/runtime/diagnostic/", "module/scripts/core/diagnostic/"],
   run: ctx => play(ctx)
 };

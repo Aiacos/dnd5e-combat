@@ -11,6 +11,7 @@ return { before, babele: !!game.modules.get("babele")?.active };`;
 
 export default {
   name: "diagnostic-repairs-harmless-fr — the same with the French translation: no power given, no container emptied",
+  covers: ["module/scripts/runtime/diagnostic/", "module/scripts/core/diagnostic/"],
 
   async run(ctx) {
     const setLanguage = async lang => {

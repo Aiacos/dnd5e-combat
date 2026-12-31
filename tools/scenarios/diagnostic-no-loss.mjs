@@ -148,6 +148,7 @@ export const BUILD_FIELDS = ["type", "identifier", "levels", "hdSpent", "adv"];
 
 export default {
   name: "diagnostic-no-loss — the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace",
+  covers: ["module/scripts/runtime/diagnostic/", "module/scripts/core/diagnostic/"],
 
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 300000 });
