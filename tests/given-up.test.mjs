@@ -71,6 +71,10 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(nothingRolledYet({ resolution: { targets: [{ save: { total: 9 } }] } })).toBe(false);
   });
 
+  it("opposite: a cost in Hit Points due or paid — the use stands", () => {
+    expect(nothingRolledYet({ costPaid: true })).toBe(false);
+  });
+
   it("a use whose area is on the scene is applied as soon as it has its card", () => {
     expect(appliedOnceUsed({ placed: 1 })).toBe(true);
     expect(appliedOnceUsed({ templates: 2 })).toBe(true);

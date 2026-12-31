@@ -1,27 +1,93 @@
 /**
  * Hit point cost on use (issue #276, core/health/hp-cost.mjs): content `hpCost: { formula, damageType?, irreducible?, activities? }`.
- * When the usage card of the item (or of one of these activities) is posted, the engine rolls the formula on the user, posts the
- * roll for everyone (the dice, their sound, the Dice So Nice wait), then applies the damage to the user — the system's floating
- * number shows it on the token for every client. A replayed area or a repeated save is not a use and costs nothing.
- * Executor client only.
+ * The engine rolls the formula on the user, posts the roll for everyone (the dice, their sound, the Dice So Nice wait), then applies
+ * the damage to the user — the system's floating number shows it on the token for every client. A replayed area or a repeated save is
+ * not a use and costs nothing.
+ *
+ * When (#532, owner's decision of 2026-12-30: a use given up before it is applied costs nothing; TRN-169…171): a use nothing can take
+ * back any more pays as its card is posted. A use that may still be given up — a roll to come, a creature to place, a teleportation to
+ * aim — carries `hpCostHeld: true` on its card and pays once applied: its die rolled (whoever rolls it), or its author's client
+ * telling so (`hpCostHeld: false`). Given up, its card goes (runtime/engine/cancel.mjs) and nothing was ever taken. Taking first and
+ * giving back would have to undo all that damage triggers — a Concentration lost, a fall to 0 Hit Points, other features — and to
+ * catch a payment on its way. A card whose cost is due is never erased.
+ *
+ * The author's client holds and releases, the active GM pays, once per card.
  */
 
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
-import { hpCostFor, hpCostDamage } from "../../core/health/hp-cost.mjs";
+import { hpCostFor, hpCostDamage, costWaits, costDue } from "../../core/health/hp-cost.mjs";
+import { askedAfterPayment, settleFormer, stillOpen } from "../spells/former-concentration.mjs";
 import { route } from "../router.mjs";
-import { log, loc, waitForDice } from "../shared.mjs";
+import { log, loc, sleep, waitForDice } from "../shared.mjs";
 
 /** Public hook, on the executor, once the cost is paid: `({ actor, item, activity, total, applied })`. */
 export const HP_COST_HOOK = `${MODULE_ID}.hpCost`;
 
-async function onUsage(message) {
-  if ( (message.type !== "usage") || message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
+const HELD = "hpCostHeld";
+/** A use that shows nothing open for two looks in a row is applied (as runtime/spells/former-concentration.mjs). */
+const WATCH_MS = 2000;
+/** How long the payer leaves the author's client to end the Concentration the use replaces, after a roll. */
+const RELEASE_MS = 3000;
+
+/* ----- On the author's client: hold the cost, then release it ----- */
+
+/** `dnd5e.postActivityConsumption`: the card about to be posted says whether its cost waits. */
+function onConsumed(activity, usageConfig, messageConfig) {
+  const item = activity?.item;
+  if ( !item || !messageConfig || !hpCostFor(contentOf(item).entry, activity.id) ) return;
+  const waits = costWaits({ type: activity.type, places: (activity.type === "summon") && !!usageConfig?.create?.summons,
+    teleports: !!askedAfterPayment(activity, usageConfig).teleports });
+  foundry.utils.setProperty(messageConfig, `data.flags.${MODULE_ID}.${HELD}`, waits);
+}
+
+/** The use of this card is applied: the Concentration it replaces ends first, then its cost is due. Nothing when no cost is held. */
+export function releaseHpCost(message) {
+  if ( message?.getFlag?.(MODULE_ID, HELD) !== true ) return;
+  const release = async () => {
+    const activity = message.getAssociatedActivity?.();
+    if ( activity ) await settleFormer(activity, true);
+    if ( game.messages.has(message.id) && (message.getFlag(MODULE_ID, HELD) === true) ) await message.setFlag(MODULE_ID, HELD, false);
+  };
+  release().catch(err => log(`${message.id}: the cost in Hit Points was not released`, err));
+}
+
+/** The cost of this card is due or paid: the use stands, whatever window is closed afterwards. */
+export function hpCostPaid(message) {
+  return message?.getFlag?.(MODULE_ID, HELD) === false;
+}
+
+/** The safety net: a use whose exit nobody told (a window closed by the table's delay, an action lost after its card) is applied. */
+function watchHeld(activity, _usageConfig, results) {
+  const message = results?.message;
+  const actor = activity?.actor;
+  if ( !actor || (message?.getFlag?.(MODULE_ID, HELD) !== true) ) return;
+  let idle = 0;
+  const timer = setInterval(() => {
+    if ( !game.messages.has(message.id) || (message.getFlag(MODULE_ID, HELD) !== true) ) return void clearInterval(timer);
+    if ( stillOpen(actor, activity.uuid) ) { idle = 0; return; }
+    if ( ++idle < 2 ) return;
+    clearInterval(timer);
+    releaseHpCost(message);
+  }, WATCH_MS);
+}
+
+/* ----- On the active GM: pay, once ----- */
+
+/** The cards whose payment has begun on this client. */
+const paying = new Set();
+
+async function pay(message) {
+  if ( paying.has(message.id) || message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
   const activity = message.getAssociatedActivity?.();
   const item = activity?.item ?? message.getAssociatedItem?.();
   const actor = message.getAssociatedActor?.() ?? item?.actor ?? null;
   const rule = item ? hpCostFor(contentOf(item).entry, activity?.id) : null;
   if ( !rule || !actor ) return;
+  if ( paying.size >= 200 ) paying.delete(paying.values().next().value);
+  paying.add(message.id);
+  // Told on the card: a second roll of the same use, after a reload of this client or under another GM, pays nothing more.
+  if ( message.getFlag(MODULE_ID, HELD) === true ) await message.setFlag(MODULE_ID, HELD, false);
   const data = activity?.getRollData?.() ?? item.getRollData?.() ?? actor.getRollData?.() ?? {};
   const roll = await new Roll(rule.formula, data).evaluate();
   const speaker = message.speaker ?? ChatMessage.implementation.getSpeaker({ actor });
@@ -39,6 +105,26 @@ async function onUsage(message) {
   Hooks.callAll(HP_COST_HOOK, { actor, item, activity, total: roll.total, applied: before - after });
 }
 
+/** A card is posted: a use that does not wait pays now; a roll settles the use it belongs to, whoever made it. */
+async function onMessage(message) {
+  if ( message.type === "usage" ) return costDue({ held: message.getFlag(MODULE_ID, HELD) }) ? pay(message) : null;
+  // `system.origin`: read in the source, as runtime/engine/cancel.mjs does.
+  const usage = message.rolls?.length ? game.messages.get(message._source?.system?.origin ?? "") : null;
+  if ( (usage?.type !== "usage") || (usage.getFlag(MODULE_ID, HELD) !== true) ) return;
+  // Its author's client says so itself, once the Concentration replaced is ended: one Concentration is tested by the cost, not two.
+  const told = usage.author?.active && (message.author === usage.author);
+  for ( let waited = 0; told && (waited < RELEASE_MS) && (usage.getFlag(MODULE_ID, HELD) === true); waited += 100 ) await sleep(100);
+  if ( game.messages.has(usage.id) && costDue({ held: usage.getFlag(MODULE_ID, HELD), rolled: true }) ) return pay(usage);
+}
+
+/** The author's client says the use is applied. */
+function onReleased(message, changes) {
+  if ( (message.type === "usage") && (foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${HELD}`) === false) ) return pay(message);
+}
+
 export function registerHpCost() {
-  route("createChatMessage", onUsage, { executor: true, label: "HP cost: not paid" });
+  route("dnd5e.postActivityConsumption", onConsumed, { label: "HP cost: paid before the use is applied" });
+  route("dnd5e.postUseActivity", watchHeld, { label: "HP cost: a use whose end nobody tells is not followed" });
+  route("createChatMessage", onMessage, { executor: true, label: "HP cost: not paid" });
+  route("updateChatMessage", onReleased, { executor: true, label: "HP cost: not paid" });
 }

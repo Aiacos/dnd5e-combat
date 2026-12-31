@@ -839,6 +839,7 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 ### `dnd5e.postActivityConsumption`
 
 1. former concentration: not kept
+2. HP cost: paid before the use is applied
 
 ### `dnd5e.postAttackRollConfiguration`
 
@@ -917,11 +918,12 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 43. light source: not lit
 44. Wild Shape: transformation not done
 45. enchantment: weapon not enchanted
-46. summon permissions / data: caster not told
-47. ethereal: Ethereal Jaunt / Stride not applied
-48. Arcane Vigor: Hit Point Dice not spent
-49. restoration: condition not removed
-50. tinderbox: nothing lit
+46. HP cost: a use whose end nobody tells is not followed
+47. summon permissions / data: caster not told
+48. ethereal: Ethereal Jaunt / Stride not applied
+49. Arcane Vigor: Hit Point Dice not spent
+50. restoration: condition not removed
+51. tinderbox: nothing lit
 
 ### `dnd5e.preActivityConsumption`
 
@@ -1582,9 +1584,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. GM queue: not refreshed (message changed)
 5. group roll: Luck Point not given back _(MJ)_
 6. group roll: progress not announced
-7. visual feedback above tokens
-8. success at a cost: card refresh
-9. group roll: tracker not refreshed
+7. HP cost: not paid _(MJ)_
+8. visual feedback above tokens
+9. success at a cost: card refresh
+10. group roll: tracker not refreshed
 
 ### `updateCombat`
 

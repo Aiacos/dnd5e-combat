@@ -60,10 +60,11 @@ export function closedRollWindow({ action=false, engine=false, rolled=false, byD
  * @param {boolean} use.noted      This screen noted the use as applied (a die rolled here, an area placed).
  * @param {boolean} use.rollInChat A roll attached to the card is in the chat.
  * @param {object|null} use.resolution  The engine's record on the card, if any.
+ * @param {boolean} use.costPaid   Its cost in Hit Points is due or paid (TRN-171): what it took is never given back, so the use stands.
  * @returns {boolean}
  */
-export function nothingRolledYet({ noted=false, rollInChat=false, resolution=null }={}) {
-  if ( noted || rollInChat ) return false;
+export function nothingRolledYet({ noted=false, rollInChat=false, resolution=null, costPaid=false }={}) {
+  if ( noted || rollInChat || costPaid ) return false;
   if ( !resolution ) return true;
   return !resolution.attack && !resolution.damageRoll && !resolution.targets?.some(t => t.save && (t.save.total !== null));
 }

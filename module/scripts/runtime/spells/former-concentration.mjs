@@ -32,6 +32,9 @@ const watched = new Map();
 /** What the interface knows of what a use asks after it is paid: `(activity, usageConfig) => ({ teleports, rollWindow })`. */
 let asksAfter = () => ({});
 
+/** The same reading, for what else waits until a use is applied (runtime/health/hp-cost.mjs). */
+export const askedAfterPayment = (activity, usageConfig) => asksAfter(activity, usageConfig) ?? {};
+
 /** The interface gives its reader before the registration (runtime/ never imports ui/, nor reads its settings). */
 export function formerConcentrationSource(read) {
   asksAfter = read;
@@ -57,7 +60,7 @@ async function endFormer(actor, effectId, why) {
  * Is something of this use still open on this client: its roll window, its teleportation being aimed — or a question (a reaction
  * offered, a refusal to force, a choice of the roll) that may come before them, as runtime/engine/lifecycle.mjs reads a use in progress?
  */
-function stillOpen(actor, activityUuid) {
+export function stillOpen(actor, activityUuid) {
   if ( currentTeleport()?.token?.actor === actor ) return true;
   if ( localPrompts().length ) return true;
   const Dialog = globalThis.dnd5e?.applications?.dice?.RollConfigurationDialog;
@@ -109,7 +112,7 @@ function onPaid(activity, usageConfig) {
   const actor = activity?.actor;
   const concentration = usageConfig?.concentration;
   if ( !actor?.uuid ) return;
-  const asks = asksAfter(activity, usageConfig) ?? {};
+  const asks = askedAfterPayment(activity, usageConfig);
   const former = concentration?.end ? actor.effects.get(concentration.end) : null;
   const held = former?.getFlag("dnd5e", "item") ?? {};
   const keeps = keepsFormer({

@@ -13,6 +13,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { nothingRolledYet } from "../../core/engine/given-up.mjs";
 import { concentrationEffectOf } from "../../adapter/spells/concentration.mjs";
 import { settleFormer } from "../spells/former-concentration.mjs";
+import { hpCostPaid, releaseHpCost } from "../health/hp-cost.mjs";
 import { log, loc } from "../shared.mjs";
 
 /** Beyond that, a card is no longer "the action in progress". */
@@ -29,6 +30,7 @@ export function noteApplied(message) {
   if ( !message?.id ) return;
   if ( applied.size >= 200 ) applied.delete(applied.values().next().value);
   applied.add(message.id);
+  releaseHpCost(message);   // TRN-169: its cost in Hit Points, held until now, is due
 }
 
 /** A roll dnd5e attached to this card (`system.origin`, documents/activity/attack.mjs:69, damage.mjs:52): it survives a reload. */
@@ -39,7 +41,7 @@ function rolledFrom(message, recent) {
 /** No die yet rolled for this use (attack, damage, save)? */
 function noDiceYet(message, recent) {
   return nothingRolledYet({ noted: applied.has(message.id), rollInChat: rolledFrom(message, recent),
-    resolution: message.getFlag(MODULE_ID, "resolution") ?? null });
+    resolution: message.getFlag(MODULE_ID, "resolution") ?? null, costPaid: hpCostPaid(message) });
 }
 
 const recentMessages = () => game.messages.contents.slice(-30).reverse();
@@ -62,7 +64,8 @@ const erasing = new Set();
 
 /**
  * Erases a use: resources returned, Concentration removed, card deleted (the GM gives back the budget).
- * #532: the Concentration this use was replacing, kept until it is applied (runtime/spells/former-concentration.mjs), stays.
+ * #532: the Concentration this use was replacing, kept until it is applied (runtime/spells/former-concentration.mjs), stays; a cost
+ * in Hit Points was not taken yet (runtime/health/hp-cost.mjs), there is nothing to give back.
  */
 export async function cancelUsage(message) {
   if ( !message?.id || erasing.has(message.id) || !game.messages.has(message.id) ) return;
