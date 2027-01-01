@@ -30,6 +30,59 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
+    // `tested`: NO full bench pass on this code. Pre-release pass of 2026-12-31 on 669cb41a, three benches (resume-2026-12-31-20-01-nuit.md):
+    // 619 scenarios of the suite's 1001 played, 606 held at first try, 6 at the second, 5 failed, 2 not applicable; the other 382 were not
+    // played on it. Of the 5, four were the scenarios' own faults (1c31e49b, ba88d397) and one a real bug, fixed in 8cccfa4b: 21 mouse
+    // scenarios, hp-cost-given-up (-player) included, held on its first commit 353fb709; 24 area scenarios, zone-niveau-visee included, on
+    // its second, ad790ee4. Nothing was played on the merge itself.
+    // The neighbours ran at the code this wave releases (Combat UI 589c8b6, Loot & Trade cb8025b, Animations f2263fd), whose module.json
+    // still said 0.46.0, 0.29.1 and 0.21.0: lower these three if one is not released with it. The two private modules were not active: not
+    // listed. Arcana Unleashed was not active either: its names were not played in that pass.
+    // No screenshot for rechercheMots. fey-step.webp is animated.
+    version: "0.311.0",
+    features: [
+      { id: "tableauJets", refs: ["#455"], image: "docs/releases/0.311.0/automatic-roll-table.webp" },
+      { id: "volGazeuxLune", image: "docs/releases/0.311.0/gaseous-form-moonlight.webp" },
+      { id: "fouleesTeleports", image: "docs/releases/0.311.0/fey-step.webp" },
+      { id: "legendairesDemande", refs: ["#506"], image: "docs/releases/0.311.0/legendary-ask.webp" },
+      { id: "chanceuxAvant", refs: ["#468", "#505"], image: "docs/releases/0.311.0/lucky-before-roll.webp" },
+      { id: "rechercheMots", refs: ["#525"] }
+    ],
+    fixes: [
+      { id: "renonceGratuit", refs: ["#532"] }, "legendaireRendue", "degatsMemeInstant", { id: "reactionFinTour", refs: ["#531"] },
+      { id: "reactionPropreSort", refs: ["#533"] }, { id: "mortParTour", refs: ["#514", "#517"] }, { id: "zonesAuChoix", refs: ["#476"] },
+      { id: "allongeMonstres", refs: ["#523"] }, "teleportGrandes", "reglesFichesFr", { id: "finMarques", refs: ["#510"] }, "finSansObjet",
+      { id: "attenteInspiration", refs: ["#512", "#515"] }, "chaineCorde", { id: "sauvegardeRepetee", refs: ["#513"] },
+      { id: "sauvegardesMode", refs: ["#526", "#528", "#534"] }, { id: "pastilleReference", refs: ["#537"] },
+      { id: "chantLamePolyvalente", refs: ["#519", "#521"] }, { id: "homonymes2014", refs: ["#472", "#508", "#518"] },
+      "clicApresPlacement", { id: "chatSuit", refs: ["#524"] }, "lancementGratuit", "reparationsSures"
+    ],
+    changes: ["reglagesJetsRetires", "fenetreFermee", "placementAvant", "secondeMortMj", "clesTasha"],
+    names: {
+      added: { spells: 1, features: 5, creatures: 15 },
+      fixed: { spells: 12, features: 4, items: 2, creatures: 55 }
+    },
+    credits: [{ name: "Forgotten Adventures", url: "https://www.forgotten-adventures.net" }],
+    tested: {
+      foundry: "14.371",
+      system: "6.1.2",
+      books: {
+        [PHB]: "3.0.0", "dnd-monster-manual": "1.4.0", "dnd-dungeon-masters-guide": "3.0.0", "dnd-ravenloft-horrors-within": "2.0.0",
+        "dnd-heroes-borderlands": "1.1.0", "dnd-heroes-faerun": "2.1.1"
+      },
+      modules: {
+        "darsh-dnd-ui": "0.47.0", "darsh-loot": "0.29.2", "dnd5e-lumiere": "0.17.0", "darsh-animations": "0.22.0", "darsh-homebrew": "0.7.0"
+      }
+    },
+    risks: [
+      { id: "animationsEnsemble", when: { module: "darsh-animations", below: "0.22.0" } }, { id: "quiLance" }, { id: "ordreUtilisation" },
+      { id: "volSuivi" }, { id: "clicEncorePerdu" }, { id: "pvAutreNavigateur" }, { id: "tasha2014Partiel" }, { id: "anciennesReparations" }
+    ],
+    checks: [
+      { id: "past-repairs" }, { id: "data-fixes", when: { module: "dnd-monster-manual" } }, { id: "phb3-items", when: { module: PHB } }
+    ]
+  },
+  {
     // `tested`: the last full bench pass, of 2026-12-29 on 65cd3862, split over
     // benches 1 and 2 (resume-2026-12-29-00-17-deux-bancs.md), without the arcana-* scenarios: 914 played, 902 held at first try, 10 at the
     // second, 2 failed twice. Those two, diagnostic-window and pousser-jusqu-a, come from other modules (journal §860); fixed in the

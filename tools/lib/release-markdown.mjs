@@ -18,6 +18,8 @@ export const DISPLAY_NAMES = Object.freeze({
   "dnd-heroes-borderlands": "Heroes of the Borderlands",
   "dnd-heroes-faerun": "Heroes of Faerûn",
   "dnd-arcana-unleashed": "Arcana Unleashed",
+  "dnd-tashas-cauldron": "Tasha's Cauldron of Everything (2014)",
+  "dnd5e": "SRD (dnd5e system)",
   "darsh-dnd-ui": "DAS · Combat UI",
   "darsh-loot": "DAS · Loot & Trade",
   "dnd5e-lumiere": "DAS · Shadows & Ambience",
