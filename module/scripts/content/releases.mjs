@@ -38,11 +38,15 @@ export const RELEASES = Object.freeze([
     // The neighbours ran at the code this wave releases (Combat UI 589c8b6, Loot & Trade cb8025b, Animations f2263fd), whose module.json
     // still said 0.46.0, 0.29.1 and 0.21.0: lower these three if one is not released with it. The two private modules were not active: not
     // listed. Arcana Unleashed was not active either: its names were not played in that pass.
-    // Screenshots missing: tableauJets, volGazeuxLune, fouleesTeleports, legendairesDemande, chanceuxAvant.
+    // No screenshot for rechercheMots. fey-step.webp is animated.
     version: "0.311.0",
     features: [
-      { id: "tableauJets", refs: ["#455"] }, { id: "volGazeuxLune" }, { id: "fouleesTeleports" },
-      { id: "legendairesDemande", refs: ["#506"] }, { id: "chanceuxAvant", refs: ["#468", "#505"] }, { id: "rechercheMots", refs: ["#525"] }
+      { id: "tableauJets", refs: ["#455"], image: "docs/releases/0.311.0/automatic-roll-table.webp" },
+      { id: "volGazeuxLune", image: "docs/releases/0.311.0/gaseous-form-moonlight.webp" },
+      { id: "fouleesTeleports", image: "docs/releases/0.311.0/fey-step.webp" },
+      { id: "legendairesDemande", refs: ["#506"], image: "docs/releases/0.311.0/legendary-ask.webp" },
+      { id: "chanceuxAvant", refs: ["#468", "#505"], image: "docs/releases/0.311.0/lucky-before-roll.webp" },
+      { id: "rechercheMots", refs: ["#525"] }
     ],
     fixes: [
       { id: "renonceGratuit", refs: ["#532"] }, "legendaireRendue", "degatsMemeInstant", { id: "reactionFinTour", refs: ["#531"] },
@@ -58,6 +62,7 @@ export const RELEASES = Object.freeze([
       added: { spells: 1, features: 5, creatures: 15 },
       fixed: { spells: 12, features: 4, items: 2, creatures: 55 }
     },
+    credits: [{ name: "Forgotten Adventures", url: "https://www.forgotten-adventures.net" }],
     tested: {
       foundry: "14.371",
       system: "6.1.2",
