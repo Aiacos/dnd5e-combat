@@ -30,11 +30,14 @@ const PHB = "dnd-players-handbook";
 
 export const RELEASES = Object.freeze([
   {
-    // `tested`: NO full bench pass on this code. Pre-release pass of 2026-12-31 on 669cb41a, three benches (resume-2026-12-31-20-01-nuit.md):
+    // `tested`: no single full bench pass on this code, two passes that cover the suite. Pre-release pass of 2026-12-31 on 669cb41a, three benches (resume-2026-12-31-20-01-nuit.md):
     // 619 scenarios of the suite's 1001 played, 606 held at first try, 6 at the second, 5 failed, 2 not applicable; the other 382 were not
     // played on it. Of the 5, four were the scenarios' own faults (1c31e49b, ba88d397) and one a real bug, fixed in 8cccfa4b: 21 mouse
     // scenarios, hp-cost-given-up (-player) included, held on its first commit 353fb709; 24 area scenarios, zone-niveau-visee included, on
     // its second, ad790ee4. Nothing was played on the merge itself.
+    // The other 382 were played in the night of 2026-12-31 on 8cccfa4b, bench 1 (resume-2027-01-01-03-58-nuit.md): 374 held at first try, 1 at the
+    // second, 3 failed, 4 not applicable. Of the 3, two were the scenarios' own faults (1d67c5d2) and one a defect of DAS · Animations, never
+    // released, fixed there (b941395). So the whole suite was played on this code, in two passes, without the arcana-* scenarios.
     // The neighbours ran at the code this wave releases (Combat UI 589c8b6, Loot & Trade cb8025b, Animations f2263fd), whose module.json
     // still said 0.46.0, 0.29.1 and 0.21.0: lower these three if one is not released with it. The two private modules were not active: not
     // listed. Arcana Unleashed was not active either: its names were not played in that pass.
