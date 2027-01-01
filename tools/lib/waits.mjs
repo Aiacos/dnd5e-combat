@@ -30,12 +30,13 @@ export function unmet(what, { waitedMs, error }) {
   return `waited ${(waitedMs / 1000).toFixed(1)} s in vain for: ${what}${error ? ` (last error: ${error.message})` : ""}`;
 }
 
-/** In the GM client (run-script): the canvas shows scene `args.sceneId`, drawn, with every token and region placed. */
+/** In the GM client (run-script): the canvas shows scene `args.sceneId`, drawn, with every token and region of the level
+ * shown placed (the core draws no object of the other levels: Restored Keep never has all its regions on the canvas). */
 export const CANVAS_READY_SCRIPT = `
 const s = canvas?.scene;
 if ( !canvas?.ready || !s || (s.id !== args.sceneId) || canvas.loading ) return false;
-if ( (canvas.tokens?.placeables?.length ?? 0) < s.tokens.size ) return false;
-if ( (canvas.regions?.placeables?.length ?? 0) < (s.regions?.size ?? 0) ) return false;
+if ( (canvas.tokens?.placeables?.length ?? 0) < s.tokens.filter(t => t.viewed).length ) return false;
+if ( (canvas.regions?.placeables?.length ?? 0) < (s.regions?.filter(r => r.viewed).length ?? 0) ) return false;
 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 return true;
 `;

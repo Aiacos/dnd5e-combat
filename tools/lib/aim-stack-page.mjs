@@ -92,7 +92,7 @@ const settle = async () => {
   doing = "scene";
   if ( canvas.scene?.id !== A.scene ) {
     await game.scenes.get(A.scene)?.view();
-    for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === A.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.size)); i++ ) await pause(100);
+    for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === A.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.filter(t => t.viewed).length)); i++ ) await pause(100);
     if ( !canvas.ready || (canvas.scene?.id !== A.scene) ) throw new Error("waited 15 s in vain for: the canvas showing the scene");
   }
   for ( const app of [...foundry.applications.instances.values()] ) {

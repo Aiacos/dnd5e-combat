@@ -65,7 +65,7 @@ export async function openStage(ctx, cast) {
   if ( !built?.scene ) { ctx.expect(false, "the temporary scene is built"); return null; }
   built.actors = {}; built.tokens = {};
   ctx.restore(async () => {
-    await gm(LEAVE, { viewed: built.viewed, active: built.active });
+    await gm(LEAVE, { viewed: built.viewed, active: built.active }).catch(err => ctx.log(err.message));
     // The last writes on its tokens end before the scene goes; it goes whatever happens.
     await ctx.quiet("last writes on the temporary scene").catch(err => ctx.log(err.message));
     await gm(CLEAN, { scene: built.scene, actors: Object.values(built.actors) });
@@ -150,7 +150,9 @@ export async function openStage(ctx, cast) {
       for ( let i = 0; (i < 8) && ((leave && !i) || (now !== built.tokens[name])); i++ ) {
         await ctx.nextTurn();
         now = await stage.current();
-        if ( now === built.tokens[name] ) await pause(2200); else await ctx.quiet("a turn passed on the way");
+        // Read again once quiet: the engine skips a defeated creature's turn by itself, and may have reached the turn asked for.
+        if ( now !== built.tokens[name] ) { await ctx.quiet("a turn passed on the way"); now = await stage.current(); }
+        if ( now === built.tokens[name] ) await pause(2200);
       }
       return ctx.expect((await stage.current()) === built.tokens[name], `turn of ${name}`);
     },

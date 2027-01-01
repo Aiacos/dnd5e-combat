@@ -317,6 +317,8 @@ function makeContext(mcp) {
     /**
      * Waits until the GM client writes nothing any more: a turn that passed, a movement, a clean-up whose follow-ups have no single state to
      * read. Past `maxMs` (8 s), the scenario is interrupted by an error that names `what`.
+     * It sees only what is already being written: a follow-up the engine starts later than `quietMs` (0.7 s) after the last write is missed
+     * (maneuver dice 1.5 s, falls 2 s). Wait for its state with `until`.
      */
     async quiet(what, options={}) {
       const failed = await quietGm(mcp, what, options);
@@ -405,6 +407,14 @@ function makeContext(mcp) {
         moved.push({ id: t.id, name, before, changesLevel });
       }
       if ( moved.length ) {
+        // Registered before the waits below: one that runs out must still put the tokens back.
+        restorations.push(async () => {
+          for ( const m of moved ) {
+            await mcp.call("move-token", { tokenId: m.id, x: m.before.x, y: m.before.y, elevation: m.before.elevation,
+              ...((m.changesLevel && m.before.level) ? { levelId: m.before.level } : {}) }).catch(err => console.log(`    ! ${m.name} not put back: ${err.message}`));
+          }
+          await quietGm(mcp, "staging put back");
+        });
         // The check throws with the token that is elsewhere: the wait that runs out then names it (often a cell already taken: Foundry
         // refuses the move without an error; summons-spec-pulses, 2026-12-31).
         await ctx.until(`the staging: ${moved.map(m => m.name).join(", ")} at their place`, async () => {
@@ -417,13 +427,6 @@ function makeContext(mcp) {
         });
         await ctx.quiet("staging set");
         console.log(`    ⇄ staging set: ${moved.map(m => m.name).join(", ")}`);
-        restorations.push(async () => {
-          for ( const m of moved ) {
-            await mcp.call("move-token", { tokenId: m.id, x: m.before.x, y: m.before.y, elevation: m.before.elevation,
-              ...((m.changesLevel && m.before.level) ? { levelId: m.before.level } : {}) }).catch(err => console.log(`    ! ${m.name} not put back: ${err.message}`));
-          }
-          await quietGm(mcp, "staging put back");
-        });
       }
       scene = null;   // the kept list carried the old positions
       return true;

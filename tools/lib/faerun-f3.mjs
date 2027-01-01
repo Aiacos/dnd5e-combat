@@ -89,7 +89,9 @@ export async function combatWith(ctx, order) {
     for ( let i = 0; (i < order.length + 2) && (now !== t.id); i++ ) {
       await ctx.nextTurn();
       now = await current();
-      if ( now === t.id ) await pause(2500); else await ctx.quiet("a turn passed on the way");
+      // Read again once quiet: the engine skips a defeated creature's turn by itself, and may have reached the turn asked for.
+      if ( now !== t.id ) { await ctx.quiet("a turn passed on the way"); now = await current(); }
+      if ( now === t.id ) await pause(2500);
     }
     return (await current()) === t.id;
   };

@@ -68,7 +68,9 @@ export async function setUp(ctx, names, { settings={} }={}) {
     for ( let i = 0; (i < 8) && (now !== t.id); i++ ) {
       await ctx.nextTurn();
       now = await current();
-      if ( now === t.id ) await pause(1700); else await ctx.quiet("a turn passed on the way");
+      // Read again once quiet: the engine skips a defeated creature's turn by itself, and may have reached the turn asked for.
+      if ( now !== t.id ) { await ctx.quiet("a turn passed on the way"); now = await current(); }
+      if ( now === t.id ) await pause(1700);
     }
     return (await current()) === t.id;
   };

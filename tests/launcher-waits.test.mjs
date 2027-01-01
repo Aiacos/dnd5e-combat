@@ -83,6 +83,24 @@ describe("QUIET_SCRIPT", () => {
   });
 });
 
+describe("CANVAS_READY_SCRIPT", () => {
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  /** A scene whose documents are `viewed` or not (other levels), with so many objects drawn. */
+  const ready = ({ tokens, regions, drawnTokens, drawnRegions }) => {
+    const docs = list => Object.assign(list.map(viewed => ({ viewed })), { size: list.length });
+    const canvas = { ready: true, loading: false, scene: { id: "s", tokens: docs(tokens), regions: docs(regions) },
+      tokens: { placeables: Array(drawnTokens) }, regions: { placeables: Array(drawnRegions) } };
+    return new AsyncFunction("args", "canvas", "requestAnimationFrame", CANVAS_READY_SCRIPT)({ sceneId: "s" }, canvas, fn => fn());
+  };
+  it("a scene with levels is ready once the level shown is drawn (Restored Keep)", async () => {
+    expect(await ready({ tokens: [true, false], regions: [true, true, false], drawnTokens: 1, drawnRegions: 2 })).toBe(true);
+  });
+  it("an object of the level shown is still missing: not ready", async () => {
+    expect(await ready({ tokens: [true, true], regions: [], drawnTokens: 1, drawnRegions: 0 })).toBe(false);
+    expect(await ready({ tokens: [true], regions: [true, true, false], drawnTokens: 1, drawnRegions: 1 })).toBe(false);
+  });
+});
+
 it("the page scripts parse", () => {
   for ( const code of [CANVAS_READY_SCRIPT, TOKENS_DRAWN_SCRIPT, QUIET_SCRIPT] ) expect(() => new (Object.getPrototypeOf(async () => {}).constructor)("args", code)).not.toThrow();
 });

@@ -24,7 +24,7 @@ const ID = "dnd5e-combat";
 const api = game.modules.get(ID).api;
 if ( canvas.scene?.id !== args.scene ) {
   await game.scenes.get(args.scene)?.view();
-  for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === args.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.size)); i++ ) await pause(100);
+  for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === args.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.filter(t => t.viewed).length)); i++ ) await pause(100);
   if ( !canvas.ready || (canvas.scene?.id !== args.scene) ) throw new Error("waited 15 s in vain for: the canvas showing the scene");
 }
 const tok = canvas.tokens.get(args.token);
