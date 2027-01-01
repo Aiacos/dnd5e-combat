@@ -10,19 +10,29 @@
  * aims the engine draws itself (ui/pointer.mjs: a Cone or a Line from its caster §59, a wall §162, a zone to move §16.14, a target)
  * and BEFORE the legality check and the gates (Counterspell): nobody reacts to a spell whose place is not chosen yet. Not for a
  * caller that confirms outright (connector, scenarios): dnd5e's placement then follows the payment, as before.
+ *
+ * An area on its user (§47: Arms of Hadar, Spirit Guardians) has no place to choose. With the setting `selfAreaShown` it is shown where
+ * it will be, with the aim frames around the creatures it would take, at the same moment: a click uses the activity, Escape or a right
+ * click gives it up. The engine still places it after the card (runtime/areas/self-area.mjs).
  */
 
 import { MODULE_ID } from "../constants.mjs";
-import { placesFirst } from "../core/areas/placed-first.mjs";
-import { selfAreaOf, teleportAreaOf } from "../adapter/areas/self-area.mjs";
+import { placesFirst, showsFirst } from "../core/areas/placed-first.mjs";
+import { selfAreaOf, selfAreaRegionData, teleportAreaOf } from "../adapter/areas/self-area.mjs";
 import { suppliesTemplate, withTemplate } from "../adapter/areas/template.mjs";
 import { carriedLightOf } from "../adapter/vision/carried-lights.mjs";
+import { summonZoneCarrier } from "../adapter/summons/summon-source.mjs";
 import { placeFirst, castPlaced } from "../runtime/areas/placed-first.mjs";
+import { placesOnSelf, castShown } from "../runtime/areas/self-area.mjs";
 import { lineDashOf } from "../runtime/engine/actions.mjs";
 import { groundPlacedOnUse } from "../runtime/items/scatter.mjs";
 import { holdUsage, endUsage } from "../runtime/engine/lifecycle.mjs";
 import { route } from "../runtime/router.mjs";
 import { loc, log } from "../runtime/shared.mjs";
+import { startAimFrames, stopAimFrames } from "./area-aim-frames.mjs";
+
+/** World setting, off by default: an area on its user is shown before the use is paid. */
+const SHOWN_SETTING = "selfAreaShown";
 
 /**
  * What the mouse lends (ui/pointer.mjs): `launch`, one intention at a time; `clear`, an aim in progress is dropped; `aside`, the
@@ -128,14 +138,82 @@ export function placeThenCast(activity, [usageConfig, dialogConfig, messageConfi
   })()).catch(err => log(`${name}: area placed first, use not launched`, err));
 }
 
-/** `dnd5e.preUseActivity`: the use is suspended, its place is asked first. */
+/**
+ * Is the area of this use, placed on its user, shown before the use is paid? `runtime/areas/self-area.mjs` listens to the same hook later
+ * than this file: what it will place is read by its own rule.
+ */
+function areaShownFirst(activity, usageConfig) {
+  if ( !game.settings.get(MODULE_ID, SHOWN_SETTING) ) return false;
+  const ours = usageConfig?.[MODULE_ID] ?? {};
+  return showsFirst({
+    setting: true, onSelf: placesOnSelf(activity, usageConfig), elsewhere: !!teleportAreaOf(activity) || !!summonZoneCarrier(activity),
+    shown: !!ours.shown, confirmed: !!ours.confirmed,
+    canPlace: !!canvas?.ready && !!activity?.actor?.isOwner && game.user.can("REGION_CREATE")
+  });
+}
+
+/**
+ * The area on its user, drawn where it will be until a click (true) or Escape / a right click (false): the core's placement, which the
+ * mouse does not move and which creates nothing.
+ */
+async function lookAt(activity, area) {
+  const data = selfAreaRegionData(activity, area.token, area.shape, { stationary: area.stationary });
+  let cut = false;
+  // The core cuts the drawing by the walls when the mouse moves it (regions.mjs, `#movePlacement`); this one never moves: cut once, here.
+  const onMove = ({ document, preview }) => {
+    if ( !cut ) {
+      cut = true;
+      document.updateShapeConstraints();
+      preview.renderFlags.set({ refreshShapes: true });
+    }
+    return false;
+  };
+  startAimFrames(activity, { dataOf: () => data });
+  try {
+    return !!(await canvas.regions.placeRegion({ _id: foundry.utils.randomID(), ...data, displayMeasurements: true },
+      { create: false, allowRotation: false, onMove }));
+  } catch(err) {
+    log(`area of ${activity.item?.name ?? activity.name}: not shown, used as without the setting`, err);
+    return true;
+  } finally { stopAimFrames(); }
+}
+
+/** The level, then a look at the area on its user, then the use. Same parameters as `placeThenCast`. */
+function showThenCast(activity, [usageConfig, dialogConfig, messageConfig], launch) {
+  const name = activity.item?.name ?? activity.name;
+  // dnd5e's window does not offer the area's box, which alone would open it (as runtime/areas/self-area.mjs does).
+  const asked = { ...usageConfig, create: { ...(usageConfig.create ?? {}), measuredTemplate: false } };
+  const options = { ...(dialogConfig?.options ?? {}) };
+  options.display = foundry.utils.mergeObject(options.display ?? {}, { create: false }, { inplace: false });
+  return holdUsage(activity, (async () => {
+    const chosen = await configureFirst(activity, asked, { ...(dialogConfig ?? {}), options });
+    if ( !chosen ) return void endUsage(activity, "cancelled");
+    const scaled = await scaledFor(activity, chosen.config);
+    const area = selfAreaOf(scaled);
+    if ( area && !(await tools.aside(activity, () => lookAt(scaled, area), "Zone.Montrer")) ) {
+      log(`${name}: area on its user looked at and given up before the use — nothing used, nothing spent`);
+      ui.notifications.info(loc("Visee.Annulee"));
+      return void endUsage(activity, "cancelled");
+    }
+    // The area's box goes back as it was asked; whatever else the window chose (a level, a concentration to end) is kept.
+    const create = { ...(chosen.config.create ?? {}), measuredTemplate: usageConfig.create?.measuredTemplate };
+    return launch(() => castShown(activity, [{ ...chosen.config, create }, dialogConfig, messageConfig]));
+  })()).catch(err => log(`${name}: area shown first, use not launched`, err));
+}
+
+/** `dnd5e.preUseActivity`: the use is suspended, its place is asked first — or its area shown, when it is on its user. */
 function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
-  if ( !areaPlacedFirst(activity, usageConfig) ) return;
+  const first = areaPlacedFirst(activity, usageConfig) ? placeThenCast : (areaShownFirst(activity, usageConfig) ? showThenCast : null);
+  if ( !first ) return;
   tools.clear();
-  placeThenCast(activity, [usageConfig, dialogConfig, messageConfig], tools.launch);
+  first(activity, [usageConfig, dialogConfig, messageConfig], tools.launch);
   return false;
 }
 
 export function registerAreaFirst() {
+  game.settings.register(MODULE_ID, SHOWN_SETTING, {
+    name: "DND5ECOMBAT.Reglage.selfAreaShown.Nom", hint: "DND5ECOMBAT.Reglage.selfAreaShown.Aide",
+    scope: "world", config: true, type: Boolean, default: false
+  });
   route("dnd5e.preUseActivity", onPreUse, { cancellable: true, label: "area placed first: use not suspended" });
 }

@@ -175,10 +175,11 @@ function endPlacing(mine) {
   return true;
 }
 
-/** #532: dnd5e's own placement opened before the use is paid (ui/area-first.mjs) — the engine's mouse stands aside meanwhile, as for §59. */
-export async function whilePlacing(activity, place) {
+/** #532: dnd5e's own placement opened before the use is paid (ui/area-first.mjs) — the engine's mouse stands aside meanwhile, as for §59.
+ * `prompt`: the instruction shown, when nothing is to be placed (an area on its user, only looked at). */
+export async function whilePlacing(activity, place, prompt="Zone.Placer") {
   const mine = placing = { activity };
-  promptTargeting(loc("Zone.Placer", { item: activity.item.name }));
+  promptTargeting(loc(prompt, { item: activity.item.name }));
   try { return await place(); }
   finally { endPlacing(mine); announceTargeting(); }
 }
