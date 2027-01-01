@@ -69,9 +69,9 @@ export default {
     const clearTraces = () => script(`${actorJs}
       const ids = actor.effects.filter(e => e.getFlag("${MODULE_ID}", "trace")).map(e => e.id);
       if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`);
-    const reset = async () => { await dropConcentration(); await pause(2500); await clearTraces(); await pause(1500); };
+    const reset = async () => { await dropConcentration(); await ctx.quiet("the concentration ended"); await clearTraces(); await ctx.quiet("the spell weapons ended"); };
     ctx.restore(async () => {
-      await reset();
+      await reset().catch(err => ctx.log(err.message));
       await script(`${actorJs}
         const gone = [A.sword, A.shield].filter(id => actor.items.get(id));
         if ( gone.length ) await actor.deleteEmbeddedDocuments("Item", gone);
@@ -134,9 +134,11 @@ export default {
     };
     const twoHands = (label, s) => ctx.expect(s.hands <= 2, `${label}: at most two hands held (${s.hands}: sword ${s.sword}, shield ${s.shield}, blade ${!!s.blade}, flame ${!!s.flame})`);
     const start = async () => { await reset(); await swordAndShield(); await pause(1000); };
+    /** Every spell weapon has ended: waits for the hands to be as they were at the start. */
     const back = async label => {
-      const s = await state();
-      ctx.expect(!s.blade && !s.flame && s.sword && s.shield && (s.wield === null) && !s.temp.length && same(s.inHand, [SWORD, SHIELD]),
+      const asBefore = s => !s.blade && !s.flame && s.sword && s.shield && (s.wield === null) && !s.temp.length && same(s.inHand, [SWORD, SHIELD]);
+      const s = await ctx.until(`${label}: sword and shield in hand again`, async () => { const now = await state(); return asBefore(now) && now; });
+      ctx.expect(asBefore(s),
         `${label}: sword and shield in hand again, no summoned set left (sword ${s.sword}, shield ${s.shield}, ${JSON.stringify(s.inHand)}, ${JSON.stringify(s.temp)})`);
     };
 
@@ -162,7 +164,6 @@ export default {
         `${label}2: Combat UI: the blade in the flame's hand: ${JSON.stringify(s.inHand)} (${JSON.stringify(s.temp)})`);
       twoHands(`${label}2`, s);
       await dropConcentration();
-      await pause(4000);
       await back(`${label}3 the blade ends`);
     }
 
@@ -180,7 +181,6 @@ export default {
       `C2: the flame in the blade's hand, the shield kept, the sword away: ${JSON.stringify(s.inHand)} (sword ${s.sword}, shield ${s.shield}, ${JSON.stringify(s.temp)})`);
     twoHands("C2", s);
     await endTrace(flameId);
-    await pause(4000);
     await back("C3 the flame ends");
 
     // ---- D, E. One object put away for each spell weapon; they end in either order ----
@@ -206,7 +206,6 @@ export default {
       }
       twoHands(`${label}3`, s);
       if ( first === "blade" ) await endTrace(flameId); else await dropConcentration();
-      await pause(4000);
       await back(`${label}4 both ended`);
     }
 
@@ -235,7 +234,6 @@ export default {
       `F4: the blade in the shield's hand: ${JSON.stringify(s.inHand)} (aside ${s.blade?.setAside}; sword ${s.sword}, shield ${s.shield})`);
     twoHands("F4", s);
     await dropConcentration();
-    await pause(4000);
     await back("F5 the blade ends");
   }
 };

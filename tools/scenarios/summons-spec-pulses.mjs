@@ -49,7 +49,7 @@ export default {
       for ( const id of [mage.id, cleric.id] ) {
         await gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id }).catch(() => {});
       }
-      await pause(1500);
+      await ctx.quiet("concentrations ended, put back").catch(err => ctx.log(err.message));
       for ( const t of await ctx.liveTokens() ) if ( !tokens0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
       await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { hidden: false } }).catch(() => {});
       for ( const s of ["dead", "restrained", "prone"] ) await ctx.call("set-status", { tokenId: wraith.id, statusId: s, active: false }).catch(() => {});
@@ -66,22 +66,28 @@ export default {
     const familiarSpell = await ctx.ensureItem(mage, PHB + "phbsplFindFamili");
     const summon = async (itemId, x, y, actorUuid=null, caster=mage) => {
       const s = await ctx.engine("summonAt", { tokenId: caster.id, itemId, x, y, ...(actorUuid ? { actorUuid } : {}) });
-      await pause(2500);
+      await ctx.quiet("the summon placed");
       return s?.tokens?.[0] ?? null;
     };
     const memory = id => gm(`return canvas.scene.tokens.get(args.id)?.getFlag("dnd5e-combat", "pulse") ?? null;`, { id });
-    const put = async (t, x, y) => { await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 }); await pause(2500); };
+    /** `absence`: the caller then checks who must NOT be hit (a fixed pause). */
+    const put = async (t, x, y, { absence=false }={}) => {
+      await ctx.call("move-token", { tokenId: t.id, x, y, elevation: 0 });
+      // A move onto a cell already taken is refused without an error: "not hit" would then prove nothing.
+      await ctx.until(`${t.name} at ${x} × ${y}`, async () => { const at = await ctx.position(t); return (at.x === x) && (at.y === y); });
+      if ( absence ) await pause(2500); else await ctx.quiet(`${t.name} put in place`);
+    };
     const endConcentration = () => gm(`const a = canvas.scene.tokens.get(args.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); return true;`, { id: mage.id });
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const s = await state(); return s.combatants?.find(x => x.id === s.currentCombatantId)?.tokenId; };
-    const advanceTo = async t => { for ( let i = 0; (i < 6) && ((await current()) !== t.id); i++ ) { await ctx.nextTurn(); await pause(2500); } return (await current()) === t.id; };
+    const advanceTo = async t => { for ( let i = 0; (i < 6) && ((await current()) !== t.id); i++ ) { await ctx.nextTurn(); await ctx.quiet("a turn passed on the way"); } return (await current()) === t.id; };
 
     // A free row: the Zombi at Z, the others around the square east of it (D), the Magicien far away.
+    // Not the cell south of D: the arena's Paladin stands there, and the Bandit's move onto it was refused (seen on 2026-12-31).
     await ctx.setHp(zombi, 300);
     const m = await ctx.position(mage);
     const Z = { x: m.x, y: m.y + (4 * grid) };
-    await ctx.stage({ tokens: { Zombi: [Z.x, Z.y], "Âme-en-peine": [Z.x + (2 * grid), Z.y], Bandit: [Z.x + grid, Z.y + grid], Guerrier: [m.x - (6 * grid), m.y] } });
-    await pause(1500);
+    await ctx.stage({ tokens: { Zombi: [Z.x, Z.y], "Âme-en-peine": [Z.x + (2 * grid), Z.y], Bandit: [Z.x + (2 * grid), Z.y + grid], Guerrier: [m.x - (6 * grid), m.y] } });
     await ctx.call("set-status", { tokenId: wraith.id, statusId: "dead", active: true });
     await ctx.call("update-scene-object", { type: "Token", objectId: bandit.id, data: { hidden: true } });
     await ctx.startCombat([mage, zombi, fighter]);
@@ -96,7 +102,7 @@ export default {
     const light = await summon(weaponSpell, Z.x + grid, Z.y - grid, null, cleric);
     const sphere = await summon(sphereSpell, m.x + (4 * grid), m.y);
     if ( ctx.expect(!!sphere && !!light, `the sphere and the Clerc's weapon are placed (${sphere?.name}, ${light?.name})`) ) {
-      await put(sphere, Z.x + grid, Z.y);
+      await put(sphere, Z.x + grid, Z.y, { absence: true });
       await pause(3000);
       const first = await memory(sphere.id);
       const hit = first?.hit ?? [];
@@ -105,7 +111,7 @@ export default {
         "SUM-60: not the sphere itself, the dead Âme-en-peine, the hidden Bandit or the weapon (an object)");
       const once = await ctx.hp(zombi);
       await put(sphere, Z.x + (4 * grid), Z.y);
-      await put(sphere, Z.x + grid, Z.y);
+      await put(sphere, Z.x + grid, Z.y, { absence: true });
       await pause(3000);
       ctx.expect((await ctx.hp(zombi)) === once && ((await memory(sphere.id))?.hit ?? []).filter(id => id === zombi.id).length === 1,
         `SUM-61: away and back in the same turn, the Zombi is not hit again (HP ${once} → ${await ctx.hp(zombi)})`);
@@ -118,8 +124,10 @@ export default {
       ctx.expect(!(afterMage?.hit ?? []).includes(mage.id), `the end of the Magicien's turn (not next to the sphere) hits nobody (${JSON.stringify(afterMage)})`);
       if ( ctx.expect((await current()) === zombi.id, "the Zombi's turn") ) {
         await ctx.nextTurn();
-        await pause(4000);
-        const afterZombi = await memory(sphere.id);
+        const afterZombi = await ctx.until("the sphere hits the Zombi at the end of its turn", async () => {
+          const now = await memory(sphere.id);
+          return (now?.turn !== afterMage?.turn) && (now?.hit ?? []).includes(zombi.id) && ((await ctx.hp(zombi)) < zHp) && now;
+        });
         ctx.expect((afterZombi?.turn !== afterMage?.turn) && (afterZombi?.hit ?? []).includes(zombi.id) && ((await ctx.hp(zombi)) < zHp),
           `SUM-53: the Zombi ends its own turn next to the sphere — hit (${JSON.stringify(afterZombi)}, HP ${zHp} → ${await ctx.hp(zombi)})`);
         // SUM-53, the caster included: on his next turn the Magicien ends it next to his own sphere — hit.
@@ -135,8 +143,11 @@ export default {
           await pause(500);
           const before = await memory(sphere.id);
           await ctx.nextTurn();
-          await pause(4000);
-          const afterCaster = await memory(sphere.id);
+          const afterCaster = await ctx.until("the sphere hits its caster at the end of his turn", async () => {
+            const now = await memory(sphere.id);
+            return (now?.turn !== before?.turn) && (now?.hit ?? []).includes(mage.id) && now;
+          });
+          await ctx.quiet("the caster's damage under way");
           ctx.expect((afterCaster?.turn !== before?.turn) && (afterCaster?.hit ?? []).includes(mage.id),
             `SUM-53: the caster ends his turn next to his own sphere — hit (${JSON.stringify(afterCaster)})`);
           // Let the caster's damage and Concentration save finish before the next step, then drop the bonus.
@@ -152,35 +163,44 @@ export default {
       }
     }
     await endConcentration();
-    await pause(1500);
+    await ctx.quiet("the concentration ended");
 
     // 3. SUM-56, SUM-60: Conjure Elemental's spirit, enemies judged from the caster.
     if ( ctx.expect(await advanceTo(mage), "the Magicien's next turn") ) {
       await put(zombi, Z.x, Z.y + (4 * grid));
       const spirit = await summon(elementalSpell, Z.x + (4 * grid), Z.y + (3 * grid));
       if ( ctx.expect(!!spirit, `the elemental spirit is placed (${spirit?.name ?? "nothing"})`) ) {
-        await put(fighter, Z.x + (3 * grid), Z.y + (2 * grid));
+        await put(fighter, Z.x + (4 * grid), Z.y + (2 * grid), { absence: true });   // free: the Ensorceleur stands one cell to the west
         ctx.expect(!((await memory(spirit.id))?.hit ?? []).includes(fighter.id), "SUM-60: the Guerrier, the caster's ally, enters its reach — not affected");
         await put(zombi, Z.x + (3 * grid), Z.y + (4 * grid));
-        await pause(2000);
-        const entered = await memory(spirit.id);
+        const entered = await ctx.until("the spirit affects the Zombi that enters its reach", async () => {
+          const now = await memory(spirit.id);
+          return (now?.hit ?? []).includes(zombi.id) && now;
+        });
+        await ctx.quiet("the spirit's effect on the Zombi");
         ctx.expect((entered?.hit ?? []).includes(zombi.id), `SUM-56: the Zombi enters its reach — affected (${JSON.stringify(entered)})`);
         for ( const s of ["restrained", "prone"] ) await ctx.call("set-status", { tokenId: zombi.id, statusId: s, active: false }).catch(() => {});
         await ctx.nextTurn();
-        await pause(4000);
-        const started = await memory(spirit.id);
+        const started = await ctx.until("the spirit affects the Zombi at the start of its turn", async () => {
+          const now = await memory(spirit.id);
+          return (now?.turn !== entered?.turn) && (now?.hit ?? []).includes(zombi.id) && now;
+        });
+        await ctx.quiet("the spirit's effect on the Zombi");
         ctx.expect(((await current()) === zombi.id) && (started?.turn !== entered?.turn) && (started?.hit ?? []).includes(zombi.id),
           `SUM-56: the Zombi starts its turn there — affected again (${JSON.stringify(started)})`);
       }
     }
     await endConcentration();
-    await pause(1500);
+    await ctx.quiet("the concentration ended");
 
     // 4. SUM-29, SUM-62, SUM-64, SUM-67: a familiar in combat, to its pocket and back.
     const entry = async id => (await state()).combatants?.find(c => c.tokenId === id) ?? null;
     if ( ctx.expect(await advanceTo(mage), "the Magicien's turn, for the familiar") ) {
       const fighting = await summon(familiarSpell, m.x + (2 * grid), m.y, STIRGE);
-      const joined = fighting ? await entry(fighting.id) : null;
+      const joined = fighting ? await ctx.until("the familiar in the combat with its Initiative", async () => {
+        const c = await entry(fighting.id);
+        return Number.isFinite(c?.initiative) && c;
+      }) : null;
       ctx.expect(Number.isFinite(joined?.initiative), `SUM-29, SUM-62: the familiar joins the combat with its own Initiative (${joined?.initiative ?? "none"})`);
       if ( fighting ) {
         await ctx.call("set-status", { tokenId: fighting.id, statusId: "blinded", active: true });
@@ -188,12 +208,16 @@ export default {
         await ctx.setHp(fighting, famHp);
         await pause(1000);
         await ctx.engine("familiarPocket", { tokenId: fighting.id });
-        await pause(2500);
+        await ctx.until("the familiar's token and combat entry removed", async () => !(await ctx.liveTokens()).some(t => t.id === fighting.id) && !(await entry(fighting.id)));
         ctx.expect(!(await ctx.liveTokens()).some(t => t.id === fighting.id) && !(await entry(fighting.id)), "SUM-64: in its pocket, its token and its combat entry are removed");
         if ( ctx.expect(await advanceTo(fighter) && await advanceTo(mage), "the Magicien's next turn (an Action again)") ) {
           const back = await ctx.engine("familiarRecall", { tokenId: mage.id, point: { x: m.x + (2 * grid) + (grid / 2), y: m.y - grid + (grid / 2) } });
-          await pause(2500);
-          const again = (await ctx.liveTokens()).find(t => !tokens0.has(t.id) && (t.name === fighting.name));
+          const recalled = async () => (await ctx.liveTokens()).find(t => !tokens0.has(t.id) && (t.name === fighting.name));
+          const again = await ctx.until("the familiar recalled, back in the combat with its Initiative", async () => {
+            const t = await recalled();
+            return t && Number.isFinite((await entry(t.id))?.initiative) && t;
+          });
+          await ctx.quiet("the familiar recalled");
           const statuses = again ? await gm(`return Array.from(canvas.scene.tokens.get(args.id)?.actor?.statuses ?? []);`, { id: again.id }) : [];
           const rejoined = again ? await entry(again.id) : null;
           ctx.expect(back?.done === true && !!again && ((await ctx.hp(again)) === famHp) && statuses.includes("blinded"),
@@ -206,7 +230,7 @@ export default {
     ctx.ownCombat = null;
     await ctx.engine("familiar", { tokenId: mage.id, clear: true });
     for ( const t of await ctx.liveTokens() ) if ( !tokens0.has(t.id) ) await ctx.call("delete-scene-object", { type: "Token", objectId: t.id }).catch(() => {});
-    await pause(1500);
+    await ctx.quiet("the combat ended, the summons removed");
 
     // 5. SUM-68: a new familiar empties the old one's pocket.
     const fam = await summon(familiarSpell, m.x + (2 * grid), m.y, STIRGE);
@@ -219,8 +243,8 @@ export default {
       ctx.restore(() => gm(`if ( globalThis.__sumDrop ) Hooks.off("dnd5e-combat.dropItems", globalThis.__sumDrop); delete globalThis.__sumDrop; return true;`).catch(() => {}));
       const natural = await gm(`return canvas.scene.tokens.get(args.id).actor.items.filter(i => i.type === "weapon").map(i => i.name);`, { id: fam.id });
       await ctx.engine("familiarPocket", { tokenId: fam.id });
-      await pause(2000);
-      const dropped = await gm("return globalThis.__sumDropped;");
+      const dropped = await ctx.until("the familiar's objects handed to be dropped", () => gm("return globalThis.__sumDropped;"));
+      await ctx.until("the familiar in its pocket", async () => (await ctx.engine("familiar", { tokenId: mage.id })).pocket);
       ctx.expect(JSON.stringify(dropped) === JSON.stringify(["Spec pebble"]),
         `SUM-65: on pocketing, the pebble is handed to be dropped, not its natural weapons (${JSON.stringify(dropped)}; weapons ${natural.join(", ")})`);
       const pocketed = (await ctx.engine("familiar", { tokenId: mage.id })).pocket;

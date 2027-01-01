@@ -19,8 +19,8 @@ export async function moverFirst(ctx, mover, striker) {
   for ( const [t, value] of [[mover, 20], [striker, 10]] ) {
     await ctx.call("set-initiative", { combatantId: combat.combatants.find(c => c.tokenId === t.id).id, value, combatId: ctx.ownCombat });
   }
-  await pause(1500);
-  for ( let i = 0; (i < 3) && ((await turnOf(ctx)) !== mover.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+  await ctx.quiet("initiatives set");
+  for ( let i = 0; (i < 3) && ((await turnOf(ctx)) !== mover.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await ctx.quiet("back to the mover's turn"); }
   return (await turnOf(ctx)) === mover.id;
 }
 
