@@ -1048,6 +1048,8 @@
   "DND5ECOMBAT.Teleport.PlacerZone": "{item} : placez la zone à {distance} {units} au plus de l'espace d'arrivée (Échap : pas de zone).",
   "DND5ECOMBAT.Teleport.ZoneLoin": "Cette zone n'est pas à {distance} {units} ou moins de {name}.",
   "DND5ECOMBAT.Teleport.TropLoin": "Téléportation : trop loin — {distance} {units} au plus.",
+  "DND5ECOMBAT.Teleport.Distance": "{distance} {units}",
+  "DND5ECOMBAT.Teleport.DistanceHorsPortee": "{distance} {units} — hors de portée ({limit} {units})",
   "DND5ECOMBAT.Repartition.Titre": "{item} — répartir les projectiles",
   "DND5ECOMBAT.Repartition.Texte": "Répartissez {count} projectile(s) entre vos cibles.",
   "DND5ECOMBAT.Repartition.Valider": "Valider",

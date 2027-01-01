@@ -880,6 +880,8 @@
   "DND5ECOMBAT.TypeDegats.Titre": "{item} — tipo di danno",
   "DND5ECOMBAT.TypeDegats.Texte": "Scegli il tipo di danno.",
   "DND5ECOMBAT.Teleport.TropLoin": "Teletrasporto: troppo lontano — al massimo {distance} {units}.",
+  "DND5ECOMBAT.Teleport.Distance": "{distance} {units}",
+  "DND5ECOMBAT.Teleport.DistanceHorsPortee": "{distance} {units} — fuori gittata ({limit} {units})",
   "DND5ECOMBAT.Repartition.Titre": "{item} — distribuisci i proiettili",
   "DND5ECOMBAT.Repartition.Texte": "Distribuisci {count} proiettile/i tra i tuoi bersagli.",
   "DND5ECOMBAT.Repartition.Valider": "Conferma",

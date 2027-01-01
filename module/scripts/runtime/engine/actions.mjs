@@ -45,7 +45,7 @@ import { samePlane } from "../../adapter/vision/plane.mjs";
 import { enclosureBetween } from "../../adapter/engine/facts.mjs";
 import { useDespiteAntimagic } from "../spells/antimagic.mjs";
 import { openReached } from "../movement/door-reach.mjs";
-export { afterTeleport, beyondTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportSelf, teleportTo } from "../movement/teleport.mjs";
+export { afterTeleport, beyondTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportRange, teleportSelf, teleportTo } from "../movement/teleport.mjs";
 export { dashLimit, dashPreview, dashProblem, dashRefusal, dashStrike, dashTargets, lineDashOf, transpose } from "../movement/dash.mjs";
 
 /* -------------------------------------------- */

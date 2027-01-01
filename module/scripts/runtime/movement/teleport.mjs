@@ -67,15 +67,20 @@ export function onTeleport(activity, plans) {
 }
 
 /**
- * §891: is this arrival beyond a teleportation's range? "Teleports up to 30 feet": the creature's own displacement. `nearest`, "a space
- * within 10 feet of the space you left" (Blink): the nearest squares of the two spaces.
+ * §891: how far is this arrival by a teleportation's own measure, and is that beyond its range? "Teleports up to 30 feet": the creature's
+ * own displacement. `nearest`, "a space within 10 feet of the space you left" (Blink): the nearest squares of the two spaces.
  * @param {{token: TokenDocument, limit: number, nearest?: boolean}} teleport  `limit` in the scene's unit.
  * @param {{x: number, y: number, elevation?: number}} to
+ * @returns {{distance: number, far: boolean}}  `distance` in the scene's unit (#548: read at the cursor while aiming).
  */
-export function beyondTeleport({ token, limit, nearest=false }, to) {
+export function teleportRange({ token, limit, nearest=false }, to) {
   const at = { x: to.x, y: to.y, elevation: to.elevation ?? token._source.elevation ?? 0 };
-  return (nearest ? distanceBetween(token, token, { posB: at }).value : displacementOf(token, at)) > limit + 1e-6;
+  const distance = nearest ? distanceBetween(token, token, { posB: at }).value : displacementOf(token, at);
+  return { distance, far: distance > limit + 1e-6 };
 }
+
+/** §891: is this arrival beyond a teleportation's range? */
+export const beyondTeleport = (teleport, to) => teleportRange(teleport, to).far;
 
 /**
  * What is wrong with a teleportation destination: `[{ line, notice }]` (window sentence, floating text). "Up to 9 m"; an

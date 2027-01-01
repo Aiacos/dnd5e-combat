@@ -1048,6 +1048,8 @@
   "DND5ECOMBAT.Teleport.PlacerZone": "{item}: place the area within {distance} {units} of the new space (Escape: no area).",
   "DND5ECOMBAT.Teleport.ZoneLoin": "This area is not within {distance} {units} of {name}.",
   "DND5ECOMBAT.Teleport.TropLoin": "Teleport: too far — {distance} {units} at most.",
+  "DND5ECOMBAT.Teleport.Distance": "{distance} {units}",
+  "DND5ECOMBAT.Teleport.DistanceHorsPortee": "{distance} {units} — out of range ({limit} {units})",
   "DND5ECOMBAT.Repartition.Titre": "{item} — distribute the projectiles",
   "DND5ECOMBAT.Repartition.Texte": "Distribute {count} projectile(s) among your targets.",
   "DND5ECOMBAT.Repartition.Valider": "Confirm",
