@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
-import { againstOthers, opportunityAttackers, opportunityMisses, entersAt, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
+import { againstOthers, opportunityAttackers, opportunityMisses, entersAt, crossingsLeft, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
 import { REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
@@ -829,9 +829,11 @@ export function windowIsMissed(tokenUuids, sourceToken, sourceName, { activity=n
  * `{ token, enters: true }`; the set is sorted in path order (enter then leave: the Reactive Strike first).
  * §479: `explain` (a real move, not a preview or a scenario that queries) — each creature whose path leaves the reach
  * without an Opportunity Attack is reported in the debugger log, and a surprising reason is reported to the GM (`explainMisses`).
+ * #540: `offered` — what was already offered on this same path (a key per creature and per crossing of its reach, `crossingsLeft`: the
+ * same as the walk goes on): left out, and what is found is added to it — except when a readied action cuts the path: its rest is looked at again.
  * @returns {Array<string|{token: string, enters: true}>}  UUIDs of the tokens that can react.
  */
-export function opportunityThreats(token, waypoints, { explain=false }={}) {
+export function opportunityThreats(token, waypoints, { explain=false, offered=null }={}) {
   // §117, §416: general rule — Assisted level and above. At the Essential level, no path judges it (neither `preMoveToken`,
   // nor the click walk of runtime/engine/actions.mjs, which still went through here).
   if ( !levelAtLeast("assisted") ) return [];
@@ -863,8 +865,9 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
     const strike = reactiveStrikesOf(other.actor);
     if ( strike.options.length ) {
       let strikeReach = lengthIn(strike.reach, strike.units, gridUnits, factors);
-      const enters = entersAt(path.map(pos => distanceBetween(other, token, { posB: pos }).value), strikeReach);
-      strikers.push({ ...sideOf(other), token: other.uuid, enters,
+      const gaps = path.map(pos => distanceBetween(other, token, { posB: pos }).value);
+      const enters = entersAt(gaps, strikeReach);
+      strikers.push({ ...sideOf(other), token: other.uuid, enters, left: crossingsLeft(gaps, strikeReach, { entering: true }),
         hasLineOfEffect: (enters >= 0) ? hasLineOfEffect(other, token, { posB: path[enters] }) : null, ...reactionState(other.actor) });
     }
     // Arcana family 2: a reaction of an item when a hostile creature comes within its distance (Dissuader, Repel) — the move stops
@@ -894,7 +897,7 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
       ...sideOf(other), token: other.uuid, reach,
       before: leaves >= 0 ? distances[leaves] : distances[0],
       after: leaves >= 0 ? distances[leaves + 1] : distances.at(-1),
-      leaves, hasMeleeAttack: melee.options.length > 0,
+      leaves, left: crossingsLeft(distances, reach), hasMeleeAttack: melee.options.length > 0,
       // P2: can it strike the mover, where it leaves its reach (floor, trapdoor, solid wall)?
       hasLineOfEffect: ((leaves >= 0) || (distances[0] <= reach + 1e-6)) ? hasLineOfEffect(other, token, { posB: path[Math.max(leaves, 0)] }) : null,
       seesMover: canSee(other, token) ?? true,   // P1: "a creature that you can see" (position before the move)
@@ -906,16 +909,19 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
     ...sideOf(token), teleported, carried: isCarried(followBlockerOf(token), hpOf(token)),
     disengaged: (readBudget(mover).disengaged === true) || avoidsOpportunity(token.actor, token, waypoints)
   };
-  const attacks = opportunityAttackers(moverSide, others).map(uuid => ({ uuid, at: others.find(o => o.token === uuid)?.leaves ?? 0 }));
+  const keyOf = ({ uuid, enters }) => `${uuid}|${enters ? "enters" : "leaves"}|${(enters ? strikers : others).find(o => o.token === uuid)?.left}`;
+  const isNew = threat => !offered?.includes(keyOf(threat));
+  const attacks = opportunityAttackers(moverSide, others).map(uuid => ({ uuid, at: others.find(o => o.token === uuid)?.leaves ?? 0 })).filter(isNew);
   lastMisses = opportunityMisses(moverSide, others);
   if ( explain ) explainMisses(token, lastMisses);
   const strikes = reachStrikers({ ...sideOf(token), teleported }, strikers)
-    .map(uuid => ({ uuid, enters: true, at: strikers.find(o => o.token === uuid).enters - 1 }));
+    .map(uuid => ({ uuid, enters: true, at: strikers.find(o => o.token === uuid).enters - 1 })).filter(isNew);
   // Arcana family 2: as Reactive Strike, a hostile creature that enters (`reachStrikers`: Reaction left, not Incapacitated, not a
   // teleport); the window opens at the first square within the distance, like a readied action.
   for ( const uuid of reachStrikers({ ...sideOf(token), teleported }, approached) ) {
     readied.push({ token: uuid, approach: true, at: approached.find(o => o.token === uuid).enters });
   }
+  if ( !readied.length ) offered?.push(...[...strikes, ...attacks].map(keyOf));
   if ( !strikes.length && !readied.length ) return attacks.map(a => a.uuid);
   // §211: a readied action plays when the creature has arrived (`at`: the first cell in range) — the move is cut there
   // (`splitForReady`); it goes after what comes before it on the path.
@@ -928,13 +934,17 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
  * Arcana family 2: after a reaction on approach (Repel), was the creature moved away from the square where its move was cut (a push,
  * a teleport)? Then the rest of its move is not played: it is no longer where that path starts (the player moves again if they want).
  * @param {TokenDocument} token
- * @param {{ready: object, first: object[]}} split   `splitForReady`'s cut.
+ * @param {{ready: object[], first: object[]}} split   `splitForReady`'s cut.
  * @param {{x: number, y: number}} start             Where the token stood before the cut move.
  */
 export function movedByReaction(token, split, start) {
-  if ( !split?.ready?.approach ) return false;
-  const arrival = split.first.at(-1) ?? start;
-  return (Math.round(token._source.x) !== Math.round(arrival.x)) || (Math.round(token._source.y) !== Math.round(arrival.y));
+  if ( !split?.ready.some(r => r.approach) ) return false;
+  return !standsAt(token, split.first.at(-1) ?? start);
+}
+
+/** Does the token stand at this position (to the pixel, as the core rounds it)? */
+export function standsAt(token, { x, y }) {
+  return (Math.round(token._source.x) === Math.round(x)) && (Math.round(token._source.y) === Math.round(y));
 }
 
 /** §479: the reasons for the last path judged (scenarios: `api.mcp.missedOpportunities`). */
@@ -965,7 +975,8 @@ function explainMisses(token, misses) {
 }
 
 /**
- * §211: the first readied action this trip triggers, and where to cut it — `first`: up to the cell where the creature comes
+ * §211: the first readied action this trip triggers, and where to cut it — `ready`: it, and every other one due on the same cell
+ * (#540: the rest of the trip starts within their range, it would never trigger them); `first`: up to the cell where the creature comes
  * within range, `rest`: the remainder, to replay separately (its own threats will be reviewed there), `before`: the earlier
  * threats on the path. The points are those of the core's complete path, cell by cell (`getCompleteMovementPath`). Null without a
  * readied action.
@@ -978,7 +989,8 @@ export function splitForReady(token, waypoints, threats) {
   const complete = token.getCompleteMovementPath([position(token._source), ...waypoints]);
   const clean = ({ x, y, elevation, width, height, depth, shape, level, action, snapped }) =>
     ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit: true, checkpoint: true });
-  return { before: threats.slice(0, at), ready, first: complete.slice(1, ready.at + 1).map(clean), rest: complete.slice(ready.at + 1).map(clean) };
+  const due = threats.filter(t => (t?.ready || t?.approach) && (t.at === ready.at));
+  return { before: threats.slice(0, at), ready: due, first: complete.slice(1, ready.at + 1).map(clean), rest: complete.slice(ready.at + 1).map(clean) };
 }
 
 export const OPPORTUNITY_QUERY = `${MODULE_ID}.opportunity`;
@@ -994,6 +1006,14 @@ async function attackSettled(usageId) {
   while ( !over() && (Date.now() < until) ) await sleep(250);
 }
 
+/** #540: is the creature still within the distance that triggers this readied action, or this reaction on approach? */
+function withinTrigger(reactor, token, { ready=false }) {
+  const plan = ready ? readyPlanOf(readBudget(combatantFor(reactor.actor))) : null;
+  const reaches = ready ? [plan?.reach].filter(Boolean).map(r => [r.value, r.units]) : approachReactionsOf(reactor.actor).map(a => [a.distance, a.units]);
+  const gap = distanceBetween(reactor, token).value;
+  return reaches.some(([value, units]) => gap <= lengthIn(value, units, token.parent.grid.units, readUnitFactors()) + 1e-6);
+}
+
 /** Active GM side: offers each Opportunity Attack, one after the other, and waits for its outcome. */
 async function handleOpportunityQuery({ token: tokenUuid, attackers }, { user=null }={}) {
   const token = await fromUuid(tokenUuid);
@@ -1003,12 +1023,15 @@ async function handleOpportunityQuery({ token: tokenUuid, attackers }, { user=nu
     attackers = attackers.filter(e => fromUuidSync((typeof e === "string") ? e : (e?.token ?? ""), { strict: false })?.parent === token.parent);
   }
   let asked = false;
+  const from = token ? position(token._source) : null;
   for ( const entry of attackers ) {
     const { token: uuid, enters=false } = (typeof entry === "string") ? { token: entry } : entry;
     const attacker = await fromUuid(uuid);
     if ( !attacker?.actor || !token ) continue;
     // Only one Reaction: the one taken by a previous window of this move is no longer there.
     if ( asked && !reactionState(attacker.actor).reactionAvailable ) continue;
+    // #540: several readied for the same cell — pushed out of this one's range by the reaction before, the creature is no longer there.
+    if ( (entry.ready || entry.approach) && !standsAt(token, from) && !withinTrigger(attacker, token, entry) ) continue;
     asked = true;
     if ( (typeof entry === "object") && entry.ready ) {
       await releaseReady(attacker, token, "enters");
