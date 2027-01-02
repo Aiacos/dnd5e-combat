@@ -4,7 +4,8 @@
  *     left to its timer, then accepted (the attack is made);
  *  2. the player drags the Guerrier to the Bandit, who readied an attack: one window, at the GM, next to the Bandit; the walk ends;
  *  3. the whole Speed used by that walk, with a turn: one window, no « movement used up » refusal, the movement counted once;
- *  4. the same through Difficult Terrain; 5. leaving the Bandit's reach by a path with a turn: the Opportunity Attack once.
+ *  4. the same through Difficult Terrain; 5. leaving the Bandit's reach by a path with a turn: the Opportunity Attack once;
+ *  6. an ally on the square where the walk is cut: walked through, one window, no « space taken » refusal.
  * Puts back: places, Hit Points, combat, the region, the settings.
  */
 import { readyWalk, windowsOf } from "../lib/ready-walk.mjs";
@@ -99,6 +100,15 @@ export default {
     await toBandit.fresh(bandit);
     await start([1, 0]);
     check("5. leaving the Bandit's reach, a turn on the way", await toBandit.go(null, [[1, 1], [4, 1]], drag), "opportunity", "Bandit", "GM", [4, 1]);
+
+    // 6. An ally stands on the square where the walk is cut: one walks through it.
+    const ally = await ctx.token("Paladin"), home = await ctx.position(ally);
+    ctx.restore(() => ctx.call("move-token", { tokenId: ally.id, x: home.x, y: home.y, elevation: home.elevation ?? 0 }).catch(() => {}));
+    await toBandit.fresh(bandit);
+    await toBandit.ready(bandit);
+    await toBandit.place(ally, [1, 1]);
+    await start([4, 1]);
+    check("6. an ally on that square", await toBandit.go(null, [[-1, 1]], drag), "ready", "Bandit", "GM", [-1, 1]);
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

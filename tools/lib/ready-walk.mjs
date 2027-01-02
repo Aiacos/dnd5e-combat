@@ -11,6 +11,8 @@ const WATCH = `
   clearInterval(globalThis.das540?.timer);
   const mover = canvas.scene.tokens.get(args.mover), size = canvas.grid.size;
   const w = globalThis.das540 = { seen: [], ids: new Set(), refusals: [], last: Date.now(), at: null };
+  // stop: what a trap does — the walk stopped by the core when the mover reaches this place.
+  if ( args.stop ) w.hook = Hooks.on("moveToken", doc => { if ( (doc.id === mover.id) && (doc._source.x === args.stop.x) && (doc._source.y === args.stop.y) ) doc.stopMovement(); });
   w.timer = setInterval(() => {
     const at = mover._source.x + "," + mover._source.y;
     if ( at !== w.at ) { w.at = at; w.last = Date.now(); }
@@ -30,15 +32,19 @@ const WATCH = `
       const gap = other ? Math.max(Math.abs(other._source.x - mover._source.x), Math.abs(other._source.y - mover._source.y)) / size : null;
       const text = app.element.querySelector(".dialog-content, .window-content")?.innerText ?? "";
       const kind = /readied|prépar/i.test(text) ? "ready" : /approach|approche/i.test(text) ? "approach" : "opportunity";
-      w.seen.push({ who: other?.name ?? app.title, kind, gap: gap === null ? null : Math.round(gap * 100) / 100, x: mover._source.x, y: mover._source.y });
+      w.seen.push({ who: other?.name ?? app.title, kind, gap: gap === null ? null : Math.round(gap * 100) / 100, elevation: mover._source.elevation });
       const button = app.element.querySelector(args.answer === "use" ? 'button[data-action^="use"]' : 'button[data-action="none"]');
-      if ( args.answer !== "wait" ) setTimeout(() => button?.click(), 250);
+      // push: what the first reaction does to the mover before it is over — moved away, outside of any walk of its own.
+      const first = args.push && (w.seen.length === 1);
+      if ( first ) setTimeout(() => mover.move([{ ...args.push, elevation: mover._source.elevation, action: "displace" }], { animate: false, constrainOptions: { ignoreWalls: true, ignoreTokens: true },
+        "${MODULE_ID}": { cleared: true, altitude: true } }).then(() => button?.click()), 250);
+      else if ( args.answer !== "wait" ) setTimeout(() => button?.click(), 250);
     }
   }, 40);
   return true;`;
 
 const READ = `const w = globalThis.das540; return { seen: w.seen, refusals: w.refusals, still: Date.now() - w.last };`;
-const STOP = `clearInterval(globalThis.das540?.timer); delete globalThis.das540; return true;`;
+const STOP = `clearInterval(globalThis.das540?.timer); if ( globalThis.das540?.hook ) Hooks.off("moveToken", globalThis.das540.hook); delete globalThis.das540; return true;`;
 
 /** `mover`, `others`: tokens. `origin`: the square (canvas pixels) the cases count from. `player`: watch the player's client too. */
 export function readyWalk(ctx, { mover, origin, grid, player=false }) {
@@ -47,9 +53,9 @@ export function readyWalk(ctx, { mover, origin, grid, player=false }) {
   const walk = {
     gm, px,
     /** Put down without a walk, its movement of the turn forgotten (the engine's walk and a player are held to it). */
-    place: (token, cell) => gm(`const t = canvas.scene.tokens.get(args.id); await t.move([{ x: args.x, y: args.y, elevation: 0, action: "blink" }],
+    place: (token, cell, elevation=0) => gm(`const t = canvas.scene.tokens.get(args.id); await t.move([{ x: args.x, y: args.y, elevation: args.elevation, action: "blink" }],
       { animate: false, constrainOptions: { ignoreWalls: true, ignoreTokens: true }, "${MODULE_ID}": { cleared: true, altitude: true } });
-      await t.clearMovementHistory(); return true;`, { id: token.id, ...px(cell) }),
+      await t.clearMovementHistory(); return true;`, { id: token.id, elevation, ...px(cell) }),
     at: async token => { const p = await ctx.position(token); return [Math.round((p.x - origin.x) / grid), Math.round((p.y - origin.y) / grid)]; },
     /** Its Reaction back, nothing readied. */
     async fresh(...tokens) {
@@ -72,12 +78,12 @@ export function readyWalk(ctx, { mover, origin, grid, player=false }) {
      * the engine's own walk to the last square. Waits until nothing moves nor is asked any more.
      * @returns {Promise<{seen: object[], at: number[], refusals: string[]}>}
      */
-    async go(from, path, { answer="none", byPlayer=false, click=false, place=true, checkpoint=true }={}) {
-      if ( place ) await walk.place(mover, from);
+    async go(from, path, { answer="none", byPlayer=false, click=false, place=true, checkpoint=true, elevation=0, action="walk", push=null, stop=null }={}) {
+      if ( place ) await walk.place(mover, from, elevation);
       await pause(300);
       const pages = player ? [gm, (code, args) => ctx.asPlayer(code, args)] : [gm];
-      for ( const page of pages ) await page(WATCH, { mover: mover.id, answer });
-      const waypoints = path.map(c => ({ ...px(c), elevation: 0, action: "walk", snapped: true, explicit: true, checkpoint }));
+      for ( const page of pages ) await page(WATCH, { mover: mover.id, answer, push: push && px(push), stop: stop && px(stop) });
+      const waypoints = path.map(c => ({ ...px(c), elevation, action, snapped: true, explicit: true, checkpoint }));
       const drag = `canvas.scene.tokens.get(args.id).move(args.waypoints, { method: "dragging", autoRotate: false, showRuler: true }).catch(err => console.warn("ready-walk |", err)); return true;`;
       if ( click ) await gm(`game.modules.get("${MODULE_ID}").api.approach(canvas.scene.tokens.get(args.id), { cells: [canvas.grid.getOffset({ x: args.x + 1, y: args.y + 1 })] }); return true;`, { id: mover.id, ...px(path.at(-1)) });
       else await (byPlayer ? pages[1] : gm)(drag, { id: mover.id, waypoints });
@@ -91,8 +97,8 @@ export function readyWalk(ctx, { mover, origin, grid, player=false }) {
       }
       for ( const page of pages ) await page(STOP);
       const seen = reads.flatMap((r, i) => r.seen.map(s => ({ ...s, client: i ? "player" : "GM" })));
-      const out = { seen, at: await walk.at(mover), refusals: reads.flatMap(r => r.refusals) };
-      ctx.log(`  ${seen.map(s => `${s.who} ${s.kind} at ${s.gap} square(s), ${s.client}`).join("; ") || "no window"} → ${out.at.join(", ")}`);
+      const out = { seen, at: await walk.at(mover), elevation: (await ctx.position(mover)).elevation ?? 0, refusals: reads.flatMap(r => r.refusals) };
+      ctx.log(`  ${seen.map(s => `${s.who} ${s.kind} at ${s.gap} square(s)${s.elevation ? `, ${s.elevation} ft up` : ""}, ${s.client}`).join("; ") || "no window"} → ${out.at.join(", ")}`);
       return out;
     }
   };

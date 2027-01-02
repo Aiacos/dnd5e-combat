@@ -829,9 +829,11 @@ export function windowIsMissed(tokenUuids, sourceToken, sourceName, { activity=n
  * `{ token, enters: true }`; the set is sorted in path order (enter then leave: the Reactive Strike first).
  * §479: `explain` (a real move, not a preview or a scenario that queries) — each creature whose path leaves the reach
  * without an Opportunity Attack is reported in the debugger log, and a surprising reason is reported to the GM (`explainMisses`).
+ * #540: `offered` — what was already offered on this same path (a key per creature and per square, counted from the path's end: the same
+ * as the walk goes on): left out, and what is found is added to it — except when a readied action cuts the path: its rest is looked at again.
  * @returns {Array<string|{token: string, enters: true}>}  UUIDs of the tokens that can react.
  */
-export function opportunityThreats(token, waypoints, { explain=false }={}) {
+export function opportunityThreats(token, waypoints, { explain=false, offered=null }={}) {
   // §117, §416: general rule — Assisted level and above. At the Essential level, no path judges it (neither `preMoveToken`,
   // nor the click walk of runtime/engine/actions.mjs, which still went through here).
   if ( !levelAtLeast("assisted") ) return [];
@@ -906,16 +908,18 @@ export function opportunityThreats(token, waypoints, { explain=false }={}) {
     ...sideOf(token), teleported, carried: isCarried(followBlockerOf(token), hpOf(token)),
     disengaged: (readBudget(mover).disengaged === true) || avoidsOpportunity(token.actor, token, waypoints)
   };
-  const attacks = opportunityAttackers(moverSide, others).map(uuid => ({ uuid, at: others.find(o => o.token === uuid)?.leaves ?? 0 }));
+  const isNew = ({ uuid, at }) => !offered?.includes(`${uuid}|${path.length - at}`);
+  const attacks = opportunityAttackers(moverSide, others).map(uuid => ({ uuid, at: others.find(o => o.token === uuid)?.leaves ?? 0 })).filter(isNew);
   lastMisses = opportunityMisses(moverSide, others);
   if ( explain ) explainMisses(token, lastMisses);
   const strikes = reachStrikers({ ...sideOf(token), teleported }, strikers)
-    .map(uuid => ({ uuid, enters: true, at: strikers.find(o => o.token === uuid).enters - 1 }));
+    .map(uuid => ({ uuid, enters: true, at: strikers.find(o => o.token === uuid).enters - 1 })).filter(isNew);
   // Arcana family 2: as Reactive Strike, a hostile creature that enters (`reachStrikers`: Reaction left, not Incapacitated, not a
   // teleport); the window opens at the first square within the distance, like a readied action.
   for ( const uuid of reachStrikers({ ...sideOf(token), teleported }, approached) ) {
     readied.push({ token: uuid, approach: true, at: approached.find(o => o.token === uuid).enters });
   }
+  if ( !readied.length ) offered?.push(...[...strikes, ...attacks].map(({ uuid, at }) => `${uuid}|${path.length - at}`));
   if ( !strikes.length && !readied.length ) return attacks.map(a => a.uuid);
   // §211: a readied action plays when the creature has arrived (`at`: the first cell in range) — the move is cut there
   // (`splitForReady`); it goes after what comes before it on the path.
