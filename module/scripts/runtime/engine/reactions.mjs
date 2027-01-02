@@ -1,6 +1,6 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
-import { againstOthers, opportunityAttackers, opportunityMisses, entersAt, crossingsLeft, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
+import { againstOthers, opportunityAttackers, opportunityMisses, entersAt, leavesAt, crossingsLeft, withoutMidair, isFall, isCarried, reachStrikers } from "../../core/engine/reaction.mjs";
 import { alertGM } from "../table/gm-alert.mjs";
 import { REACTION_QUERY, handleReactionQuery, setReactionApproach, reactionOptions, reactionState, meleeAttacksOf, reactiveStrikesOf, approachReactionsOf, reactiveSpellsOf, askReaction, currentAc, opportunityBlocked
 } from "../../adapter/engine/reactions.mjs";
@@ -846,7 +846,9 @@ export function opportunityThreats(token, waypoints, { explain=false, offered=nu
   const factors = readUnitFactors();
   const gridUnits = token.parent.grid.units;
   const origin = position(token._source);
-  const path = token.getCompleteMovementPath([origin, ...waypoints]).map(position);
+  const steps = withoutMidair(token.getCompleteMovementPath([origin, ...waypoints]));
+  const path = steps.map(position);
+  const falls = steps.map(isFall);
 
   const others = [];
   const strikers = [];
@@ -889,15 +891,11 @@ export function opportunityThreats(token, waypoints, { explain=false, offered=nu
     const melee = meleeAttacksOf(other.actor);
     let reach = lengthIn(melee.reach, melee.units, gridUnits, factors);
     const distances = path.map(pos => distanceBetween(other, token, { posB: pos }).value);
-    let leaves = -1;
-    for ( let n = 0; n < distances.length - 1; n++ ) {
-      if ( (distances[n] <= reach + 1e-6) && (distances[n + 1] > reach + 1e-6) ) { leaves = n; break; }
-    }
+    const leaves = leavesAt(distances, reach, falls), before = distances[Math.max(leaves, 0)];
     others.push({
       ...sideOf(other), token: other.uuid, reach,
-      before: leaves >= 0 ? distances[leaves] : distances[0],
-      after: leaves >= 0 ? distances[leaves + 1] : distances.at(-1),
-      leaves, left: crossingsLeft(distances, reach), hasMeleeAttack: melee.options.length > 0,
+      before, after: leaves >= 0 ? distances[leaves + 1] : before,
+      leaves, left: crossingsLeft(distances, reach, { falls }), hasMeleeAttack: melee.options.length > 0,
       // P2: can it strike the mover, where it leaves its reach (floor, trapdoor, solid wall)?
       hasLineOfEffect: ((leaves >= 0) || (distances[0] <= reach + 1e-6)) ? hasLineOfEffect(other, token, { posB: path[Math.max(leaves, 0)] }) : null,
       seesMover: canSee(other, token) ?? true,   // P1: "a creature that you can see" (position before the move)
@@ -978,7 +976,7 @@ function explainMisses(token, misses) {
  * §211: the first readied action this trip triggers, and where to cut it — `ready`: it, and every other one due on the same cell
  * (#540: the rest of the trip starts within their range, it would never trigger them); `first`: up to the cell where the creature comes
  * within range, `rest`: the remainder, to replay separately (its own threats will be reviewed there), `before`: the earlier
- * threats on the path. The points are those of the core's complete path, cell by cell (`getCompleteMovementPath`). Null without a
+ * threats on the path. The points are those of the core's complete path, cell by cell (`getCompleteMovementPath`), a fall in one step. Null without a
  * readied action.
  */
 export function splitForReady(token, waypoints, threats) {
@@ -986,7 +984,7 @@ export function splitForReady(token, waypoints, threats) {
   const at = threats.findIndex(t => t?.ready || t?.approach);
   if ( at < 0 ) return null;
   const ready = threats[at];
-  const complete = token.getCompleteMovementPath([position(token._source), ...waypoints]);
+  const complete = withoutMidair(token.getCompleteMovementPath([position(token._source), ...waypoints]));
   const clean = ({ x, y, elevation, width, height, depth, shape, level, action, snapped }) =>
     ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit: true, checkpoint: true });
   const due = threats.filter(t => (t?.ready || t?.approach) && (t.at === ready.at));

@@ -57,7 +57,7 @@ export default {
         const mode = t._source.movementAction; await t.update({ movementAction: "fly" }); return { fly, mode, speed: t.actor.system.attributes.movement.speeds?.fly ?? t.actor.system.attributes.movement.fly };`, { id: mover.id });
       let landed = false;
       const land = async () => { if ( landed ) return; landed = true;
-        await w.gm(`const t = canvas.scene.tokens.get(args.id); await t.actor.update({ "system.attributes.movement.fly": args.fly }); await t.update({ movementAction: args.mode }); return true;`, { id: mover.id, ...before }); };
+        await w.gm(`const t = canvas.scene.tokens.get(args.id); await t.actor.update({ "system.attributes.movement.fly": args.fly ?? 0 }); await t.update({ movementAction: args.mode }); return true;`, { id: mover.id, ...before }); };
       ctx.restore(land);
       for ( const { label, from, to, hero: on, cut, end } of [
         { label: "a block after that square", from: -3, to: -1, hero: 0, cut: 5, end: 10 },
