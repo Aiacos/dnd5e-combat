@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1079 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1080 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -434,6 +434,7 @@ la sélection sans rien jouer.
 | `faerun-f8-simbul-sizes` |  |  | Simbul's Synostodweomer: dice of several sizes are asked size by size, within the slot's level |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
+| `fall-no-opportunity` |  |  | a fall provokes no Opportunity Attack |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |
 | `fee-ange` |  | §92 §438 | Foulée des fées, Échappatoire brumeuse, Ange vengeur |
 | `fenetre-degats-dnd5e` |  | §556 | dnd5e's damage dialog for the engine's damage (#173): bonus, forced critical, closed, per client |

@@ -18,6 +18,7 @@ import { levelAtLeast } from "../engine/levels.mjs";
 import { loc, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { forcedKey } from "../../core/engine/forced.mjs";
+import { isFall } from "../../core/engine/reaction.mjs";
 import { proneAloft } from "../../adapter/movement/altitude.mjs";
 import { windwardCost } from "../../adapter/movement/windward.mjs";
 import { isGrappled, movementCap, occupantsAt, pilotMove } from "../engine/actions.mjs";
@@ -156,6 +157,18 @@ async function askToForceMove(token, movement, issues) {
 }
 
 /**
+ * A fall is not held back: nobody hangs in midair while a window is open, and dnd5e posts its damage as soon as the move is over. What it
+ * triggers by landing within a distance (a readied action, a reaction on approach, a Reactive Strike) is offered once on the ground.
+ */
+async function settleOnceLanded(token, { x, y, elevation }, threats) {
+  const landed = () => standsAt(token, { x, y }) && (Math.abs((token._source.elevation ?? 0) - elevation) < 1e-6);
+  for ( const until = Date.now() + 5000; !landed(); await new Promise(resolve => setTimeout(resolve, 50)) ) {
+    if ( Date.now() > until ) { log(`${token.name}: did not land where its fall ends, nothing offered`); return; }
+  }
+  await resolveOpportunity(token, threats);
+}
+
+/**
  * Opportunity Attacks are settled BEFORE the movement: if there are any, the movement is
  * suspended (`preMoveToken` is synchronous), the attacks are played, then the same movement
  * restarts, marked as already checked. Applies to click, drag and keyboard, GM included.
@@ -171,10 +184,16 @@ function opportunityFirst(token, movement, operation) {
   const offered = [...(flags?.offered ?? [])];
   const threats = opportunityThreats(token, waypoints, { explain: true, offered });
   if ( !threats.length ) return true;
+  if ( waypoints.every(isFall) ) {
+    settleOnceLanded(token, waypoints.at(-1), threats).catch(err => console.error(`${MODULE_ID} | reactions after a fall`, err));
+    return true;
+  }
   // What was forced stays forced when the move starts again (MOV-151): without its mark, the gate refused it again, forced it by its
   // memory, and the same Opportunity Attack was offered over and over.
   const kept = { ...(flags?.forcedMove ? { forcedMove: true } : {}), ...(flags?.accepted ? { accepted: flags.accepted } : {}) };
-  const options = more => ({ ...walkOptions(movement), ...(movement.constrainOptions?.ignoreTokens ? { constrainOptions: { ignoreTokens: true } } : {}),
+  // A walk that ends in a fall, sent by another module: its own options go along (dnd5e's landing effect, no animation).
+  const fall = waypoints.some(isFall) ? { animate: operation?.animate ?? true, ...(operation?.dnd5e ? { dnd5e: operation.dnd5e } : {}) } : {};
+  const options = more => ({ ...walkOptions(movement), ...fall, ...(movement.constrainOptions?.ignoreTokens ? { constrainOptions: { ignoreTokens: true } } : {}),
     [MODULE_ID]: { ...kept, ...more } });
   const settle = async () => {
     // §211: a readied action triggered en route — the token goes up to the cell where it comes in range, the action is

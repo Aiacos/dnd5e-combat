@@ -319,6 +319,30 @@ describe("MOV-151 — a forced move that provokes an Opportunity Attack starts a
   });
 });
 
+describe("a fall is not held back by reactions", () => {
+  const falling = (x=0) => ({ ...walk(x, 0, "fall"), passed: { waypoints: [{ x, elevation: 0, action: "fall" }], cost: 0 } });
+  it("what it triggers is offered once it has landed, its move never started again", async () => {
+    world.threats = [{ token: "a", ready: true, at: 1 }];
+    const t = token();
+    t._source.elevation = 20;
+    expect(onPreMoveToken(t, falling(), {})).toBe(true);
+    await new Promise(resolve => setTimeout(resolve, 120));
+    expect(world.offered).toBe(0);
+    t._source.elevation = 0;
+    await vi.waitFor(() => expect(world.offered).toBe(1));
+    expect(t.move).not.toHaveBeenCalled();
+  });
+  it("opposite: a walk, then a fall: the attack due to the walk first, then the same move with its own options", async () => {
+    world.threats = ["a"];
+    const t = token(), move = { ...walk(5, 5), pending: { waypoints: [{ x: 5, elevation: 0, action: "fall" }], cost: 0 } };
+    expect(onPreMoveToken(t, move, { animate: false, dnd5e: { fall: { distance: 20 } } })).toBe(false);
+    await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(1));
+    expect(world.offered).toBe(1);
+    expect(t.move.mock.calls[0][0].map(w => w.action)).toEqual(["walk", "fall"]);
+    expect(t.move.mock.calls[0][1]).toMatchObject({ animate: false, dnd5e: { fall: { distance: 20 } } });
+  });
+});
+
 describe("MOV-155 — limits that hold the GM too", () => {
   beforeEach(() => { game.user.isGM = true; });
   it("crossing a barrier (Antilife Shell)", () => {

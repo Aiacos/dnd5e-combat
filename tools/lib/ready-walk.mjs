@@ -14,7 +14,7 @@ const WATCH = `
   // stop: what a trap does — the walk stopped by the core when the mover reaches this place.
   if ( args.stop ) w.hook = Hooks.on("moveToken", doc => { if ( (doc.id === mover.id) && (doc._source.x === args.stop.x) && (doc._source.y === args.stop.y) ) doc.stopMovement(); });
   w.timer = setInterval(() => {
-    const at = mover._source.x + "," + mover._source.y;
+    const at = mover._source.x + "," + mover._source.y + "," + mover._source.elevation;
     if ( at !== w.at ) { w.at = at; w.last = Date.now(); }
     for ( const app of foundry.applications.instances.values() ) {
       const classes = app.element?.classList;
@@ -75,10 +75,11 @@ export function readyWalk(ctx, { mover, origin, grid, player=false }) {
     },
     /**
      * The mover put on `from`, then dragged along `path` (squares, each one a waypoint of the drag), by the GM or by its player; `click`:
-     * the engine's own walk to the last square. Waits until nothing moves nor is asked any more.
+     * the engine's own walk to the last square; `run`: this code instead of a drag (`args.id`, `args.waypoints`), over once at the elevation
+     * `landing`. Waits until nothing moves nor is asked any more.
      * @returns {Promise<{seen: object[], at: number[], refusals: string[]}>}
      */
-    async go(from, path, { answer="none", byPlayer=false, click=false, place=true, checkpoint=true, elevation=0, action="walk", push=null, stop=null }={}) {
+    async go(from, path, { answer="none", byPlayer=false, click=false, place=true, checkpoint=true, elevation=0, action="walk", push=null, stop=null, run=null, landing=null }={}) {
       if ( place ) await walk.place(mover, from, elevation);
       await pause(300);
       const pages = player ? [gm, (code, args) => ctx.asPlayer(code, args)] : [gm];
@@ -86,13 +87,13 @@ export function readyWalk(ctx, { mover, origin, grid, player=false }) {
       const waypoints = path.map(c => ({ ...px(c), elevation, action, snapped: true, explicit: true, checkpoint }));
       const drag = `canvas.scene.tokens.get(args.id).move(args.waypoints, { method: "dragging", autoRotate: false, showRuler: true }).catch(err => console.warn("ready-walk |", err)); return true;`;
       if ( click ) await gm(`game.modules.get("${MODULE_ID}").api.approach(canvas.scene.tokens.get(args.id), { cells: [canvas.grid.getOffset({ x: args.x + 1, y: args.y + 1 })] }); return true;`, { id: mover.id, ...px(path.at(-1)) });
-      else await (byPlayer ? pages[1] : gm)(drag, { id: mover.id, waypoints });
+      else await (byPlayer ? pages[1] : gm)(run ?? drag, { id: mover.id, waypoints });
       const goal = px(path.at(-1));
       let reads = [];
       for ( const stop = Date.now() + 30000; Date.now() < stop; await pause(300) ) {
         reads = [];
         for ( const page of pages ) reads.push(await page(READ));
-        const p = await ctx.position(mover), arrived = (Math.abs(p.x - goal.x) < 2) && (Math.abs(p.y - goal.y) < 2);
+        const p = await ctx.position(mover), arrived = (Math.abs(p.x - goal.x) < 2) && (Math.abs(p.y - goal.y) < 2) && ((landing === null) || ((p.elevation ?? 0) === landing));
         if ( Math.min(...reads.map(r => r.still)) > (arrived ? 1500 : 4000) ) break;
       }
       for ( const page of pages ) await page(STOP);
