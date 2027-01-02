@@ -281,9 +281,9 @@ function levelOnlyMove(token, last) {
  * ground mode. Same mode as before: we let the ordinary alignment do it.
  */
 function verticalMove(token, last, movement=null, forced=false) {
-  const { ground, ceiling } = boundsUnder(token);
-  const clearance = clearanceOf(token.parent);
   const wanted = last.elevation ?? 0;
+  const { ground, ceiling } = boundsUnder(token, undefined, wanted);
+  const clearance = clearanceOf(token.parent);
   const current = token.movementAction;
   if ( placementOf(current) === null ) return null;   // climbing, swimming, jumping: elevation is free
   const to = (wanted > ground + 1e-6) ? "fly" : ((wanted < ground - 1e-6) ? "burrow"
@@ -360,10 +360,14 @@ function onPreMoveToken(token, movement, operation) {
     })().catch(err => console.error(`${MODULE_ID} | movement in the elevation's mode`, err));
     return false;
   }
+  // #547: each step is judged from the height the one before really leaves the creature at.
+  let height = origin.elevation ?? 0;
   const points = waypoints.map(w => {
-    const bounds = boundsUnder(token, w), elevation = w.elevation ?? 0;
+    const bounds = boundsUnder(token, w, height), elevation = w.elevation ?? 0;
     const floats = hovers && (placementOf(w.action) === "ground") && (elevation > bounds.ground + 1e-6);
-    return { elevation, action: floats ? "fly" : w.action, ...bounds };
+    const action = floats ? "fly" : w.action;
+    height = coherentElevation(action, elevation, bounds.ground, clearance, bounds.ceiling);
+    return { elevation, action, ...bounds };
   });
   // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
   // §224) is put back on the ground as before.
