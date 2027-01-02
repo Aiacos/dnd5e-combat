@@ -144,6 +144,13 @@ function nearCreature(doc, to, { within, units, trigger=false }) {
 }
 
 /**
+ * What a forced teleportation no longer stops at: forcing is going there anyway. An occupied cell — dnd5e does not let a move end on another
+ * creature (canvas/token.mjs, `constrainMovementPath`) — and, #544, what stands on the way: the core holds a `blink` back at a wall or a
+ * floor (placeables/token.mjs, `constrainMovementPath`: `ignoreWalls` lifts both), and the creature stayed in front of it.
+ */
+export const FORCED_LANDING = Object.freeze({ ignoreTokens: true, ignoreWalls: true });
+
+/**
  * §411: this token's last refused destination — "Do it anyway"? Forced: the token is teleported there (`blink`, without the
  * validation), the GM and the table warned. Returns true if it is done.
  */
@@ -155,9 +162,7 @@ async function forceRefusedTeleport(activity, doc) {
   const go = await askAnyway(`${item?.name ?? loc("Teleport.Titre")} — ${doc.name}`, refused.lines, { actor: doc.actor, item, token: doc });
   if ( !go ) return false;
   const { x, y, elevation } = refused.to;
-  // An occupied cell: dnd5e does not let a move end on another creature (canvas/token.mjs, `constrainMovementPath`) except
-  // `ignoreTokens` — forcing is going there anyway.
-  await doc.move([{ x, y, elevation, action: "blink", snapped: true }], { constrainOptions: { ignoreTokens: true }, [MODULE_ID]: { cleared: true } });
+  await doc.move([{ x, y, elevation, action: "blink", snapped: true }], { constrainOptions: FORCED_LANDING, [MODULE_ID]: { cleared: true } });
   return true;
 }
 
@@ -396,7 +401,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
         const travelled = displacementOf(doc, at);
         await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],
-          { ...(lines.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+          { ...(lines.length ? { constrainOptions: FORCED_LANDING } : {}), [MODULE_ID]: { cleared: true } });
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);
         return { x: to.x, y: to.y };
       }

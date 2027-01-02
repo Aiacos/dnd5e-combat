@@ -17,7 +17,7 @@ import { recipientOf, carriesEffectOf, allyState } from "../../adapter/items/all
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
-import { beyondTeleport, teleportIssues } from "../movement/teleport.mjs";
+import { FORCED_LANDING, beyondTeleport, teleportIssues } from "../movement/teleport.mjs";
 import { reportForced } from "../engine/forced.mjs";
 import { handleAllyReaction } from "./ally-reaction-window.mjs";
 import { placeEffectsOf } from "./after-item-effects.mjs";
@@ -129,7 +129,7 @@ export async function offerToAlly(item, rule, use) {
       return;
     }
     await token.move([{ x: space.x, y: space.y, elevation: space.elevation, action: "blink", snapped: true }],
-      { ...(space.reasons.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+      { ...(space.reasons.length ? { constrainOptions: FORCED_LANDING } : {}), [MODULE_ID]: { cleared: true } });
     notice(token, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
     log(`${item.name}: ${token.name} teleports${space.reasons.length ? " (forced)" : ""}`);
     // The GM is the only author of the forced line, with the reasons it computed.
