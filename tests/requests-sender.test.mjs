@@ -33,31 +33,35 @@ function paramsFrom(text, open) {
   return "";
 }
 
-/** Does the handler read its sender? A second parameter (`{ user }`, `options`) says so. */
+/** Does the handler read its sender? A second parameter (`{ user }`, `options`) says so; `{ timeout }` alone (how long the asker waits, #494) does not. */
 function readsSender(handler, file) {
-  if ( /^(?:async\s*)?\(/.test(handler) ) return topLevelCommas(paramsFrom(handler, handler.indexOf("("))) >= 1;
+  if ( /^(?:async\s*)?\(/.test(handler) ) return namesSender(paramsFrom(handler, handler.indexOf("(")));
   const name = handler.match(/^[A-Za-z_$][\w$]*/)?.[0];
   if ( !name ) return false;
   const own = [file, ...sources.filter(s => s !== file)];
   for ( const s of own ) {
     const m = new RegExp(String.raw`(?:function\s+${name}\s*|const\s+${name}\s*=\s*(?:async\s*)?)\(`).exec(s.text);
-    if ( m ) return topLevelCommas(paramsFrom(s.text, m.index + m[0].length - 1)) >= 1;
+    if ( m ) return namesSender(paramsFrom(s.text, m.index + m[0].length - 1));
   }
   return false;
 }
 
-/** How many commas at the top level (outside braces, brackets, parentheses): the number of parameters minus one. */
-function topLevelCommas(params) {
-  let depth = 0, n = 0;
-  for ( const c of params ) {
+/** The second parameter (after the first comma outside braces, brackets, parentheses) is there, and picks `user` if it picks anything by name. */
+function namesSender(params) {
+  let depth = 0;
+  for ( const [i, c] of [...params].entries() ) {
     if ( "{[(".includes(c) ) depth++;
     else if ( "}])".includes(c) ) depth--;
-    else if ( (c === ",") && !depth ) n++;
+    else if ( (c === ",") && !depth ) {
+      const second = params.slice(i + 1).trim();
+      return !!second && (!second.startsWith("{") || /\buser\b/.test(second));
+    }
   }
-  return n;
+  return false;
 }
 
-const registrations = sources.flatMap(file => [...file.text.matchAll(/CONFIG\.queries\[([^\]]+)\]\s*=\s*([^;\n]+)/g)]
+// Comments quote the form of a registration: not one.
+const registrations = sources.flatMap(file => [...file.text.matchAll(/^(?!\s*(?:\*|\/\/)).*?CONFIG\.queries\[([^\]]+)\]\s*=\s*([^;\n]+)/gm)]
   .map(m => ({ key: m[1].trim(), handler: m[2].trim(), file })));
 
 describe("requests between clients: the sender (§472)", () => {

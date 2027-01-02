@@ -9,10 +9,10 @@ const state = { roller: null, query: null, window: null, cast: null, spell: null
 const performed = [];
 vi.mock("../module/scripts/adapter/spells/concentration.mjs", () => ({ rollerFor: () => state.roller }));
 vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({
-  queryPlayer: vi.fn(async (user, name, payload) => state.query(user, name, payload)), waitLabel: k => k
+  queryPlayer: vi.fn(async (user, name, payload) => state.query(user, name, payload)), waitLabel: k => k, lateAnswer: () => () => false
 }));
 vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({
-  timedWait: vi.fn(async (config, options) => state.window(config, options)), combatWindowSeconds: () => 20, windowsUnlimited: () => false
+  timedWait: vi.fn(async (config, options) => state.window(config, options)), answerWaitMs: s => s * 1000, combatWindowSeconds: () => 20, windowsUnlimited: () => false
 }));
 vi.mock("../module/scripts/adapter/rolls/skill-aid.mjs", () => ({ guidanceSpellOf: () => state.spell,
   guidanceEffectFor: spell => (spell ? { activity: spell.activity, effectId: "e1" } : null) }));

@@ -11,15 +11,13 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { handleChoiceQuery } from "../engine/choices.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
+import { answerWaitMs } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { heroicWanted, HEROIC_MODES, liveDice } from "../../core/rolls/heroic.mjs";
 import { d20Keep } from "../../core/rolls/d20.mjs";
 
 export const HEROIC_QUERY = `${MODULE_ID}.heroic`;
 export const HEROIC_SETTING = "heroicInspiration";
-
-/** Timeout for a player's answer (beyond that of their window). */
-const HEROIC_TIMEOUT = 25000;
 
 /** This client's setting: "on", "failure" or "off" ("on" if it cannot be read). */
 export function heroicMode() {
@@ -72,13 +70,13 @@ export function damageDice(rolls) {
  * On the answering side: their setting first (`failed`: the roll failed — true, false, or null when the outcome is not known),
  * then the window, in the foreground. Returns `{ id }` ("skip": the setting wants none).
  */
-export async function handleHeroicQuery(payload) {
+export async function handleHeroicQuery(payload, { timeout=null }={}) {
   if ( !heroicWanted(heroicMode(), payload?.failed ?? null) ) return { id: "skip" };
   // Recognizable without shouting (user feedback, 2026-10-30): a star in the title, a golden rule, the rule in one line; the dice
   // to reroll as large tiles (runtime/rolls/heroic.mjs). No sound on opening: the audio feedback is that of the reroll.
   const heading = `<p class="dnd5e-combat-heroic-rule">${game.i18n.localize("DND5ECOMBAT.Heroique.Regle")}</p>`;
   // §572 (user's request): every die stays a clickable tile, however many there are (Fireball's 8d6) — never the dropdown.
-  return handleChoiceQuery({ ...payload, front: true, tiles: true, heading, icon: "fa-solid fa-star", classes: ["dnd5e-combat-heroic"] });
+  return handleChoiceQuery({ ...payload, front: true, tiles: true, heading, icon: "fa-solid fa-star", classes: ["dnd5e-combat-heroic"] }, { timeout });
 }
 
 /**
@@ -89,7 +87,7 @@ export async function handleHeroicQuery(payload) {
 export async function askHeroic(actor, payload) {
   const userId = rollerFor(actor);
   if ( !userId || (userId === game.user.id) ) return handleHeroicQuery(payload);
-  try { return await queryPlayer(game.users.get(userId), HEROIC_QUERY, payload, { timeout: HEROIC_TIMEOUT, actor, label: waitLabel("Heroique") }); }
+  try { return await queryPlayer(game.users.get(userId), HEROIC_QUERY, payload, { timeout: answerWaitMs(), actor, label: waitLabel("Heroique") }); }
   catch(err) {
     console.warn(`${MODULE_ID} | Heroic Inspiration for ${actor.name}: no answer from the player`, err);
     return null;

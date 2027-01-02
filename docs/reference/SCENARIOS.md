@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1080 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1082 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -594,6 +594,8 @@ la sélection sans rien jouer.
 | `lancer-main-secondaire` |  | §240 §241 | au menu, action Bonus |
 | `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lanceur-parti-enchantement` |  |  | an unlinked caster gone to another scene: the enchantment on its weapon, its effects on an unlinked creature |
+| `late-answers-player` |  |  | an answer given while the window is open counts, whatever the window delay |
+| `late-answers-rolls-player` |  |  | an answer given while the window is open counts, whatever the window delay |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
 | `legendary-ask-changes` |  |  | legendary actions asked after each turn: the fight changes meanwhile |
 | `legendary-ask-gm` |  |  | legendary actions asked after each turn: the GM's side |

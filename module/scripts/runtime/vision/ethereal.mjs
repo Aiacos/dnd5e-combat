@@ -18,7 +18,7 @@ import { enqueue } from "../queue.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { route } from "../router.mjs";
 import { isExecutor, loc, log } from "../shared.mjs";
-import { NEAR_SPACE_QUERY, handleNearSpace } from "../movement/teleport.mjs";
+import { NEAR_SPACE_QUERY, handleNearSpace, nearSpaceWaitMs } from "../movement/teleport.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 
@@ -218,7 +218,7 @@ async function chooseBlinkSpace(token) {
   const userId = token.actor ? rollerFor(token.actor) : null;
   try {
     const answer = (userId && (userId !== game.user.id))
-      ? await queryPlayer(game.users.get(userId), NEAR_SPACE_QUERY, payload, { timeout: 60000, actor: token.actor, label: waitLabel("Choix", { item: payload.item }) })
+      ? await queryPlayer(game.users.get(userId), NEAR_SPACE_QUERY, payload, { timeout: nearSpaceWaitMs(), actor: token.actor, label: waitLabel("Choix", { item: payload.item }) })
       : await handleNearSpace(payload);
     return !!answer;
   } catch(err) {

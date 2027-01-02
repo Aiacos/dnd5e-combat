@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 const shown = [];
 vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({ timedWait: async config => { shown.push(config); return "pick0"; }, inLine: fn => fn() }));
 vi.mock("../module/scripts/adapter/table/awaiting.mjs", () => ({ whileAwaiting: (_actor, _kind, fn) => fn() }));
-vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({ queryPlayer: vi.fn(), waitLabel: k => k }));
+vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({ queryPlayer: vi.fn(), waitLabel: k => k, lateAnswer: () => () => false }));
 vi.mock("../module/scripts/adapter/spells/concentration.mjs", () => ({ rollerFor: () => null }));
 const { handleChoiceQuery } = await import("../module/scripts/adapter/engine/choices.mjs");
 

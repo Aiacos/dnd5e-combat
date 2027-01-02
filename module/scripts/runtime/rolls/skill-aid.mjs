@@ -14,8 +14,8 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { replacesConcentration } from "../../core/spells/concentration.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
-import { timedWait, combatWindowSeconds, windowsUnlimited } from "../../adapter/table/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
+import { answerWaitMs, timedWait, combatWindowSeconds, windowsUnlimited } from "../../adapter/table/dialogs.mjs";
+import { lateAnswer, queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { guidanceSpellOf, guidanceEffectFor } from "../../adapter/rolls/skill-aid.mjs";
 import { inspirationSourceOf, usesLeftFor } from "../../adapter/characters/inspiration.mjs";
 import { castOnTargets } from "../engine/actions.mjs";
@@ -105,7 +105,8 @@ async function perform({ kind, helper, tester, skill, tool, search=false }) {
  * @param {{kind: "guidance"|"inspiration"|"help", helper: string, tester: string, skill: string|null, tool: string|null}} payload
  *   `helper`: uuid of the actor who helps; `tester`: uuid of the token making the check.
  */
-export async function handleSkillAidQuery(payload) {
+export async function handleSkillAidQuery(payload, { timeout=null }={}) {
+  const late = lateAnswer(timeout);   // the one who checks went on without the help: nothing is cast
   const actor = await fromUuid(payload.helper);
   const target = await fromUuid(payload.tester);
   if ( !actor || !target ) return false;
@@ -126,7 +127,7 @@ export async function handleSkillAidQuery(payload) {
       { action: "no", label: loc("AideTest.Refuser"), icon: "fa-solid fa-xmark" }
     ]
   }, { fallback: "no", seconds: windowsUnlimited() ? null : answerSeconds(), awaiting: { actor, kind: "choice" } });   // §290: no delay, the GM forces
-  if ( answer !== "yes" ) return false;
+  if ( (answer !== "yes") || late(waitLabel("Aide")) ) return false;
   return perform(payload);
 }
 
@@ -147,7 +148,7 @@ export async function requestSkillAid({ kind, helper, tester, skill=null, tool=n
     return false;
   }
   try {
-    return (await queryPlayer(user, SKILL_AID_QUERY, payload, { timeout: (answerSeconds() + 15) * 1000, actor: helper,
+    return (await queryPlayer(user, SKILL_AID_QUERY, payload, { timeout: answerWaitMs(answerSeconds()), actor: helper,
       label: waitLabel("Aide") })) === true;
   }
   catch(err) {
