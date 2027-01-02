@@ -19,12 +19,15 @@ vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
 }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, summonerToken: () => null, groupTokens: () => [] }));
 vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => n }));
-vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
+vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({
+  continuedFlags: () => null, walkOptions: () => ({}), moveKeepingFlags: (token, waypoints, options) => token.move(waypoints, options)
+}));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [], leashesOf: () => world.leashes }));
 vi.mock("../module/scripts/adapter/movement/altitude.mjs", () => ({ proneAloft: () => world.proneAloft }));
 vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => world.windward }));
 vi.mock("../module/scripts/runtime/engine/reactions.mjs", () => ({
-  opportunityThreats: () => world.threats, resolveOpportunity: async () => { world.offered++; return world.alive; }, splitForReady: () => world.split, movedByReaction: () => false
+  opportunityThreats: () => world.threats, resolveOpportunity: async () => { world.offered++; return world.alive; }, splitForReady: () => world.split, movedByReaction: () => false,
+  standsAt: (token, { x }) => token._source.x === x
 }));
 vi.mock("../module/scripts/runtime/items/scatter.mjs", () => ({ scatterStop: () => true }));
 vi.mock("../module/scripts/runtime/engine/levels.mjs", () => ({ levelAtLeast: () => true }));
@@ -230,11 +233,20 @@ describe("MOV-151 — a forced move that provokes an Opportunity Attack starts a
     }
   });
   it("a readied action on the way: both parts of the forced move keep the mark", async () => {
-    Object.assign(world, { proneAloft: true, threats: [{}], split: { before: [], first: [{ x: 5 }], ready: {}, rest: [{ x: 10 }] } });
+    Object.assign(world, { proneAloft: true, threats: [{}], split: { before: [], first: [{ x: 5 }], ready: [{}], rest: [{ x: 10 }] } });
     const t = token();
+    t.move = vi.fn(async waypoints => { t._source.x = waypoints.at(-1).x; return true; });
     expect(onPreMoveToken(t, walk(10, 10), { "dnd5e-combat": { forcedMove: true } })).toBe(false);
     await vi.waitFor(() => expect(t.move).toHaveBeenCalledTimes(2));
     expect(t.move.mock.calls.map(c => c[1]["dnd5e-combat"])).toEqual([{ forcedMove: true, cleared: true }, { forcedMove: true }]);
+  });
+  it("#540: stopped before the cell where it comes within range, nothing is offered and the rest is not played", async () => {
+    Object.assign(world, { threats: [{}], split: { before: [], first: [{ x: 5 }, { x: 10 }], ready: [{}], rest: [{ x: 15 }] } });
+    const t = token();
+    t.move = vi.fn(async () => { t._source.x = 5; return true; });   // a wall after the first square
+    expect(onPreMoveToken(t, walk(15, 15), {})).toBe(false);
+    await new Promise(r => setTimeout(r, 20));
+    expect([t.move.mock.calls.length, world.offered]).toEqual([1, 1]);   // the one before the walk (`before`), not the readied one
   });
   describe("a move with something after it (moveOnceDecided) waits for the window and the attack, then starts again itself", () => {
     /** The options of every try; `back`: what the move resolved to. */

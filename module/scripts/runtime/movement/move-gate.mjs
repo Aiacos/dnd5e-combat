@@ -9,10 +9,10 @@ import { MODULE_ID } from "../../constants.mjs";
 import { combatantFor, distanceBetween, positionOf, readBudget, writeBudget } from "../../adapter/turn/turn.mjs";
 import { pilotOf, summonerToken, groupTokens, hasOwnHistory } from "../../adapter/summons/pilot.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
-import { continuedFlags, walkOptions } from "../../adapter/movement/movement.mjs";
+import { continuedFlags, moveKeepingFlags, walkOptions } from "../../adapter/movement/movement.mjs";
 import { fearSources, leashesOf } from "../../adapter/effects/conditions.mjs";
 import { movesCloser } from "../../core/effects/conditions.mjs";
-import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction } from "../engine/reactions.mjs";
+import { opportunityThreats, resolveOpportunity, splitForReady, movedByReaction, standsAt } from "../engine/reactions.mjs";
 import { scatterStop } from "../items/scatter.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { loc, log } from "../shared.mjs";
@@ -180,21 +180,23 @@ function opportunityFirst(token, movement, operation) {
       const start = { x: token._source.x, y: token._source.y };
       if ( !(await resolveOpportunity(token, split.before)) ) return null;
       if ( split.first.length ) {
-        await token.move(split.first, options({ cleared: true }));
+        await moveKeepingFlags(token, split.first, options({ cleared: true }));
         const animation = token.object?.movementAnimationPromise;
         if ( animation ) await Promise.race([animation, new Promise(resolve => setTimeout(resolve, 10000))]);
+        // #540: stopped before that cell (a wall, a trap), it did not come within range: nothing to offer, its move is over.
+        if ( !standsAt(token, split.first.at(-1)) ) return null;
       }
-      if ( !(await resolveOpportunity(token, [split.ready])) ) return null;
+      if ( !(await resolveOpportunity(token, split.ready)) ) return null;
       if ( movedByReaction(token, split, start) ) return null;   // Arcana family 2: pushed away by the reaction (Repel)
       if ( flags?.waits ) return kept;   // the rest starts again from here, its threats seen again
-      if ( split.rest.length ) await token.move(split.rest, Object.keys(kept).length ? options() : walkOptions(movement));
+      if ( split.rest.length ) await moveKeepingFlags(token, split.rest, Object.keys(kept).length ? options() : walkOptions(movement));
       return null;
     }
     if ( !(await resolveOpportunity(token, threats)) ) return null;
     if ( flags?.waits ) return { ...kept, cleared: true };
     const again = waypoints.map(({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }) =>
       ({ x, y, elevation, width, height, depth, shape, level, action, snapped, explicit, checkpoint }));
-    await token.move(again, options({ cleared: true }));
+    await moveKeepingFlags(token, again, options({ cleared: true }));
     return null;
   };
   const settled = settle().catch(err => { console.error(`${MODULE_ID} | opportunity attack before movement`, err); return null; });

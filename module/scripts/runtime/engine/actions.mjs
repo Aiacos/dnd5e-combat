@@ -236,7 +236,7 @@ async function walkSafely(token, plan, flags={}) {
       const start = { x: token._source.x, y: token._source.y };
       if ( !(await resolveOpportunity(token, split.before)) ) return false;
       if ( split.first.length && !(await walk(token, { ...plan, waypoints: split.first }, { cleared: true, ...flags })) ) return false;
-      if ( !(await resolveOpportunity(token, [split.ready])) ) return false;
+      if ( !(await resolveOpportunity(token, split.ready)) ) return false;
       if ( movedByReaction(token, split, start) ) return false;   // Arcana family 2: pushed away by the reaction (Repel)
       return split.rest.length ? walkSafely(token, { ...plan, waypoints: split.rest }, flags) : true;
     }

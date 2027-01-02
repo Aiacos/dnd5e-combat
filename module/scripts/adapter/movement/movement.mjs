@@ -399,12 +399,29 @@ export function stopDeadMovements() {
 /**
  * The engine's options for a piece of walk that the core chains itself: its update only takes the standard options
  * (`updateOptions`, documents/token.mjs:1036), not `[MODULE_ID]` (`cleared`, `follow`…). They are found through the
- * walk in progress when the movement follows another (`chain` non-empty). `movement`: that of `preMoveToken`, or
- * `options._movement[token.id]` of an `updateToken`. null outside an engine walk.
+ * walk in progress when the movement follows another (`chain` non-empty), or the move started by `moveKeepingFlags` (#540).
+ * `movement`: that of `preMoveToken`, or `options._movement[token.id]` of an `updateToken`. null outside of them.
  */
 export function continuedFlags(token, movement) {
   if ( !movement?.chain?.length ) return null;
-  return walks.get(token)?.flags ?? null;
+  return keptFlags.get(movement.chain[0]) ?? walks.get(token)?.flags ?? null;
+}
+
+/** #540: the engine's options of the moves in progress started by `moveKeepingFlags`, by the id of their first piece (`chain[0]`). */
+const keptFlags = new Map();
+
+/**
+ * `token.move`, for a move started again outside an engine walk (a drag, the keyboard): the pieces the core chains after its first
+ * checkpoint keep the engine's options too (`continuedFlags`) — without them each piece was judged as a new move (#540).
+ * @returns {Promise<boolean>}  What the core's `move` says, once the whole path is over.
+ */
+export async function moveKeepingFlags(token, waypoints, options={}) {
+  const flags = options[MODULE_ID];
+  if ( !flags ) return token.move(waypoints, options);
+  const id = foundry.utils.randomID();
+  keptFlags.set(id, flags);
+  try { return await token.move(waypoints, { ...options, id }); }
+  finally { keptFlags.delete(id); }
 }
 
 /**
