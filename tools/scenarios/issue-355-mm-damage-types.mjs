@@ -64,14 +64,18 @@ const TARGET = `const actor = canvas.tokens.get(args.target).actor;
   return read();`;
 
 // The activity's damage as dnd5e builds it for a use (`getDamageConfig`, one roll per part), each roll evaluated, then applied to the
-// target as a damage card's button does (`applyDamage` with one damage per roll and its type).
+// target as a damage card's button does (`applyDamage` with one damage per roll and its type). Every die is forced to its highest face
+// while it is rolled: the Zombi's Dexterity makes the sickle 1d4 - 2, which reaches 2 (so that halving shows) on a 4 only.
 const HIT = `const item = canvas.tokens.get(args.attacker).actor.items.get(args.item);
   const target = canvas.tokens.get(args.target).actor;
   const config = item.system.activities.get(args.activity).getDamageConfig({});
   const rolls = [];
   for ( const r of config.rolls ) {
     const roll = new CONFIG.Dice.DamageRoll(r.parts.join(" + "), r.data, r.options);
-    await roll.evaluate();
+    const draw = CONFIG.Dice.randomUniform;
+    CONFIG.Dice.randomUniform = () => 0.01;   // the core maps 0…1 to the highest…lowest face
+    try { await roll.evaluate(); }
+    finally { CONFIG.Dice.randomUniform = draw; }
     rolls.push({ formula: roll.formula, dice: roll.dice.map(d => d.number + "d" + d.faces), value: roll.total,
       type: r.options.type ?? (r.options.types ?? [])[0] ?? null });
   }
@@ -124,15 +128,10 @@ export default {
     // --- Damage: rolled, applied to a resistant Bandit -----------------------------------------------------------------------------
     const start = await script(TARGET, { target: bandit.id });
     ctx.restore(() => script(TARGET, { target: bandit.id, set: { dr: start.dr, di: start.di, dv: start.dv, temp: start.temp, hp: start.hp } }).catch(() => {}));
-    // Rolled again (up to five times) while the resisted roll is under 2: halving 0 or 1 would not show the resistance.
     const strike = async (key, activity, resisted) => {
-      let r = null;
-      for ( let attempt = 0; attempt < 5; attempt++ ) {
-        await script(TARGET, { target: bandit.id, set: { dr: [resisted], temp: 999 } });
-        r = await script(HIT, { attacker: zombie.id, item: ids[key], activity, target: bandit.id });
-        ctx.log(`${key} vs ${resisted}: ${JSON.stringify(r)}`);
-        if ( (r?.rolls ?? []).some(roll => (roll.type === resisted) && (roll.value >= 2)) ) break;
-      }
+      await script(TARGET, { target: bandit.id, set: { dr: [resisted], temp: 999 } });
+      const r = await script(HIT, { attacker: zombie.id, item: ids[key], activity, target: bandit.id });
+      ctx.log(`${key} vs ${resisted}: ${JSON.stringify(r)}`);
       ctx.expect((r?.rolls ?? []).some(roll => (roll.type === resisted) && (roll.value >= 2)), `${key}: a ${resisted} roll of 2 or more, so halving shows`);
       const expected = (r?.rolls ?? []).reduce((sum, roll) => sum + ((roll.type === resisted) ? Math.trunc(roll.value / 2) : roll.value), 0);
       return { ...r, expected };

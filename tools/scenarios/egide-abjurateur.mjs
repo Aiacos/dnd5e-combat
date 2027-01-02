@@ -10,7 +10,8 @@
  *  4. Warding Bond, full ward: the Ogre hits the protected creature (Bond Resistance: half); the Abjurer takes the same
  *     amount, which his ward absorbs (it is damage he takes) — his HP do not move.
  *  5. Warding Bond, empty ward: the same shared damage lowers the Abjurer's HP.
- *     With BLFX active (§156): its sharing trigger is disarmed on the effect, and it does not share a second time.
+ *     With BLFX active (§156): no sharing trigger of its own stays armed on the effect, and it does not share a second time. Its mark is
+ *     no longer expected: kept to its images and sounds, it writes none. One is then written by hand, to see it disarmed.
  *  6. Projected Ward (Reaction): the Ogre hits the protected creature, the Abjurer's ward absorbs in its place; empty, the
  *     protected creature takes the rest.
  * Everything is restored: HP, pool, slots, effects (the runner adds its safety net).
@@ -158,14 +159,26 @@ export default {
     await pause(2000);
     const bonded = await live();
     ctx.expect(bonded.effects.prot.some(n => /Warding Bond|Bonded|Lien protecteur|Lié/i.test(n)), `the Protégé carries the Lien protecteur (${bonded.effects.prot.join(", ")})`);
-    // §156: an animation module (BLFX) also shares the Bond's damage; the engine disarms its trigger when the effect is applied.
-    const foreign = (await ctx.call("run-script", { waitMs: 8000, args: { prot: prot.id }, code: `
+    // §156: an animation module (BLFX) may also share the Bond's damage, through a trigger it marks on the effect; the engine disarms it. An
+    // animation module that keeps BLFX to its images leaves no mark: the same mark is then written here, and must be disarmed too.
+    const foreign = (await ctx.call("run-script", { waitMs: 15000, args: { prot: prot.id }, code: `
       const id = "boss-loot-assets-premium", P = canvas.tokens.get(args.prot).actor;
-      const marks = P.effects.map(e => e.flags?.[id]?.blfxCustom?.trigger).filter(t => t != null);
-      return { active: !!game.modules.get(id)?.active, marks };` })).result ?? { active: false, marks: [] };
-    if ( !foreign.active ) ctx.log("BLFX inactive in this world: its disarming (§156) is not checked here");
-    else if ( ctx.expect(foreign.marks.length > 0, `BLFX active: it marked the Lien's effect (${foreign.marks.join(", ") || "no mark"})`) ) {
-      ctx.expect(foreign.marks.every(t => t === `${MODULE_ID}:applyDamage`), `BLFX active: its sharing is disarmed (${foreign.marks.join(", ")})`);
+      if ( !game.modules.get(id)?.active ) return { active: false };
+      const bond = P.effects.find(e => /Warding Bond|Bonded|Lien protecteur|Lié/i.test(e.name));
+      if ( !bond ) return { active: true };
+      const trigger = () => P.effects.get(bond.id)?.flags?.[id]?.blfxCustom?.trigger ?? null;
+      const disarmed = async () => {
+        for ( const end = Date.now() + 5000; (trigger() === "applyDamage") && (Date.now() < end); ) await new Promise(r => setTimeout(r, 50));
+        return trigger();
+      };
+      const own = await disarmed();
+      if ( own === null ) await bond.update({ ["flags." + id + ".blfxCustom.trigger"]: "applyDamage" });
+      return { active: true, own, after: await disarmed() };` })).result ?? {};
+    if ( foreign.active === false ) ctx.log("BLFX inactive in this world: its disarming (§156) is not checked here");
+    else {
+      ctx.log(`BLFX active: ${foreign.own ? "it marked the Lien's effect itself" : "it left no mark on the Lien's effect, one is written by hand"}`);
+      ctx.expect(foreign.own !== "applyDamage", `BLFX active: no sharing of its own is armed on the Lien (${foreign.own ?? "no mark"})`);
+      ctx.expect(foreign.after === `${MODULE_ID}:applyDamage`, `BLFX active: a sharing mark on the Lien is disarmed (${foreign.after ?? "no mark"})`);
     }
     const shared = async label => {
       const h = await strike(prot);

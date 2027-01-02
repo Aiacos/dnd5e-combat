@@ -19,6 +19,7 @@ import { afterSpendInSpell } from "../items/after-item.mjs";
 import { offerInterpose, offerPeerlessAim, offerSpellDamageRerolls, offerOverchannel } from "../characters/feats.mjs";
 import { offerHeroicD20, offerHeroicDamage } from "../rolls/heroic.mjs";
 import { hasHeroic } from "../../adapter/rolls/heroic.mjs";
+import { hpCostSettled } from "../health/hp-cost.mjs";
 import { rerolledDamage } from "../../core/rolls/heroic.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { critMargin } from "../../adapter/attack/criticals.mjs";
@@ -165,6 +166,8 @@ export async function onDamageMessage(message) {
   const damage = readDamageMessage(message);
   if ( !damage ) return;
   await waitForDice(message);
+  // §887: a cost in Hit Points is paid before what the use does — a healing on oneself lands on what the cost left.
+  await hpCostSettled(game.messages.get(damage.origin ?? ""));
   // §282: Heroic Inspiration — a damage or healing die rerolled at will; its share of the aggregate moves by the difference.
   const actor = (await fromUuid(speakerTokenUuid(message) ?? ""))?.actor ?? message.getAssociatedActor?.() ?? null;
   const heroic = hasHeroic(actor) ? await offerHeroicDamage(actor, message.rolls?.filter(r => (r instanceof CONFIG.Dice.DamageRoll) && !isCriticalExtra(r)) ?? []) : null;

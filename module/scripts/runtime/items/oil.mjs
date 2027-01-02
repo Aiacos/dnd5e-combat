@@ -12,6 +12,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { route } from "../router.mjs";
 import { log, say, locEsc } from "../shared.mjs";
+import { applyDamageInOrder } from "../../adapter/health/hp-order.mjs";
 
 const OILED = "oiled";
 const lastFire = new WeakMap();   // actor → fire damage was just computed for it
@@ -30,7 +31,8 @@ async function onApplied(actor, amount) {
   await actor.deleteEmbeddedDocuments("ActiveEffect", marks.map(e => e.id));
   log(`${actor.name}: the oil ignites (5 Fire damage)`);
   await say({ actor }, locEsc("Huile.Enflammee", { name: actor.name }), { oilBurns: { actor: actor.uuid } });
-  await actor.applyDamage([{ value: 5, type: "fire" }]);
+  // In the creature's turn (§892), behind the fire damage that lit it: this runs from dnd5e's hook, which nobody awaits.
+  await applyDamageInOrder(actor, [{ value: 5, type: "fire" }]);
 }
 
 export function registerOil() {

@@ -72,6 +72,43 @@ export function entersAt(distances, reach) {
   return -1;
 }
 
+/** Is this point of a path reached by falling (dnd5e's `fall` action)? */
+export const isFall = point => point?.action === "fall";
+
+/**
+ * The points of a path that count for reactions: of a fall, only where it ends. Nobody stops in midair — the core adds a point every
+ * square of the way down, and a readied action would hold the creature there.
+ * @template {{action?: string}} T
+ * @param {T[]} path
+ * @returns {T[]}
+ */
+export function withoutMidair(path) {
+  return path.filter((point, n) => !(isFall(point) && isFall(path[n + 1])));
+}
+
+/**
+ * The step of a path that LEAVES a reach: the index of the last position within it, or -1. A fall does not count (2024 rule: no
+ * Opportunity Attack against a creature moved without its movement, action, Bonus Action or Reaction).
+ * @param {number[]} distances  The distance at each position of the path, start included.
+ * @param {number} reach
+ * @param {boolean[]} [falls]   Is each position reached by falling?
+ */
+export function leavesAt(distances, reach, falls=[]) {
+  return distances.findIndex((d, n) => (d <= reach + 1e-6) && (distances[n + 1] > reach + 1e-6) && !falls[n + 1]);
+}
+
+/**
+ * #540: how many times a path still leaves (or enters) a reach. It names a crossing by its rank from the path's end: the core may add or
+ * shift points when a path is started again (the edges of a region), the number of crossings left does not change.
+ * @param {number[]} distances  The distance at each position of the path, start included.
+ * @param {number} reach
+ * @param {{entering?: boolean, falls?: boolean[]}} [options]  `falls`: as `leavesAt`; a fall does enter.
+ */
+export function crossingsLeft(distances, reach, { entering=false, falls=[] }={}) {
+  const within = distances.map(d => d <= reach + 1e-6);
+  return within.filter((now, n) => (n > 0) && (now !== within[n - 1]) && (now === entering) && (entering || !falls[n])).length;
+}
+
 /**
  * §136: Polearm Master, Reactive Strike — "you can take a Reaction to make a melee attack against a
  * creature that enters the reach you have with that weapon". This is not an Opportunity Attack: Disengage does not

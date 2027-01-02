@@ -30,7 +30,7 @@ import { potionOfCast } from "../../adapter/items/potions.mjs";
 import { durationSeconds } from "../../core/effects/rolled-duration.mjs";
 import { durationAtLevel } from "../../core/effects/durations.mjs";
 import { reducesSpeed, withoutSpeedReductions } from "../../core/movement/speed-floor.mjs";
-import { originItemOf, isWounded } from "../../adapter/engine/facts.mjs";
+import { originItemOf, originRulesOf, isWounded } from "../../adapter/engine/facts.mjs";
 import { comesFromItemEffect } from "../../adapter/engine/triggers.mjs";
 import { currentTurnKey, combatSceneActors, turnKeyAt } from "../../adapter/turn/turn.mjs";
 import { route } from "../router.mjs";
@@ -41,11 +41,11 @@ import { switchOffProfile } from "../effects/endings.mjs";
 
 /** The `effectEnds` rule that applies to this effect (placed by an item), or null. */
 function endRuleOf(effect) {
-  const item = originItemOf(effect);
+  const origin = originRulesOf(effect);   // §888: the item may be gone
   // An effect the engine placed with its own end (the Invisible of the ally Reaction window: the bearer's own next turn, not the caster's).
   const own = effect.getFlag?.(MODULE_ID, "allyEffect")?.ends;
-  if ( own ) return { when: own, caster: item?.actor ?? null };
-  const rules = item ? contentOf(item).entry?.effectEnds : null;
+  if ( own ) return { when: own, caster: origin?.actor ?? null };
+  const rules = origin?.entry?.effectEnds;
   if ( !rules ) return null;
   // §157: `status:<id>` — a condition placed by the item without an effect of its own (step `status`: Stunned of Staggering Smite).
   // §594: `mark:<name>` — an engine mark placed by the item (step `mark`), which has no effect id of the item.
@@ -54,7 +54,7 @@ function endRuleOf(effect) {
       // Arcana lot 6 (F4): an applied enchantment is a clone with a new id and no source; it keeps the id of the activity's profile
       // (dnd5e `applyEnchantment`: `flags.dnd5e.enchantmentProfile` — a remote profile, "…REMOTE", for the Keyholes Dagger's forms).
       || ((effect.type === "enchantment") && (effect.flags?.dnd5e?.enchantmentProfile === id))));
-  return key ? { when: rules[key], caster: item.actor ?? null } : null;
+  return key ? { when: rules[key], caster: origin.actor } : null;
 }
 
 /**
@@ -64,9 +64,7 @@ function endRuleOf(effect) {
  * client/documents/active-effect.mjs:192; documents/active-effect.mjs:804), thus ignored: seen in play on 2026-10-01.
  */
 function removedAtTurn(effect) {
-  const item = originItemOf(effect);
-  if ( !item ) return false;
-  return (contentOf(item).entry?.triggers ?? []).some(d => (d.via === "effect")
+  return (originRulesOf(effect)?.entry?.triggers ?? []).some(d => (d.via === "effect")
     && [].concat(d.on ?? []).some(m => ["startOfTurn", "endOfTurn"].includes(m))
     && (!d.fromEffect || comesFromItemEffect(effect, d.fromEffect))
     && (d.do ?? []).some(s => s.type === "remove"));

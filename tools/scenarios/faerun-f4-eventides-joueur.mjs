@@ -195,6 +195,15 @@ export default {
     await fresh(); await forge(null);
     since = await forgedGive(); out = await lines(since);
     ctx.expect((await reactionOf(ally)) === 1 && !(await invisible(ally)) && out.some(m => m.key === "AllyReaction.SansReponse" && m.whisper > 0), `null answer: nothing spent and the GM is told (${JSON.stringify(out.map(m => m.key))})`);
+    // 4f. (#544) A point within range behind a wall, forced: the GM's client moves the token onto it, not in front of the wall.
+    await fresh(); await forge({ answer: "yes", destination: { ...cell(4, 4), forced: true } });
+    const wallIds = await script(`return (await canvas.scene.createEmbeddedDocuments("Wall", [{ c: args.c }])).map(w => w.id);`, { c: [cell(-8, 3).x, cell(0, 3).y, cell(12, 3).x, cell(0, 3).y] });
+    const unwall = () => script(`await canvas.scene.deleteEmbeddedDocuments("Wall", args.ids.filter(id => canvas.scene.walls.has(id))); return true;`, { ids: wallIds });
+    ctx.restore(unwall);
+    await forgedGive();
+    pos = await ctx.position(ally);
+    ctx.expect((await reactionOf(ally)) === 0 && (pos.x === cell(4, 4).x) && (pos.y === cell(4, 4).y), `forced behind the wall, the ally stands on the chosen spot (${pos.x},${pos.y} ; expected ${cell(4, 4).x},${cell(4, 4).y})`);
+    await unwall();
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);
   }

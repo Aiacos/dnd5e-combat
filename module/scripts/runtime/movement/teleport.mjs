@@ -4,7 +4,7 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { distanceBetween, tokenCenter } from "../../adapter/turn/turn.mjs";
+import { displacementOf, distanceBetween, tokenCenter } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { isObjectToken } from "../../adapter/movement/bodies.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -15,10 +15,13 @@ import { LIGHT } from "../../core/vision/illumination.mjs";
 import { teleportReach } from "../../core/movement/movement.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
 import { carryPassengers, choosePassengers } from "./passengers.mjs";
+import { chooseMover } from "./teleport-mover.mjs";
+import { blinkTo, offScene, plannedLanding } from "./teleport-landing.mjs";
 import { loc, notice, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { occupiedAt } from "../engine/actions.mjs";
-import { timedWait } from "../../adapter/table/dialogs.mjs";
+import { answerWaitMs, timedWait } from "../../adapter/table/dialogs.mjs";
+import { lateAnswer } from "../../adapter/table/player-wait.mjs";
 import { whileAwaiting } from "../../adapter/table/awaiting.mjs";
 import { antimagicAround, antimagicGlobeAt } from "../../adapter/areas/barriers.mjs";
 import { antimagicRegionAt } from "../../adapter/spells/antimagic.mjs";
@@ -37,7 +40,8 @@ const refusedTeleports = new Map();   // §411: token uuid → `{ to, lines }`, 
  * of the activity used (monster abilities). null: no limit.
  */
 function teleportLimit(activity, scene) {
-  const rule = (activity?.type === "teleport") ? { distance: activity.teleport?.value, units: activity.teleport?.units }
+  // §884: a native activity with no distance of its own (the 2014 sphinxes: the range is the distance) — the content's, as below.
+  const rule = ((activity?.type === "teleport") && Number(activity.teleport?.value)) ? { distance: activity.teleport.value, units: activity.teleport.units }
     : (activity?.item ? teleportReach(contentOf(activity.item).entry?.teleport ?? null, activity.range) : null);
   if ( !rule || !Number.isFinite(Number(rule.distance)) ) return null;
   return lengthIn(Number(rule.distance), rule.units, scene.grid.units);
@@ -53,6 +57,8 @@ export function onTeleport(activity, plans) {
     const doc = token?.document;
     const to = plan?.destination;
     if ( !doc || !to ) continue;
+    // Not recorded in `refusedTeleports`: nothing to force, the aim opens again.
+    if ( offScene(doc, to) ) { notice(doc, loc("Retour.HorsScene")); return false; }
     const issues = teleportIssues(activity, doc, to);
     if ( !issues.length ) continue;
     // §411 (issue #44, batch 4): no more flat refusal. The move is cancelled (the hook is synchronous); the intention
@@ -65,6 +71,22 @@ export function onTeleport(activity, plans) {
 }
 
 /**
+ * §891: how far is this arrival by a teleportation's own measure, and is that beyond its range? "Teleports up to 30 feet": the creature's
+ * own displacement. `nearest`, "a space within 10 feet of the space you left" (Blink): the nearest squares of the two spaces.
+ * @param {{token: TokenDocument, limit: number, nearest?: boolean}} teleport  `limit` in the scene's unit.
+ * @param {{x: number, y: number, elevation?: number}} to
+ * @returns {{distance: number, far: boolean}}  `distance` in the scene's unit (#548: read at the cursor while aiming).
+ */
+export function teleportRange({ token, limit, nearest=false }, to) {
+  const at = { x: to.x, y: to.y, elevation: to.elevation ?? token._source.elevation ?? 0 };
+  const distance = nearest ? distanceBetween(token, token, { posB: at }).value : displacementOf(token, at);
+  return { distance, far: distance > limit + 1e-6 };
+}
+
+/** §891: is this arrival beyond a teleportation's range? */
+export const beyondTeleport = (teleport, to) => teleportRange(teleport, to).far;
+
+/**
  * What is wrong with a teleportation destination: `[{ line, notice }]` (window sentence, floating text). "Up to 9 m"; an
  * unoccupied space; §367 "Marche dans l'ombre"; a cell that is seen (C12-b: except `teleport.unseen`, Dimension Door).
  * @param {Activity|null} activity
@@ -75,8 +97,7 @@ export function teleportIssues(activity, doc, to) {
   const issues = [];
   // "Up to 9 m" (Misty Step): the plan's destination is that of the click — the core does not always bound it.
   const limit = teleportLimit(activity, doc.parent);
-  const travelled = (limit !== null) ? distanceBetween(doc, doc, { posB: { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation } }).value : 0;
-  if ( (limit !== null) && (travelled > limit + 1e-6) ) {
+  if ( (limit !== null) && beyondTeleport({ token: doc, limit }, to) ) {
     issues.push({ line: loc("Teleport.TropLoin", { distance: limit, units: doc.parent.grid.units }), notice: "Retour.TropLoin" });
   }
   if ( occupiedAt(doc, to) ) issues.push({ line: loc("Teleport.CaseOccupee"), notice: "Retour.CaseOccupee" });
@@ -95,12 +116,18 @@ export function teleportIssues(activity, doc, to) {
   // §367: "Marche dans l'ombre" — "in Dim Light or Darkness, to a space … also in Dim Light or Darkness".
   const lit = tooBrightFor(activity, doc, { ...center, elevation: to.elevation ?? doc._source.elevation ?? 0 });
   if ( lit ) issues.push({ line: loc(`Teleport.TropEclaire.${lit}`), notice: "Retour.TropEclaire" });
-  const unseen = activity?.item ? contentOf(activity.item).entry?.teleport?.unseen === true : false;
-  if ( !unseen && isVisionAvailable() && (canSeePoint(doc, { ...center, elevation: to.elevation ?? 0 }) === false) ) {
+  const declared = activity?.item ? contentOf(activity.item).entry?.teleport : null;
+  const unseen = declared?.unseen === true;
+  // §884: "itself or a willing demon … to an unoccupied space the balor can see" — the sight of the user of the feature.
+  const viewer = declared?.mover ? (usageTokenFor(activity) ?? doc) : doc;
+  if ( !unseen && isVisionAvailable() && (canSeePoint(viewer, { ...center, elevation: to.elevation ?? 0 }) === false) ) {
     issues.push({ line: loc("Teleport.NonVue"), notice: "Retour.NonVue" });
   }
   return issues;
 }
+
+/** The token that uses the activity. */
+const usageTokenFor = activity => activity?.getUsageToken?.() ?? activity?.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
 
 /**
  * §465: is the arrival cell within `within` of a creature the token sees? `trigger`: first the designated targets (the creature
@@ -131,11 +158,7 @@ async function forceRefusedTeleport(activity, doc) {
   const item = activity?.item ?? null;
   const go = await askAnyway(`${item?.name ?? loc("Teleport.Titre")} — ${doc.name}`, refused.lines, { actor: doc.actor, item, token: doc });
   if ( !go ) return false;
-  const { x, y, elevation } = refused.to;
-  // An occupied cell: dnd5e does not let a move end on another creature (canvas/token.mjs, `constrainMovementPath`) except
-  // `ignoreTokens` — forcing is going there anyway.
-  await doc.move([{ x, y, elevation, action: "blink", snapped: true }], { constrainOptions: { ignoreTokens: true }, [MODULE_ID]: { cleared: true } });
-  return true;
+  return blinkTo(doc, refused.to, { forced: true });
 }
 
 /**
@@ -172,7 +195,7 @@ export function selfTeleportOf(activity) {
   const reach = teleportReach(rule, activity.range) ?? ((rule.destination?.near === "creature") ? { distance: null, units: null } : null);
   if ( !reach ) return null;
   return { native: false, distance: reach.distance, units: reach.units, then: rule.then ?? null, passengers: rule.passengers ?? null,
-    area: rule.area ?? null, after: rule.after ?? null, destination: rule.destination ?? null };
+    mover: rule.mover ?? null, targets: rule.targets ?? null, area: rule.area ?? null, after: rule.after ?? null, destination: rule.destination ?? null };
 }
 
 /**
@@ -199,7 +222,7 @@ export async function afterTeleport(activity, rule) {
 async function planDeclaredTeleport(activity, object, { distance, units }) {
   // §465: with no distance ("Rêve éveillé"), the planning is not bounded — the validation requires a creature near the arrival.
   const bounded = Number.isFinite(distance) ? { maxDistance: lengthIn(distance, units, canvas.grid.units) } : {};
-  const plan = await object.planMovement({ allowedActions: ["blink"], direct: true, ...bounded, preventDrop: true });
+  const plan = await object.planMovement({ allowedActions: ["blink"], direct: true, ...bounded, preventDrop: true, constrainOptions: plannedLanding() });
   if ( !plan ) return null;
   const plans = [{ token: object, plan }];
   // The same checkpoint as the native teleportation: our validation, and anyone who listens.
@@ -210,7 +233,10 @@ async function planDeclaredTeleport(activity, object, { distance, units }) {
 
 let teleporting = null;
 
-/** The teleportation whose destination is being chosen on this client (`{ token, limit }`, range in the scene's unit), or null. */
+/**
+ * The teleportation whose destination is being chosen on this client (`{ token, limit, nearest, user }`, for `beyondTeleport`), or null.
+ * `user`: the actor whose use it is, when the creature that jumps may be another (§884, `teleport.mover`).
+ */
 export const currentTeleport = () => teleporting;
 
 /**
@@ -229,13 +255,12 @@ export function teleportClick(point) {
   return true;
 }
 
-/** Teleport to the cell chosen by a click: the validation of `onTeleport` (and of anyone who listens), then a `blink`. */
+/** Teleport to the cell chosen by a click: the validation of `onTeleport` (and of anyone who listens), then a `blink`. true: it is done. */
 export async function teleportTo(activity, token, { x, y }) {
   const elevation = token._source.elevation ?? 0;
   const plans = [{ token: token.object, plan: { destination: { x, y, elevation } } }];
   if ( Hooks.call("dnd5e.teleport", activity, plans) === false ) return false;
-  await token.move([{ x, y, elevation, action: "blink", snapped: true }], { [MODULE_ID]: { cleared: true } });
-  return true;
+  return blinkTo(token, { x, y, elevation });
 }
 
 /**
@@ -248,12 +273,15 @@ export async function teleportTo(activity, token, { x, y }) {
  */
 export async function teleportSelf(activity) {
   const rule = selfTeleportOf(activity);
-  const token = activity?.getUsageToken?.() ?? activity?.actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  const user = usageTokenFor(activity);
+  if ( !rule || !user?.object ) return false;
+  // §884: "itself or a willing creature" — who jumps; the question closed gives the teleportation up.
+  const token = await chooseMover(user, rule.mover);
   const object = token?.object ?? null;
-  if ( !rule || !object ) return false;
+  if ( !object ) return false;
   // Its own aiming, kept here: another teleportation launched during this one replaces `teleporting`, and the end of the first
   // set it back to null under the second (issue #108: "Cannot read properties of null (reading 'chosen')").
-  const own = teleporting = { token, limit: teleportLimit(activity, token.parent) };
+  const own = teleporting = { token, limit: teleportLimit(activity, token.parent), user: activity.actor };
   // §465: an arrival near a plant (Tree Stride) — trees are not objects of the scene: the reminder, the GM judges it.
   if ( rule.destination?.near === "plant" ) {
     const within = Math.round(lengthIn(rule.destination.within, rule.destination.units, token.parent.grid.units) * 10) / 10;
@@ -300,15 +328,21 @@ export const NEAR_SPACE_QUERY = `${MODULE_ID}.nearSpace`;
 
 /** Beyond that, the planning closes by itself (the token stays where it is, or the active GM shifts it). */
 const NEAR_SPACE_MS = 30000;
+/** How long the GM waits for a player's space: the question, then the aim. */
+export const nearSpaceWaitMs = () => answerWaitMs() + NEAR_SPACE_MS;
 
 /**
  * §401: Blink — "you return to an unoccupied space of your choice that you can see within 3 m of the space you left". On the
  * client of whoever chooses (the token's player, otherwise the GM): stay there (if the space is free) or choose the cell, through
  * the core's planning or a click (like Misty Step), validated like a teleportation (free cell, in view, in range). Returns the
  * chosen cell `{ x, y }` (the token is there), or null (it stays where it is).
- * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string}} payload
+ * `travel` (§891): the rule says "teleport up to `distance`" (the ally Reaction), not "a space within": the creature's own displacement counts.
+ * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string, travel?: boolean}} payload
  */
-export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null }) {
+export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null, travel=false }, { timeout=null }={}) {
+  // Asked by another client: the aim ends before it gives up, and a space chosen later moves nothing (it may have placed the token itself).
+  const late = lateAnswer(timeout);
+  if ( timeout ) until ??= Date.now() + timeout;
   const doc = await fromUuid(uuid);
   const object = doc?.object;
   if ( !object ) return null;
@@ -328,16 +362,16 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
     if ( answer !== "move" ) return null;
   } else ui.notifications.info(loc("EspaceProche.Occupe", { name: doc.name, distance: label }));
   return whileAwaiting(doc.actor, "choice", async () => {
-    const own = teleporting = { token: doc, limit };
+    const own = teleporting = { token: doc, limit, nearest: !travel };
     try {
       for ( let attempt = 0; attempt < 5; attempt++ ) {
         object.control({ releaseOthers: true });
         let timer = null;
-        // `until` (dry only): the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
+        // `until`: the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
         const room = until ? until - Date.now() : Infinity;
-        if ( room <= 0 ) return null;
+        if ( late(item || doc.name) || (room <= 0) ) return null;
         const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, Math.min(NEAR_SPACE_MS, room)); });
-        const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true }), timeout]);
+        const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true, constrainOptions: plannedLanding() }), timeout]);
         clearTimeout(timer);
         let chosen = own.chosen;
         own.chosen = null;
@@ -353,11 +387,11 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         const to = plan?.destination ?? (chosen ? { ...chosen, elevation: doc._source.elevation ?? 0 } : null);
         if ( !to ) return null;
         // A click is not bounded by the core's planning: the range is read again here.
-        const travelled = distanceBetween(doc, doc, { posB: { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation } }).value;
         // §411: what is wrong (too far, occupied cell, out of view) is told in a window — force, otherwise choose another cell.
         const at = { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation ?? 0 };
+        if ( offScene(doc, at) ) { notice(doc, loc("Retour.HorsScene")); continue; }
         const lines = [];
-        if ( travelled > limit + 1e-6 ) lines.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: doc.parent.grid.units }));
+        if ( beyondTeleport(own, at) ) lines.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: doc.parent.grid.units }));
         if ( anchors.length && !anchors.some(a => distanceBetween(doc, a, { posA: at }).value <= reach + 1e-6) ) {
           lines.push(loc("EspaceProche.TropLoinCibles", { distance: label }));
         }
@@ -365,8 +399,9 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc, silent: dry })) ) continue;
         // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
         if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
-        await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],
-          { ...(lines.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+        if ( late(item || doc.name) ) return null;
+        const travelled = displacementOf(doc, at);
+        if ( !(await blinkTo(doc, { x: to.x, y: to.y }, { forced: lines.length > 0 })) ) return null;
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);
         return { x: to.x, y: to.y };
       }

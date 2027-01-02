@@ -90,7 +90,11 @@ const where = () => ({ x: Math.round(canvas.stage.pivot.x), y: Math.round(canvas
 let doing = "start";
 const settle = async () => {
   doing = "scene";
-  if ( canvas.scene?.id !== A.scene ) { await game.scenes.get(A.scene)?.view(); await pause(3500); }
+  if ( canvas.scene?.id !== A.scene ) {
+    await game.scenes.get(A.scene)?.view();
+    for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === A.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.filter(t => t.viewed).length)); i++ ) await pause(100);
+    if ( !canvas.ready || (canvas.scene?.id !== A.scene) ) throw new Error("waited 15 s in vain for: the canvas showing the scene");
+  }
   for ( const app of [...foundry.applications.instances.values()] ) {
     if ( !app.rendered || !app.hasFrame ) continue;
     doing = "closing « " + String(app.title ?? app.constructor.name) + " »";

@@ -74,9 +74,9 @@ export default {
     const clearTraces = () => script(`${actorJs}
       const ids = actor.effects.filter(e => e.getFlag("${MODULE_ID}", "trace")).map(e => e.id);
       if ( ids.length ) await actor.deleteEmbeddedDocuments("ActiveEffect", ids); return ids.length;`);
-    const reset = async () => { await dropConcentration(); await pause(2500); await clearTraces(); await pause(1500); };
+    const reset = async () => { await dropConcentration(); await ctx.quiet("the concentration ended"); await clearTraces(); await ctx.quiet("the spell weapons ended"); };
     ctx.restore(async () => {
-      await reset();
+      await reset().catch(err => ctx.log(err.message));
       // Everything this scenario added to the sheet goes (objects, lent spells, feat, emblem, torch); what was equipped comes back.
       await script(`${actorJs}
         const lights = actor.effects.filter(e => e.getFlag("${MODULE_ID}", "carriedLightOf")).map(e => e.id);
@@ -225,7 +225,7 @@ export default {
         if ( ctx.expect(!!anyway, "4. asked again") ) {
           await answerLine(anyway.id, "go");
           const forced = await asked;
-          await pause(1500);
+          await ctx.until("the torch lit and in hand", async () => { const t = await torchState(); return t.lit && t.equipped; });
           const lt = await torchState();
           ctx.expect((forced?.changed !== false) && lt.lit && lt.equipped, `4. lit anyway: the torch burns in hand (${JSON.stringify(forced)} ${JSON.stringify(lt)})`);
         }
@@ -242,8 +242,7 @@ export default {
     await inHand([setup.sword], [SWORD, null]);
     await pause(1000);
     await castFlame();
-    await pause(3500);
-    s = await state();
+    s = await ctx.until("the flame in the free hand, beside the sword", async () => { const now = await state(); return now.flame && same(now.inHand, [SWORD, FLAME]) && now; });
     ctx.expect(s.flame && same(s.inHand, [SWORD, FLAME]), `5. rule off, sword + flame: ${JSON.stringify(s.inHand)}`);
     casting = evoke();
     await pause(2500);
@@ -274,8 +273,8 @@ export default {
     if ( !line ) { await casting; return; }
     await answerLine(line.id, "force");
     await casting;
-    await pause(4500);
-    s = await state();
+    s = await ctx.until("the blade cast, concentration on", async () => { const now = await state(); return now.blade && now.concentrating && now; });
+    await ctx.quiet("the blade cast");
     ctx.expect(s.blade && s.concentrating, "6. cast anyway: the blade is there");
     const overridden = await script(`${actorJs}
       const m = game.messages.contents.findLast(m => (m.getAssociatedItem?.()?.id === A.bladeId) && m.getFlag("${MODULE_ID}", "overridden"));
@@ -289,7 +288,8 @@ export default {
       await inHand([setup.shield], [null, SHIELD]);
       await pause(1000);
       await castFlame();
-      await pause(3500);
+      await ctx.until("the flame evoked", async () => (await state()).flame);
+      await ctx.quiet("the flame in hand");
       const lit = await script(`${actorJs} return await game.modules.get("${MODULE_ID}").api.ui.toggleLight(actor.items.get(A.torch), true, { force: true });`, { torch });
       s = await state();
       ctx.expect(s.flame && s.shield && (lit?.changed === true), `7. shield + flame + torch lit anyway (${JSON.stringify(lit)})`);
@@ -310,7 +310,8 @@ export default {
     await inHand([], [null, null]);
     await pause(1000);
     await evoke();
-    await pause(4000);
+    await ctx.until("the blade evoked, concentration on", async () => { const now = await state(); return now.blade && now.concentrating; });
+    await ctx.quiet("the blade in hand");
     const spellState = () => script(`${actorJs}
       const c = actor.effects.find(e => e.statuses.has("concentrating"));
       const last = game.messages.contents.findLast(m => (m.type === "usage") && (m.getAssociatedItem?.()?.id === A.bladeId));

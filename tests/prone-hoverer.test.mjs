@@ -14,7 +14,7 @@ vi.mock("../module/scripts/runtime/movement/move-gate.mjs", () => ({ forceMoveLa
 vi.mock("../module/scripts/runtime/movement/void-step.mjs", () => ({ gmVoidStep: async () => { world.falls++; }, playerVoidStep: async () => { world.falls++; } }));
 vi.mock("../module/scripts/adapter/vision/plane.mjs", () => ({ isEthereal: () => false }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, isIntangible: () => false }));
-vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
+vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}), moveKeepingFlags: (token, waypoints, options) => token.move(waypoints, options) }));
 vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ readUnitFactors: () => ({}) }));
 vi.mock("../module/scripts/core/movement/units.mjs", () => ({ convertLength: v => v }));
 vi.mock("../module/scripts/core/movement/climb-system.mjs", () => ({ climbSystemOn: () => true }));

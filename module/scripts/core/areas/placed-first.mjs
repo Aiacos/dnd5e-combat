@@ -103,3 +103,19 @@ export function placesFirst({ planned=false, supplied=false, declined=false, sha
   if ( placed || aimed || confirmed || onSelf || !canPlace || !shape || declined ) return false;
   return planned || supplied;
 }
+
+/**
+ * Is the area this use places on its user shown before the use is paid (setting `selfAreaShown`)? There is nothing to aim: its user sees
+ * whom it would take, then uses it or gives it up.
+ * @param {object} use
+ * @param {boolean} use.setting     The table asked for it.
+ * @param {boolean} use.onSelf      The engine places the area of this use on its user, with no click (§47).
+ * @param {boolean} use.elsewhere   Its area belongs to a teleportation (§462, §463) or starts from a summon: placed as before.
+ * @param {boolean} use.shown       Already shown (the relaunch after the click).
+ * @param {boolean} use.confirmed   A caller that confirms outright (connector, scenarios, the engine's own uses).
+ * @param {boolean} use.canPlace    Canvas ready, the user owns the caster and may create regions.
+ * @returns {boolean}
+ */
+export function showsFirst({ setting=false, onSelf=false, elsewhere=false, shown=false, confirmed=false, canPlace=false }={}) {
+  return setting && onSelf && canPlace && !elsewhere && !shown && !confirmed;
+}

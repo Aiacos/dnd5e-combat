@@ -49,6 +49,6 @@ export async function handleAllyReaction(payload, { user=null }={}) {
   if ( choice !== "use" ) return { answer: "no", destination: null };
   // No aim without the scene on this canvas: the creature still uses its Reaction, the GM says it stays in place.
   if ( canvas.scene?.id !== token.parent.id ) return { answer: "yes", destination: null, otherScene: true };
-  const destination = await handleNearSpace({ token: payload.token, distance: payload.distance, units: payload.units, mustMove: true, item: payload.name, dry: true, until });
+  const destination = await handleNearSpace({ token: payload.token, distance: payload.distance, units: payload.units, mustMove: true, item: payload.name, dry: true, until, travel: true });
   return { answer: "yes", destination };
 }

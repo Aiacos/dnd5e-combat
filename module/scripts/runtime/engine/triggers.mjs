@@ -18,6 +18,7 @@ import { leaveTrace } from "../../adapter/effects/traces.mjs";
 import { foreignDamageShare, disarmForeignDamageShare } from "../../adapter/support/interop.mjs";
 import { inflict } from "../../adapter/damage/retaliation.mjs";
 import { isDeadActor } from "../../adapter/health/death.mjs";
+import { applyDamageInOrder } from "../../adapter/health/hp-order.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { log, loc, say, locEsc, notice, logQuiet } from "../shared.mjs";
@@ -470,7 +471,8 @@ async function returnDamage(actor, d, step, noted) {
   const damages = returnedDamage(noted.parts ?? [], { same: step.same, damageType: step.damageType ?? null });
   if ( !damages.length ) { log(`${d.name}: nothing to return (${noted.parts ? "no part kept" : "damage parts unknown"})`); return; }
   const n = damages.reduce((sum, p) => sum + p.value, 0);
-  await attacker.applyDamage(damages.map(p => ({ value: p.value, type: p.type })));
+  // null: the attacker is gone meanwhile, nothing was applied and nothing is told.
+  if ( !(await applyDamageInOrder(attacker, damages.map(p => ({ value: p.value, type: p.type })))) ) return;
   const types = damages.map(p => CONFIG.DND5E.damageTypes?.[p.type]?.label ?? p.type).join(", ");
   log(`${d.name}: ${attacker.name} takes ${n} damage back (${damages.map(p => `${p.value} ${p.type}`).join(", ")})`);
   const attackerToken = tokenOf(attacker);
@@ -543,7 +545,9 @@ function onDamaged(actor, changes) {
         if ( !origin || (origin === actor) || !((origin.system?.attributes?.hp?.value ?? 0) > 0) ) continue;
         const amount = step.formula ? (await new Roll(step.formula).evaluate()).total : -changes.total;
         if ( !(amount > 0) ) continue;
-        await origin.applyDamage(step.formula ? [{ value: amount, type: step.damageType }] : amount);
+        // In the creature's turn (adapter/health/hp-order.mjs): the area that hurt the bearer may be hurting its protector right now.
+        // null: the protector is gone meanwhile, nothing was applied and nothing is told.
+        if ( !(await applyDamageInOrder(origin, step.formula ? [{ value: amount, type: step.damageType }] : amount)) ) continue;
         log(`${d.name}: ${origin.name} takes ${amount} damage along with ${actor.name}`);
         await say({ actor: origin }, locEsc("PartageDegats", { name: origin.name, item: d.name, n: amount, bearer: actor.name }),
           { shared: { item: d.identifier, from: actor.uuid, to: origin.uuid, amount } });
@@ -626,6 +630,14 @@ async function onRolledPaidAdvantage(rolls, data) {
   log(`${actor.name}: ${pending.name}, a use spent for Advantage on the check`);
 }
 
+/** §884: removes the traces that this usage message left on its user. */
+async function dropTraces(message) {
+  const actor = message.getAssociatedActivity?.()?.actor ?? message.getAssociatedActor?.();
+  const traces = Array.from(actor?.effects ?? []).filter(e => e.getFlag(MODULE_ID, "trace") && (e._source.system?.origin?.message === message.uuid));
+  for ( const trace of traces ) await trace.delete();
+  if ( traces.length ) log(`${actor.name}: use given up, trace removed (${traces.map(t => t.name).join(", ")})`);
+}
+
 export function registerTriggers() {
   route("dnd5e.preRollAbilityCheckV2", onPreRollDisadvantage("check"), { label: "declared Disadvantage on ability checks" });
   route("dnd5e.preRollSavingThrowV2", onPreRollDisadvantage("save"), { label: "declared Disadvantage on saving throws" });
@@ -647,5 +659,10 @@ export function registerTriggers() {
     if ( (message.type !== "usage") || message.getFlag(MODULE_ID, "areaTick") || message.getFlag(MODULE_ID, "resave") ) return;
     const effect = await leaveTrace(message);
     if ( effect ) log(`${effect.name}: trace placed on ${effect.parent?.name}`);
+    // §884: given up while the trace was being placed (a jump refused at once): the card is already gone.
+    if ( effect && !game.messages.has(message.id) ) await dropTraces(message);
   }, { executor: true, label: "trace or mark not handled" });
+  // §884: a use given up takes back the trace it left on its user (the Advantage a jump gives). A card the GM deletes is not that.
+  route("deleteChatMessage", message => ((message.type === "usage") && message.getFlag(MODULE_ID, "cancelled")) ? dropTraces(message) : null,
+    { executor: true, label: "use given up: trace not removed" });
 }

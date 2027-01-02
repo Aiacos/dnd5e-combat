@@ -32,7 +32,7 @@ import { inflict } from "../../adapter/damage/retaliation.mjs";
 import { conditionImmunitiesOf } from "../../adapter/engine/facts.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
-import { closeRollDialogAfter } from "../../adapter/table/dialogs.mjs";
+import { answerWaitMs, closeRollDialogAfter } from "../../adapter/table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { endOnDamageDealt } from "../effects/breaks.mjs";
 import { route } from "../router.mjs";
@@ -41,7 +41,6 @@ import { log, loc, notice, logQuiet } from "../shared.mjs";
 
 /** §222: the Topple saving throw requested from the target's player. */
 export const TOPPLE_QUERY = `${MODULE_ID}.toppleSave`;
-const TOPPLE_TIMEOUT_MS = 40000;
 
 /** The key of the current combat turn ("combat.round.turn"), or null out of combat. */
 const turnKey = () => currentTurnKey();
@@ -148,7 +147,7 @@ async function topple(attackMessage, source, target, weapon) {
   const user = userId ? game.users.get(userId) : null;
   let total = null;
   if ( user && !user.isSelf ) total = await queryPlayer(user, TOPPLE_QUERY, { ...payload, configure: true },
-    { timeout: TOPPLE_TIMEOUT_MS, actor: target.actor, label: waitLabel("Renversement", { dc }) }).catch(logQuiet);
+    { timeout: answerWaitMs(), actor: target.actor, label: waitLabel("Renversement", { dc }) }).catch(logQuiet);
   if ( !Number.isFinite(total) ) total = await rollToppleSave(payload);
   if ( !Number.isFinite(total) ) return;
   const saved = total >= dc;

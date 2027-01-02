@@ -21,6 +21,7 @@ import { contentOf } from "../../adapter/content/content.mjs";
 import { askChoice } from "../../adapter/engine/choices.mjs";
 import { maximizeDialogConfig } from "../../adapter/damage/maximize.mjs";
 import { usesLeftFor } from "../../adapter/characters/inspiration.mjs";
+import { usageLimitProblems } from "../../adapter/turn/limits.mjs";
 import { offerEffectHitDice, registerEffectHitDice } from "./effect-hit-dice.mjs";
 import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
@@ -80,7 +81,9 @@ async function payRestore(item, rule, activityId, cast) {
 }
 
 async function offer(item, rule, cast, message, action) {
-  const known = afterCastActivities(rule).map(id => item.system.activities?.get(id)).filter(Boolean);
+  // The activity's own rule (`whileEffect`) holds here too: the use offered is confirmed beforehand, nothing refuses it later.
+  const known = afterCastActivities(rule).map(id => item.system.activities?.get(id))
+    .filter(a => a && !usageLimitProblems(a, { inCombat: false, ownTurn: true }).issues.includes("needsEffect"));
   const payable = known.filter(a => usesLeftFor(a) > 0);
   const restore = payable.length ? null : restoreOf(item, rule);
   const activities = restore ? known : payable;

@@ -92,7 +92,7 @@ export async function deathSaveStage(ctx, { seconds }) {
       return true;`, { user: who.id, query: QUERY, ms }),
     /** The Zombi's turn; the Magicien at 0 Hit Points with no save counted; then his turn starts. Gives the last message before it. */
     async begin() {
-      for ( let i = 0; (i < 3) && ((await current()) !== zombi.id); i++ ) { await ctx.nextTurn(); await pause(1500); }
+      for ( let i = 0; (i < 3) && ((await current()) !== zombi.id); i++ ) { await ctx.nextTurn(); await ctx.quiet("a turn passed on the way to the Zombi's"); }
       await ctx.setHp(mage, 0);
       await reset();
       await pause(1200);

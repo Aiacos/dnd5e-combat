@@ -23,18 +23,29 @@ function spellFixesFor(item) {
   return caster ? (contentOf(caster).entry?.spellFixes?.[m[2]] ?? null) : null;
 }
 
-/** An item's correction plan, or `null` if there is nothing to fix. */
-export function dataFixPlanOf(item) {
-  if ( item?.documentName !== "Item" ) return null;
+/** The corrections declared for this item, whatever they still change. */
+function fixesOf(item, source) {
   // `spellFixes`: the copy of a spell that a "cast" activity casts (`flags.dnd5e.cachedFor`) also receives what the item that
   // casts it declares for that activity (Wand of Fear: "Fear (18 m Cone)").
   const own = castFixes(contentOf(item).entry?.dataFixes, spellFixesFor(item));
-  const source = item.toObject();
   // Core#523: a monster's attack whose reach is missing or wrong, by creature.
-  const fixes = [...(own ?? []), ...((item.actor ? reachFixes(MONSTER_REACHES, source, creatureKeys(item.actor)) : null) ?? [])];
+  return [...(own ?? []), ...((item.actor ? reachFixes(MONSTER_REACHES, source, creatureKeys(item.actor)) : null) ?? [])];
+}
+
+/** An item's correction plan, or `null` if there is nothing to fix. */
+export function dataFixPlanOf(item) {
+  if ( item?.documentName !== "Item" ) return null;
+  const source = item.toObject();
+  const fixes = fixesOf(item, source);
   if ( !fixes.length ) return null;
   const plan = dataFixPlan(source, fixes);
   return planIsEmpty(plan) ? null : plan;
+}
+
+/** The item's source data as its corrections make it. */
+export function correctedData(item) {
+  const source = item.toObject();
+  return withDataFixes(source, fixesOf(item, source)).data;
 }
 
 /**

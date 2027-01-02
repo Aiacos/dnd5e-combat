@@ -76,11 +76,25 @@ export const unrig = ctx => ctx.call("run-script", { code: `CONFIG.Dice.randomUn
  */
 export async function combatWith(ctx, order) {
   await ctx.startCombat(order.map(([t]) => t));
-  await pause(1500);
-  const live = await ctx.combat(); const cb = live.combat ?? live.combats?.[0] ?? live;
+  const cb = await ctx.until("every combatant in the combat", async () => {
+    const live = await ctx.combat(); const c = live.combat ?? live.combats?.[0] ?? live;
+    return order.every(([t]) => c.combatants?.some(x => x.tokenId === t.id)) && c;
+  });
+  await ctx.quiet("the combat started");
   for ( const [t, n] of order ) await ctx.call("set-initiative", { combatantId: cb.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat });
   const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
-  const turnOf = async t => { for ( let i = 0; (i < order.length + 2) && ((await current()) !== t.id); i++ ) { await ctx.nextTurn(); await pause(2500); } return (await current()) === t.id; };
+  // The turns passed on the way: until their follow-ups are written. The turn asked for: a fixed pause, scenarios also check there what must NOT happen.
+  const turnOf = async t => {
+    let now = await current();
+    for ( let i = 0; (i < order.length + 2) && (now !== t.id); i++ ) {
+      await ctx.nextTurn();
+      now = await current();
+      // Read again once quiet: the engine skips a defeated creature's turn by itself, and may have reached the turn asked for.
+      if ( now !== t.id ) { await ctx.quiet("a turn passed on the way"); now = await current(); }
+      if ( now === t.id ) await pause(2500);
+    }
+    return (await current()) === t.id;
+  };
   const budgetOf = async t => (await ctx.engine("budget", { tokenId: t.id }).catch(() => null)) ?? {};
   return { turnOf, budgetOf, current };
 }

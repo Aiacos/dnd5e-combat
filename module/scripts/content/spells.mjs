@@ -30,6 +30,8 @@ export const SPELL_FAILURES = Object.freeze({ "slow": { chance: 25, component: "
 // Wind Walk (SRD 5.2): "in this cloud form, the only actions possible are the Dash action or a Magic action
 // to return to normal form" — neither attack nor spell.
 export const NO_ATTACKS_OR_SPELLS = Object.freeze(["gaseous-form", "wind-walk"]);
+/** SPL-160: nor use the objects it carries (a declaration of its own: the one above says nothing of objects). */
+export const NO_OBJECTS = Object.freeze(["gaseous-form", "wind-walk"]);
 /** §284: "can't cast spells or take the Magic action" (Feeblemind). */
 export const NO_SPELLS = Object.freeze(["befuddlement"]);
 /**

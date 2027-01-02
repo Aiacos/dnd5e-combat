@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-192 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
+193 réglages, relevés sur chaque `game.settings.register` du module chargé. **Portée** : `world` = la table (MJ),
 `client` = ce poste, `user` = ce joueur. **Onglet** : celui de la fenêtre de réglages DAS (`core/support/settings-layout.mjs`) ; sans onglet,
 le réglage est une mémoire interne ou se règle ailleurs (interrupteur, fenêtre dédiée). Le libellé est celui de `lang/fr.json`.
 **Classe** (#386, `core/support/settings-view.mjs`) : `simple` se montre toujours ; `avancé` avec l'interrupteur « Avancé » ; `règle maison`
@@ -68,6 +68,7 @@ avec l'interrupteur « Règles maison ».
 | `portent` | Présage du Devin | world | Boolean | `true` |  | avancé | `runtime/characters/portent.mjs` |
 | `potionHealing` | Potions de soins : action Bonus ou action (règle maison) | world | Boolean | `false` |  | règle maison | `runtime/items/potion-choice.mjs` |
 | `savageAttackerMode` | Sauvagerie martiale | world | String | `"ask"` | ask, auto | avancé | `runtime/characters/feats.mjs` |
+| `selfAreaShown` | Montrer une zone centrée sur son lanceur avant de l'utiliser | world | Boolean | `false` |  | avancé | `ui/area-first.mjs` |
 | `skipDefeatedNpcs` | Passer le tour des PNJ vaincus | world | Boolean | `true` |  | avancé | `runtime/turn/skip-defeated.mjs` |
 | `sneakAttackMode` | Attaque sournoise | world | String | `"ask"` | auto, ask | avancé | `runtime/characters/sneak.mjs` |
 | `somaticHands` | Main libre pour les composantes somatiques | world | String | `"pc"` | pc, all, off | avancé | `adapter/spells/hands.mjs` |

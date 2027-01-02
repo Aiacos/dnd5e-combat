@@ -57,7 +57,8 @@ const BETTER_LEVELS = "baileywiki-better-levels";
 
 const MOVEMENT_FIELDS = ["x", "y", "elevation", "level", "width", "height", "depth", "shape"];
 
-function concerned(token, { switchedOff=false }={}) {
+/** Does this token obey the movement modes (their setting on, a creature, not piloted, not Ethereal)? `switchedOff`: whatever the climbing switch says. */
+export function obeysModes(token, { switchedOff=false }={}) {
   // §224: the GM's switch overrides the "Movement modes and elevation" setting — off, no alignment, no mode imposed
   // (`switchedOff`: the question is still asked, for the HUD's level change alone).
   if ( (!switchedOff && !climbSystemOn()) || !game.settings.get(MODULE_ID, ALTITUDE_SETTING) ) return false;
@@ -150,7 +151,7 @@ const staleGrant = (token, to) => grantedSpeedEffects(token.actor).some(e => e.g
 /** An update of `movementAction` alone: we replace it with what it asks for (speed, vertical movement). */
 function onPreUpdateToken(token, changes, options) {
   if ( !("movementAction" in changes) || options?.[MODULE_ID]?.altitude ) return true;
-  if ( MOVEMENT_FIELDS.some(k => k in changes) || !concerned(token) ) return true;
+  if ( MOVEMENT_FIELDS.some(k => k in changes) || !obeysModes(token) ) return true;
   const value = changes.movementAction ?? null;
   const to = value ?? CONFIG.Token.movement.defaultAction;
   if ( options?.[MODULE_ID]?.forced ) {
@@ -176,7 +177,7 @@ function onPreUpdateToken(token, changes, options) {
  * is off (§224, the case of `dnd-6`): taking off and landing are choices, not a fall or an imposed alignment.
  */
 export function flightChoiceOf(token) {
-  if ( !token?.isOwner || !concerned(token, { switchedOff: true }) ) return null;
+  if ( !token?.isOwner || !obeysModes(token, { switchedOff: true }) ) return null;
   const { ground, ceiling } = boundsUnder(token);
   // The document's mode, not the source: a token whose mode nobody chose has `null` in source (the core's default mode).
   return flightChoice({ mode: token.movementAction, airborne: isAirborne(token), flySpeed: Number(speedsOf(token.actor).fly) || 0,
@@ -280,9 +281,9 @@ function levelOnlyMove(token, last) {
  * ground mode. Same mode as before: we let the ordinary alignment do it.
  */
 function verticalMove(token, last, movement=null, forced=false) {
-  const { ground, ceiling } = boundsUnder(token);
-  const clearance = clearanceOf(token.parent);
   const wanted = last.elevation ?? 0;
+  const { ground, ceiling } = boundsUnder(token, undefined, wanted);
+  const clearance = clearanceOf(token.parent);
   const current = token.movementAction;
   if ( placementOf(current) === null ) return null;   // climbing, swimming, jumping: elevation is free
   const to = (wanted > ground + 1e-6) ? "fly" : ((wanted < ground - 1e-6) ? "burrow"
@@ -313,10 +314,10 @@ function onPreMoveToken(token, movement, operation) {
   // the token on the ground of the chosen level (otherwise it arrived there at its old elevation, under that level's floor).
   if ( !climbSystemOn() ) {
     const all = [...movement.passed.waypoints, ...movement.pending.waypoints];
-    if ( !all.length || !concerned(token, { switchedOff: true }) ) return true;
+    if ( !all.length || !obeysModes(token, { switchedOff: true }) ) return true;
     return (isLevelOnly(movement.origin, all) && !isStairsLevelChange(token, movement.origin, all)) ? levelOnlyMove(token, all.at(-1)) : true;
   }
-  if ( !concerned(token) ) return true;
+  if ( !obeysModes(token) ) return true;
   // §218: dnd5e's fall (`plummet`: a `fall` step, from one level to another if needed, documents/token.mjs:398) passes as is
   // — realigned here, it was refused: the damage fell but the token stayed in the air, and every movement restarted a fall.
   if ( [...movement.passed.waypoints, ...movement.pending.waypoints].some(w => w.action === "fall") ) return true;
@@ -359,10 +360,14 @@ function onPreMoveToken(token, movement, operation) {
     })().catch(err => console.error(`${MODULE_ID} | movement in the elevation's mode`, err));
     return false;
   }
+  // #547: each step is judged from the height the one before really leaves the creature at.
+  let height = origin.elevation ?? 0;
   const points = waypoints.map(w => {
-    const bounds = boundsUnder(token, w), elevation = w.elevation ?? 0;
+    const bounds = boundsUnder(token, w, height), elevation = w.elevation ?? 0;
     const floats = hovers && (placementOf(w.action) === "ground") && (elevation > bounds.ground + 1e-6);
-    return { elevation, action: floats ? "fly" : w.action, ...bounds };
+    const action = floats ? "fly" : w.action;
+    height = coherentElevation(action, elevation, bounds.ground, clearance, bounds.ceiling);
+    return { elevation, action, ...bounds };
   });
   // #421/#422: the GM chooses only when the creature steps off its floor; one already in the air (left there with the switch off,
   // §224) is put back on the ground as before.

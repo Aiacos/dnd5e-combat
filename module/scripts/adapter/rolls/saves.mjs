@@ -20,7 +20,7 @@ import { committedPosition, usageTokenOf, tokenCenter } from "../turn/turn.mjs";
 import { areaOriginOf, reachesFromPoint, sphereOf, insideSphere, coneOf, insideCone, volumeOf, insideVolume, shapesReach, areaWallCut }
   from "../movement/space.mjs";
 import { effectOfProfile } from "../engine/usage.mjs";
-import { timedWait, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
+import { answerWaitMs, timedWait, closeRollDialogAfter, inLine, rollInWindow } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { originItemOf, creatureTypeOf, comesFromItemEffect } from "../engine/facts.mjs";
 import { contentOf, identifierOf, castItemOf } from "../content/content.mjs";
@@ -142,7 +142,6 @@ export function readSaveMessage(message) {
 }
 
 export const SAVE_QUERY = `${MODULE_ID}.rollSave`;
-const SAVE_TIMEOUT = 40000;   // two possible windows (choice, roll), each bounded by adapter/table/dialogs.mjs
 
 /** The cover bonus to `token`'s Dexterity save against this activity (0: none), judged from the author's token. */
 function coverBonusForSave(activity, token, ability) {
@@ -520,7 +519,7 @@ export async function requestSaves(usageMessage, save, targets, { askPlayers=tru
       // Without waiting: the players roll in parallel, the NPCs wait for nobody.
       asked.push(queryPlayer(game.users.get(userId), SAVE_QUERY,
         { usage: usageMessage.id, token: token.uuid, ability, abilities, ask: askPlayers, dc, item: activity.item.name, activity: activity.uuid, advantage, disadvantage, foretold },
-        { timeout: SAVE_TIMEOUT, actor, label: waitLabel("Sauvegarde", { item: activity.item.name }) })
+        { timeout: answerWaitMs(), actor, label: waitLabel("Sauvegarde", { item: activity.item.name }) })
         .catch(quietOr(false))
         .then(rolled => { if ( !rolled ) requested.push({ actor: actor.uuid, user: userId }); }));
       continue;
