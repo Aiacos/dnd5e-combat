@@ -171,6 +171,19 @@ export function actionSpeed(speeds, action, types={}) {
 }
 
 /**
+ * #548: what the aim of a teleportation reads for the hovered space — its distance and the range, to a tenth of the scene's unit.
+ * Beyond the range the distance is rounded up and the range down: a space a hair too far never reads as the range itself (no grid, a
+ * range converted from another unit).
+ * @param {{distance: number, far: boolean}} range  `far`: beyond the range.
+ * @param {number} limit
+ * @returns {{distance: number, limit: number}}
+ */
+export function teleportReadout({ distance, far }, limit) {
+  const down = Math.floor((limit + 1e-6) * 10) / 10;
+  return { distance: (far ? Math.ceil((distance - 1e-6) * 10) : Math.round(distance * 10)) / 10, limit: far ? down : Math.round(limit * 10) / 10 };
+}
+
+/**
  * §461: the distance of a declared teleportation (content `teleport`) — `{ distance, units }` if the entry gives it, otherwise the
  * range of its activity when it is a length (dnd5e `range.value` / `range.units`: "teleports up to [range]"). null: nothing
  * readable ("self", "touch", special or empty range) — no teleportation without a limit.

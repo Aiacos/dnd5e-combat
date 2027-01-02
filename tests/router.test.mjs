@@ -51,6 +51,19 @@ describe("hook router", () => {
     expect(seen).toEqual(["tous"]);
   });
 
+  it("§885: an exact write (a backup put back) is neither corrected before nor followed by the engine's own writes", () => {
+    const hooks = new Map();
+    const router = createRouter({ subscribe: (hook, fn) => hooks.set(hook, fn), isExecutor: () => true, exact: args => args.some(a => a?.exact === true) });
+    const seen = [];
+    router.on("preUpdateItem", () => { seen.push("pre"); });
+    router.on("updateItem", () => { seen.push("gm"); }, { executor: true });
+    router.on("updateItem", () => { seen.push("display"); });
+    for ( const h of ["preUpdateItem", "updateItem"] ) hooks.get(h)({}, {}, { exact: true });
+    expect(seen).toEqual(["display"]);
+    for ( const h of ["preUpdateItem", "updateItem"] ) hooks.get(h)({}, {}, {});
+    expect(seen).toEqual(["display", "pre", "gm", "display"]);
+  });
+
   it("a synchronous error is logged and does not stop the following ones", () => {
     const { router, fire, errors } = setup();
     const seen = [];

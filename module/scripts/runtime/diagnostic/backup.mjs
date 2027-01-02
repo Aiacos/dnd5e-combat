@@ -13,9 +13,16 @@ import { MODULE_ID } from "../../constants.mjs";
 import { EMBEDDED, backupName, restorePlan, rootFields, rootKey, verifyBackup } from "../../core/diagnostic/backup.mjs";
 import { failurePlace, sameData, withoutBrokenLinks } from "../../core/diagnostic/source-links.mjs";
 import { log, loc } from "../shared.mjs";
+import { createEffects } from "./rebuild.mjs";
 
 export const PACK_NAME = "das-backups";
 export const LOGO = `modules/${MODULE_ID}/assets/das-logo.png`;
+
+/**
+ * §885: the option of every write of a restoration. The document must come back exactly as it was: without it, creating an item again
+ * corrected its premium data once more, marked its effects, replayed what follows an effect's end… (router.mjs, `exact`).
+ */
+const restoreOptions = () => ({ [MODULE_ID]: { restoring: true, replacing: true } });
 
 /** The compendium of the backups, if it exists. */
 export const backupPack = () => game.packs.get(`world.${PACK_NAME}`) ?? null;
@@ -199,6 +206,12 @@ export async function listBackups() {
   }).sort((a, b) => b.date - a.date);
 }
 
+/** The roots a backup holds, with their data: `[{ type, uuid, name, data }]`. */
+export async function backupRoots(uuid) {
+  const entry = await fromUuid(uuid);
+  return entry ? readEntry(entry) : [];
+}
+
 /**
  * §553: data Foundry will agree to write. A source link Foundry refuses cannot be written back (the whole update would be refused):
  * it is set to null and noted for the report. The backup itself keeps it exactly.
@@ -225,14 +238,15 @@ async function restoreDocument(doc, type, saved, notes=[]) {
     const plain = d => JSON.parse(JSON.stringify(d ?? null));
     const update = plan.update.filter(d => !sameData(plain(now.get(d._id)), plain(d))).map(d => acceptable(d, notes, now.get(d._id)));
     const create = plan.create.map(d => acceptable(d, notes));
-    if ( plan.remove.length ) await doc.deleteEmbeddedDocuments(name, plan.remove);
-    if ( create.length ) await doc.createEmbeddedDocuments(name, create, { keepId: true });
-    if ( update.length ) await doc.updateEmbeddedDocuments(name, update, { diff: false, recursive: false });
+    if ( plan.remove.length ) await doc.deleteEmbeddedDocuments(name, plan.remove, restoreOptions());
+    if ( create.length && (name === "ActiveEffect") ) await createEffects(doc, create, restoreOptions());
+    else if ( create.length ) await doc.createEmbeddedDocuments(name, create, { keepId: true, ...restoreOptions() });
+    if ( update.length ) await doc.updateEmbeddedDocuments(name, update, { diff: false, recursive: false, ...restoreOptions() });
   }
-  const fields = rootFields(type, saved);
+  const fields = acceptable(rootFields(type, saved), notes);
   delete fields.type;
   if ( type === "Token" ) delete fields.prototypeToken;
-  await doc.update(fields, { diff: false, recursive: false });
+  await doc.update(fields, { diff: false, recursive: false, ...restoreOptions() });
 }
 
 /**
@@ -244,12 +258,12 @@ export async function restoreRoot(root, notes=[]) {
   const doc = rootDocument(root);
   if ( !doc ) {
     if ( root.type === "Token" ) throw new Error(loc("Diagnostic.TokenDisparu"));
-    await CONFIG[root.type].documentClass.create(acceptable(root.data, notes), { keepId: true });
+    await CONFIG[root.type].documentClass.create(acceptable(root.data, notes), { keepId: true, ...restoreOptions() });
     return true;
   }
   if ( root.type === "Token" ) {
     const token = fromUuidSync(root.uuid);
-    await token.update({ delta: acceptable(root.data, notes, token._source?.delta ?? null) }, { diff: false, recursive: false });
+    await token.update({ delta: acceptable(root.data, notes, token._source?.delta ?? null) }, { diff: false, recursive: false, ...restoreOptions() });
   } else await restoreDocument(doc, root.type, root.data, notes);
   return false;
 }

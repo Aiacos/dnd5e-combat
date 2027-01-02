@@ -15,7 +15,7 @@ vi.mock("../module/scripts/adapter/turn/turn.mjs", () => ({
 }));
 vi.mock("../module/scripts/adapter/summons/pilot.mjs", () => ({ pilotOf: () => null, summonerToken: () => null, groupTokens: () => [] }));
 vi.mock("../module/scripts/adapter/movement/units.mjs", () => ({ lengthIn: n => n }));
-vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}) }));
+vi.mock("../module/scripts/adapter/movement/movement.mjs", () => ({ continuedFlags: () => null, walkOptions: () => ({}), moveKeepingFlags: (token, waypoints, options) => token.move(waypoints, options) }));
 vi.mock("../module/scripts/adapter/effects/conditions.mjs", () => ({ fearSources: () => [source], leashesOf: () => [] }));
 vi.mock("../module/scripts/adapter/movement/altitude.mjs", () => ({ proneAloft: () => false }));
 vi.mock("../module/scripts/adapter/movement/windward.mjs", () => ({ windwardCost: () => 0 }));

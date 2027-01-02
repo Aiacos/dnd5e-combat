@@ -12,6 +12,7 @@ import { inSunlight } from "../vision/illumination.mjs";
 import { inRunningWater } from "./running-water.mjs";
 // B09 (§488): a carried object that suspends Regeneration (necklace).
 import { suspendedBy } from "../items/form-lock.mjs";
+import { applyDamageInOrder } from "../health/hp-order.mjs";
 
 /**
  * B04: `regeneration: true` (the English text alone) or the declared form, which wins key by key
@@ -73,6 +74,7 @@ export async function regenerate(actor, regeneration) {
   const formula = amount ?? activity.healing.formula;
   const roll = await new Roll(formula, activity?.getRollData() ?? actor.getRollData()).evaluate();
   await roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: item.name });
-  await actor.applyDamage([{ value: roll.total, type: "healing" }]);
+  // In the creature's turn (§892): Burning or an area may be writing its Hit Points at this same turn start.
+  await applyDamageInOrder(actor, [{ value: roll.total, type: "healing" }]);
   return roll.total;
 }

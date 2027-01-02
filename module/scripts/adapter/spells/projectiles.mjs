@@ -7,12 +7,11 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { contentOf } from "../content/content.mjs";
 import { rollerFor } from "./concentration.mjs";
-import { combatWindowSeconds, expireLater, inLine } from "../table/dialogs.mjs";
+import { answerWaitMs, combatWindowSeconds, expireLater, inLine } from "../table/dialogs.mjs";
 import { whileAwaiting } from "../table/awaiting.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { lateAnswer, queryPlayer, waitLabel } from "../table/player-wait.mjs";
 
 export const ALLOCATION_QUERY = `${MODULE_ID}.allocation`;
-const ALLOCATION_TIMEOUT = 45000;
 
 /** An item's projectile rule, or null. */
 export function projectilesOf(item) {
@@ -75,10 +74,12 @@ export function targetCount(activity, { level=null }={}) {
  * @param {{item: string, count: number, targets: Array<{token: string, name: string}>}} payload
  * @returns {Promise<{counts: Object<string, number>}|null>}
  */
-export async function handleAllocationQuery({ item, count, targets, actor: actorUuid=null, defaults=null, text=null, title=null }) {
+export async function handleAllocationQuery({ item, count, targets, actor: actorUuid=null, defaults=null, text=null, title=null }, { timeout=null }={}) {
+  const late = lateAnswer(timeout);
   // §381: the table sees that the author is awaited (the question names them since this version; before, no hourglass).
   const actor = actorUuid ? await fromUuid(actorUuid) : null;
-  return inLine(() => whileAwaiting(actor, "choice", () => allocate({ item, count, targets, defaults, text, title })));
+  const answer = await inLine(() => whileAwaiting(actor, "choice", () => allocate({ item, count, targets, defaults, text, title })));
+  return (answer && !late(title ?? item)) ? answer : null;
 }
 
 /** §401: `defaults` (token → number) prefills the window (an HP pool); `text` replaces the projectiles sentence. */
@@ -107,7 +108,7 @@ export async function askAllocation(actor, payload) {
   const userId = rollerFor(actor);
   try {
     payload = { ...payload, actor: actor?.uuid ?? null };
-    if ( userId && (userId !== game.user.id) ) return await queryPlayer(game.users.get(userId), ALLOCATION_QUERY, payload, { timeout: ALLOCATION_TIMEOUT, actor,
+    if ( userId && (userId !== game.user.id) ) return await queryPlayer(game.users.get(userId), ALLOCATION_QUERY, payload, { timeout: answerWaitMs(combatWindowSeconds() * 2), actor,
       label: waitLabel("Repartition", { item: payload.item ?? "" }) });
     return await handleAllocationQuery(payload);
   } catch(err) {

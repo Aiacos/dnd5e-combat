@@ -41,6 +41,7 @@ return true;`;
 
 export default {
   name: "diagnostic-guard — a faulty repair that loses what it did not announce is put back, reported, and the rest of the pass kept",
+  covers: ["module/scripts/runtime/diagnostic/", "module/scripts/core/diagnostic/"],
 
   async run(ctx) {
     const api = (fn, args={}) => ctx.engine(fn, args, { timeoutMs: 300000 });

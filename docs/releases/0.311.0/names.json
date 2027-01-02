@@ -1,0 +1,113 @@
+{
+  "added": {
+    "spells": {
+      "dnd-players-handbook": ["Fly"]
+    },
+    "features": {
+      "dnd-tashas-cauldron": ["Bladesong", "Glorious Defense", "Hand of Harm", "Song of Defense", "Song of Victory"]
+    },
+    "creatures": {
+      "dnd-players-handbook": {
+        "Fey Spirit": ["Fey Step"],
+        "Fey Steed": ["Fey Step"],
+        "Fuming Fey Spirit": ["Fey Step"],
+        "Mirthful Fey Spirit": ["Fey Step"],
+        "Otherworldly Steed": ["Fey Step"],
+        "Tricksy Fey Spirit": ["Fey Step"]
+      },
+      "dnd-monster-manual": {
+        "Balor": ["Teleport"]
+      },
+      "dnd-arcana-unleashed": {
+        "Taisus": ["Teleport"]
+      },
+      "dnd5e": {
+        "Androsphinx": ["Teleport"],
+        "Balor": ["Teleport"],
+        "Blink Dog": ["Teleport"],
+        "Gynosphinx": ["Teleport"],
+        "Marilith": ["Teleport"],
+        "Nalfeshnee": ["Teleport"],
+        "Solar": ["Teleport"]
+      }
+    }
+  },
+  "fixed": {
+    "spells": {
+      "dnd-players-handbook": ["Command", "Cordon of Arrows", "Disintegrate", "Fount of Moonlight", "Gaseous Form", "Hellish Rebuke", "Spirit Guardians", "Vicious Mockery", "Wind Walk", "Yolande's Regal Presence"],
+      "dnd-heroes-faerun": ["Cacophonic Shield"],
+      "dnd-arcana-unleashed": ["Prismatic Rune"]
+    },
+    "features": {
+      "dnd-players-handbook": ["Moonlight Step", "Portent", "Tides of Chaos"],
+      "dnd-heroes-faerun": ["Bladesong"]
+    },
+    "items": {
+      "dnd-players-handbook": ["Chain", "Rope"]
+    },
+    "creatures": {
+      "dnd-monster-manual": {
+        "Aboleth": ["Tentacle"],
+        "Adult Brass Dragon": ["Rend"],
+        "Adult Bronze Dragon": ["Guiding Bolt"],
+        "Adult Gold Dragon": ["Guiding Bolt"],
+        "Adult Green Dragon": ["Rend"],
+        "Adult Silver Dragon": ["Rend"],
+        "Ancient Black Dragon": ["Rend"],
+        "Ancient Bronze Dragon": ["Guiding Bolt"],
+        "Ancient Gold Dragon": ["Guiding Bolt"],
+        "Ancient Green Dragon": ["Rend"],
+        "Ankheg": ["Bite"],
+        "Arch-hag": ["Crackling Wave"],
+        "Black Pudding": ["Split"],
+        "Bugbear Stalker": ["Morningstar"],
+        "Bugbear Warrior": ["Light Hammer"],
+        "Dao": ["Earthen Maul"],
+        "Dire Worg": ["Warp Step"],
+        "Doppelganger": ["Slam"],
+        "Dracolich": ["Rend"],
+        "Dragon Turtle": ["Bite"],
+        "Elemental Cultist": ["Elemental Absorption"],
+        "Giant Constrictor Snake": ["Bite"],
+        "Giant Octopus": ["Tentacles"],
+        "Giant Shark": ["Bite"],
+        "Gibbering Mouther": ["Blinding Spittle"],
+        "Grick Ancient": ["Beak", "Slam"],
+        "Guardian Naga": ["Bite"],
+        "Hunter Shark": ["Bite"],
+        "Kraken": ["Tentacle"],
+        "Lich": ["Deathly Teleport"],
+        "Mezzoloth": ["Teleport"],
+        "Mimic": ["Bite"],
+        "Mummy Lord": ["Whirlwind of Sand"],
+        "Nalfeshnee": ["Pursuit"],
+        "Ochre Jelly": ["Split"],
+        "Piranha": ["Bite"],
+        "Pit Fiend": ["Bite"],
+        "Plesiosaurus": ["Bite"],
+        "Spirit Naga": ["Bite"],
+        "Stone Giant": ["Deflect Missile"],
+        "Swarm of Piranhas": ["Bites"],
+        "Tyrannosaurus Rex": ["Tail"],
+        "Umber Hulk": ["Rend"],
+        "Yuan-ti Malison (Type 2)": ["Bite"]
+      },
+      "dnd-ravenloft-horrors-within": {
+        "Bodytaker Plant": ["Transfer Harm"],
+        "Gremishka": ["Magic Allergy"],
+        "Shoggoth": ["Cold Sprint"],
+        "Viktra Mordenheim": ["Redirect Attack"],
+        "Vladeska Drakov": ["Redirect Attack"],
+        "Wilfred Godefroy": ["Redirect Attack"]
+      },
+      "dnd-arcana-unleashed": {
+        "Illusory Dragon": ["Repeated saving throw"]
+      },
+      "dnd5e": {
+        "Ancient Gold Dragon": ["Rend"],
+        "Giant Venomous Snake": ["Bite"],
+        "Mimic": ["Pseudopod"]
+      }
+    }
+  }
+}

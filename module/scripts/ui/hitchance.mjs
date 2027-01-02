@@ -110,14 +110,17 @@ function placeShown(event) {
   queueMicrotask(followPointer);
 }
 
-/** A badge at the cursor, without a hit chance: "Out of range", "Already targeted" (§16.29). */
-export function showBadge(event, text, { at=null }={}) {
-  if ( reveal() === "off" ) return hideHitChance();
+/**
+ * A badge at the cursor, without a hit chance: "Out of range", "Already targeted" (§16.29). `always` (#548): what it says is hidden
+ * from nobody (the distance of a jump being aimed), it shows whatever the hit-chance setting; `tone`: its colour, null for the plain one.
+ */
+export function showBadge(event, text, { at=null, always=false, tone="poor" }={}) {
+  if ( !always && (reveal() === "off") ) return hideHitChance();
   anchor = at;
   const el = element();
   el.replaceChildren();
-  el.classList.remove("good", "fair");
-  el.classList.add("poor");
+  el.classList.remove("good", "fair", "poor");
+  if ( tone ) el.classList.add(tone);
   el.append(line("percent", text));
   el.hidden = false;
   placeShown(event);

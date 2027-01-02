@@ -11,7 +11,7 @@
 
 export const MAGICAL = Object.freeze(Object.fromEntries([
   "eye-rays", "darkness-aura", "negative-energy-cone", "hunger-of-yeenoghu", "luring-song", "weird-insight", "lordly-presence",
-  "animate-trees", "mind-corrosion", "possession", "teleport", "deathly-teleport", "shadowy-teleport", "radiant-teleport", "etherealness",
+  "animate-trees", "mind-corrosion", "possession", "teleport", "mm-balor-teleport", "deathly-teleport", "shadowy-teleport", "radiant-teleport", "etherealness",
   "ethereal-stride", "ethereal-jaunt", "warding-charm", "captains-charm", "telekinetic-thrust", "shape-shift", "roar"
 ].map(id => [id, true])));
 

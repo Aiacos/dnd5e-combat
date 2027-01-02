@@ -103,7 +103,7 @@ export async function playTwoStageBreath(ctx, cfg) {
     await ctx.startCombat([caster, target]);
     const combat = await state();
     for ( const [t, v] of [[caster, 20], [target, 10]] ) await ctx.call("set-initiative", { combatantId: combat.combatants.find(x => x.tokenId === t.id).id, value: v, combatId: ctx.ownCombat });
-    for ( let i = 0; (i < 3) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+    for ( let i = 0; (i < 3) && ((await current()) !== caster.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await ctx.quiet("back to the Caster's turn"); }
     return (await current()) === caster.id;
   };
   const resavesSince = async since => (await ctx.messagesSince(since)).filter(m => (m.type === "usage") && m.flags?.[MODULE_ID]?.resave);
@@ -123,8 +123,8 @@ export async function playTwoStageBreath(ctx, cfg) {
     let resave = null, turns = 0;
     for ( ; (turns < max) && !resave; ) {
       await ctx.nextTurn(); turns++;
-      await pause(3000);
-      resave = (await resavesSince(since))[0] ?? null;
+      // The card as soon as it is there; the turn that brings none keeps its 3 s.
+      for ( const stop = Date.now() + 3000; !resave && (Date.now() < stop); ) { await pause(200); resave = (await resavesSince(since))[0] ?? null; }
     }
     if ( !ctx.expect(!!resave, `${label}: the save is repeated at the end of the Enemy's turn`) ) return null;
     const r = await ctx.settle(resave.id, { timeoutMs: 45000 }).catch(() => null);

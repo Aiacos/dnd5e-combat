@@ -5,7 +5,7 @@
  * not created (an error, or a `preCreateItem` hook of another module refusing it), the original is put back under its id.
  */
 import { MODULE_ID } from "../../constants.mjs";
-import { loc, log, sleep } from "../shared.mjs";
+import { esc, loc, log, sleep } from "../shared.mjs";
 import { favoritesOf, rebuildBlockers, withFavorites } from "../../core/diagnostic/no-loss.mjs";
 
 /** §456: an item deleted to be created again at once — `leavesEffects` must not run (runtime/effects/leaves.mjs). */
@@ -20,17 +20,36 @@ function concentratesOn(item) {
   });
 }
 
+/**
+ * §885: puts these effects on an existing document exactly as their data says. dnd5e wakes an enchantment meant for the item itself
+ * (`transfer`) as soon as it is created there, whatever its data (`EnchantmentData#_preCreate`), and copies its riders with it: a dormant
+ * profile would be at work. Created without `transfer`, then given it: an update wakes nothing.
+ * @param {Item|Actor} parent
+ * @param {object[]} effects  Source data, ids included.
+ * @param {object} [options]  Options of both writes.
+ */
+export async function createEffects(parent, effects, options={}) {
+  const held = effects.filter(e => (e.type === "enchantment") && e.transfer);
+  await parent.createEmbeddedDocuments("ActiveEffect", effects.map(e => held.includes(e) ? { ...e, transfer: false } : e), { ...options, keepId: true });
+  const born = held.filter(e => parent.effects.has(e._id));
+  if ( born.length ) await parent.updateEmbeddedDocuments("ActiveEffect", born.map(e => ({ _id: e._id, transfer: true })), options);
+}
+
 /** What rebuilding this item now would lose (`rebuildBlockers`): empty when nothing. */
 export function rebuildBlockersOf(item) {
   const castSpells = item.system?.activities?.getByType?.("cast")?.filter(a => a.cachedSpell).length ?? 0;
   return rebuildBlockers({ concentration: concentratesOn(item), castSpells });
 }
 
-/** The preview's warning for a replacement the GM asks for on an item that holds a concentration or casts spells, or "". */
-export function replacementCost(item) {
-  const blockers = rebuildBlockersOf(item);
-  if ( !blockers.length ) return "";
-  return ` — ⚠ ${loc("Macro.RepairItems.ReplaceLoses", { reasons: blockers.map(b => loc(`Macro.RepairItems.Blocked.${b}`)).join(", ") })}`;
+/**
+ * The preview's warning for a replacement the GM asks for on an item that holds a concentration or casts spells, or that carries effects
+ * of its own the official version does not have (`effects`, their names), or "".
+ */
+export function replacementCost(item, effects=[]) {
+  const reasons = rebuildBlockersOf(item).map(b => loc(`Macro.RepairItems.Blocked.${b}`));
+  if ( effects.length ) reasons.push(loc("Macro.RepairItems.OwnEffects", { names: esc(effects.join(", ")) }));
+  if ( !reasons.length ) return "";
+  return ` — ⚠ ${loc("Macro.RepairItems.ReplaceLoses", { reasons: reasons.join(", ") })}`;
 }
 
 /** Waits until dnd5e has cleared these favourites (`_clearFavorites`, not awaited by the deletion), at most `maxMs`. */

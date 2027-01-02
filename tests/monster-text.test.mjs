@@ -272,9 +272,59 @@ describe("§461: self-teleportation of a monster ability, within the range of it
     const ft = utility({ value: "60", units: "ft" });
     // §465: "within 5 feet of a creature it can see" is now read (constrained destination); a second tree without distance, not.
     expect(monsterSelfTeleport("<p>The tree spirit teleports to an unoccupied space within 5 feet of a second tree.</p>", ft)).toBeNull();
-    expect(monsterSelfTeleport("<p>The demon teleports itself or a willing demon within 10 feet of itself up to 60 feet to an unoccupied space the demon can see.</p>", ft)).toBeNull();
-    expect(monsterSelfTeleport("<p>The steed teleports, along with its rider, to an unoccupied space of your choice up to 60 feet away from itself.</p>", ft)).toBeNull();
+    // §884: a familiar place a mile away is not on the scene: not read.
+    expect(monsterSelfTeleport("<p>The beast magically teleports itself and up to three willing creatures it can see within 5 feet of it, along with any equipment they are wearing or carrying, to a location it is familiar with, up to 1 mile away.</p>", ft)).toBeNull();
     expect(monsterSelfTeleport("<p>This spell instantly transports you and up to eight willing creatures to a destination you select.</p>", ft)).toBeNull();
+  });
+
+  it("§884: \"itself or a willing demon within 10 feet\": who teleports is asked, the demon subtype kept", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const html = `<p>The [[lookup @name lowercase]] teleports itself or a willing demon within 10 feet of itself up to ${lookup("value")} feet to an unoccupied space the [[lookup @name lowercase]] can see.</p>`;
+    const rule = monsterSelfTeleport(html, utility({ value: "60", units: "ft" }));
+    expect(rule).toEqual({ activity: ID, mover: { within: 10, units: "ft", subtype: "demon" } });
+    expect(validateEntry({ teleport: rule })).toEqual([]);
+  });
+
+  it("§884: dnd5e's own \"teleport\" activity whose range is who can be sent: the distance is the one it teleports", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const html = `<p>The mage teleports itself or a willing creature it can see within 10 feet of itself up to [[lookup @teleport.value activity=${ID}]] feet to an unoccupied space it can see.</p>`;
+    const rule = monsterSelfTeleport(html, [{ id: ID, type: "teleport", range: { value: "10", units: "ft" }, teleport: { value: 120, units: "ft" } }]);
+    expect(rule).toEqual({ activity: ID, distance: 120, units: "ft", mover: { within: 10, units: "ft" } });
+    expect(validateEntry({ teleport: rule })).toEqual([]);
+  });
+
+  it("§884: false friends of the identifier « teleport » — a feature that casts a spell, or a text that moves someone else: no rule", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    expect(monsterSelfTeleport("<p>The creature casts a spell, requiring no components.</p>", [{ id: ID, type: "cast", range: { value: "60", units: "ft" } }])).toBeNull();
+    // Even beside a sentence that teleports: an activity that casts is not the jump.
+    expect(monsterSelfTeleport("<p>The creature teleports up to 60 feet to an unoccupied space it can see.</p>", [{ id: ID, type: "cast", range: { value: "60", units: "ft" } }])).toBeNull();
+    // Nothing is declared under the shared identifiers: a bearer is judged by its own sheet.
+    const { CONTENT } = await import("../module/scripts/content/index.mjs");
+    for ( const id of ["teleport", "fey-step"] ) expect(CONTENT[id]?.teleport, id).toBeUndefined();
+  });
+
+  it("§884: a steed leaves with its rider, for a space of its rider's choice", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const rule = monsterSelfTeleport("<p>The steed teleports, along with its rider, to an unoccupied space of your choice up to 60 feet away from itself.</p>",
+      utility({ value: "60", units: "ft" }));
+    expect(rule).toEqual({ activity: ID, unseen: true, passengers: { count: 1, rider: true } });
+    expect(validateEntry({ teleport: rule })).toEqual([]);
+  });
+
+  it("§884: \"can teleport one creature it is grappling\": a passenger it grapples", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const rule = monsterSelfTeleport("<p>The fiend teleports up to 60 feet to an unoccupied space it can see. It can teleport one creature it is grappling to an unoccupied space within 5 feet of its destination space.</p>",
+      utility({ value: "60", units: "ft" }));
+    expect(rule).toEqual({ activity: ID, passengers: { count: 1, grappled: true } });
+    expect(validateEntry({ teleport: rule })).toEqual([]);
+  });
+
+  it("§884: the 2014 wording, with a utility or a native activity: the range is the distance", async () => {
+    const { monsterSelfTeleport } = await import("../module/scripts/core/monsters/monster-text.mjs");
+    const html = `<p>The sphinx magically teleports, along with any equipment it is wearing or carrying, up to [[lookup @labels.description.range activity=${ID}]] to an unoccupied space it can see.</p>`;
+    for ( const type of ["utility", "teleport"] ) {
+      expect(monsterSelfTeleport(html, [{ id: ID, type, range: { value: "120", units: "ft" }, teleport: { value: null } }])).toEqual({ activity: ID });
+    }
   });
 
   it("the text layer carries the teleportation (`teleport`), validated by the schema", async () => {

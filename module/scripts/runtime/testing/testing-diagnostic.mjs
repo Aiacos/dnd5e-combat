@@ -3,6 +3,7 @@
  * do what a mistaken check would — alongside the real tasks of a scan, through the same `repairTasks` as the window.
  */
 import { repairTasks, scanWorld } from "../diagnostic/index.mjs";
+import { createEffects } from "../diagnostic/rebuild.mjs";
 
 /** The root of a document uuid: a world actor or item, or an unlinked token. */
 function rootFor(uuid) {
@@ -27,10 +28,26 @@ const FAULTS = {
   },
   "delete-item": async (doc, itemId) => ((doc.documentName === "Item") ? doc.delete() : doc.deleteEmbeddedDocuments("Item", [itemId])),
   "quantity": async (doc, itemId) => ((doc.documentName === "Item") ? doc : doc.items.get(itemId)).update({ "system.quantity": 1 }),
+  // A world item emptied of its effects, its quantity lost with them: putting it back creates the effects again.
+  "drop-effects": async (doc) => { await doc.deleteEmbeddedDocuments("ActiveEffect", doc.effects.map(e => e.id)); await FAULTS.quantity(doc); },
   "throw-halfway": async (doc, itemId) => {
     await FAULTS["delete-item"](doc, itemId);
     throw new Error("faulty repair stopped halfway (test)");
   },
+  // §885: what a check written wrongly would give or lose. Every effect of the item's compendium original copied, whatever it is.
+  "copy-all-effects": async (doc, itemId) => {
+    const item = doc.items.get(itemId), original = await fromUuid(item._source._stats.compendiumSource);
+    await createEffects(item, original.toObject().effects.filter(e => !item.effects.has(e._id)));
+  },
+  "foreign-power": async (doc, itemId) => doc.items.get(itemId).createEmbeddedDocuments("ActiveEffect", [{ name: "Foreign power (test)", transfer: true,
+    system: { changes: [{ key: "system.traits.di.value", type: "add", value: "fire" }] } }]),
+  "sheet-light": async doc => doc.createEmbeddedDocuments("ActiveEffect", [{ name: "Foreign light (test)",
+    system: { changes: [{ key: "token.light.bright", type: "override", value: "20" }] } }]),
+  "sheet-resistance": async doc => doc.update({ "system.traits.dr.value": [...doc._source.system.traits.dr.value, "cold"] }),
+  "coins": async (doc, itemId) => doc.items.get(itemId).update({ "system.currency": { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 } }),
+  // A spell replaced without what its species gives it.
+  "free-casts": async (doc, itemId) => doc.items.get(itemId).update({ "system.uses.max": "" }),
+  "contents": async (doc, itemId) => doc.items.get(itemId).update({ "system.container": null }),
   // An item deleted, then the sheet cannot be read once by the guard after the task.
   "unreadable-after": async (doc, itemId) => { await FAULTS["delete-item"](doc, itemId); unreadable(doc); }
 };

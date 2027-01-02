@@ -28,7 +28,10 @@ export default {
     ctx.restore(() => k.gm(`const r = canvas.scene.regions.filter(x => !args.r.includes(x.id)).map(x => x.id); if ( r.length ) await canvas.scene.deleteEmbeddedDocuments("Region", r);
       await new Promise(x => setTimeout(x, 1500)); const l = canvas.scene.lights.filter(x => !args.l.includes(x.id)).map(x => x.id); if ( l.length ) await canvas.scene.deleteEmbeddedDocuments("AmbientLight", l); return true;`, { r: regions0, l: lights0 }));
     const env = await k.gm(`const e = canvas.scene._source.environment; return { darknessLevel: e.darknessLevel, darknessLock: e.darknessLock, globalLight: e.globalLight?.enabled };`);
-    const dark = async on => { await k.gm(`await canvas.scene.update({ "environment.darknessLock": false }); await canvas.scene.update({ environment: args.on ? { darknessLevel: 1, globalLight: { enabled: false } } : { darknessLevel: 0, globalLight: { enabled: true } } }, { animateDarkness: 0 }); return true;`, { on }); await pause(2500); };
+    const dark = async on => { await k.gm(`await canvas.scene.update({ "environment.darknessLock": false }); await canvas.scene.update({ environment: args.on ? { darknessLevel: 1, globalLight: { enabled: false } } : { darknessLevel: 0, globalLight: { enabled: true } } }, { animateDarkness: 0 }); return true;`, { on });
+      await ctx.until(`the canvas shows the ${on ? "dark" : "light"}`, () => k.gm(`const e = canvas.environment;
+        return canvas.ready && (Math.abs(e.darknessLevel - (args.on ? 1 : 0)) < 0.01) && (!!e.globalLightSource.active === !args.on);`, { on }));
+      await ctx.quiet("the scene's light changed"); };
     ctx.restore(() => k.gm(`await canvas.scene.update({ environment: { darknessLevel: args.darknessLevel, darknessLock: args.darknessLock, globalLight: { enabled: args.globalLight } } }, { animateDarkness: 0 }); return true;`, env));
     await at(fighter, 14, 24); await at(mage, 14, 28); await at(bandit, 20, 24); await at(zombi, 20, 28);
     for ( const t of [bandit, zombi] ) await ctx.setHp(t, 300);
@@ -61,7 +64,8 @@ export default {
       ctx.expect(night.accepted && (l2[1] === 20), `in the dark: there (${l2})`);
       await k.use(fighter, cloak, "PCabpSdfoEUocWya", [fighter]);
       const on = await named(fighter, "Cloak of Shadows");
-      await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: true }); await pause(1500);
+      await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: true });
+      await ctx.until("the shroud gone", async () => !(await named(fighter, "Cloak of Shadows")));
       ctx.expect((on === 1) && !(await named(fighter, "Cloak of Shadows")), "the shroud ends when the monk is Incapacitated");
       await ctx.call("set-status", { tokenId: fighter.id, statusId: "incapacitated", active: false });
       await dark(false);
@@ -119,7 +123,7 @@ export default {
       const ids = [await k.lend(mage, C("phbclcInvokeDupl")), await k.lend(mage, C("phbclcImprovedDu"))];
       const p = xy(19, 28);
       const s = await ctx.engine("summonAt", { tokenId: mage.id, itemId: ids[0], x: p.x, y: p.y });
-      await pause(2500);
+      await ctx.quiet("the illusion placed");
       const w = t => k.gm(`return canvas.scene.tokens.get(args.t).actor.items.find(i => (i.type === "weapon") && i.system.activities.some(a => a.type === "attack"))?.id;`, { t: t.id });
       const mw = await w(mage);
       const adv = async (a, i, t) => (await ctx.engine("attackReasons", { attackerId: a.id, targetId: t.id, itemId: i })).advantage;
@@ -134,8 +138,10 @@ export default {
       const i = await k.lend(mage, SP("phbsplLeomundsTi"), { system: { method: "atwill" } });
       const marks = async () => (await ctx.effectsFrom(mage, "leomunds-tiny-hut")).filter(e => !(e.statuses ?? []).includes("concentrating")).length;
       const huts = async () => (await k.gm(HUTS, { i })).length;
-      const cast = async () => { const u = await ctx.engine("use", { tokenId: mage.id, itemId: i }); await pause(4000); return u; };
-      await cast();
+      const standing = () => ctx.until("one hut: a mark, an area", async () => ((await marks()) === 1) && ((await huts()) === 1));
+      // Without `then`, a fixed pause: the hut cast again must leave one only.
+      const cast = async (then=null) => { const u = await ctx.engine("use", { tokenId: mage.id, itemId: i }); if ( then ) await then(); else await pause(4000); return u; };
+      await cast(standing);
       const a = [await marks(), await huts()];
       ctx.expect((a[0] === 1) && (a[1] === 1), `cast: one mark, one area (${a})`);
       await cast();
@@ -143,12 +149,13 @@ export default {
       ctx.expect((b[0] === 1) && (b[1] === 1), `cast again: the first one ends (${b})`);
       const p0 = xy(8, 28);
       await k.gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "walk" }], { "${MODULE_ID}": { cleared: true } }); return true;`, { t: mage.id, ...p0 });
-      await pause(4000);
+      await ctx.until("the hut ended", async () => !(await marks()) && !(await huts()));
       const c = [await marks(), await huts()];
       ctx.expect(!c[0] && !c[1], `the caster 30 ft out of the hut: the spell ends (${c[0]} mark(s), ${c[1]} area(s) left)`);
       // The globe: the Zombi, 15 ft outside, casts the same spell at level 3 then 4 on the Magicien inside.
       await at(mage, 14, 28); await at(zombi, 19, 28);
-      await cast();
+      await cast(standing);
+      await ctx.quiet("the hut set");
       const blight = async level => {
         const id = await k.lend(zombi, SP("phbsplBlight0000"), { system: { method: "atwill", level } });
         await ctx.setHp(mage, 200); await pause(500);
@@ -164,14 +171,15 @@ export default {
       ctx.expect(!third.lost && !third.e, `inside the hut, a level 3 spell from outside: nothing (${third.lost})`);
       ctx.expect(fourth.lost > 0, `a level 4 spell: hurt (${fourth.lost})`);
       await k.gm(`const a = canvas.scene.tokens.get(args.t).actor; for ( const e of a.effects.filter(e => /Hut/i.test(e.name)) ) await e.delete(); return true;`, { t: mage.id });
-      await at(zombi, 20, 28); await pause(1500);
-      await drop(mage, i); await at(mage, 14, 28); await pause(1500);
+      await at(zombi, 20, 28); await ctx.quiet("the hut taken down");
+      await drop(mage, i); await at(mage, 14, 28); await ctx.quiet("the spell taken back");
       const srd = await k.lend(mage, "Compendium.dnd5e.spells24.Item.phbsplLeomundsTi", { system: { method: "atwill" } });
       const count = async () => [(await ctx.effectsFrom(mage, "tiny-hut")).filter(e => !(e.statuses ?? []).includes("concentrating")).length, (await k.gm(HUTS, { i: srd })).length];
-      await ctx.engine("use", { tokenId: mage.id, itemId: srd }); await pause(4000);
+      await ctx.engine("use", { tokenId: mage.id, itemId: srd });
+      await ctx.until("the SRD hut: a mark, an area", async () => String(await count()) === "1,1");
       const d0 = await count();
       await k.gm(`await canvas.scene.tokens.get(args.t).move([{ x: args.x, y: args.y, action: "walk" }], { "${MODULE_ID}": { cleared: true } }); return true;`, { t: mage.id, ...p0 });
-      await pause(4000);
+      await ctx.until("the SRD hut ended", async () => String(await count()) === "0,0");
       const d1 = await count();
       ctx.expect((String(d0) === "1,1") && (String(d1) === "0,0"), `control, the Core's own Tiny Hut (SRD), same move: it ends (${d0} → ${d1})`);
       await drop(mage, srd); await at(mage, 14, 28);
@@ -216,7 +224,7 @@ export default {
       const max = await k.gm(`return canvas.scene.tokens.get(args.t).actor.system.attributes.hp.max;`, { t: fighter.id });
       await ctx.setHp(fighter, 5); await pause(800);
       const a = await answering(ctx, () => ctx.engine("hurt", { tokenId: fighter.id, amount: 6 }), /Undying Sentinel/i, /Undying|rise|yes|use/i, 12000);
-      await pause(4000);
+      await ctx.until("the Hit Points given back", async () => (await ctx.hp(fighter)) === Math.min(max, 13));
       const hp = await ctx.hp(fighter);
       ctx.log(JSON.stringify({ seen: a.seen, hp, max, uses: await value(fighter, ids[1]) }));
       ctx.expect(!!a.seen && ((await value(fighter, ids[1])) === 0), "0 Hit Points: asked, the use spent");
@@ -233,7 +241,7 @@ export default {
       await at(bandit, 15, 28); await at(zombi, 22, 28);
       if ( !ctx.expect(await k.fight([bandit, zombi, fighter, mage]), "the Bandit's turn, next to the bard") ) return;
       const a = await answering(ctx, () => ctx.nextTurn(), /Inspiring Movement/i, /Inspiring Movement|Move|use|yes/i, 12000);
-      await pause(3000);
+      await ctx.until("a Bardic Inspiration and the Reaction spent", async () => ((await value(mage, ids[1])) === 2) && !(await k.budget(mage))?.reaction);
       const u = await value(mage, ids[1]);
       const reaction = (await k.budget(mage))?.reaction;
       const b = await answering(ctx, () => ctx.nextTurn(), /Inspiring Movement/i, /none/i, 6000);

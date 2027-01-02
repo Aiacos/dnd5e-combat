@@ -61,6 +61,7 @@ import { chainOf } from "../adapter/spells/chain.mjs";
 import { aimedAreaOf, aimedRegionData, wallAreaOf, rangedAreaOf, rangedPlacementProblem } from "../adapter/areas/self-area.mjs";
 import { areaAim } from "./area-aim.mjs";
 import { configureFirst, noDialog } from "./area-first.mjs";
+import { noAimBeforeJump } from "./teleport-arrival.mjs";
 import { holdPlacement, handPlacement, reopenPlacement, dropPlacement, placedRegions } from "../runtime/areas/placed-first.mjs";
 import { castAimed, placeAimed, placeWall } from "../runtime/areas/self-area.mjs";
 import { clampPolyline, polylineLength, orthogonalize } from "../core/areas/wall.mjs";
@@ -174,10 +175,11 @@ function endPlacing(mine) {
   return true;
 }
 
-/** #532: dnd5e's own placement opened before the use is paid (ui/area-first.mjs) — the engine's mouse stands aside meanwhile, as for §59. */
-export async function whilePlacing(activity, place) {
+/** #532: dnd5e's own placement opened before the use is paid (ui/area-first.mjs) — the engine's mouse stands aside meanwhile, as for §59.
+ * `prompt`: the instruction shown, when nothing is to be placed (an area on its user, only looked at). */
+export async function whilePlacing(activity, place, prompt="Zone.Placer") {
   const mine = placing = { activity };
-  promptTargeting(loc("Zone.Placer", { item: activity.item.name }));
+  promptTargeting(loc(prompt, { item: activity.item.name }));
   try { return await place(); }
   finally { endPlacing(mine); announceTargeting(); }
 }
@@ -295,6 +297,8 @@ function ruleOf(activity) {
   if ( enchantTargetOf(activity) === "weapon" ) return { self: true, side: null };
   // §53: the spell a potion makes one cast is for the drinker (adapter/engine/usage.mjs) — nothing to aim at.
   if ( potionCastsOnDrinker(activity?.item) ) return null;
+  // §884: the creature is chosen after the jump, near the new space (Fey Step, Mirthful), or by the question « who teleports » (Balor).
+  if ( noAimBeforeJump(activity) ) return null;
   // §101: a "touch" potion is drunk without a target (the drinker), or goes to the creature already designated — no aiming.
   if ( isPotion(activity?.item) && (activity.range?.units === "touch") ) return null;
   // §123: the range corrected by the content (Lay on Hands: "personal" in the data, touch in truth).
@@ -587,7 +591,7 @@ async function aimArea(activity, area, then) {
   try {
     const placed = await canvas.regions.placeRegion({ _id: foundry.utils.randomID(), ...aimedRegionData(activity, area, aim.initial()),
       displayMeasurements: true }, { create: false, allowRotation: true, onMove: aim.move, onRotate: () => false });
-    const shape = placed?.shapes?.length ? aim.shapeOf(placed.shapes[0].toObject()) : null;
+    const shape = placed?.shapes?.length ? aim.placed(placed.shapes[0].toObject()) : null;
     if ( !shape ) return ui.notifications.info(loc("Visee.Annulee"));
     endPlacing(mine);
     announceTargeting();

@@ -12,7 +12,7 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
  * Page side, either client. `args`: `scene`, `token`, `item`, `activityType`, `how` ("bar" | "sheet"), `slot`, `steps`, `watch`
  * (token ids whose effects are read), `settings` (client settings of the engine for this cast), `settle` (ms waited before the
  * second reading). A step: `{ do, on, token, at, label }` — `do` is `submit` (dnd5e's use window), `close` (the window in front),
- * `escape`, `rightclick`, `pick` (left click on `token`), `click` (left click at `at`), `button` (the button of an engine window
+ * `escape`, `rightclick`, `pick` (left click on `token`), `click` (left click at `at`), `drag` (the caster's own token dragged to `at`, the core's way to end a planned movement), `button` (the button of an engine window
  * whose text matches `label`), `enter`; `on` is a pattern the open state must match before the step is played.
  */
 export const PROBE = String.raw`
@@ -22,7 +22,11 @@ const bounded = (work, ms=1500) => Promise.race([Promise.resolve(work).catch(() 
 const started = Date.now();
 const ID = "dnd5e-combat";
 const api = game.modules.get(ID).api;
-if ( canvas.scene?.id !== args.scene ) { await game.scenes.get(args.scene)?.view(); await pause(4000); }
+if ( canvas.scene?.id !== args.scene ) {
+  await game.scenes.get(args.scene)?.view();
+  for ( let i = 0; (i < 150) && !(canvas.ready && !canvas.loading && (canvas.scene?.id === args.scene) && (canvas.tokens.placeables.length >= canvas.scene.tokens.filter(t => t.viewed).length)); i++ ) await pause(100);
+  if ( !canvas.ready || (canvas.scene?.id !== args.scene) ) throw new Error("waited 15 s in vain for: the canvas showing the scene");
+}
 const tok = canvas.tokens.get(args.token);
 const actor = tok?.actor;
 if ( !actor?.isOwner ) return { error: "token not owned by this client" };
@@ -36,7 +40,8 @@ const rendered = () => [...foundry.applications.instances.values()].filter(a => 
 const client = p => canvas.clientCoordinatesFromCanvas(p);
 const mk = (type, at, o={}) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, pointerId: 1, pointerType: "mouse", isPrimary: true, button: -1, buttons: 0, ...o });
 const hoverAt = async p => {
-  view.dispatchEvent(mk("pointermove", { x: 5, y: 5 }));
+  // From the middle, never a corner: within 50 px of an edge the core scrolls the view of an area being placed, away from the point aimed at.
+  view.dispatchEvent(mk("pointermove", { x: window.innerWidth / 2, y: window.innerHeight / 2 }));
   await pause(120);
   const at = client(p);
   view.dispatchEvent(mk("pointermove", at));
@@ -97,6 +102,8 @@ const snapshot = () => ({
     .map(i => [i.name, [i.system.uses?.spent ?? 0, ...(i.system.activities?.map(a => a.uses?.spent ?? 0) ?? [])].join(",")])),
   quantities: Object.fromEntries(actor.items.filter(i => Number.isFinite(i.system.quantity) && (i.type !== "spell")).map(i => [i.name, i.system.quantity])),
   hp: actor.system.attributes?.hp?.value ?? null,
+  // A legendary creature: its actions left, and the turn in which the engine noted one.
+  legendary: actor.system.resources?.legact?.max ? [actor.system.resources.legact.value, actor.getFlag(ID, "legendaryTurn") ?? "none noted"].join(", ") : null,
   concentration: [...(actor.concentration?.effects ?? [])].map(e => e.name).sort(),
   regions: canvas.scene.regions.map(r => r.id).sort(),
   tokens: canvas.scene.tokens.size,
@@ -148,7 +155,9 @@ for ( const level of ["log", "warn", "error"] ) {
 }
 globalThis.__dasConsole = consoles;
 const event = new MouseEvent("click", { bubbles: true });
-const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}) };
+// args.chain false: dnd5e opens no roll window after the card, as when the table's delay closed it.
+const usage = { event, ...(args.slot ? { spell: { slot: args.slot } } : {}), ...((args.chain === false) ? { subsequentActions: false } : {}) };
+const heard = () => [...document.querySelectorAll("#notifications .notification")].map(n => (n.textContent ?? "").replace(/\s+/g, " ").trim()).filter(t => t.includes(item.name));
 const going = (args.how === "bar")
   ? (api.antimagic?.use ?? ((s, ...rest) => s.use(...rest)))(activity, usage, args.slot ? { configure: false } : {})
   : activity.use({ event });
@@ -178,6 +187,8 @@ for ( const step of args.steps ?? [] ) {
   if ( !s && step.optional ) continue;
   if ( !s ) { out.stalled = step.do; break; }
   await pause(350);
+  // args.alone: a neighbour's own destination picker would take this click too, and move the caster by itself.
+  if ( args.alone ) neighbourPicker += await disarmNeighbour();
   if ( step.do === "submit" ) {
     const app = rendered().find(a => a instanceof UsageDialog);
     app?.element.querySelector('button[type="submit"], [data-action="use"]')?.click();
@@ -206,6 +217,8 @@ for ( const step of args.steps ?? [] ) {
     }
   } else if ( step.do === "enter" ) {
     await press("Enter");
+  } else if ( step.do === "disarm" ) {
+    neighbourPicker += await disarmNeighbour();   // else its own picker takes the click that follows, and moves the caster by itself
   } else if ( step.do === "rightclick" ) {
     const p = step.at ?? { x: tok.center.x + (3 * canvas.grid.size), y: tok.center.y + (2 * canvas.grid.size) };
     await hoverAt(p);
@@ -217,7 +230,26 @@ for ( const step of args.steps ?? [] ) {
   } else if ( step.do === "click" ) {
     const p = step.token ? canvas.tokens.get(step.token).center : step.at;
     await hoverAt(p);
+    // The core confirms an area where its preview stands, not where the click lands: told, so that a place refused can be explained.
+    const shape = canvas.regions._placementContext?.preview?.document?.shapes?.at(-1);
+    if ( shape ) {
+      const cells = (at, from) => Math.round(((at - from) / canvas.grid.size) * 100) / 100;
+      out.notes.push("area at (" + cells(shape.x, tok.document._source.x) + ", " + cells(shape.y, tok.document._source.y) + ") squares from the caster's corner, pointer at ("
+        + cells(p.x, tok.document._source.x) + ", " + cells(p.y, tok.document._source.y) + ")");
+    }
     await clickAt(p, 0);
+  } else if ( step.do === "drag" ) {
+    const from = client(tok.center), to = client(step.at);
+    await hoverAt(tok.center);
+    view.dispatchEvent(mk("pointerdown", from, { button: 0, buttons: 1 }));
+    await pause(250);
+    for ( let i = 1; i <= 8; i++ ) {
+      view.dispatchEvent(mk("pointermove", { x: from.x + ((to.x - from.x) * i / 8), y: from.y + ((to.y - from.y) * i / 8) }, { buttons: 1 }));
+      await pause(80);
+    }
+    await pause(400);
+    view.dispatchEvent(mk("pointerup", to, { button: 0, buttons: 0 }));
+    await pause(500);
   } else if ( step.do === "rest" ) {
     // The pointer rests on a spot: does the dynamic stack unfold a pile there (ui/stack-unfold.mjs)?
     await hoverAt(step.token ? canvas.tokens.get(step.token).center : step.at);
@@ -227,6 +259,7 @@ for ( const step of args.steps ?? [] ) {
     out.notes.push(unfolded ? "pile unfolded under the resting pointer: " + unfolded.names.join(", ") : "no pile unfolded under the resting pointer");
   }
   await pause(step.after ?? 700);
+  out.heard = [...new Set([...(out.heard ?? []), ...heard()])];
 }
 await pause(Math.max(500, Math.min(args.settle ?? 2500, 24000 - (Date.now() - started))));
 out.left = state();
@@ -299,6 +332,7 @@ export function costsOf(before, after, { names={} }={}) {
   for ( const [k, v] of Object.entries(before.slots ?? {}) ) if ( after.slots?.[k] !== v ) out.push(`${k} ${v}→${after.slots?.[k]}`);
   for ( const [k, v] of Object.entries(after.uses ?? {}) ) if ( (before.uses?.[k] ?? v) !== v ) out.push(`uses of ${k} ${before.uses?.[k]}→${v}`);
   for ( const [k, v] of Object.entries(before.quantities ?? {}) ) if ( after.quantities?.[k] !== v ) out.push(`${k}: quantity ${v}→${after.quantities?.[k] ?? "item gone"}`);
+  if ( (before.legendary ?? null) !== (after.legendary ?? null) ) out.push(`legendary actions ${before.legendary}→${after.legendary}`);
   if ( (before.hp ?? null) !== (after.hp ?? null) ) out.push(`Hit Points ${before.hp}→${after.hp}`);
   const ended = (before.concentration ?? []).filter(n => !(after.concentration ?? []).includes(n));
   const begun = (after.concentration ?? []).filter(n => !(before.concentration ?? []).includes(n));

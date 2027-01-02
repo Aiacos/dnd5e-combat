@@ -15,15 +15,16 @@ import { startAimLabel } from "./area-aim-indicator.mjs";
 import { startAimFrames } from "./area-aim-frames.mjs";
 
 /**
- * The aim of one placement: `initial()` the first shape, `move` the core's `onMove` handler (regions.mjs:1067), `shapeOf(placed)` the
- * shape to cast with (a tilted Cone carries its `tilt` and its true opening; `aimedRegionData` widens its drawing).
+ * The aim of one placement: `initial()` the first shape, `move` the core's `onMove` handler (regions.mjs:1067), `placed(shape)` the
+ * shape to cast with (a tilted Cone carries its `tilt` and its true opening; `aimedRegionData` widens its drawing), and `aimedAt`, the
+ * id of the token under the mouse at the click, on the level the user looks at (AOE-V10: told when it is not the caster's).
  * @param {Activity} activity
  * @param {{shape: "cone"|"line"|"cube", token: TokenDocument}} area  `aimedAreaOf`.
  * @param {{say?: (held: boolean) => void}} [options]  Told when a Cone starts or stops being held at 60°.
  */
 export function areaAim(activity, area, { say=null }={}) {
   const token = area.token;
-  let last = null, tilt = 0, held = false, angle = null, length = null, reading = null;
+  let last = null, tilt = 0, held = false, angle = null, length = null, reading = null, pointed = null;
   const aimedAt = position => {
     const pos = committedPosition(token);
     const aim = aimAt(token.parent, position, pos.level ?? canvas.level?.id ?? null);
@@ -46,6 +47,7 @@ export function areaAim(activity, area, { say=null }={}) {
       return aimedShapeData(activity, area, { x: token.object.center.x + 1, y: token.object.center.y });
     },
     move: ({ position, shape }) => {
+      pointed = { x: position.x, y: position.y };
       const { toward, tilts, other, level } = aimedAt(position);
       const data = aimedShapeData(activity, area, toward, last);
       const c = token.object.center;
@@ -65,6 +67,7 @@ export function areaAim(activity, area, { say=null }={}) {
       if ( held !== was ) say?.(held);
       return false;
     },
-    shapeOf
+    placed: shape => ({ ...shapeOf(shape),
+      aimedAt: (pointed && aimAt(token.parent, pointed, canvas.level?.id ?? null).token?.id) || null })
   };
 }
