@@ -133,7 +133,7 @@ contexte du moment) et sert de clé `on` aux déclarations de contenu.
 
 ## Hooks écoutés, dans l'ordre d'appel
 
-188 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
+189 hooks, relevés par `api.routes()` sur le module chargé au niveau d'automatisation « full ». Un seul écouteur par hook
 (`runtime/router.mjs`) appelle les inscrits dans cet ordre, qui est celui des `register…()` de `dnd5e-combat.mjs`. **MJ** : l'inscrit
 ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendant `false`.
 
@@ -1080,6 +1080,10 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 4. summon: not marked as having no body
 5. summon: not placed in flight
 
+### `dnd5e.preTeleport`
+
+1. teleportation: planning held back at walls
+
 ### `dnd5e.preUseActivity`
 
 1. without DAS: usage not marked
@@ -1263,12 +1267,13 @@ ne s'exécute que chez le MJ actif. **stop** : il peut annuler le hook en rendan
 8. area: trigger interrupted _(MJ)_
 9. area: carried effects not realigned _(MJ)_
 10. area: carried effects not kept in step _(MJ)_
-11. auras: recalculation requested
-12. effect end by distance: not judged _(MJ)_
-13. swallow: the swallowed creatures don't follow _(MJ)_
-14. grapple: the victim follows the grappler _(MJ)_
-15. summoned object: range not checked _(MJ)_
-16. tether: break not judged _(MJ)_
+11. teleport passengers: the place left not kept _(MJ)_
+12. auras: recalculation requested
+13. effect end by distance: not judged _(MJ)_
+14. swallow: the swallowed creatures don't follow _(MJ)_
+15. grapple: the victim follows the grappler _(MJ)_
+16. summoned object: range not checked _(MJ)_
+17. tether: break not judged _(MJ)_
 
 ### `pauseGame`
 

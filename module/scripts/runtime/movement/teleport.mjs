@@ -16,6 +16,7 @@ import { teleportReach } from "../../core/movement/movement.mjs";
 import { afterTeleportOptions } from "./teleport-options.mjs";
 import { carryPassengers, choosePassengers } from "./passengers.mjs";
 import { chooseMover } from "./teleport-mover.mjs";
+import { blinkTo, offScene, plannedLanding } from "./teleport-landing.mjs";
 import { loc, notice, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { occupiedAt } from "../engine/actions.mjs";
@@ -55,6 +56,8 @@ export function onTeleport(activity, plans) {
     const doc = token?.document;
     const to = plan?.destination;
     if ( !doc || !to ) continue;
+    // Not recorded in `refusedTeleports`: nothing to force, the aim opens again.
+    if ( offScene(doc, to) ) { notice(doc, loc("Retour.HorsScene")); return false; }
     const issues = teleportIssues(activity, doc, to);
     if ( !issues.length ) continue;
     // §411 (issue #44, batch 4): no more flat refusal. The move is cancelled (the hook is synchronous); the intention
@@ -144,13 +147,6 @@ function nearCreature(doc, to, { within, units, trigger=false }) {
 }
 
 /**
- * What a forced teleportation no longer stops at: forcing is going there anyway. An occupied cell — dnd5e does not let a move end on another
- * creature (canvas/token.mjs, `constrainMovementPath`) — and, #544, what stands on the way: the core holds a `blink` back at a wall or a
- * floor (placeables/token.mjs, `constrainMovementPath`: `ignoreWalls` lifts both), and the creature stayed in front of it.
- */
-export const FORCED_LANDING = Object.freeze({ ignoreTokens: true, ignoreWalls: true });
-
-/**
  * §411: this token's last refused destination — "Do it anyway"? Forced: the token is teleported there (`blink`, without the
  * validation), the GM and the table warned. Returns true if it is done.
  */
@@ -161,9 +157,7 @@ async function forceRefusedTeleport(activity, doc) {
   const item = activity?.item ?? null;
   const go = await askAnyway(`${item?.name ?? loc("Teleport.Titre")} — ${doc.name}`, refused.lines, { actor: doc.actor, item, token: doc });
   if ( !go ) return false;
-  const { x, y, elevation } = refused.to;
-  await doc.move([{ x, y, elevation, action: "blink", snapped: true }], { constrainOptions: FORCED_LANDING, [MODULE_ID]: { cleared: true } });
-  return true;
+  return blinkTo(doc, refused.to, { forced: true });
 }
 
 /**
@@ -227,7 +221,7 @@ export async function afterTeleport(activity, rule) {
 async function planDeclaredTeleport(activity, object, { distance, units }) {
   // §465: with no distance ("Rêve éveillé"), the planning is not bounded — the validation requires a creature near the arrival.
   const bounded = Number.isFinite(distance) ? { maxDistance: lengthIn(distance, units, canvas.grid.units) } : {};
-  const plan = await object.planMovement({ allowedActions: ["blink"], direct: true, ...bounded, preventDrop: true });
+  const plan = await object.planMovement({ allowedActions: ["blink"], direct: true, ...bounded, preventDrop: true, constrainOptions: plannedLanding() });
   if ( !plan ) return null;
   const plans = [{ token: object, plan }];
   // The same checkpoint as the native teleportation: our validation, and anyone who listens.
@@ -260,13 +254,12 @@ export function teleportClick(point) {
   return true;
 }
 
-/** Teleport to the cell chosen by a click: the validation of `onTeleport` (and of anyone who listens), then a `blink`. */
+/** Teleport to the cell chosen by a click: the validation of `onTeleport` (and of anyone who listens), then a `blink`. true: it is done. */
 export async function teleportTo(activity, token, { x, y }) {
   const elevation = token._source.elevation ?? 0;
   const plans = [{ token: token.object, plan: { destination: { x, y, elevation } } }];
   if ( Hooks.call("dnd5e.teleport", activity, plans) === false ) return false;
-  await token.move([{ x, y, elevation, action: "blink", snapped: true }], { [MODULE_ID]: { cleared: true } });
-  return true;
+  return blinkTo(token, { x, y, elevation });
 }
 
 /**
@@ -372,7 +365,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         const room = until ? until - Date.now() : Infinity;
         if ( room <= 0 ) return null;
         const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, Math.min(NEAR_SPACE_MS, room)); });
-        const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true }), timeout]);
+        const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true, constrainOptions: plannedLanding() }), timeout]);
         clearTimeout(timer);
         let chosen = own.chosen;
         own.chosen = null;
@@ -390,6 +383,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         // A click is not bounded by the core's planning: the range is read again here.
         // §411: what is wrong (too far, occupied cell, out of view) is told in a window — force, otherwise choose another cell.
         const at = { x: to.x, y: to.y, elevation: to.elevation ?? doc._source.elevation ?? 0 };
+        if ( offScene(doc, at) ) { notice(doc, loc("Retour.HorsScene")); continue; }
         const lines = [];
         if ( beyondTeleport(own, at) ) lines.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: doc.parent.grid.units }));
         if ( anchors.length && !anchors.some(a => distanceBetween(doc, a, { posA: at }).value <= reach + 1e-6) ) {
@@ -400,8 +394,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
         if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
         const travelled = displacementOf(doc, at);
-        await doc.move([{ x: to.x, y: to.y, elevation: doc._source.elevation ?? 0, action: "blink", snapped: true }],
-          { ...(lines.length ? { constrainOptions: FORCED_LANDING } : {}), [MODULE_ID]: { cleared: true } });
+        if ( !(await blinkTo(doc, { x: to.x, y: to.y }, { forced: lines.length > 0 })) ) return null;
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);
         return { x: to.x, y: to.y };
       }
