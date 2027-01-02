@@ -89,8 +89,8 @@ const CATS = {
   du: ["endsWhen", "effectEnds", "breaksOn", "actionEnds", "effectsExpire", "atTurnStart", "keepsConcentration", "concentrationBreaker", "recast",
     "recastCost", "holdsStill"],
   ef: ["effectChanges", "effectWhile", "effectStatuses", "effectThen", "effectsIf", "grantsSpeeds", "grantsResistances", "seesInvisible",
-    "revealsInvisible", "levitate", "blink", "resize", "endsOwnConditions", "endsCurses", "dispel", "potionEffect", "light",
-    "carriedLight", "noReactions", "noActions", "noOpportunityAttacks", "duplicates"],
+    "revealsInvisible", "levitate", "takesFlight", "blink", "resize", "endsOwnConditions", "endsCurses", "dispel", "potionEffect", "light",
+    "carriedLight", "noReactions", "noActions", "noOpportunityAttacks", "noObjects", "duplicates"],
   su: ["summon", "placesSummons", "orders"],
   us: ["usageLimits", "actionOrBonus", "grantsAction", "limitedAction", "basicActions", "slotRecovery", "regainOnInitiative", "metamagic",
     "ritualAdept", "extraFirstTurn", "pact", "spellRecall"],
@@ -371,7 +371,7 @@ function describe({ item: rawItem, tab, mod, version, pack, owner, actorId, frEn
       onSave: a.damage?.onSave ?? null, range: { value: a.range?.value ?? null, units: a.range?.units ?? "", special: a.range?.special ?? "" },
       template: a.target?.template?.type ? { type: a.target.template.type, size: a.target.template.size ?? "", units: a.target.template.units ?? "",
         count: a.target.template.count ?? "" } : false, target: { type: a.target?.affects?.type ?? "", count: a.target?.affects?.count ?? "",
-        special: a.target?.affects?.special ?? "" } })) }) : null;
+        special: a.target?.affects?.special ?? "" }, ...((a.type === "teleport") ? { teleport: { value: a.teleport?.value ?? null, units: a.teleport?.units ?? "" } } : {}) })) }) : null;
   const entry = textEntry ? mergeEntries([textEntry, shipped ?? null]) : shipped;
   const textKeys = textEntry ? Object.keys(textEntry).filter(k => !shipped || !(k in shipped)) : [];
   const s = item.system ?? {};

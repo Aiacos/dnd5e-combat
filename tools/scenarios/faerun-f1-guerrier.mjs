@@ -91,16 +91,18 @@ export default {
     await pause(500);
     const recovery = (await lend(ctx, fighter, HOF("hofPdkGroupRecov"))).itemId;
     // The dataFixes of the lent item are written a moment after it exists (none for this item); the activity's remote effect is dnd5e's.
-    const useRecovery = async targets => {
+    // `placed`: the effect is expected on the first target; without it a fixed pause (who must NOT carry it is checked).
+    const useRecovery = async (targets, { placed=false }={}) => {
       await clean();
       // (consume: false below: no use is spent)
       await pause(500);
       const u = await ctx.use({ tokenId: fighter.id, itemId: recovery, activityType: "heal", consume: false, targetTokenIds: targets.map(t => t.id) });
       // The healing waits for the click of the card (api.mcp.rollCard), as in the scenario `clerc`.
-      await pause(1500);
+      await ctx.quiet("the card posted");
       await ctx.engine("rollCard", { messageId: u.usageMessageId });
       await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
-      await pause(2500);
+      if ( placed ) await ctx.until(`the effect on ${targets[0].name}`, async () => (await advOf(targets[0])) === 1);
+      else await pause(2500);
       return u;
     };
     const advOf = async t => (await page(`return canvas.tokens.get(args.t).actor.effects.filter(e => String(e.origin ?? "").endsWith(".Activity.GKue41K0GkjUEzJk")).length;`, { t: t.id }));
@@ -130,15 +132,16 @@ export default {
 
     // Out of combat the rule gives the effect 6 seconds: there at 3 s, gone past 6 s (the effect has no duration of its own).
     let advanced = 0;
-    const advance = async seconds => { await ctx.engine("advanceTime", { seconds }); advanced += seconds; await pause(3500); };
+    const advance = async (seconds, then=null) => { await ctx.engine("advanceTime", { seconds }); advanced += seconds; if ( then ) await then(); else await pause(3500); };
+    const over = () => ctx.until("the Clerc's Advantage ended", async () => (await advOf(cleric)) === 0);
     ctx.restore(async () => { if ( advanced ) await ctx.engine("advanceTime", { seconds: -advanced }).catch(() => {}); });
-    await useRecovery([cleric]);
+    await useRecovery([cleric], { placed: true });
     const placed = await page(`const e = canvas.tokens.get(args.t).actor.effects.find(e => String(e.origin ?? "").endsWith(".Activity.GKue41K0GkjUEzJk"));
       return e ? { value: e.duration.value, units: e.duration.units } : null;`, { t: cleric.id });
     ctx.expect(placed?.value === 6 && placed?.units === "seconds", `out of combat the effect lasts 6 seconds (${JSON.stringify(placed)})`);
     await advance(3);
     ctx.expect((await advOf(cleric)) === 1, `out of combat, 3 s later: still there (${await advOf(cleric)})`);
-    await advance(6);
+    await advance(6, over);
     ctx.expect((await advOf(cleric)) === 0, `out of combat, past 6 s: gone (${await advOf(cleric)})`);
 
     // Contrary: Fighter 6.
@@ -152,15 +155,15 @@ export default {
     // In combat: the effect lasts through the ally's turn, and ends at the start of the Fighter's next turn.
     await clean();
     await ctx.startCombat([fighter, cleric, paladin, bandit]);
-    await pause(1500);
+    await ctx.quiet("the combat started");
     const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     const cb = (await ctx.combat()); const live = cb.combat ?? cb.combats?.[0] ?? cb;
     for ( const [t, n] of [[fighter, 20], [cleric, 15], [paladin, 10], [bandit, 5]] ) {
       await ctx.call("set-initiative", { combatantId: live.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat });
     }
-    for ( let i = 0; (i < 4) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+    for ( let i = 0; (i < 4) && ((await current()) !== fighter.id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await ctx.quiet("back to the Guerrier's turn"); }
     ctx.expect((await current()) === fighter.id, "combat: the Guerrier's turn");
-    await useRecovery([cleric]);
+    await useRecovery([cleric], { placed: true });
     ctx.expect((await advOf(cleric)) === 1, "combat: the effect is placed during the Guerrier's turn");
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(2500);
     ctx.expect((await current()) === cleric.id, "combat: the Clerc's turn");
@@ -169,7 +172,7 @@ export default {
     ctx.expect((await current()) === paladin.id && (await advOf(cleric)) === 1, `combat: at the Paladin's turn the effect is still there (${await advOf(cleric)})`);
     await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(2500);
     ctx.expect((await current()) === bandit.id && (await advOf(cleric)) === 1, `combat: at the last turn before the Fighter's (the Bandit's, initiative 5) the effect is still there (${await advOf(cleric)})`);
-    await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(3500);
+    await ctx.call("next-turn", { combatId: ctx.ownCombat }); await over();
     ctx.expect((await current()) === fighter.id, "combat: the Guerrier's next turn");
     ctx.expect((await advOf(cleric)) === 0, `combat: at the start of the Guerrier's next turn, the Advantage has ended (${await advOf(cleric)})`);
     await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
@@ -188,7 +191,7 @@ export default {
     await place(bandit, 8, 2);
     await pause(1000);
     await ctx.startCombat([fighter, cleric, mage, bandit]);
-    await pause(1500);
+    await ctx.quiet("the combat started");
     const cb2 = await ctx.combat(); const live2 = cb2.combat ?? cb2.combats?.[0] ?? cb2;
     for ( const [t, n] of [[fighter, 20], [cleric, 15], [mage, 10], [bandit, 5]] ) {
       await ctx.call("set-initiative", { combatantId: live2.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat });
@@ -219,7 +222,8 @@ export default {
       const u = await ctx.use({ tokenId: mage.id, itemId: command, consume: false, targetTokenIds: [target.id] });
       const asked = await answerChoice(ctx, re, pick, { ms: 12000, known, before: () => ctx.engine("rigD20", { face: reroll, count: 1 }) });
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-      await pause(2000);
+      // A reroll accepted has its card to read; else a fixed pause (nothing must be spent, no card must come).
+      if ( asked && (pick === accept) ) await ctx.quiet("the reroll and its follow-ups"); else await pause(2000);
       const msgs = await ctx.messagesSince(since);
       const cardMsg = msgs.find(m => m.flags?.[MODULE_ID]?.rollBonus?.reroll);
       const saveMsg = msgs.find(m => (m.type === "save") && (m.alias === target.name));
@@ -315,7 +319,7 @@ export default {
       await fresh();
       await endConcentration(target);
       await ctx.engine("concentrate", { tokenId: target.id, itemId });
-      await pause(1500);
+      await ctx.until(`${target.name} concentrates`, () => concentrating(target));
       await ctx.setHp(target, 200);
       const since = await ctx.lastMessageId();
       const known = await openDialogs(ctx);

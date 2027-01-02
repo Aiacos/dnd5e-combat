@@ -27,6 +27,7 @@ import { summonZoneCarrier } from "../../adapter/summons/summon-source.mjs";
 import { route } from "../router.mjs";
 import { log } from "../shared.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { warnOtherLevel } from "./other-level.mjs";
 
 function place(activity, area) {
   placeSelfArea(activity, area).then(created => {
@@ -35,6 +36,22 @@ function place(activity, area) {
     console.error(`${MODULE_ID} | self area not placed`, err);
     ui.notifications.warn("DND5ECOMBAT.ZoneSurSoiNonPosee", { localize: true });
   });
+}
+
+/**
+ * Does this use place an area on its user with no click? Read here, and before the payment by the interface, which may show the area
+ * first (ui/area-first.mjs).
+ * @param {Activity} activity
+ * @param {object} usageConfig
+ */
+export function placesOnSelf(activity, usageConfig) {
+  // §438: an activity whose area carries dnd5e behaviors (`behaviors`: the effect's aura, Speed halved)
+  // only has an effect through its area; the Player's Handbook 3.0.0 leaves some at `target.prompt: false` (Aura of Purity,
+  // Aura of Life), which dnd5e would not place (dnd5e.mjs:19142, `measuredTemplate ??= type && prompt`): on self, the
+  // Emanation is placed anyway — unless the area was already supplied by the caller (`areaPlaced`: test tools).
+  const behavioral = (activity?.target?.prompt === false) && (activity?.applicableBehaviors?.length > 0)
+    && !usageConfig?.[MODULE_ID]?.areaPlaced;
+  return ((usageConfig?.create?.measuredTemplate === true) || suppliesTemplate(activity) || behavioral) && !!selfAreaOf(activity);
 }
 
 function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
@@ -62,13 +79,7 @@ function onPreUse(activity, usageConfig, dialogConfig, messageConfig) {
     if ( usageConfig?.create?.measuredTemplate !== false ) (usageConfig[MODULE_ID] ??= {}).pointZone = true;
     return;
   }
-  // §438: an activity whose area carries dnd5e behaviors (`behaviors`: the effect's aura, Speed halved)
-  // only has an effect through its area; the Player's Handbook 3.0.0 leaves some at `target.prompt: false` (Aura of Purity,
-  // Aura of Life), which dnd5e would not place (dnd5e.mjs:19142, `measuredTemplate ??= type && prompt`): on self, the
-  // Emanation is placed anyway — unless the area was already supplied by the caller (`areaPlaced`: test tools).
-  const behavioral = (activity?.target?.prompt === false) && (activity?.applicableBehaviors?.length > 0)
-    && !usageConfig?.[MODULE_ID]?.areaPlaced;
-  if ( ((usageConfig?.create?.measuredTemplate !== true) && !supplied && !behavioral) || !selfAreaOf(activity) ) return;
+  if ( !placesOnSelf(activity, usageConfig) ) return;
   usageConfig.create = { ...(usageConfig.create ?? {}), measuredTemplate: false };
   (usageConfig[MODULE_ID] ??= {}).selfArea = true;
   if ( dialogConfig ) {
@@ -92,6 +103,18 @@ export async function castAimed(activity, [config, dialog, message]=[], shapeDat
 }
 
 /**
+ * #532: intent "use it, its area seen" (ui/area-first.mjs) — the use restarts without a window (the level was chosen before the area was
+ * shown), its area still planned: placed at `postUseActivity`, like any area on self.
+ * @param {Activity} activity
+ * @param {[object, object, object]} usage  Use, dialog and message configurations received.
+ * @returns {Promise<boolean>}  true if the activity was launched.
+ */
+export async function castShown(activity, [config, dialog, message]=[]) {
+  const use = { ...(config ?? {}), [MODULE_ID]: { ...(config?.[MODULE_ID] ?? {}), shown: true } };
+  return !!(await relaunchUse(activity, use, { ...(dialog ?? {}), configure: false }, message));
+}
+
+/**
  * §59: intent "place the aimed area" without relaunching the activity (card's "Place Area" button).
  * @param {Activity} activity
  * @param {object} shapeData
@@ -101,7 +124,9 @@ export function placeAimed(activity, shapeData) {
   if ( area ) placeAimedShape(activity, area, shapeData);
 }
 
-function placeAimedShape(activity, area, shapeData) {
+/** `aimedAt`: the id of the token at the aimed point (`areaAim`, ui/area-aim.mjs), which is no part of the shape. */
+function placeAimedShape(activity, area, { aimedAt=null, ...shapeData }) {
+  warnOtherLevel(activity, area.token, area.token.parent.tokens.get(aimedAt) ?? null);
   placeAimedArea(activity, area, shapeData).then(created => {
     if ( created?.length ) log(`${activity.item?.name ?? activity.name}: ${area.shape} aimed from ${area.token.name} (${Math.round(shapeData.rotation)}°)`);
   }, err => {

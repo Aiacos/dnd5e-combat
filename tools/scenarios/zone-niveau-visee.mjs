@@ -11,8 +11,8 @@
  *     that point — no clear path (`rangedPlacement`, without opening the placement);
  *  4. the view cannot switch (a stub): the area stays at the Ensorceleur's height, placed from Second Floor, never empty; its ball
  *     reaching the courtyard, it spreads to First Floor (step 9a);
- *  5. Burning Hands (a Cone from the caster) with Foundry highlighting the Magicien below: the user is warned that the area stays on
- *     the caster's level.
+ *  5. Burning Hands (a Cone from the caster) aimed at the Magicien below and clicked with real pointer events: the user is warned that
+ *     the area stays on the caster's level; aimed at bare ground, with the Magicien highlighted when the placement opens, no warning.
  * Before step 4 the area stayed on the level shown (Second Floor), at the Ensorceleur's height, and the clear path was a level line.
  * Without a Second Floor balcony over First Floor, the scenario says it is not applicable. Positions, levels, hit points, regions, the
  * view and the lent spell are put back.
@@ -165,25 +165,48 @@ export default {
       ctx.log(`taken: ${taken.join(", ") || "none"}`);
     }
 
-    ctx.log("5. Burning Hands aimed while Foundry highlights the Magicien below");
+    ctx.log("5. Burning Hands aimed with the pointer: at the Magicien below, then at bare ground");
     const hands = await ctx.ensureItem(sorc, `${PHB}phbsplBurningHan`, { system: { method: "atwill" } });
     await showUpper();
     await pause(800);
     await run(`globalThis._dasWarns = []; const w = ui.notifications.warn; ui.notifications._dasWarn = w;
       ui.notifications.warn = function(m, o) { globalThis._dasWarns.push(String(m)); return w.call(this, m, o); }; return true;`);
     const unwrap = () => run(`if ( ui.notifications._dasWarn ) { ui.notifications.warn = ui.notifications._dasWarn; delete ui.notifications._dasWarn; }
-      canvas.tokens.hover = null; return globalThis._dasWarns ?? [];`);
+      return true;`);
     ctx.restore(unwrap);
-    const before = new Set(await regionsNow());
-    const start = await ctx.call("call-module-api", { moduleId: "dnd5e-combat", fn: "use", args: { tokenId: sorc.id, itemId: hands }, waitMs: 500 });
-    await pause(1500);
-    await run(`canvas.tokens.hover = canvas.scene.tokens.get(args.id)?.object ?? null; return !!canvas.tokens.hover;`, { id: mage.id });
-    const placed = await ctx.engine("placeRegionAt", east(3));
-    let r = start;
-    for ( let n = 0; !r.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
-    for ( const id of (await regionsNow()).filter(id => !before.has(id)) ) { ctx.restore(() => drop(id)); await drop(id); }
-    const warns = await unwrap();
-    ctx.expect(!!placed?.placed, "the Cone was aimed");
-    ctx.expect(warns.some(m => m.includes("Magicien")), `the user is told the Cone stays on the caster's level (${JSON.stringify(warns)})`);
+    // The view centred on the balcony, so that no point aimed at is near an edge of the window (the core scrolls the view there).
+    await run(`await canvas.animatePan({ x: args.x, y: args.y, scale: 0.5, duration: 0 }); return true;`, p);
+    const pointer = (at, click=false) => run(`const pause = ms => new Promise(r => setTimeout(r, ms));
+      const view = canvas.app.view, c = canvas.clientCoordinatesFromCanvas(args.at);
+      const send = (type, x, o={}) => view.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: c.y,
+        pointerId: 1, pointerType: "mouse", isPrimary: true, button: -1, buttons: 0, ...o }));
+      send("pointermove", c.x - 3); await pause(200); send("pointermove", c.x); await pause(300);
+      const seen = { placing: !!canvas.regions._placementContext, hover: canvas.tokens.hover?.name ?? null };
+      if ( args.click ) { send("pointerdown", c.x, { button: 0, buttons: 1 }); await pause(60); send("pointerup", c.x, { button: 0 }); await pause(300); }
+      return { ...seen, open: !!canvas.regions._placementContext };`, { at, click });
+    /** Burning Hands from the keyboard: the pointer rests on `from` when the placement opens, then goes and clicks at `to`. */
+    const burn = async (from, to) => {
+      await showUpper();
+      await run(`globalThis._dasWarns = []; return true;`);
+      const rest = await pointer(from);
+      const before = new Set(await regionsNow());
+      const start = await ctx.call("call-module-api", { moduleId: "dnd5e-combat", fn: "use", args: { tokenId: sorc.id, itemId: hands }, waitMs: 500 });
+      await pause(1500);
+      const click = await pointer(to, true);
+      let r = start;
+      for ( let n = 0; !r.settled && (n < 20); n++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 4000 });
+      const made = (await regionsNow()).filter(id => !before.has(id));
+      for ( const id of made ) { ctx.restore(() => drop(id)); await drop(id); }
+      return { rest, click, made: made.length, warns: await run(`return globalThis._dasWarns ?? [];`) };
+    };
+    const told = r => r.warns.some(m => m.includes("Magicien"));
+    const bare = { x: east(2).x, y: east(2).y };
+    const at = await burn(bare, east(3));
+    ctx.expect(at.click.placing && !at.click.open && (at.made === 1), `the Cone was aimed at the Magicien and placed by the click (${JSON.stringify(at)})`);
+    ctx.expect(told(at), `the user is told the Cone stays on the caster's level (${JSON.stringify(at.warns)})`);
+    const away = await burn(east(3), bare);
+    ctx.expect(away.click.placing && !away.click.open && (away.made === 1), `the Cone was aimed at bare ground and placed by the click (${JSON.stringify(away)})`);
+    ctx.expect(!told(away), `aimed at bare ground, no such warning, the Magicien highlighted when the placement opened (${away.rest.hover ?? "nothing"}) or not`);
+    await unwrap();
   }
 };

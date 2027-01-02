@@ -59,7 +59,8 @@ export default {
     const CASTER_START = { afterBearer: true, casterStart: false }, BEARER_END = { afterBearer: false, casterStart: false };
     const CHAOS = ["Ev7mKTcyL79IvYBB", "HH52pF3Z9b4C4iZI", "W0SCayTqq4bANpBF", "GG2jzWkmTiuYWWe3"];
     // 1. The start of the caster's turn.
-    await follow("Slaad", () => s.use("Slaad", "mmChaosClaw00000", { targets: ["Human"], face: 19, wait: 4000 }), x => CHAOS.filter(id => has(x, id)).length === 1, CASTER_START);
+    // Two forced dice: the card's description holds an inline die, rolled when the card is written, before the attack roll.
+    await follow("Slaad", () => s.use("Slaad", "mmChaosClaw00000", { targets: ["Human"], face: 19, dice: 2, wait: 4000 }), x => CHAOS.filter(id => has(x, id)).length === 1, CASTER_START);
     await follow("Pixie", () => Promise.all([s.use("Pixie", "mmFaerieDust0000", { targets: ["Human"], face: 19, wait: 4000 }), answerChoice(ctx, /charmed|poisoned|faerie/i, buttons => buttons[0]?.action, { ms: 9000 }).then(d => ctx.log(`Pixie, window: ${JSON.stringify(d)}`.slice(0, 400)))]),
       x => ["charmed", "poisoned"].filter(k => x.statuses.includes(k)).length === 1, CASTER_START);
     await follow("Worg", () => s.use("Worg", "mmBite0000000000", { targets: ["Human"], face: 19 }), x => marked(x, "xmm-worg-bite"), CASTER_START);

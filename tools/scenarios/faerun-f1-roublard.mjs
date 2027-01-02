@@ -142,6 +142,8 @@ export default {
       }
       return null;
     };
+    /** The hit happened and its damage card carries the Sneak Attack flag (null without it: the ally beside the target moved…). */
+    const sneaked = (label, h) => ctx.expect(!!h?.flag, `${label}: hit, Sneak Attack flag present on the damage card`);
     const frightened = () => page("return canvas.tokens.get(args.t).actor.statuses.has('frightened');", { t: bandit.id });
     const sneakPart = rolls => rolls.find(r => /^\d+d6(min3)?$/.test(r.formula) && !/^1d6/.test(r.formula) && (Number(r.formula.match(/^\d+/)[0]) > 1));
 
@@ -155,7 +157,7 @@ export default {
     await clean();
     const failed = await hit({ strikes: ["terrify"], after: [...ONES(5), 1] });
     ctx.log(`Terrifier, failed save: ${JSON.stringify({ flag: failed?.flag?.dice, rolls: failed?.rolls?.map(r => r.formula), frightened: await frightened() })}`);
-    if ( ctx.expect(!!failed, "Terrifier: hit, Attaque sournoise rolled") ) {
+    if ( sneaked("Terrifier", failed) ) {
       ctx.expect(failed.flag.dice === 4, `one die paid: 4 Attaque sournoise dice out of 5 (${failed.flag.dice})`);
       const save = failed.msgs.find(m => (m.type === "save") && (m.alias === "Bandit"));
       ctx.expect(!!save, "the Bandit makes a Wisdom save");
@@ -184,12 +186,12 @@ export default {
     // The save made: nothing.
     await clean();
     const made = await hit({ strikes: ["terrify"], after: [...ONES(5), 20] });
-    ctx.expect(!!made && made.flag.dice === 4 && !(await frightened()), `successful save: the Bandit is not Effrayé (${await frightened()})`);
+    if ( sneaked("successful save", made) ) ctx.expect(made.flag.dice === 4 && !(await frightened()), `successful save: the Bandit is not Effrayé (${await frightened()})`);
 
     // Not chosen: every die, no save, no state.
     await clean();
     const none = await hit({ strikes: [], after: [...ONES(6)] });
-    ctx.expect(!!none && none.flag.dice === 5, `Terrifier not chosen: all five dice are rolled (${none?.flag?.dice})`);
+    if ( sneaked("Terrifier not chosen", none) ) ctx.expect(none.flag.dice === 5, `Terrifier not chosen: all five dice are rolled (${none.flag.dice})`);
     ctx.expect(!none?.msgs.some(m => (m.type === "save") && (m.alias === "Bandit")) && !(await frightened()), "… no save at all, no condition");
 
     // Immune to Frightened.
@@ -233,7 +235,7 @@ export default {
     const mods = await page("return canvas.tokens.get(args.t).actor.system.scale?.rogue?.['sneak-attack']?.modifiers ?? null;", { t: rogue.id });
     ctx.log(`modifiers of the Attaque sournoise scale: ${JSON.stringify(mods)}`);
     const with17 = await hit({ after: ONES(30) });
-    if ( ctx.expect(!!with17, "Incarnation de la terreur: hit, Attaque sournoise rolled") ) {
+    if ( sneaked("Incarnation de la terreur", with17) ) {
       const part = sneakPart(with17.rolls);
       ctx.expect(with17.flag.dice === 9, `Roublard 17: 9 Attaque sournoise dice (${with17.flag.dice})`);
       ctx.expect(part?.formula === "9d6min3" && part?.total === 27, `no die under 3: « 9d6min3 », 27 for dice all at 1 (${part?.formula} = ${part?.total})`);
@@ -248,14 +250,14 @@ export default {
       ctx.expect(!!part && part.total === 54, `critical Sneak Attack: both sets of 9 dice keep min3 (${crit.rolls.map(r => r.formula).join(" | ")} = ${part?.total})`);
     }
     const paid = await hit({ strikes: ["trip"], after: ONES(30) });
-    if ( ctx.expect(!!paid, "Frappe rusée paid (Croc-en-jambe): hit") ) {
+    if ( sneaked("Frappe rusée paid (Croc-en-jambe)", paid) ) {
       const part = sneakPart(paid.rolls);
       ctx.expect(paid.flag.dice === 8 && part?.formula === "8d6min3" && part?.total === 24, `the remaining dice keep min3: « 8d6min3 », 24 (${part?.formula} = ${part?.total})`);
     }
     await ctx.call("remove-embedded-item", { documentType: "Actor", id: rogue.actorId, itemId: incarnate }).catch(() => {});
     await pause(1000);
     const without = await hit({ after: ONES(30) });
-    if ( ctx.expect(!!without, "without the feature: hit") ) {
+    if ( sneaked("without the feature", without) ) {
       const part = sneakPart(without.rolls);
       ctx.expect(part?.formula === "9d6" && part?.total === 9 && !without.flag.modifiers, `without the feature, the 1s stay 1s: « 9d6 », 9 (${part?.formula} = ${part?.total})`);
     }

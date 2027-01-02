@@ -14,11 +14,11 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { allyPlan, destinationVerdict } from "../../core/items/ally-reaction.mjs";
 import { recipientOf, carriesEffectOf, allyState } from "../../adapter/items/ally-reaction.mjs";
-import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { spendReactionOf } from "../turn/turn.mjs";
-import { teleportIssues } from "../movement/teleport.mjs";
+import { beyondTeleport, teleportIssues } from "../movement/teleport.mjs";
+import { blinkTo } from "../movement/teleport-landing.mjs";
 import { reportForced } from "../engine/forced.mjs";
 import { handleAllyReaction } from "./ally-reaction-window.mjs";
 import { placeEffectsOf } from "./after-item-effects.mjs";
@@ -84,7 +84,7 @@ async function checkedSpace(item, rule, token, answer) {
   const reasons = [];
   if ( at ) {
     const limit = lengthIn(rule.ally.teleport.distance, rule.ally.teleport.units, scene.grid.units);
-    if ( distanceBetween(token, token, { posB: at }).value > limit + 1e-6 ) reasons.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: scene.grid.units }));
+    if ( beyondTeleport({ token, limit }, at) ) reasons.push(loc("Teleport.TropLoin", { distance: Math.round(limit * 10) / 10, units: scene.grid.units }));
     reasons.push(...teleportIssues(null, token, at).map(i => i.line));
   }
   const unique = [...new Set(reasons)];
@@ -129,8 +129,7 @@ export async function offerToAlly(item, rule, use) {
       await tellAll(item, answer.otherScene ? "AllyReaction.SansDestinationScene" : "AllyReaction.SansDestination", { name: token.name, item: item.name });
       return;
     }
-    await token.move([{ x: space.x, y: space.y, elevation: space.elevation, action: "blink", snapped: true }],
-      { ...(space.reasons.length ? { constrainOptions: { ignoreTokens: true } } : {}), [MODULE_ID]: { cleared: true } });
+    if ( !(await blinkTo(token, space, { forced: space.reasons.length > 0 })) ) throw new Error("the move was refused");
     notice(token, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });
     log(`${item.name}: ${token.name} teleports${space.reasons.length ? " (forced)" : ""}`);
     // The GM is the only author of the forced line, with the reasons it computed.

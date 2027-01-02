@@ -2,7 +2,7 @@ import {
   rollerFor, readConcentrationPrompt, concentrationKeptBy, rollConcentration, readConcentrationSave, breakConcentration, removeRegionsOf,
   isConcentrationEffect, concentrationDisabled, CONCENTRATION_QUERY, CONCENTRATION_TIMEOUT, handleConcentrationQuery,
   concentrationRuleFor, loseRemainingConcentration, concentrationLabel, concentrationOfDependent, concentrationHoldsNothing,
-  askEmptyConcentration, handleEmptyConcentrationQuery, EMPTY_CONCENTRATION_QUERY, EMPTY_CONCENTRATION_TIMEOUT
+  askEmptyConcentration, handleEmptyConcentrationQuery, EMPTY_CONCENTRATION_QUERY
 } from "../../adapter/spells/concentration.mjs";
 import { tieSummonToConcentration, removeSummonsOf, joinSummonerCombat, summonItemOf, makeSummonHostile } from "../../adapter/summons/summons.mjs";
 import { wakeSummon } from "../../adapter/summons/wake.mjs";
@@ -12,6 +12,7 @@ import { expiresByItself } from "../../adapter/effects/traces.mjs";
 import { route } from "../router.mjs";
 import { arriving } from "../summons/arrival.mjs";
 import { log, notice, sleep, tokenOfActor, waitForDice } from "../shared.mjs";
+import { answerWaitMs } from "../../adapter/table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { offerRollBonus, offerOthersRollBonus, othersMayHelp, d20Context } from "../../adapter/characters/inspiration.mjs";
 import { contentOf } from "../../adapter/content/content.mjs";
@@ -153,7 +154,7 @@ async function onEmptied(concentration) {
     let end = false;
     if ( userId ) {
       end = await queryPlayer(game.users.get(userId), EMPTY_CONCENTRATION_QUERY, { actor: actor.uuid, spell },
-        { timeout: EMPTY_CONCENTRATION_TIMEOUT, actor, label: waitLabel("ConcentrationVide", { spell }) }).catch(err => {
+        { timeout: answerWaitMs(), actor, label: waitLabel("ConcentrationVide", { spell }) }).catch(err => {
         console.warn(`${MODULE_ID} | empty concentration of ${actor.name}: no answer from the player, it is kept`, err);
         return false;
       });

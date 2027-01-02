@@ -24,6 +24,7 @@ import { log, loc, say, viaActiveGM, waitForDice, quietOr } from "../shared.mjs"
 import { groundTile } from "../items/scatter.mjs";
 import { catchFireFromZone } from "../effects/burning.mjs";
 import { relaunchUse } from "../engine/relaunch.mjs";
+import { applyDamageInOrder } from "../../adapter/health/hp-order.mjs";
 
 export const IGNITE_QUERY = `${MODULE_ID}.ignite`;
 /** Light of a burning puddle: that of a campfire (Bright 3 m, Dim 6 m more), flickering. */
@@ -166,7 +167,8 @@ export async function burnTick(region, token, burning) {
     flavor: loc("Embrase.Brule", { name: token.name, item: name, amount: roll.total })
   });
   await waitForDice(message);
-  await token.actor?.applyDamage([{ value: roll.total, type: burning.type }]);
+  // In the creature's turn (§892): another area may be hurting it at this same moment.
+  if ( token.actor ) await applyDamageInOrder(token.actor, [{ value: roll.total, type: burning.type }]);
   log(`${name}: ${token.name} burns, ${roll.total} ${burning.type}`);
   // §212: house propagation — burned by the area, the creature catches fire (setting `fireSpread`).
   await catchFireFromZone(token, name);

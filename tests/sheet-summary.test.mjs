@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actorSummary, itemSummary, lossesOf, worldItemSummary } from "../module/scripts/core/diagnostic/sheet-summary.mjs";
+import { actorSummary, gainsOf, itemSummary, lossesOf, worldItemSummary } from "../module/scripts/core/diagnostic/sheet-summary.mjs";
 
 const item = (id, type, system={}, extra={}) => ({ _id: id, name: id, type, system, ...extra });
 const actor = (items, system={}, extra={}) => ({ name: "Hero", ownership: { default: 0, player1: 3 }, items,
@@ -71,5 +71,60 @@ describe("sheet summary", () => {
     expect(lossesOf(world, null)).toEqual([{ kind: "gone", what: "sword" }]);
     const moved = worldItemSummary({ ...sword({ quantity: 0 }), folder: null, ownership: { default: 0 } });
     expect(kinds(lossesOf(world, moved))).toEqual(["ownership:default", "folder:sword", "quantity:sword"]);
+  });
+});
+
+describe("§885: what a sheet gains, and what a container holds", () => {
+  const change = (key, value) => ({ key, value });
+  const effect = (id, key, value, extra={}) => ({ _id: id, name: id, transfer: true, system: { changes: [change(key, value)] }, ...extra });
+  const DR = "system.traits.dr.value";
+  const ring = (effects=[]) => item("ring", "equipment", { equipped: true }, { effects });
+  const gains = (a, b) => gainsOf(a, b).map(g => `${g.kind}:${g.item ?? ""}:${g.effect ?? g.what}`);
+
+  it("sees a free casting lost, not one spent", () => {
+    const activities = { free: { _id: "free", type: "forward", consumption: { targets: [{ type: "itemUses", value: "1" }] } } };
+    const spell = max => item("darkness", "spell", { uses: { max, spent: 0 }, activities });
+    expect(kinds(lossesOf(summary([spell("1")]), summary([spell("")])))).toEqual(["freeCasts:darkness"]);
+    expect(kinds(lossesOf(summary([spell("1")]), summary([spell("1")])))).toEqual([]);
+  });
+  it("sees coins, a container and a preparation lost", () => {
+    const bag = gp => item("bag", "container", { currency: { gp } });
+    const inside = container => item("rope", "loot", { container });
+    const spell = prepared => item("bless", "spell", { prepared });
+    const losses = lossesOf(summary([bag(200), inside("bag"), spell(1)]), summary([bag(0), inside(null), spell(0)]));
+    expect(kinds(losses)).toEqual(["coins:bag|gp", "container:rope", "prepared:bless"]);
+    expect(losses[0]).toMatchObject({ before: 200, after: 0 });
+  });
+
+  it("sees an effect newly at work, whatever it gives; not one asleep, off, or a template", () => {
+    const none = summary([ring()]);
+    expect(gains(none, summary([ring([effect("e", DR, "fire")])]))).toEqual(["effect:ring:e"]);
+    expect(gains(none, summary([ring([effect("e", "system.attributes.ac.bonus", 1)])]))).toEqual(["effect:ring:e"]);
+    expect(gains(none, summary([ring([effect("e", DR, "fire", { disabled: true }), effect("f", DR, "cold", { transfer: false })])]))).toEqual([]);
+    const asleep = ring([effect("e", DR, "fire")]);
+    asleep.flags = { dnd5e: { riders: { effect: ["e"] } } };
+    expect(gains(none, summary([asleep]))).toEqual([]);
+    expect(gains(summary([asleep]), summary([ring([effect("e", DR, "fire")])]))).toEqual(["effect:ring:e"]);
+  });
+
+  it("the same power under another id is no gain, twice is", () => {
+    const before = summary([ring([effect("old", DR, "fire")])]);
+    expect(gains(before, summary([ring([effect("new", DR, "fire")])]))).toEqual([]);
+    expect(gains(before, summary([ring([effect("old", DR, "fire"), effect("new", DR, "fire")])]))).toEqual(["effect:ring:new"]);
+  });
+
+  it("on the creature: a light or a resistance, not a spell's bonus", () => {
+    const withEffect = (key, value) => actorSummary(actor([], {}, { effects: [effect("s", key, value)] }), derived);
+    expect(gains(summary([]), withEffect("token.light.bright", 20))).toEqual(["effect::s"]);
+    expect(gains(summary([]), withEffect("system.attributes.ac.bonus", 1))).toEqual([]);
+  });
+
+  it("what is written on the sheet itself, and an effect that starts to apply", () => {
+    const traits = dr => summary([], { traits: { dr: { value: dr }, languages: { value: ["common", "elvish"] } } });
+    expect(gains(traits([]), traits(["cold"]))).toEqual(["stored::dr cold"]);
+    const line = JSON.stringify(["ring", "e", DR, "fire"]);
+    const r = ring([effect("e", DR, "fire")]);
+    expect(gains(summary([r]), summary([r], {}, { ...derived, applied: [line] }))).toEqual(["applied:ring:e"]);
+    expect(gains(summary([r], {}, { ...derived, applied: [line] }), summary([r], {}, { ...derived, applied: [line] }))).toEqual([]);
   });
 });

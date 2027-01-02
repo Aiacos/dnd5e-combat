@@ -7,15 +7,12 @@
 
 import { MODULE_ID } from "../../constants.mjs";
 import { needsCheck } from "../../core/engine/requests.mjs";
-import { timedWait, inLine } from "../table/dialogs.mjs";
+import { answerWaitMs, timedWait, inLine } from "../table/dialogs.mjs";
 import { whileAwaiting } from "../table/awaiting.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { lateAnswer, queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 
 export const CHOICE_QUERY = `${MODULE_ID}.choice`;
-
-/** Time left to the player; beyond it, the GM chooses. */
-const CHOICE_TIMEOUT = 20000;   // beyond the window's delay (adapter/table/dialogs.mjs)
 
 /** §137: a question with no timeout (a choice made once, when a feat is gained) — the request waits for the player until then. */
 const UNTIMED_TIMEOUT = 600000;
@@ -32,9 +29,10 @@ const LIST_ABOVE = 6;
  *   HTML), `icon` (title icon), `classes`: the dressing of a question that must be recognised at a glance (§282). `tiles` (§572):
  *   one button per option whatever their number, never the dropdown — the Heroic Inspiration dice wrap onto several rows instead. `title`: the
  *   window's whole title, for a question that is about no item (a die added to a search).
- * @returns {Promise<{id: string}|null>}  null if the window is closed without choosing.
+ * @returns {Promise<{id: string}|null>}  null if the window is closed without choosing, or answered once the asking side gave up.
  */
-export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[], tiles=false, title=null }, { user=null }={}) {
+export async function handleChoiceQuery({ actor: actorUuid, item, prompt, options, untimed=false, seconds=null, front=false, heading=null, icon=null, classes=[], tiles=false, title=null }, { user=null, timeout=null }={}) {
+  const late = lateAnswer(timeout);
   // §472: from a player, no header or dressing (reserved for engine questions asked by the GM); Foundry sanitizes the window.
   if ( needsCheck(user) ) {
     heading = null;
@@ -69,7 +67,7 @@ export async function handleChoiceQuery({ actor: actorUuid, item, prompt, option
   const picked = untimed ? await inLine(() => whileAwaiting(actor, "choice", () => foundry.applications.api.DialogV2.wait({ ...config, rejectClose: false })))
     : await timedWait(config, { fallback: "pick0", front, awaiting: { actor, kind: "choice" }, ...(Number(seconds) > 0 ? { seconds: Number(seconds) } : {}) });
   const option = options[Number(String(picked ?? "").replace("pick", ""))];
-  return picked?.startsWith?.("pick") && option ? { id: option.id } : null;
+  return picked?.startsWith?.("pick") && option && !late(title ?? item) ? { id: option.id } : null;
 }
 
 /**
@@ -84,7 +82,7 @@ export async function askChoice(actor, payload) {
   let answer = null;
   if ( userId === game.user.id ) return handleChoiceQuery(payload);
   if ( userId ) {
-    const timeout = payload.untimed ? UNTIMED_TIMEOUT : (Number(payload.seconds) > 0 ? (Number(payload.seconds) + 15) * 1000 : CHOICE_TIMEOUT);
+    const timeout = payload.untimed ? UNTIMED_TIMEOUT : answerWaitMs(Number(payload.seconds) > 0 ? Number(payload.seconds) : undefined);
     try { answer = await queryPlayer(game.users.get(userId), CHOICE_QUERY, payload, { timeout, actor, label: waitLabel("Choix", { item: payload.item ?? "" }) }); }
     catch(err) { console.warn(`${MODULE_ID} | choice for ${actor.name}: no answer from the player`, err); }
     // §137: a question with no delay stays with the player — closed without choosing, the GM is not consulted in their place.

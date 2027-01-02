@@ -27,14 +27,15 @@ const handled = new Set();
 
 async function onResolution(resolution) {
   if ( (resolution?.step !== STEPS.DONE) || handled.has(resolution.origin) ) return;
-  const activity = fromUuidSync(resolution.activity ?? "", { strict: false });
+  const usage = game.messages.get(resolution.origin);
+  // §888: a last scroll is deleted by its own use — dnd5e keeps a copy of it in the card of that use.
+  const activity = fromUuidSync(resolution.activity ?? "", { strict: false }) ?? usage?.getAssociatedActivity?.() ?? null;
   const item = activity?.item;
   const orders = item ? contentOf(item).entry?.orders : null;
   if ( !orders?.length ) return;
   handled.add(resolution.origin);
   const failed = (resolution.targets ?? []).filter(t => t.save && !t.save.success);
   if ( !failed.length ) return;
-  const usage = game.messages.get(resolution.origin);
   let order = usage?.getFlag(MODULE_ID, "order");
   if ( !orders.includes(order) ) {
     const caster = activity.actor;

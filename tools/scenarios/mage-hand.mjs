@@ -58,19 +58,22 @@ export default {
     const dir = (home.x + (11 * grid) <= rect.x + rect.w) ? 1 : -1;
     const down = (home.y + (9 * grid) <= rect.y + rect.h) ? 1 : -1;
     const at = n => ({ x: home.x + (dir * n * grid), y: home.y });
-    const place = async (n, { item = spell, dx = 0 } = {}) => {
+    /** `then(id)`: the wait for the state read next; without it a fixed pause (a hand that must NOT vanish). */
+    const place = async (n, { item = spell, dx = 0, then = null } = {}) => {
       const r = await gm(PLACE, { caster: mage.id, item, x: at(n).x + (dx * grid), y: at(n).y });
-      await pause(2500);
+      if ( then && r?.id ) await then(r.id); else await pause(2500);
       if ( r?.error ) ctx.log(`placement: ${r.error}`);
       return r?.id ?? null;
     };
     const live = async id => (await ctx.liveTokens()).some(t => t.id === id);
+    const gone = id => ctx.until("the hand gone", async () => !(await live(id)));
+    const set = () => ctx.quiet("the hand placed");
     const pos = async id => { const { data } = await ctx.call("get-scene-object", { type: "Token", objectId: id }); return { x: data.x, y: data.y }; };
-    const displace = async (id, n) => {
+    const displace = async (id, n, then = null) => {
       await gm(`const t = canvas.scene.tokens.get(args.id);
         await t.move([{ x: args.x, y: args.y, elevation: t._source.elevation, action: "displace" }], { constrainOptions: { ignoreWalls: true, ignoreCost: true } });
         return true;`, { id, ...at(n) });
-      await pause(2000);
+      if ( then ) await then(); else await pause(2000);
     };
 
     // 1. Floating.
@@ -82,41 +85,41 @@ export default {
       `it hovers 5 ft up, Fly 30 ft, not Falling (${JSON.stringify(f)})`);
 
     // 3 (played here: a hand is on the scene). Cast again.
-    const second = await place(5);
+    const second = await place(5);   // fixed pause: the new hand must NOT vanish
     ctx.expect(!(await live(first)) && (await live(second)), "cast again: the new hand replaces the old one");
 
     // 2. Range: the hand is 25 ft away.
     await displace(mage.id, -1);
     ctx.expect(await live(second), "the Magicien pushed 5 ft away: exactly 30 ft, the hand stays");
-    await displace(mage.id, -2);
+    await displace(mage.id, -2, () => gone(second));
     ctx.expect(!(await live(second)), "pushed 5 ft farther: 35 ft, the hand vanishes");
-    await displace(mage.id, 0);
-    const third = await place(5);
+    await displace(mage.id, 0, () => ctx.quiet("the Magicien back"));
+    const third = await place(5, { then: set });
     await displace(third, 6);
     ctx.expect(await live(third), "the hand itself displaced to 30 ft stays");
-    await displace(third, 7);
+    await displace(third, 7, () => gone(third));
     ctx.expect(!(await live(third)), "displaced to 35 ft, it vanishes");
-    const far = await place(8);
+    const far = await place(8, { then: gone });
     ctx.expect(!!far && !(await live(far)), "placed 40 ft away, it vanishes at once");
 
     // Tiny token on the right half of a square: still that square.
     const halfIn = await place(6, { dx: 0.5 });
     ctx.expect(!!halfIn && (await live(halfIn)), "on the far half of the square 30 ft away, it stays");
-    const halfOut = await place(7, { dx: 0.5 });
+    const halfOut = await place(7, { dx: 0.5, then: gone });
     ctx.expect(!!halfOut && !(await live(halfOut)), "on the half of the square 35 ft away, it vanishes");
     // The same spell from a second item.
     const twin = await gm(`const a = canvas.scene.tokens.get(args.id).actor; const d = a.items.get(args.item).toObject(); delete d._id;
       const [i] = await a.createEmbeddedDocuments("Item", [d]); return i.id;`, { id: mage.id, item: spell });
     ctx.restore(() => gm(`await canvas.scene.tokens.get(args.id)?.actor.items.get(args.item)?.delete(); return true;`, { id: mage.id, item: twin }));
-    const own = await place(2);
-    const fromTwin = await place(3, { item: twin });
+    const own = await place(2, { then: set });
+    const fromTwin = await place(3, { item: twin });   // fixed pause: the new hand must NOT vanish
     ctx.expect(!(await live(own)) && (await live(fromTwin)), "cast from a second item of the same spell: one hand only");
 
     // 4. In combat.
     const state = async () => { const s = await ctx.combat(); return s.combat ?? s.combats?.[0] ?? s; };
     const current = async () => { const c = await state(); return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId; };
     const turnOf = async t => {
-      for ( let i = 0; (i < 4) && ((await current()) !== t.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+      for ( let i = 0; (i < 4) && ((await current()) !== t.id); i++ ) { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await ctx.quiet("a turn passed"); }
       return (await current()) === t.id;
     };
     const budget = async () => { const b = await ctx.engine("budget", { tokenId: mage.id }); return { action: b?.action, bonus: b?.bonus }; };
@@ -146,7 +149,7 @@ export default {
       await ctx.call("set-initiative", { combatId: ctx.ownCombat, combatantId: c.id, value: 20 - (10 * i) });
     }
     if ( !ctx.expect(await turnOf(mage), "combat: the Magicien's turn") ) return;
-    let hand = await place(3);
+    let hand = await place(3, { then: set });
     const b0 = await budget();
     const went = await move(hand, 8);
     const b1 = await budget();
@@ -201,7 +204,7 @@ export default {
     const there = id => gm(`return game.scenes.get(args.s).tokens.has(args.id);`, { s: sceneId, id });
     const copyThere = async () => {
       const id = await gm(`const [h] = await game.scenes.get(args.s).createEmbeddedDocuments("Token", [args.copy]); return h.id;`, { s: sceneId, copy: other.copy });
-      await pause(2500);
+      await pause(2500);   // fixed: this hand must NOT vanish
       return id;
     };
     await elsewhere(600);
@@ -209,13 +212,13 @@ export default {
     ctx.expect(await live(hand), "his token moved on a scene that is not the active one: the hand beside him stays");
     const h1 = await copyThere();
     ctx.expect((await there(h1)) && !(await live(hand)), "a hand on the other scene, in range of his token there; the older one is replaced");
-    await displace(mage.id, -1);
+    await displace(mage.id, -1, () => ctx.until("the hand on the other scene gone", async () => !(await there(h1))));
     ctx.expect(!(await there(h1)), "he moves on the active scene: the hand left on the other one vanishes");
-    await displace(mage.id, 0);
+    await displace(mage.id, 0, () => ctx.quiet("the Magicien back"));
     const h2 = await copyThere();
     const stayed = await there(h2);
     await gm(`await game.scenes.get(args.s).tokens.get(args.m).delete(); return true;`, { s: sceneId, m: other.mage });
-    await pause(2500);
+    await ctx.until("the hand on the other scene gone", async () => !(await there(h2)));
     ctx.expect(stayed && !(await there(h2)), "his token leaves that scene: the hand there vanishes");
   }
 };

@@ -8,9 +8,10 @@ import { holdsGroundPress } from "../core/movement/ground-click.mjs";
 import { clickThrows } from "../core/attack/attack.mjs";
 import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { positionOf, distanceBetween, canBeThrown } from "../adapter/turn/turn.mjs";
+import { positionOf, canBeThrown } from "../adapter/turn/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
-import { movementCap, reachCells, basicAttack, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
+import { teleportReadout } from "../core/movement/movement.mjs";
+import { movementCap, reachCells, basicAttack, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, teleportRange, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
 import { leapProblem } from "../runtime/spells/projectiles.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
@@ -43,6 +44,7 @@ import { opensPlaceMenuWithoutToken, opensTokenMenuWithoutToken } from "../core/
 import { hasHudColumn } from "./menu-hud-column.mjs";
 import { claimedByNeighbour } from "./click-claim.mjs";
 import { clickAttackTarget, hoverStrike } from "./click-attack.mjs";
+import { endDeafHover } from "./stale-hover.mjs";
 
 /** #460, MNU-32: one's own token opens its menu when it has an entry, or, with « Menu only with Shift », for the HUD column alone. */
 const ownMenu = token => hasSelfMenu(token) || (rightClickToFoundry() && hasHudColumn(token));
@@ -163,7 +165,15 @@ export function onPointerDown(event) {
   const tp = currentTeleport();
   if ( tp && corePlanning() && (event.button === 0) && onBoard(event) && (hoveredToken()?.id !== tp.token.id) ) {
     down = null;
+    clearPreview();   // #548: the distance read at the cursor goes with the choice, without waiting for the mouse to move
     teleportClick(scenePoint(event));
+    return;
+  }
+  // §884: a right click gives the jump up, like Escape and like every other aim (the core's planning ignores it). A right drag still
+  // pans the map, and a token being dragged to its destination is the core's.
+  if ( tp && corePlanning() && (event.button === 2) && onBoard(event) && !(event.buttons & 1) ) {
+    down = { x: event.clientX, y: event.clientY, button: 2, jump: true };
+    if ( hoveredToken() ) swallow(event);   // no Token HUD under the jump given up
     return;
   }
   if ( corePlanning() || placing ) { down = null; return; }
@@ -217,7 +227,13 @@ export function onPointerUp(event) {
   const start = down;
   down = null;
   dropHeldPress();
-  if ( corePlanning() || placing ) return;
+  if ( start?.jump && (event.button === 2) && corePlanning() && currentTeleport()
+    && (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= CLICK_SLOP_PX) ) {
+    canvas.tokens._cancelMovementPlanning();
+    clearPreview();
+    return ui.notifications.info(loc("Visee.Annulee"));
+  }
+  if ( corePlanning() || placing || start?.jump ) return;
   if ( !start || (start.button !== event.button) || !onBoard(event) ) return;
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > CLICK_SLOP_PX ) return;   // it was a drag
   // A long press is the core's ping (500 ms): it is not a movement order.
@@ -658,17 +674,28 @@ export function startRecall(token) {
   markTargeting();
 }
 
-/** §16.29: while choosing a teleportation's destination (core), the range is read at the cursor. */
+/** Is a teleportation with a range being aimed on this client (the core's planning)? */
+const aimedJump = () => { const tp = currentTeleport(); return (tp && corePlanning() && tp.token?.parent && (tp.limit !== null)) ? tp : null; };
+
+/**
+ * §16.29: while choosing a teleportation's destination (core), the range is read at the cursor. #548: and the distance to the hovered
+ * space, by the measure of the refusal (`teleportRange`) — "25 ft", then "35 ft — out of range (30 ft)". A distance is hidden from
+ * nobody: it shows whatever the hit-chance setting.
+ */
 function teleportHover(event) {
-  const tp = currentTeleport();
-  if ( !tp || !corePlanning() || !tp.token?.parent || (tp.limit === null) ) return false;
+  const tp = aimedJump();
+  if ( !tp ) return false;
   const grid = tp.token.parent.grid;
   const cell = cellUnder(tp.token, scenePoint(event));
   const at = grid.getTopLeftPoint(cell);
-  const far = distanceBetween(tp.token, tp.token, { posB: { x: at.x, y: at.y } }).value > tp.limit + 1e-6;
-  setCursor(far ? "outOfRange" : null);
-  if ( far ) showBadge(event, loc("Retour.HorsDePortee"));
-  else hideHitChance();
+  const range = teleportRange(tp, at);
+  setCursor(range.far ? "outOfRange" : null);
+  lastHoverKey = null;   // the hover that follows the aim starts afresh, also when the mouse has not left its square
+  hideHitChance();   // with the aiming line of the hover before
+  // An arrival bounded by something else than a distance from the creature (« within 5 feet of one of the targets »): nothing to read.
+  if ( !Number.isFinite(tp.limit) ) return true;
+  const read = { ...teleportReadout(range, tp.limit), units: grid.units };
+  showBadge(event, loc(range.far ? "Teleport.DistanceHorsPortee" : "Teleport.Distance", read), { always: true, tone: range.far ? "poor" : null });
   return true;
 }
 
@@ -780,9 +807,10 @@ export const onPointerMove = foundry.utils.throttle(event => {
 
 /** Alt or Ctrl pressed or released without moving the mouse: the displayed chance follows (after Foundry has noted the key). */
 export let lastPointer = null;
-/** The last mouse movement, to replay the hover when a key changes (`onModifierKey`). */
+/** The last mouse movement, to replay the hover when a key changes (`onModifierKey`); and no hover left behind by a placement (#532). */
 export function trackPointer(event) {
   lastPointer = event;
+  if ( onBoard(event) ) endDeafHover(canvas.tokens, event);
 }
 
 /**
@@ -811,6 +839,7 @@ export function onKeyDown(event) {
   // §16.33: Enter casts a group spell with the creatures already chosen ("up to five creatures").
   if ( (event.key === "Enter") && (picking?.group || picking?.unique) && picking.picks.length ) { swallow(event); return finishGroup(); }
   if ( event.key !== "Escape" ) return;
+  if ( aimedJump() ) clearPreview();   // #548: Escape is the core's; the distance read at the cursor goes with the jump
   if ( menu ) { closeMenu(); swallow(event); }
   else if ( aimingByClick() ) {   // an area being placed: Esc belongs to the core
     cancelAiming();

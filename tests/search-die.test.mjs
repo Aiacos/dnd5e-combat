@@ -17,7 +17,7 @@ vi.mock("../module/scripts/adapter/content/content.mjs", () => ({ contentOf: ite
 vi.mock("../module/scripts/adapter/engine/triggers.mjs", () => ({ wornOrNotEquipment: item => item.worn !== false }));
 vi.mock("../module/scripts/adapter/engine/choices.mjs", () => ({ handleChoiceQuery: async p => { windows.push(p); return state.answer ? { id: state.answer } : null; } }));
 vi.mock("../module/scripts/adapter/spells/concentration.mjs", () => ({ rollerFor: () => state.roller }));
-vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({ combatWindowSeconds: () => 10, windowsUnlimited: () => false }));
+vi.mock("../module/scripts/adapter/table/dialogs.mjs", () => ({ answerWaitMs: s => s * 1000, combatWindowSeconds: () => 10, windowsUnlimited: () => false }));
 vi.mock("../module/scripts/adapter/table/player-wait.mjs", () => ({ queryPlayer: async (...args) => state.query(...args), waitLabel: k => k }));
 vi.mock("../module/scripts/runtime/rolls/skill-aid.mjs", () => ({ requestSkillAid: async r => { asked.push(r); return state.granted; } }));
 vi.mock("../module/scripts/runtime/shared.mjs", () => {

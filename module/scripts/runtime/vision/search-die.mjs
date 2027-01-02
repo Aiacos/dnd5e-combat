@@ -13,7 +13,7 @@ import { heroicMode, spendHeroic } from "../../adapter/rolls/heroic.mjs";
 import { spendReaction, destroyWhenSpent } from "../../adapter/characters/inspiration.mjs";
 import { handleChoiceQuery } from "../../adapter/engine/choices.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
-import { combatWindowSeconds, windowsUnlimited } from "../../adapter/table/dialogs.mjs";
+import { answerWaitMs, combatWindowSeconds, windowsUnlimited } from "../../adapter/table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
 import { requestSkillAid } from "../rolls/skill-aid.mjs";
 import { esc, loc, locEsc, log, logQuiet, notice, say, tokenOfActor } from "../shared.mjs";
@@ -40,7 +40,7 @@ function askedUser(actor) {
 }
 
 /** On the client of whoever plays the searcher: the window, when there is something to spend. The list is read here, never received. */
-async function handleSearchDieQuery({ actor: uuid }={}) {
+async function handleSearchDieQuery({ actor: uuid }={}, { timeout=null }={}) {
   const actor = await fromUuid(uuid);
   if ( !actor?.isOwner ) return null;
   const options = offered(actor);
@@ -51,7 +51,7 @@ async function handleSearchDieQuery({ actor: uuid }={}) {
     options: [{ id: "no", label: loc("FouilleDe.Sans"), icon: "fa-solid fa-magnifying-glass" },
       ...options.map(o => ({ id: o.id, label: optionLabel(o), icon: "fa-solid fa-dice-d20" }))],
     ...(windowsUnlimited() ? {} : { seconds: seconds() })
-  });
+  }, { timeout });
 }
 
 /** Pays for an item's option as `offerRollBonus` does; false when dnd5e refused. */
@@ -107,7 +107,7 @@ export async function askSearchDie(actor) {
   let answer = null;
   if ( !userId ) answer = await handleSearchDieQuery({ actor: actor.uuid });
   else {
-    try { answer = await queryPlayer(game.users.get(userId), SEARCH_DIE_QUERY, { actor: actor.uuid }, { timeout: (seconds() + 15) * 1000, actor, label: waitLabel("Fouille") }); }
+    try { answer = await queryPlayer(game.users.get(userId), SEARCH_DIE_QUERY, { actor: actor.uuid }, { timeout: answerWaitMs(seconds()), actor, label: waitLabel("Fouille") }); }
     catch(err) { console.warn(`${MODULE_ID} | search die for ${actor.name}: no answer from the player`, err); }
   }
   // Read again: it may have been spent elsewhere while the window was open.

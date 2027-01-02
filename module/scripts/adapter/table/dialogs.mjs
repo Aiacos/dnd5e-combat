@@ -187,8 +187,8 @@ export function timedWait(config, { fallback=null, seconds=null, front=false, aw
 const lineCapMs = () => (windowsUnlimited() ? 30000 : (combatWindowSeconds() + 3) * 1000);
 export const inLine = createWindowLine({ capMs: lineCapMs });
 
-/** How long to wait for another client's answer to a combat window, at the window delay in force. */
-export const answerWaitMs = () => questionWaitMs({ seconds: combatWindowSeconds(), capMs: lineCapMs() });
+/** How long to wait for another client's answer to a combat window, at the window delay in force; `seconds`: a window with a delay of its own. */
+export const answerWaitMs = (seconds=combatWindowSeconds()) => questionWaitMs({ seconds, capMs: lineCapMs() });
 
 /** The countdown bar of a timed window (styles: `.dnd5e-combat-countdown`). */
 const countdownMarkup = left => `<div class="dnd5e-combat-countdown" data-level="high">

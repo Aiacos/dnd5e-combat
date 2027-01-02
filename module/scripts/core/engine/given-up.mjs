@@ -29,10 +29,11 @@ export function summonOutcome({ summons=false, placed=null, notChosen=false, car
  * @param {boolean} use.onScene  The caster's token is on the scene shown.
  * @param {boolean} use.card     The card of the use still exists.
  * @param {string} use.type      The activity's type.
+ * @param {boolean} [use.first]  §884: the rest of the activity follows the arrival (`teleport.targets`): given up, nothing happened.
  * @returns {"erase"|"applied"}
  */
-export function teleportOutcome({ done=false, onScene=false, card=false, type="" }={}) {
-  return (!done && onScene && card && TELEPORT_ONLY.has(type)) ? "erase" : "applied";
+export function teleportOutcome({ done=false, onScene=false, card=false, type="", first=false }={}) {
+  return (!done && onScene && card && (first || TELEPORT_ONLY.has(type))) ? "erase" : "applied";
 }
 
 /**
@@ -45,10 +46,12 @@ export function teleportOutcome({ done=false, onScene=false, card=false, type=""
  * @param {boolean} win.pending  The use has a card with no die yet.
  * @param {boolean} win.chained  That card is one the engine chained itself for a use already applied (the next ray of a spell).
  * @param {boolean} win.vanilla  The use was made « without DAS »: dnd5e's alone.
- * @returns {"erase"|"applied"|"ignore"}
+ * @param {boolean} win.paid     Nothing is rolled, but its cost in Hit Points is due (TRN-171): the use stands, and its user is told why.
+ * @returns {"erase"|"applied"|"paid"|"ignore"}
  */
-export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false, chained=false, vanilla=false }={}) {
+export function closedRollWindow({ action=false, engine=false, rolled=false, byDelay=false, pending=false, chained=false, vanilla=false, paid=false }={}) {
   if ( !action || engine || rolled || vanilla ) return "ignore";
+  if ( paid && !byDelay && !chained ) return "paid";
   return (byDelay || !pending || chained) ? "applied" : "erase";
 }
 
@@ -60,10 +63,11 @@ export function closedRollWindow({ action=false, engine=false, rolled=false, byD
  * @param {boolean} use.noted      This screen noted the use as applied (a die rolled here, an area placed).
  * @param {boolean} use.rollInChat A roll attached to the card is in the chat.
  * @param {object|null} use.resolution  The engine's record on the card, if any.
+ * @param {boolean} use.costPaid   Its cost in Hit Points is due or paid (TRN-171): what it took is never given back, so the use stands.
  * @returns {boolean}
  */
-export function nothingRolledYet({ noted=false, rollInChat=false, resolution=null }={}) {
-  if ( noted || rollInChat ) return false;
+export function nothingRolledYet({ noted=false, rollInChat=false, resolution=null, costPaid=false }={}) {
+  if ( noted || rollInChat || costPaid ) return false;
   if ( !resolution ) return true;
   return !resolution.attack && !resolution.damageRoll && !resolution.targets?.some(t => t.save && (t.save.total !== null));
 }

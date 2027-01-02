@@ -14,6 +14,7 @@ import { contentOf, identifierOf } from "../adapter/content/content.mjs";
 import { leapOf, rolledDouble, evalRuleFormula } from "../adapter/spells/projectiles.mjs";
 import { teleportSelf, selfTeleportOf } from "../runtime/engine/actions.mjs";
 import { teleportOrGiveUp } from "../runtime/engine/given-up.mjs";
+import { afterJump } from "./teleport-arrival.mjs";
 import { masteryOf, cleaveCandidates, cleaveSpent } from "../adapter/attack/mastery.mjs";
 import { originItemOf } from "../adapter/engine/facts.mjs";
 import { forgetInFlight } from "../adapter/engine/show-targets.mjs";
@@ -234,7 +235,8 @@ export function onPostUseActivity(activity, usageConfig, results) {
   if ( !results || !setting("teleportPlanning") || !selfTeleportOf(activity) || selfTeleportOf(activity).after ) return;
   if ( usageConfig?.subsequentActions === false ) return;   // a caller that chains by itself (connector, scenarios)
   // #532: aiming given up, the use is erased when the teleportation was all it did.
-  teleportOrGiveUp(activity, results.message ?? null).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
+  // §884: arrived, what the feature leaves to choose near the new space (a target, a place for its area).
+  teleportOrGiveUp(activity, results.message ?? null).then(done => done ? afterJump(activity, results.message ?? null) : null).catch(err => console.error(`${MODULE_ID} | teleportation`, err));
 }
 
 /**

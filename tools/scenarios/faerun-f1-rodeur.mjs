@@ -104,14 +104,19 @@ export default {
     const current = async () => { const s = await ctx.combat(); const c = s.combat ?? s.combats?.[0] ?? s; return c.combatants?.find(x => x.id === c.currentCombatantId)?.tokenId ?? null; };
     const startCombat = async list => {
       await ctx.startCombat(list);
-      await pause(1500);
-      const cb = await ctx.combat(); const live = cb.combat ?? cb.combats?.[0] ?? cb;
+      const live = await ctx.until("every combatant in the combat", async () => {
+        const cb = await ctx.combat(); const c = cb.combat ?? cb.combats?.[0] ?? cb;
+        return list.every(t => c.combatants?.some(x => x.tokenId === t.id)) && c;
+      });
+      await ctx.quiet("the combat started");
       let n = 50;
       for ( const t of list ) { await ctx.call("set-initiative", { combatantId: live.combatants.find(x => x.tokenId === t.id).id, value: n, combatId: ctx.ownCombat }); n -= 5; }
-      for ( let i = 0; (i < list.length + 1) && ((await current()) !== list[0].id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1500); }
+      for ( let i = 0; (i < list.length + 1) && ((await current()) !== list[0].id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await ctx.quiet("back to the first turn"); }
     };
     const endCombat = async () => { if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {}); ctx.ownCombat = null; };
+    // The turn where an absence is checked, or a condition that must stay: a fixed pause. A turn only passed: until its follow-ups are written.
     const nextTurn = async () => { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await pause(2500); };
+    const passTurn = async () => { await ctx.call("next-turn", { combatId: ctx.ownCombat }); await ctx.quiet("a turn passed"); };
     const dmgOf = id => page("return game.messages.get(args.id)?.rolls.map(r => ({ formula: r.formula.replace(/\\s+/g, ''), total: r.total, type: r.options?.type ?? r.options?.types?.[0] ?? null })) ?? [];", { id });
 
     // ---- Frigid Explorer -------------------------------------------------------------------------------------------------
@@ -138,7 +143,7 @@ export default {
           await pause(400);
         }
         await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-        await pause(2500);
+        await ctx.quiet("the hit and its follow-ups");
         await closeMastery();
         const msgs = await ctx.messagesSince(since);
         const dmg = msgs.find(m => m.type === "damage");
@@ -161,7 +166,7 @@ export default {
     ctx.expect(!!again && !again.rolls.some(x => x.type === "cold"), `second hit on the same target in the same turn: no bonus (${again?.rolls?.map(x => x.formula).join(" | ")})`);
     const other = await hitWith(zombie, { heal: false });
     ctx.expect(!!other && other.rolls.some(x => /^1d4/.test(x.formula)), `another target in the same turn: the bonus is there (${other?.rolls?.map(x => x.formula).join(" | ")})`);
-    for ( let i = 0; (i < 3); i++ ) await nextTurn();
+    for ( let i = 0; (i < 3); i++ ) await passTurn();
     ctx.expect((await current()) === ranger.id, "combat: the Rôdeur's next turn");
     const next = await hitWith(bandit, { heal: false });
     ctx.expect(!!next && next.rolls.some(x => x.type === "cold"), `on the next turn: the bonus is back on the Bandit (${next?.rolls?.map(x => x.formula).join(" | ")})`);
@@ -169,7 +174,7 @@ export default {
     // Ranger 11: 1d6.
     await setLevel(11);
     await pause(500);
-    for ( let i = 0; (i < 3); i++ ) await nextTurn();
+    for ( let i = 0; (i < 3); i++ ) await passTurn();
     const eleven = await hitWith(zombie, { heal: false });
     ctx.expect(!!eleven && eleven.rolls.some(x => /^1d6/.test(x.formula) && x.type === "cold"), `Rôdeur 11: 1d6 cold (${eleven?.rolls?.map(x => `${x.formula} ${x.type}`).join(" | ")})`);
     await setLevel(3);
@@ -181,7 +186,7 @@ export default {
       await pause(800);
       return lentSpell;
     };
-    for ( let i = 0; (i < 3); i++ ) await nextTurn();
+    for ( let i = 0; (i < 3); i++ ) await passTurn();
     const frost = await spellOn(SPELL("phbsplRayofFrost"), "class:ranger");
     const frostRes = await hitWith(bandit, { item: frost, kind: "attack", dice: HIGH(6), heal: true });
     ctx.log(`Rayon de givre (Ranger spell): ${JSON.stringify(frostRes?.rolls)}; HP lost ${frostRes?.lost}`);
@@ -204,15 +209,17 @@ export default {
     // Frozen Haunt (identifier `frozen-haunt` of the closed list): its Frozen Soul damage activity is a rider of the self-enchant activity
     // Adopt Form (dnd5e hides the rider original, `isHidden`). Adopt Form first, then the rider COPY it creates, on the cold-resistant Bandit.
     const haunt = (await lend(ctx, ranger, HOF("hofWiwFrozenHaun"))).itemId;
-    await pause(1500);
+    await ctx.quiet("the feature lent");
     const adopt = await page(`const item = canvas.tokens.get(args.t).actor.items.get(args.i);
       const act = item.system.activities.find(a => a.type === "enchant");
       const used = await act.use({ enchantmentProfile: act.effects[0]._id, "${MODULE_ID}": { confirmed: true, autoReact: "none" } }, { configure: false }, {});
       return { used: !!used, profile: act.effects[0]._id };`, { t: ranger.id, i: haunt });
-    await pause(3500);
-    const copy = await page(`const item = canvas.tokens.get(args.t).actor.items.get(args.i);
+    const copies = () => page(`const item = canvas.tokens.get(args.t).actor.items.get(args.i);
       return item.system.activities.filter(a => (a.type === "damage") && (a.flags?.dnd5e?.dependentOn === args.p)).map(a => ({ id: a.id, name: a.name, hidden: !!a.isHidden }));`,
     { t: ranger.id, i: haunt, p: adopt.profile });
+    await ctx.until("Adopt Form's copy of the Frozen Soul activity", async () => (await copies()).length);
+    await ctx.quiet("Adopt Form's follow-ups");
+    const copy = await copies();
     ctx.log(`Hantise gelée: Adopter la forme ${JSON.stringify(adopt)}; copy of the activity: ${JSON.stringify(copy)}`);
     ctx.expect(adopt.used && copy.length === 1, `Adopt Form is used and creates one copy of the Frozen Soul activity (${JSON.stringify(copy)})`);
     if ( copy.length === 1 ) {
@@ -225,7 +232,7 @@ export default {
         const u = await ctx.use({ tokenId: ranger.id, itemId: haunt, activityId: copy[0].id, activityType: "damage", consume: false, rollDamage: true,
           targetTokenIds: [bandit.id], area: { shape: "circle", x: rpos.x + (grid / 2), y: rpos.y + (grid / 2), radius: 3 * grid } });
         await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-        await pause(2500);
+        await ctx.quiet("Frozen Soul's damage and its follow-ups");
         const seen = await ctx.messagesSince(since);
         ctx.log(`Frozen Soul use: ${JSON.stringify({ messages: seen.map(m => m.type), bandit: await ctx.hp(bandit), before })}`);
         const dmg = seen.find(m => m.type === "damage");
@@ -253,22 +260,25 @@ export default {
     const soul = (await lend(ctx, ranger, HOF("hofWiwFortifying"))).itemId;
     const terrify = (await lend(ctx, mage, HOF("hofSotStrikeFear"))).itemId;
     const charm = (await lend(ctx, mage, SPELL("phbsplCharmPerso"), { system: { method: "atwill" } })).itemId;
-    await pause(1500);
-    /** The Bolster activity on `targets` (the dice forced high), its card rolled so that the effect is placed. */
-    const bolster = async (targets, face=20) => {
+    await ctx.quiet("the features lent");
+    /**
+     * The Bolster activity on `targets` (the dice forced high), its card rolled so that the effect is placed. `absence`: the caller also
+     * checks who must NOT carry it (a fixed pause).
+     */
+    const bolster = async (targets, face=20, { absence=false }={}) => {
       await ctx.engine("rigD20", { sequence: Array(3).fill(face) });
       const sinceHeal = await ctx.lastMessageId();
       const u = await ctx.use({ tokenId: ranger.id, itemId: soul, activityType: "heal", consume: false, targetTokenIds: targets.map(t => t.id) });
-      await pause(1500);
+      await ctx.quiet("the Bolster card posted");
       await ctx.engine("rollCard", { messageId: u.usageMessageId }).catch(() => {});
       await ctx.settle(u.usageMessageId, { timeoutMs: 30000 }).catch(() => null);
-      await pause(2500);
+      if ( absence ) await pause(2500); else await ctx.quiet("the healing and its effect");
       const heals = (await ctx.messagesSince(sinceHeal)).flatMap(m => m.rolls ?? []).filter(r => /^1d10\+/.test(String(r.formula).replace(/\s+/g, "")));
       lastHeal = heals[0] ? { formula: String(heals[0].formula).replace(/\s+/g, ""), total: heals[0].total } : null;
     };
     let lastHeal = null;
     await setHp(cleric, 5);
-    await bolster([cleric, ranger]);
+    await bolster([cleric, ranger], 20, { absence: true });
     const effectOf = t => page(`return canvas.tokens.get(args.t).actor.effects.filter(e => String(e.origin ?? "").endsWith(".Activity.IcnQnbtJHWyU9O0I")).map(e => ({ name: e.name, change: e.system?.changes?.map(c => c.key) ?? [] }));`, { t: t.id });
     const onCleric = await effectOf(cleric);
     ctx.log(`Âme fortifiante, effect on the Clerc: ${JSON.stringify(onCleric)}`);
@@ -284,7 +294,7 @@ export default {
       await ctx.engine("rigD20", { sequence: dice });
       const u = await ctx.use({ tokenId: mage.id, itemId: item, activityType: "save", consume: false, targetTokenIds: [target.id] });
       const r = await ctx.settle(u.usageMessageId, { timeoutMs: 45000 }).catch(() => null);
-      await pause(2000);
+      await ctx.quiet("the save and its follow-ups");
       const msgs = await ctx.messagesSince(since);
       const save = msgs.find(m => (m.type === "save") && (m.alias === target.name));
       const d20s = save ? await page("return game.messages.get(args.id)?.rolls?.[0]?.dice?.find(d => d.faces === 20)?.number ?? null;", { id: save.id }) : null;
@@ -337,9 +347,9 @@ export default {
     const repeatFor = async (name, who, dice) => {
       const since = await ctx.lastMessageId();
       await ctx.engine("rigD20", { sequence: dice });
-      await nextTurn();
-      await pause(2500);
-      const repeat = (await ctx.messagesSince(since)).find(m => (m.type === "save") && (m.alias === name));
+      await passTurn();
+      const repeat = await ctx.until(`the save repeated by ${name}`, async () => (await ctx.messagesSince(since)).find(m => (m.type === "save") && (m.alias === name)));
+      await ctx.quiet("the repeated save's follow-ups");
       const d20s = repeat ? await page("return game.messages.get(args.id)?.rolls?.[0]?.dice?.find(d => d.faces === 20)?.number ?? null;", { id: repeat.id }) : null;
       const still = await page("return canvas.tokens.get(args.t).actor.statuses.has('frightened');", { t: who.id });
       ctx.log(`end of ${name}'s turn: ${JSON.stringify({ found: !!repeat, d20s, frightened: still })}`);
@@ -421,10 +431,10 @@ export default {
     ctx.expect((await stunned(bandit)).stunned === false, `at the end of the Rôdeur's next turn, the condition ends (${JSON.stringify(await stunned(bandit))})`);
     // The hit in the Rôdeur's own turn: stunned until the end of his NEXT turn, not this one.
     await fresh();
-    for ( let i = 0; (i < 4) && ((await current()) !== ranger.id); i++ ) await nextTurn();
+    for ( let i = 0; (i < 4) && ((await current()) !== ranger.id); i++ ) await passTurn();
     const own = await strike({});
     ctx.expect(!!own.asked && (await stunned(bandit)).stunned === true, "hit during the Rôdeur's own turn: the Bandit is Étourdi");
-    await nextTurn(); await nextTurn(); await nextTurn();
+    await passTurn(); await passTurn(); await nextTurn();
     ctx.expect((await current()) === ranger.id && (await stunned(bandit)).stunned === true, "still so at the start of the Rôdeur's next turn (the end of the turn it was applied on does not count)");
     await nextTurn();
     ctx.expect((await stunned(bandit)).stunned === false, "no longer so at the end of that next turn");
