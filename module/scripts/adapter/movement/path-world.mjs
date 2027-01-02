@@ -407,7 +407,8 @@ export function worldFor(token, { throughDoors=false, knowsLocks=false }={}) {
     try { return [center(cell), ...token.getContainmentTestPoints({ ...token._source, ...grid.getTopLeftPoint(cell) })]; }
     catch { return [center(cell)]; }
   };
-  const ceilingOf = cell => ceilingAt(scene, pointsOf(cell), groundOf(cell)) - (depth * grid.distance);
+  // #547: no ceiling either in the floor the creature is above (`boundsUnder`).
+  const ceilingOf = cell => ceilingAt(scene, pointsOf(cell), Math.max(groundOf(cell), elevationOf(cell))) - (depth * grid.distance);
   // §192 batch 2: on the ceiling, one only walks under a ceiling at the same height (head against it) — no wall needed anymore.
   const onCeiling = !free && isOnCeiling(token);
   const ceilingHolds = cell => !onCeiling || (Math.abs(ceilingOf(cell) - ownElevation) < 1e-6);

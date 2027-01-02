@@ -70,7 +70,10 @@ export async function choosePassengers(token, rule) {
   return chosen.map(t => ({ token: t, dx: t._source.x - from.x, dy: t._source.y - from.y, over: rule.rider === true }));
 }
 
-/** Active GM: places each passenger in contact with the caster who has arrived. */
+/**
+ * Active GM: places each passenger in contact with the caster who has arrived. They teleport too: what stands between the space left and
+ * the caster does not hold them back (#544, `ignoreWalls`: the core stops a `blink` at a wall or a floor).
+ */
 async function handleCarry({ caster, passengers }, { user=null }={}) {
   const casterDoc = fromUuidSync(caster ?? "", { strict: false });
   if ( !casterDoc ) return 0;
@@ -93,14 +96,15 @@ async function handleCarry({ caster, passengers }, { user=null }={}) {
     }
     if ( p.over ) {
       await doc.move([{ x: casterDoc._source.x + p.dx, y: casterDoc._source.y + p.dy, elevation: casterDoc._source.elevation ?? 0, action: "blink", snapped: false }],
-        { constrainOptions: { ignoreTokens: true }, [MODULE_ID]: { cleared: true } });
+        { constrainOptions: { ignoreTokens: true, ignoreWalls: true }, [MODULE_ID]: { cleared: true } });
       log(`${doc.name}: teleported on ${casterDoc.name}`);
       moved++;
       continue;
     }
     const at = dragDestination(doc, casterDoc, { x: casterDoc._source.x + p.dx, y: casterDoc._source.y + p.dy });
     if ( !at ) { log(`${doc.name}: no free space next to ${casterDoc.name}, stays`); continue; }
-    await doc.move([{ x: at.x, y: at.y, elevation: casterDoc._source.elevation ?? 0, action: "blink", snapped: true }], { [MODULE_ID]: { cleared: true } });
+    await doc.move([{ x: at.x, y: at.y, elevation: casterDoc._source.elevation ?? 0, action: "blink", snapped: true }],
+      { constrainOptions: { ignoreWalls: true }, [MODULE_ID]: { cleared: true } });
     notice(doc, { key: "Retour.Teleporte" }, "gain", { all: true });
     log(`${doc.name}: teleported along with ${casterDoc.name}`);
     moved++;

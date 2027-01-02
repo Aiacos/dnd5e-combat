@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1073 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1075 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -561,6 +561,8 @@ la sélection sans rien jouer.
 | `issue-531-enemy-turn-end-reaction` |  |  | a Reaction at the end of an enemy's turn never takes the one of the reactor's new turn |
 | `issue-533-own-damage-player` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
 | `issue-533-own-damage-reaction` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
+| `issue-544-forced-teleport-wall` | Arène des refus |  | a teleport forced behind a wall lands on the chosen space, GM and player |
+| `issue-547-flyer-floor-edge` |  |  | a big flyer keeps its elevation past the edge of a raised floor, GM and player |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
