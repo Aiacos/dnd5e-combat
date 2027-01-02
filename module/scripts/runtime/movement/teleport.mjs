@@ -20,7 +20,8 @@ import { blinkTo, offScene, plannedLanding } from "./teleport-landing.mjs";
 import { loc, notice, log } from "../shared.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { occupiedAt } from "../engine/actions.mjs";
-import { timedWait } from "../../adapter/table/dialogs.mjs";
+import { answerWaitMs, timedWait } from "../../adapter/table/dialogs.mjs";
+import { lateAnswer } from "../../adapter/table/player-wait.mjs";
 import { whileAwaiting } from "../../adapter/table/awaiting.mjs";
 import { antimagicAround, antimagicGlobeAt } from "../../adapter/areas/barriers.mjs";
 import { antimagicRegionAt } from "../../adapter/spells/antimagic.mjs";
@@ -327,6 +328,8 @@ export const NEAR_SPACE_QUERY = `${MODULE_ID}.nearSpace`;
 
 /** Beyond that, the planning closes by itself (the token stays where it is, or the active GM shifts it). */
 const NEAR_SPACE_MS = 30000;
+/** How long the GM waits for a player's space: the question, then the aim. */
+export const nearSpaceWaitMs = () => answerWaitMs() + NEAR_SPACE_MS;
 
 /**
  * §401: Blink — "you return to an unoccupied space of your choice that you can see within 3 m of the space you left". On the
@@ -336,7 +339,10 @@ const NEAR_SPACE_MS = 30000;
  * `travel` (§891): the rule says "teleport up to `distance`" (the ally Reaction), not "a space within": the creature's own displacement counts.
  * @param {{token: string, distance: number, units: string, mustMove?: boolean, item?: string, travel?: boolean}} payload
  */
-export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null, travel=false }) {
+export async function handleNearSpace({ token: uuid, distance, units, mustMove=false, item="", near=null, dry=false, until=null, travel=false }, { timeout=null }={}) {
+  // Asked by another client: the aim ends before it gives up, and a space chosen later moves nothing (it may have placed the token itself).
+  const late = lateAnswer(timeout);
+  if ( timeout ) until ??= Date.now() + timeout;
   const doc = await fromUuid(uuid);
   const object = doc?.object;
   if ( !object ) return null;
@@ -361,9 +367,9 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
       for ( let attempt = 0; attempt < 5; attempt++ ) {
         object.control({ releaseOthers: true });
         let timer = null;
-        // `until` (dry only): the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
+        // `until`: the whole exchange stops at that time (epoch ms), so that the one who asked has not given up before the answer.
         const room = until ? until - Date.now() : Infinity;
-        if ( room <= 0 ) return null;
+        if ( late(item || doc.name) || (room <= 0) ) return null;
         const timeout = new Promise(resolve => { timer = setTimeout(() => { canvas.tokens._cancelMovementPlanning?.(); resolve(null); }, Math.min(NEAR_SPACE_MS, room)); });
         const plan = await Promise.race([object.planMovement({ allowedActions: ["blink"], direct: true, ...(Number.isFinite(limit) ? { maxDistance: limit } : {}), preventDrop: true, constrainOptions: plannedLanding() }), timeout]);
         clearTimeout(timer);
@@ -393,6 +399,7 @@ export async function handleNearSpace({ token: uuid, distance, units, mustMove=f
         if ( lines.length && !(await askAnyway(`${item || doc.name} — ${doc.name}`, [...new Set(lines)], { actor: doc.actor, token: doc, silent: dry })) ) continue;
         // `dry` (the ally Reaction window, runtime/items/ally-reaction.mjs): the space is chosen and checked here, the one who asked moves the token.
         if ( dry ) return { x: to.x, y: to.y, forced: lines.length > 0 };
+        if ( late(item || doc.name) ) return null;
         const travelled = displacementOf(doc, at);
         if ( !(await blinkTo(doc, { x: to.x, y: to.y }, { forced: lines.length > 0 })) ) return null;
         log(`${doc.name}: comes back in the chosen space (${Math.round(travelled * 10) / 10} ${doc.parent.grid.units})`);
