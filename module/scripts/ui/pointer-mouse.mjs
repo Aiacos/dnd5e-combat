@@ -10,7 +10,8 @@ import { typingIn } from "../core/support/typing.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { positionOf, canBeThrown } from "../adapter/turn/turn.mjs";
 import { planPath, previewPath, cellUnder, stairsEntry, stairsDestinations } from "../adapter/movement/movement.mjs";
-import { movementCap, reachCells, basicAttack, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, beyondTeleport, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
+import { teleportReadout } from "../core/movement/movement.mjs";
+import { movementCap, reachCells, basicAttack, moveTo, approaches, contactAction, contactRefusal, planeRefusal, rangeStatus, teleportRange, currentTeleport, teleportClick, dashStrike, dashRefusal, dashPreview, gapCells, tooHighFor } from "../runtime/engine/actions.mjs";
 import { pocketedFamiliar, recallFamiliar, recallRefusal } from "../runtime/summons/familiar.mjs";
 import { leapProblem } from "../runtime/spells/projectiles.mjs";
 import { chainOf, chainLimit, chainOutliers } from "../adapter/spells/chain.mjs";
@@ -164,6 +165,7 @@ export function onPointerDown(event) {
   const tp = currentTeleport();
   if ( tp && corePlanning() && (event.button === 0) && onBoard(event) && (hoveredToken()?.id !== tp.token.id) ) {
     down = null;
+    clearPreview();   // #548: the distance read at the cursor goes with the choice, without waiting for the mouse to move
     teleportClick(scenePoint(event));
     return;
   }
@@ -228,6 +230,7 @@ export function onPointerUp(event) {
   if ( start?.jump && (event.button === 2) && corePlanning() && currentTeleport()
     && (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= CLICK_SLOP_PX) ) {
     canvas.tokens._cancelMovementPlanning();
+    clearPreview();
     return ui.notifications.info(loc("Visee.Annulee"));
   }
   if ( corePlanning() || placing || start?.jump ) return;
@@ -671,17 +674,28 @@ export function startRecall(token) {
   markTargeting();
 }
 
-/** §16.29: while choosing a teleportation's destination (core), the range is read at the cursor. */
+/** Is a teleportation with a range being aimed on this client (the core's planning)? */
+const aimedJump = () => { const tp = currentTeleport(); return (tp && corePlanning() && tp.token?.parent && (tp.limit !== null)) ? tp : null; };
+
+/**
+ * §16.29: while choosing a teleportation's destination (core), the range is read at the cursor. #548: and the distance to the hovered
+ * space, by the measure of the refusal (`teleportRange`) — "25 ft", then "35 ft — out of range (30 ft)". A distance is hidden from
+ * nobody: it shows whatever the hit-chance setting.
+ */
 function teleportHover(event) {
-  const tp = currentTeleport();
-  if ( !tp || !corePlanning() || !tp.token?.parent || (tp.limit === null) ) return false;
+  const tp = aimedJump();
+  if ( !tp ) return false;
   const grid = tp.token.parent.grid;
   const cell = cellUnder(tp.token, scenePoint(event));
   const at = grid.getTopLeftPoint(cell);
-  const far = beyondTeleport(tp, at);
-  setCursor(far ? "outOfRange" : null);
-  if ( far ) showBadge(event, loc("Retour.HorsDePortee"));
-  else hideHitChance();
+  const range = teleportRange(tp, at);
+  setCursor(range.far ? "outOfRange" : null);
+  lastHoverKey = null;   // the hover that follows the aim starts afresh, also when the mouse has not left its square
+  hideHitChance();   // with the aiming line of the hover before
+  // An arrival bounded by something else than a distance from the creature (« within 5 feet of one of the targets »): nothing to read.
+  if ( !Number.isFinite(tp.limit) ) return true;
+  const read = { ...teleportReadout(range, tp.limit), units: grid.units };
+  showBadge(event, loc(range.far ? "Teleport.DistanceHorsPortee" : "Teleport.Distance", read), { always: true, tone: range.far ? "poor" : null });
   return true;
 }
 
@@ -825,6 +839,7 @@ export function onKeyDown(event) {
   // §16.33: Enter casts a group spell with the creatures already chosen ("up to five creatures").
   if ( (event.key === "Enter") && (picking?.group || picking?.unique) && picking.picks.length ) { swallow(event); return finishGroup(); }
   if ( event.key !== "Escape" ) return;
+  if ( aimedJump() ) clearPreview();   // #548: Escape is the core's; the distance read at the cursor goes with the jump
   if ( menu ) { closeMenu(); swallow(event); }
   else if ( aimingByClick() ) {   // an area being placed: Esc belongs to the core
     cancelAiming();

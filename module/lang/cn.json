@@ -977,6 +977,8 @@
   "DND5ECOMBAT.TypeDegats.Titre": "{item} — 伤害类型",
   "DND5ECOMBAT.TypeDegats.Texte": "请选择伤害类型。",
   "DND5ECOMBAT.Teleport.TropLoin": "超出传送距离，最多 {distance} {units}。",
+  "DND5ECOMBAT.Teleport.Distance": "{distance} {units}",
+  "DND5ECOMBAT.Teleport.DistanceHorsPortee": "{distance} {units}，超出距离（{limit} {units}）",
   "DND5ECOMBAT.Repartition.Titre": "{item} — 分配投射物",
   "DND5ECOMBAT.Repartition.Texte": "将 {count} 个投射物分配给你的目标。",
   "DND5ECOMBAT.Repartition.Valider": "确认",
