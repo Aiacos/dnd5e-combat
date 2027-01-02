@@ -73,6 +73,18 @@ export function entersAt(distances, reach) {
 }
 
 /**
+ * #540: how many times a path still leaves (or enters) a reach. It names a crossing by its rank from the path's end: the core may add or
+ * shift points when a path is started again (the edges of a region), the number of crossings left does not change.
+ * @param {number[]} distances  The distance at each position of the path, start included.
+ * @param {number} reach
+ * @param {{entering?: boolean}} [options]
+ */
+export function crossingsLeft(distances, reach, { entering=false }={}) {
+  const within = distances.map(d => d <= reach + 1e-6);
+  return within.filter((now, n) => (n > 0) && (now !== within[n - 1]) && (now === entering)).length;
+}
+
+/**
  * §136: Polearm Master, Reactive Strike — "you can take a Reaction to make a melee attack against a
  * creature that enters the reach you have with that weapon". This is not an Opportunity Attack: Disengage does not
  * avoid it. A teleportation does not enter reach "into" it by moving (accepted limit, like the Opportunity Attack).

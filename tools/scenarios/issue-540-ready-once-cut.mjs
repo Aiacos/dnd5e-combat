@@ -8,7 +8,9 @@
  *     that square: the walk goes on and the readied action is offered once;
  *  E. Opportunity Attacks on a path with turns: a creature that could not see the mover at the start, but sees it when it leaves, is asked;
  *     the same creature left twice is asked twice.
- * Puts back: places, Hit Points, combat, walls, Surfaces, the setting.
+ *  F. the same with Difficult Terrain crossed after the square where the reach is left (the core adds points at the edges of a region, and
+ *     sometimes one more when the path starts again): declined, the Opportunity Attack is not offered again at the turns.
+ * Puts back: places, Hit Points, combat, walls, Surfaces, regions, the setting.
  */
 import { readyWalk, windowsOf } from "../lib/ready-walk.mjs";
 
@@ -129,6 +131,30 @@ export default {
       ctx.expect(same(windowsOf(r.seen, "opportunity"), ["Guerrier@1", "Paladin@1"]), `E. out of sight at the start, seen at the turn: asked when left (${seen(r, "opportunity")})`);
       ends(r, [4, 7]);
       await w.gm(`await canvas.scene.walls.get(args.id)?.delete(); return true;`, { id: wall });
+    });
+
+    await part("F", async () => {
+      // The reach is left at [1, 1], after two turns. `box`: the region (x, y, width, height in pixels for squares of 140, rotation). With the
+      // tilted ones, the core adds a point more when the path is started again.
+      for ( const { label, end, box } of [{ label: "straight", end: [6, 1], box: [378, 0, 224, 420, 0] },
+        { label: "tilted", end: [4, 6], box: [270, 178, 397, 97, 5] }, { label: "tilted, farther", end: [6, 3], box: [527, 281, 252, 220, 6] }] ) {
+        const o = w.px([0, 0]), [x, y, width, height] = box.slice(0, 4).map(n => Math.round(n * grid / 140));
+        const region = await ctx.call("create-region", { sceneId, name: "DAS test difficult #540", shapes: [{ type: "rectangle", x: o.x + x, y: o.y + y, width, height, rotation: box[4] }],
+          behaviors: [{ type: "dnd5e.difficultTerrain", system: { magical: false, types: [] } }] });
+        const id = region?.id ?? region?.regionId ?? region?.region?._id ?? region?.region?.id;
+        let gone = false;
+        const drop = async () => { if ( gone ) return; gone = true; await ctx.call("delete-scene-object", { type: "Region", objectId: id }); };
+        ctx.restore(() => drop().catch(() => {}));
+        await w.fresh(hero, second);
+        // What the gate reads, piece after piece: the points left, so that a region the path does not cross would show.
+        await w.gm(`globalThis.das540pts = []; globalThis.das540pre = Hooks.on("preMoveToken", (d, m) => { if ( d.id === args.id ) globalThis.das540pts.push(m.passed.waypoints.length + m.pending.waypoints.length); }); const l = Hooks.events.preMoveToken; l.unshift(l.pop()); return l.length;`, { id: mover.id });
+        const r = await w.go([1, -1], [[1, 0], [1, 1], end]);
+        const points = await w.gm(`Hooks.off("preMoveToken", globalThis.das540pre); const p = globalThis.das540pts; delete globalThis.das540pts; delete globalThis.das540pre; return p;`);
+        ctx.log(`points left, piece after piece: ${points?.join(", ")}`);
+        ctx.expect(same(windowsOf(r.seen, "opportunity"), ["Guerrier@1"]), `F. Difficult Terrain after the reach, ${label}: offered once (${seen(r, "opportunity")})`);
+        ends(r, end);
+        await drop();
+      }
     });
 
     const errors = await ctx.clientErrors();
