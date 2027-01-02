@@ -9,6 +9,7 @@ import { usageLimitProblems, markUsedThisTurn, applyLowestSlot } from "../../ada
 import { readUnitFactors } from "../../adapter/movement/units.mjs";
 import { neighbourIssues } from "./neighbour-issues.mjs";
 import { resetting } from "./turn-reset.mjs";
+import { takeLegendary } from "./legendary-refund.mjs";
 import { resetBudget, undoTurnBegun, turnEndSettled, paidAtTurnEnd } from "./turn-end-reaction.mjs";
 import { refundAcrossRenewal } from "../../core/turn/reaction-renewal.mjs";
 import { promptWait, timedWait, htmlText } from "../../adapter/table/dialogs.mjs";
@@ -454,7 +455,7 @@ async function onLegendaryUsed(activity, results=null) {
   const update = { [`flags.${MODULE_ID}.legendaryTurn`]: turn, [`flags.${MODULE_ID}.legendaryWindow`]: { turn, left } };
   if ( LEGENDARY_AGAIN.test(text) ) update[`flags.${MODULE_ID}.legendaryLocked.${owner.id}`] = true;
   if ( !consumes ) update["system.resources.legact.spent"] = Math.min(legact.max, (Number(legact.spent) || 0) + cost);
-  await actor.update(update);
+  await takeLegendary(actor, results?.message, update);
   log(`${actor.name}: legendary action ${activity.item.name} (${cost}), ${Math.max(0, (legact.value ?? 0) - (consumes ? 0 : cost))} left${left ? `, ${left} attack(s) to follow` : ""}`);
 }
 

@@ -7,6 +7,8 @@
  * Initiative forced: Kaalisti, then the Bear.
  */
 const TROLL = "Compendium.dnd-monster-manual.actors.Actor.mmTroll000000000";
+/** The Bear's Hit Point maximum during the scenario. */
+const TOUGH = 300;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export default {
@@ -25,6 +27,13 @@ export default {
     const { data: tok } = await ctx.call("get-scene-object", { type: "Token", objectId: bear.id });
     ctx.restore(() => ctx.call("update-scene-object", { type: "Token", objectId: bear.id,
       data: { "delta.flags.dnd5e-combat.-=regenerationStopped": null } }).catch(() => {}));
+
+    // 300 Hit Points for the time of the scenario: a Fire Bolt, even critical, must burn the Bear without dropping it to 0 (at 0 Hit
+    // Points and burned it dies at the start of its turn: step 4, not step 2).
+    const max0 = tok.delta?.system?.attributes?.hp?.max ?? null;
+    ctx.restore(() => ctx.call("update-scene-object", { type: "Token", objectId: bear.id,
+      data: max0 === null ? { "delta.system.attributes.hp.-=max": null } : { "delta.system.attributes.hp.max": max0 } }).catch(() => {}));
+    await ctx.call("update-scene-object", { type: "Token", objectId: bear.id, data: { "delta.system.attributes.hp.max": TOUGH } });
 
     const { data: troll } = await ctx.call("get-compendium-entry", { uuid: TROLL });
     const { _id, folder, ownership, _stats, ...itemData } = troll.items.find(i => i.system?.identifier === "regeneration");
@@ -62,7 +71,7 @@ export default {
       return false;
     };
     if ( !ctx.expect(await turnOf(warlock), "Kaalisti's turn") ) return;
-    await ctx.setHp(bear, 30);
+    await ctx.setHp(bear, TOUGH);
     if ( !ctx.expect(await burn(), "Trait de feu: hit") ) return;
     await sleep(1000);
     const burnt = await ctx.hp(bear);

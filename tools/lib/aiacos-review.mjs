@@ -24,11 +24,12 @@ export async function setUp(ctx, names, { settings={} }={}) {
   const restore = async () => {
     if ( ctx.ownCombat ) await ctx.call("end-combat", { combatId: ctx.ownCombat }).catch(() => {});
     ctx.ownCombat = null;
-    await gm(`const pause = ms => new Promise(r => setTimeout(r, ms));
-      if ( CONFIG.Dice.randomUniform !== foundry.dice.MersenneTwister.random ) CONFIG.Dice.randomUniform = foundry.dice.MersenneTwister.random;
+    await gm(`if ( CONFIG.Dice.randomUniform !== foundry.dice.MersenneTwister.random ) CONFIG.Dice.randomUniform = foundry.dice.MersenneTwister.random;
       for ( const b of args.before ) { const a = canvas.scene.tokens.get(b.id)?.actor; if ( a?.concentration?.effects?.size ) await a.endConcentration(); }
-      await pause(1200);
-      const left = canvas.scene.tokens.filter(t => !args.tokens0.includes(t.id)).map(t => t.id);
+      return true;`, { before }).catch(err => ctx.log(`restore: ${err.message}`));
+    // What the concentrations held goes by itself; the clean-up below goes on whatever happens.
+    await ctx.quiet("concentrations ended, put back").catch(err => ctx.log(`restore: ${err.message}`));
+    await gm(`const left = canvas.scene.tokens.filter(t => !args.tokens0.includes(t.id)).map(t => t.id);
       if ( left.length ) await canvas.scene.deleteEmbeddedDocuments("Token", left);
       for ( const b of args.before ) {
         const t = canvas.scene.tokens.get(b.id), a = t?.actor;
@@ -58,11 +59,19 @@ export async function setUp(ctx, names, { settings={} }={}) {
       const c = (await state()).combatants.find(x => x.tokenId === t.id);
       await ctx.call("set-initiative", { combatId: ctx.ownCombat, combatantId: c.id, value: 25 - (4 * i) });
     }
-    for ( let i = 0; (i < 6) && ((await current()) !== order[0].id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await pause(1200); }
+    for ( let i = 0; (i < 6) && ((await current()) !== order[0].id); i++ ) { await ctx.call("previous-turn", { combatId: ctx.ownCombat }); await ctx.quiet("back to the first creature's turn"); }
     return (await current()) === order[0].id;
   };
   const turnOf = async t => {
-    for ( let i = 0; (i < 8) && ((await current()) !== t.id); i++ ) { await ctx.nextTurn(); await pause(1700); }
+    // The turns passed on the way: until their follow-ups are written. The turn asked for: a fixed pause, absences are checked there.
+    let now = await current();
+    for ( let i = 0; (i < 8) && (now !== t.id); i++ ) {
+      await ctx.nextTurn();
+      now = await current();
+      // Read again once quiet: the engine skips a defeated creature's turn by itself, and may have reached the turn asked for.
+      if ( now !== t.id ) { await ctx.quiet("a turn passed on the way"); now = await current(); }
+      if ( now === t.id ) await pause(1700);
+    }
     return (await current()) === t.id;
   };
   const statuses = t => gm(`return [...(canvas.scene.tokens.get(args.id)?.actor?.statuses ?? [])];`, { id: t.id });
@@ -88,7 +97,11 @@ export async function setUp(ctx, names, { settings={} }={}) {
 /** The player client on the scene; true when it owns the token. */
 export async function playerReady(ctx, sceneId, token) {
   const who = await ctx.asPlayer(`const scene = game.scenes.get(args.scene);
-    if ( canvas.scene?.id !== scene.id ) { await scene.view(); await new Promise(r => setTimeout(r, 4000)); }
+    if ( canvas.scene?.id !== scene.id ) await scene.view();
+    const drawn = () => canvas.ready && !canvas.loading && (canvas.scene?.id === scene.id) && !!canvas.tokens.get(args.t)?.mesh;
+    for ( const stop = Date.now() + 15000; !drawn(); await new Promise(r => setTimeout(r, 100)) ) {
+      if ( Date.now() > stop ) throw new Error("waited 15 s in vain for: the player's canvas showing the scene and the token");
+    }
     return { gm: game.user.isGM, owner: !!canvas.tokens.get(args.t)?.actor?.isOwner, activeGM: !!game.users.activeGM };`, { scene: sceneId, t: token.id });
   return ctx.expect(!who.gm && who.owner && who.activeGM, `a player client owning ${token.name}, a GM connected`);
 }

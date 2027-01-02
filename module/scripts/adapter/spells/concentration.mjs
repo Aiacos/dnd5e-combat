@@ -24,6 +24,7 @@ import { MODULE_ID } from "../../constants.mjs";
 import { fromTrusted } from "../../core/engine/requests.mjs";
 import { chooseRoller } from "../../core/rolls/roller.mjs";
 import { closeRollDialogAfter, inLine, rollInWindow, timedWait } from "../table/dialogs.mjs";
+import { lateAnswer } from "../table/player-wait.mjs";
 import { contentOf, identifierOf } from "../content/content.mjs";
 import { originItemOf } from "../engine/facts.mjs";
 import { asksEmptyConcentration, concentrationRuleOf, keepsAllConcentration } from "../../core/spells/concentration.mjs";
@@ -233,7 +234,6 @@ export async function removeRegionsOf(effectUuid) {
 
 /** §627: the question "end this concentration?" sent to the caster's connected player; the answer is true to end it. */
 export const EMPTY_CONCENTRATION_QUERY = `${MODULE_ID}.emptyConcentration`;
-export const EMPTY_CONCENTRATION_TIMEOUT = 40000;
 
 /**
  * §627: the caster's concentration effect a removed effect depended on (`flags.dnd5e.dependentOn`, set by dnd5e's effect application
@@ -289,8 +289,9 @@ export async function askEmptyConcentration(actor, spell) {
 }
 
 /** §627: on the player's client — the same window. Only a GM sends this query in play. */
-export async function handleEmptyConcentrationQuery({ actor: actorUuid, spell="" }={}, { user=null }={}) {
+export async function handleEmptyConcentrationQuery({ actor: actorUuid, spell="" }={}, { user=null, timeout=null }={}) {
+  const late = lateAnswer(timeout);
   if ( !fromTrusted(user) ) { console.warn(`${MODULE_ID} | emptyConcentration query from ${user.name} refused: only a GM sends it`); return false; }
   const actor = await fromUuid(actorUuid);
-  return actor ? askEmptyConcentration(actor, spell) : false;
+  return !!actor && (await askEmptyConcentration(actor, spell)) && !late(spell);
 }

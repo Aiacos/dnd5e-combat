@@ -6,13 +6,17 @@
  *  2. Engulfed: Escape (basic action) → Athletics check against the cube's DC; succeeded: free, out of the Zombie, standing.
  *  3. Behir's Swallow on the PC who is NOT grappled by the Zombie: failed save, but the effect is refused.
  *  4. Blob of Annihilation's Engulf: engulfed, then at the end of its turn, a repeated save; succeeded → out.
- * Rolls are random: we replay (20 tries at most).
+ * Dice: every outcome this scenario reads is forced through `api.mcp.rigD20` (Core#26) on the try it needs it — the cube's save succeeds
+ * on the first try (20) then fails (1), the escape check succeeds (20), the Behir and Blob saves fail (1), the Blob's repeated save
+ * succeeds (20). The tries stay as a fallback (20 at most): a die rolled before the expected one leaves the next one to chance.
  */
 const CUBE = "Compendium.dnd-monster-manual.actors.Actor.mmGelatinousCube";
 const BEHIR = "Compendium.dnd-monster-manual.actors.Actor.mmBehir000000000";
 const BLOB = "Compendium.dnd-monster-manual.actors.Actor.mmBlobOfAnnihila";
 const MODULE_ID = "dnd5e-combat";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/** The next d20 rolled on the GM client shows `face` (put back after one die or 20 s). */
+const rig = (ctx, face) => ctx.engine("rigD20", { face, count: 1, ms: 20000 }).catch(() => null);
 
 export default {
   name: "engloutir — en marchant, s'échapper, cible non agrippée, sauvegarde répétée",
@@ -95,6 +99,8 @@ export default {
       const since = await ctx.lastMessageId();
       const used = await ctx.use({ tokenId: zombi.id, itemId: cube.itemId, activityId: cube.activities.save, targetTokenIds: [] });
       await ctx.settle(used.usageMessageId).catch(() => null);
+      // First try: the save succeeds (the « not engulfed » branch); then it fails (the « engulfed » branch).
+      await rig(ctx, i === 0 ? 20 : 1);
       // `move-token` (displace): the engulfing follows the path, whatever the mode. A `walk` step by writing x/y
       // crashes in the core on Restored Keep ("setting 'last'", token.mjs:3831: all the intermediate points).
       await ctx.call("move-token", { tokenId: zombi.id, ...cell(4), elevation: at.elevation });
@@ -122,6 +128,7 @@ export default {
     if ( ctx.expect(!!escape, `${pcName} has the S'échapper base action`) ) {
       let out = false;
       for ( let i = 0; (i < 20) && !out; i++ ) {
+        await rig(ctx, 20);
         const used = await ctx.use({ tokenId: pc.id, itemId: escape._id });
         await ctx.settle(used.usageMessageId).catch(() => null);
         await sleep(2000);
@@ -138,6 +145,7 @@ export default {
     const behir = await lend(BEHIR, "swallow");
     let refused = false;
     for ( let i = 0; (i < 20) && !refused; i++ ) {
+      await rig(ctx, 1);
       const used = await ctx.use({ tokenId: zombi.id, itemId: behir.itemId, activityId: "YorssyWMumAsvzx3", targetTokenIds: [pc.id],
         usageConfig: { [MODULE_ID]: { legendary: "never" } } });
       const r = await ctx.settle(used.usageMessageId).catch(() => null);
@@ -153,6 +161,7 @@ export default {
     const blob = await lend(BLOB, "engulf");
     let held = false;
     for ( let i = 0; (i < 20) && !held; i++ ) {
+      await rig(ctx, 1);
       const used = await ctx.use({ tokenId: zombi.id, itemId: blob.itemId, activityId: blob.activities.save, targetTokenIds: [pc.id] });
       await ctx.settle(used.usageMessageId).catch(() => null);
       await sleep(1500);
@@ -161,6 +170,8 @@ export default {
     if ( !ctx.expect(held, "Blob: swallowed") ) return;
     if ( !ctx.expect(await turnOf(pc), `${pcName}'s turn`) ) return;
     const since = await ctx.lastMessageId();
+    // The repeated save succeeds: the « out of the Blob » branch.
+    await rig(ctx, 20);
     await ctx.nextTurn(); await sleep(3000);
     const resave = (await ctx.messagesSince(since)).find(m => m.flags?.[MODULE_ID]?.resave);
     if ( ctx.expect(!!resave, `end of ${pcName}'s turn: save repeated`) ) {

@@ -15,7 +15,7 @@ import { releaseWard } from "../../adapter/health/ward.mjs";
 import { askReaction } from "../../adapter/engine/reactions.mjs";
 import { rollerFor } from "../../adapter/spells/concentration.mjs";
 import { queryPlayer, waitLabel } from "../../adapter/table/player-wait.mjs";
-import { NEAR_SPACE_QUERY, handleNearSpace } from "../movement/teleport.mjs";
+import { NEAR_SPACE_QUERY, handleNearSpace, nearSpaceWaitMs } from "../movement/teleport.mjs";
 import { log, loc, notice } from "../shared.mjs";
 
 /** The token of an actor (synthetic or linked) on the scene, or null. */
@@ -64,7 +64,7 @@ async function moveAfterWard(token, held) {
   const userId = token.actor ? rollerFor(token.actor) : null;
   try {
     const moved = (userId && (userId !== game.user.id))
-      ? await queryPlayer(game.users.get(userId), NEAR_SPACE_QUERY, payload, { timeout: 60000, actor: token.actor, label: waitLabel("Choix", { item: held.name }) })
+      ? await queryPlayer(game.users.get(userId), NEAR_SPACE_QUERY, payload, { timeout: nearSpaceWaitMs(), actor: token.actor, label: waitLabel("Choix", { item: held.name }) })
       : await handleNearSpace(payload);
     if ( moved ) {
       notice(token, { key: "Retour.Teleporte" }, "gain", { all: true, action: "teleport", outcome: "success" });

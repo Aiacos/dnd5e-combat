@@ -8,15 +8,12 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { ZONE_CHOICE_MODES } from "../../core/areas/area.mjs";
 import { contentOf } from "../content/content.mjs";
-import { timedWait } from "../table/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { answerWaitMs, timedWait } from "../table/dialogs.mjs";
+import { lateAnswer, queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 
 export const ZONE_CHOICE_QUERY = `${MODULE_ID}.zoneChoice`;
 export const ZONE_CHOICE_SETTING = "zoneChoice";
-
-/** Beyond that, the GM answers in the player's place (the window's delay, plus the network margin). */
-const ZONE_CHOICE_TIMEOUT = 30000;
 
 export function registerZoneChoiceSetting() {
   game.settings.register(MODULE_ID, ZONE_CHOICE_SETTING, {
@@ -49,7 +46,8 @@ const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
  *   candidates: Array<{token: string, name: string, img: string, checked: boolean, enemy: boolean}>}} payload
  * @returns {Promise<{tokens: string[]}|null>}
  */
-export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, candidates=[], help=null }) {
+export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, candidates=[], help=null }, { timeout=null }={}) {
+  const late = lateAnswer(timeout);
   const actor = actorUuid ? await fromUuid(actorUuid) : null;
   const t = (key, data) => game.i18n.format(`DND5ECOMBAT.ZoneChoix.${key}`, data ?? {});
   const rows = candidates.map((c, i) => `
@@ -73,7 +71,7 @@ export async function handleZoneChoiceQuery({ actor: actorUuid, item, max=null, 
         return { tokens: Number.isInteger(max) ? picked.slice(0, max) : picked };
       } }]
   }, { fallback, awaiting: { actor, kind: "choice" } });
-  return (answer && Array.isArray(answer.tokens)) ? answer : null;
+  return (answer && Array.isArray(answer.tokens) && !late(item)) ? answer : null;
 }
 
 /**
@@ -87,7 +85,7 @@ export async function askZoneChoice(actor, payload) {
   const userId = actor ? rollerFor(actor) : null;
   try {
     if ( userId && (userId !== game.user.id) ) return await queryPlayer(game.users.get(userId), ZONE_CHOICE_QUERY, payload,
-      { timeout: ZONE_CHOICE_TIMEOUT, actor, label: waitLabel("Choix", { item: payload.item ?? "" }) });
+      { timeout: answerWaitMs(), actor, label: waitLabel("Choix", { item: payload.item ?? "" }) });
     return await handleZoneChoiceQuery(payload);
   } catch(err) {
     console.warn(`${MODULE_ID} | zone choice for ${actor?.name}: no answer`, err);

@@ -82,7 +82,7 @@ export function groundUnder(token, pos=committedPosition(token)) {
 }
 
 /**
- * The ceiling at a point, seen from a given ground: the lowest `move` surface above that ground that contains the point,
+ * The ceiling at a point, seen from a given height (the ground, or the creature's feet): the lowest `move` surface above it that contains the point,
  * **whatever level it is attached to**. Infinity: none. The top of the level is not a ceiling: without a
  * surface, you go up into the level above (`levelAt`).
  * Seen in play on 2026-09-26 ("Magicien des vins"): a token that flies with its feet ON a surface can no longer descend —
@@ -94,12 +94,12 @@ export function groundUnder(token, pos=committedPosition(token)) {
  * (`TokenDocument#getContainmentTestPoints`, documents/token.mjs:3348), and a single one under the floor is enough.
  * @param {Scene} scene
  * @param {{x: number, y: number}|{x: number, y: number}[]} points
- * @param {number} ground
+ * @param {number} above
  */
-export function ceilingAt(scene, points, ground) {
+export function ceilingAt(scene, points, above) {
   const list = Array.isArray(points) ? points : [points];
   for ( const surface of scene.getSurfaces?.({ type: "move" }) ?? [] ) {   // sorted by increasing elevation
-    if ( !Number.isFinite(surface.elevation) || (surface.elevation <= ground + 1e-6) ) continue;
+    if ( !Number.isFinite(surface.elevation) || (surface.elevation <= above + 1e-6) ) continue;
     if ( list.some(p => surface.region?.polygonTree?.testPoint(p)) ) return surface.elevation;
   }
   return Infinity;
@@ -108,8 +108,14 @@ export function ceilingAt(scene, points, ground) {
 /**
  * Where a token can stand at a position: `ground` (ground) and `ceiling` (highest elevation for its feet in flight:
  * ceiling minus its height, V14 core `depth` in cells).
+ * #547: a floor the creature is above is not its ceiling — the ground is read under its center, the ceiling over its whole footprint, and the
+ * floor it has just left by half was taken for one. `from`: the elevation it comes from, when `pos` is where it asks to go: a floor is
+ * below it only if it is above it at both ends, otherwise asking for a height would be enough to fly through a real ceiling.
+ * @param {TokenDocument} token
+ * @param {object} [pos]  Position (source or waypoint), otherwise the committed position.
+ * @param {number} [from]
  */
-export function boundsUnder(token, pos=committedPosition(token)) {
+export function boundsUnder(token, pos=committedPosition(token), from=Infinity) {
   const scene = token.parent;
   const levelId = pos.level ?? token._source.level;
   const point = centerAt(token, pos);
@@ -118,7 +124,8 @@ export function boundsUnder(token, pos=committedPosition(token)) {
   let points = [point];
   try { points = [point, ...token.getContainmentTestPoints({ ...token._source, ...pos })]; }
   catch { /* API missing: the centre */ }
-  return { ground, ceiling: ceilingAt(scene, points, ground) - height };
+  const feet = Math.min(pos.elevation ?? token._source.elevation ?? 0, from);
+  return { ground, ceiling: ceilingAt(scene, points, Math.max(ground, feet)) - height };
 }
 
 /** 5 ft (rule: minimum gap from the ground when flying or burrowing, and height of a step), in the scene's unit. */

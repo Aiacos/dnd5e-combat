@@ -2,7 +2,7 @@
 
 > Généré par `npm run reference` (`tools/reference.mjs`) : ne pas modifier à la main. `npm test` échoue si cette page n'est plus à jour.
 
-1057 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
+1082 scénarios (`tools/scenarios/`), joués dans le client du MJ par le connecteur : `node tools/reload.mjs && node
 tools/scenario.mjs <noms>`. **Scène** : vide = l'« Arène de test » ; sinon la scène que le scénario demande (sauté si elle manque).
 Les scénarios d'un sous-dossier ne font pas partie de la passe complète : `node tools/scenario.mjs tools/scenarios/<dossier>`. Les
 `balayage-*` ne se jouent que nommés. Choisir sans connaître les noms : `--grep <mot>`, `--section <§>`, `--scene <nom>` ; `--list` montre
@@ -23,6 +23,7 @@ la sélection sans rien jouer.
 | `abri-vol` |  | §586 | an interposed creature covers only at its height (flying above the line, or under a flying target) |
 | `abri` |  |  | créature interposée, abri partiel +2 |
 | `ac-reactions-cover-crit` |  |  | reactions that raise the AC: cover counted once, a Critical Hit on a 19 can be stopped (#452) |
+| `accepted-teleport-wall` | Arène des refus |  | an accepted teleport lands behind a wall, one that cannot happen costs nothing, GM and player |
 | `action-au-choix` |  | §65 | Nimble Escape asks Disengage or Hide first |
 | `actions-tour` |  | §15.2 | Pointe, Dague, Dague en main secondaire |
 | `activite-sous-effet` |  | §486 | activité permise seulement sous un effet (whileEffect / unlessEffect), refus forçable |
@@ -192,6 +193,8 @@ la sélection sans rien jouer.
 | `click-move-deselect` |  |  | click-to-move with Foundry's « Left Click to Release » on, GM and player (issue #43) |
 | `college-esprits` |  | §96 | Esprits vengeur, brute, couard, diseur de bonne aventure, prêtre, de l'ombre ; Canalisation renforcée |
 | `combat-remove-dead` |  |  | dead combatants leave the initiative, tokens kept (api.combat.removeDead) |
+| `command-ends-without-item-player` | Arène des refus | §888 | cast by a player, the order ends at the end of the target's next turn, its spell or scroll gone |
+| `command-ends-without-item` |  | §888 | the order ends at the end of the target's next turn, its spell or scroll gone or not |
 | `compteur-action-fin` |  | §43 | Pétrification, Danse irrésistible d'Otto, Sommeil |
 | `concentration-vide-barre` |  | §627 | Combat UI Bar: right-click on a concentration spell's effect icon, the question to end concentration opens (§627) |
 | `concentration-vide-joueur` |  | §627 | the question opens on the player's client (§627) |
@@ -210,6 +213,7 @@ la sélection sans rien jouer.
 | `cout-pv` |  |  | hpCost (#276) |
 | `crane-des-morts` |  |  | big / small / none, whoever sets Dead, and a change with the dead already there (DAM-155/156) |
 | `crapaud` |  | §45 | Engloutissement posé par le moteur, acide en fin de tour, libéré à la mort |
+| `creature-teleport` | Arène des refus | §884 | a creature's Teleport or Fey Step: aimed after its use, given up for nothing, refused with a reason, paid once |
 | `critique-par-cible` |  | §545 | deux cibles touchées, une seule Paralysée : seule elle prend les dés du critique |
 | `critiques` |  | §207 §603 | écart à la CA, table de critiques, choix de l'attaquant |
 | `curseurs-remplacables` |  |  | the board's situational cursors read a CSS variable per kind (#417) |
@@ -218,6 +222,7 @@ la sélection sans rien jouer.
 | `damage-correction-undo-lethal` |  | §396 | undoing a correction that dropped a creature to 0 gives everything back; one already Dead stays Dead (DAM-55) |
 | `damage-gm-correction` |  | §396 | the GM's correction replays an outcome (hit, Critical Hit, miss, save, max/min/none) and undoes it |
 | `damage-knockout-aid` |  | §210 | First Aid wakes a knocked-out creature (Medicine DC 10), new damage drops it to 0 |
+| `damage-same-instant` |  | §892 | applications started at the same instant on one creature all count (§892) |
 | `damage-trait-effect-ends` |  |  | Aversion to Fire, Freeze: until the end of the bearer's next turn (PR #264) |
 | `damage-types-apart` |  | §16 | two damage types on one hit, each type through Resistance, Vulnerability, Immunity, reduction, threshold |
 | `damage-zero-states` |  | §17.1 | states at 0 HP whatever dnd5e's setting, healing clears them, death saves on 20 and 1 |
@@ -258,6 +263,8 @@ la sélection sans rien jouer.
 | `diagnostic-no-loss-paths` |  | §729 | a refused creation puts the item back; ddb, a declared importer and phb3-items keep favourites, folder and ownership |
 | `diagnostic-no-loss` |  |  | the world diagnostic's repairs, by default and with everything ticked, make a levelled sheet lose nothing it did not ask to replace |
 | `diagnostic-phb3` |  | §438 | sous-classes et objets du Manuel des joueurs 3.0.0 |
+| `diagnostic-repairs-harmless-fr` |  | §885 | the same with the French translation: no power given, no container emptied |
+| `diagnostic-repairs-harmless` |  | §885 | no repair gives a sheet a power its items do not give, nor empties a container |
 | `diagnostic-traduction` |  | §203 | textes restés en anglais, traduction du compendium reprise |
 | `diagnostic-window` |  | §729 | the diagnostic window in English and French, light and dark: option, preview lines, a red failure line |
 | `diagnostic` |  | §177 | analyse, réparation sauvegardée, restauration exacte |
@@ -427,6 +434,7 @@ la sélection sans rien jouer.
 | `faerun-f8-simbul-sizes` |  |  | Simbul's Synostodweomer: dice of several sizes are asked size by size, within the slot's level |
 | `faits-etat-liste` |  |  | target.hasStatus [Entravé, Empoigné] (#253) |
 | `faits-soi-soleil-eau` |  | §484 | soleil, eau courante, dégâts d'un trait au début du tour |
+| `fall-no-opportunity` |  |  | a fall provokes no Opportunity Attack |
 | `familier` |  | §107 | actions de base, vision, poche dimensionnelle |
 | `fee-ange` |  | §92 §438 | Foulée des fées, Échappatoire brumeuse, Ange vengeur |
 | `fenetre-degats-dnd5e` |  | §556 | dnd5e's damage dialog for the engine's damage (#173): bonus, forced critical, closed, per client |
@@ -434,6 +442,7 @@ la sélection sans rien jouer.
 | `fenetre-tir` | Arène des refus | §518 | tirer par une fenêtre, attaque forcée malgré un abri total (§518) |
 | `fenetres-sans-delai` |  | §290 §568 | le MJ voit qui il attend, et force |
 | `feu-gregeois` |  | §49 | En feu, dégâts au début du tour, s'éteindre à terre |
+| `fey-step-moods` | Arène des refus | §884 | Fey Step of the fey spirits: the jump, then the effect of the mood |
 | `file-mj-vide` |  | §568 | the GM queue stays open when empty, faded until hovered |
 | `fin-de-combat` | Arène des refus | §555 | signaux pour les voisins (§555) |
 | `fin-generique-enchantement` |  | §521 | les profils de Gourdin magique restent (#246) |
@@ -443,20 +452,24 @@ la sélection sans rien jouer.
 | `fins-et-durees` |  | §79 | Charme-monstre cesse sur les dégâts du lanceur, marque du Rayon traçant jusqu'à la fin de son tour |
 | `fins-generiques` |  | §258 | armure enfilée, personne d'affecté, lien trop loin |
 | `first-spell-player` | Arène des refus |  | the first spell of a player after a page load does not build the actor of every unlinked token of the world |
+| `fly-spell` |  | §224 | the Speed with the spell, the token lands or falls at its end (GM, player, NPC, two casters) |
 | `flying-status-fall` |  |  | token HUD, GM and player, in and out of combat |
 | `formation-armure-effet` |  | §214 | armor training given by an Active Effect lets the wearer cast |
 | `forme-gazeuse` |  | §269 | ni attaque ni sort |
 | `forme-limitee` |  | §498 | forme prise pour 10 rounds : retour automatique avec PV gardés et emplacements dépensés partagés, ou retour à la main par le menu (§498, brique B18) |
 | `forme-sauvage-concentration` |  |  | concentration held, broken and started in a Wild Shape follows the druid on revert (#370) |
 | `forme-sauvage` |  | §16.39 | prendre une forme, la quitter, la perdre à 0 PV |
+| `fount-of-moonlight-light` |  |  | its light, on every client, gone with the spell (GM, player, NPC, two casters) |
 | `frappe-occulte` |  | §47 | proposée au toucher, emplacement de pacte, À terre, une fois par tour |
 | `frappe-piegeuse` |  | §206 | proposée après un coup d'arme, jet de Force, Avantage des créatures Grandes |
+| `french-monster-rules` | Arène des refus | §889 §891 | on a French sheet, a monster's Advantage by its condition and a teleport that quotes its target |
 | `frise-flash-pv-silencieux` |  |  | initiative card: no flash for the players on the GM's silent HP changes (Combat UI) |
 | `furtivite-bg3` |  | §184 | BG3 : repéré en pleine lumière, tests à l'entrée dans le noir, doute puis repéré |
 | `furtivite-ecran` | Arène de la vision | §185 | une créature cachée n'est plus dessinée chez ses ennemis, ses alliés la voient (§185) |
 | `furtivite-localisee` | Arène de la vision |  | vibrations : case connue d'une créature cachée, non vue, toujours cachée (#107) |
 | `furtivite-repaire` | Redbrand Hideout [30x20] | §184 §186 | BG3 dans le repaire : pièce sombre, doute puis repéré, pièce éclairée |
 | `furtivite` |  | §15.2 §185 | caché (DD, invisible pour les ennemis seuls), fin à l'attaque et au sort verbal |
+| `gaseous-form-flight` |  |  | the cloud takes off, uses no object, comes down at the end (GM, player, two casters) |
 | `group-roll-forced-mode-player` | Arène des refus |  | requested roll: a forced Advantage or Disadvantage wins over the opposite mode of the sheet, GM side and player side |
 | `guerrier` |  | §21 | Fougue, Décalage tactique, Attaques avisées, Héros du champ d'honneur, Armes à deux mains, Armes de jet |
 | `guidance-counterspelled` |  |  | Search and check window, player and GM (spec VIS-181, ROL-156) |
@@ -468,6 +481,8 @@ la sélection sans rien jouer.
 | `heroic-before-verdict` |  | §282 | Heroic Inspiration before the verdict: reading a scroll, Dispel Magic's check, Hide (player and GM) |
 | `heroique-beaucoup-de-des` |  | §572 | Heroic Inspiration, ten damage dice as tiles, timeout keeps |
 | `heroique` |  | §282 | Inspiration héroïque (attaque, dégâts) |
+| `hp-cost-given-up-player` | Arène des refus |  | player: a cost in Hit Points is paid once the use is applied, never when it is given up (hpCost) |
+| `hp-cost-given-up` | Arène des refus |  | a cost in Hit Points is paid once the use is applied, never when it is given up (hpCost) |
 | `huile-au-sol` |  | §188 | lancer, flaque, embrasement, toile qui brûle |
 | `huile` |  | §54 | couvert d'huile, puis le feu l'enflamme |
 | `indomptable` |  | §485 | rejouer en réaction la sauvegarde d'un effet porté, au choix du MJ (§485) |
@@ -548,6 +563,11 @@ la sélection sans rien jouer.
 | `issue-531-enemy-turn-end-reaction` |  |  | a Reaction at the end of an enemy's turn never takes the one of the reactor's new turn |
 | `issue-533-own-damage-player` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
 | `issue-533-own-damage-reaction` |  |  | own spell's damage: no Reaction against oneself, the protective ones stay offered |
+| `issue-540-ready-once-cut` |  | §211 | around the square where a readied action cuts the walk |
+| `issue-540-ready-once-player` |  | §211 | a readied action is offered once, with a player |
+| `issue-540-ready-once` |  | §211 | a readied action is offered once, within range |
+| `issue-544-forced-teleport-wall` | Arène des refus |  | a teleport forced behind a wall lands on the chosen space, GM and player |
+| `issue-547-flyer-floor-edge` |  |  | a big flyer keeps its elevation past the edge of a raised floor, GM and player |
 | `item-light-effect-player` |  |  | an item's own light effect wins over DAS's light, player side: a customised lamp |
 | `item-light-effect` |  |  | an item's own light effect wins over DAS's light: torch, lamp, Light cantrip |
 | `item-verdict` |  |  | what the engine reads for an item, layer by layer; a registered table, a redundant one |
@@ -574,6 +594,8 @@ la sélection sans rien jouer.
 | `lancer-main-secondaire` |  | §240 §241 | au menu, action Bonus |
 | `lanceur-parti-effets` |  |  | a caster gone to another scene: its effects on other creatures and its area still act, and end with its concentration |
 | `lanceur-parti-enchantement` |  |  | an unlinked caster gone to another scene: the enchantment on its weapon, its effects on an unlinked creature |
+| `late-answers-player` |  |  | an answer given while the window is open counts, whatever the window delay |
+| `late-answers-rolls-player` |  |  | an answer given while the window is open counts, whatever the window delay |
 | `lecture-48h` |  | §458 | le +2 à la fin de la lecture, une fois (onUsesSpent) |
 | `legendary-ask-changes` |  |  | legendary actions asked after each turn: the fight changes meanwhile |
 | `legendary-ask-gm` |  |  | legendary actions asked after each turn: the GM's side |
@@ -947,6 +969,7 @@ la sélection sans rien jouer.
 | `spell-legendary-ask` | Arène des refus | §18.9 | Legendary Resistance on "ask": the GM is asked after a failed save, yes spends one, no keeps the failure |
 | `spell-long-casting` | Arène des refus |  | a one-minute spell is cast at once in combat, Action free; refused to an Incapacitated caster |
 | `spell-refusals` | Arène des refus | §22 §17.3 §225 §408 | what stops a spell: charm, plane, sight, range in one forceable window; no spell while raging |
+| `spent-enchantment-given-up` | Arène des refus |  | an enchantment that lasts one casting is spent by a spell applied, never by a spell given up |
 | `sphere-otiluke` |  | §232 | cible consentante, rien ne traverse |
 | `spirit-guardians-allies-player` |  |  | a player's ally walks in unslowed, an enemy or an area without DAS is dnd5e's (#476) |
 | `spirit-guardians-allies` |  |  | the halved Speed spares the caster and its allies (#476) |
@@ -983,6 +1006,8 @@ la sélection sans rien jouer.
 | `tashas-donnees` |  |  | Tasha's data fixes (simulated) and the Laser Rifle at creation |
 | `tashas-namesakes-2014` |  |  | Tasha's 2014 Hand of Harm and Glorious Defense, told apart from the 2024 features of the same name (issue #518) |
 | `telekinesie` |  |  | Poussée télékinésique repousse le Zombi de 5 ft sur un échec |
+| `teleport-companions` | Arène des refus | §884 | a creature's teleport that moves another one: a willing demon, a rider, a grappled creature |
+| `teleport-range-large` | Arène des refus | §891 | a teleport's range is the creature's own displacement: a Huge creature goes no farther than a Medium one |
 | `tenaille` |  | §369 | Avantage de part et d'autre, pas sur des côtés voisins, ni avec un allié Neutralisé |
 | `tenebres` |  | §16.31 | Ténèbres, Poussière d'étoile, Lumière du jour |
 | `tentacules-reussite` |  |  | rien sur une sauvegarde réussie (Manuel et SRD) |

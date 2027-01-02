@@ -95,7 +95,10 @@ describe("declared statuses (§625): around them", () => {
       { id: "eff0000000000002", name: "Prone", statuses: ["prone"] },
       { _id: "eff0000000000003", name: "Bless" }
     ];
-    expect(unknownStatusEffects(effects, id => DND5E.has(id))).toEqual([{ id: "eff0000000000001", name: "Glued", statuses: ["glued"] }]);
+    expect(unknownStatusEffects(effects, id => DND5E.has(id))).toEqual([{ id: "eff0000000000001", name: "Glued", statuses: ["glued"], keep: ["restrained"] }]);
+    expect(unknownStatusEffects([{ id: "x", name: "Glued", statuses: ["glued"] }], () => false)[0].keep).toBeNull();
+    const mixed = [{ _id: "a", name: "A", statuses: ["glued", "blinded"] }, { _id: "b", name: "B", statuses: ["glued"], system: { changes: [{ key: "system.attributes.hp.bonuses.overall", value: "2" }] } }];
+    expect(unknownStatusEffects(mixed, id => id === "blinded").map(e => e.keep)).toEqual([["blinded"], []]);
     expect(unknownStatusEffects(null, () => true)).toEqual([]);
   });
 

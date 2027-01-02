@@ -10,8 +10,10 @@
  */
 
 import { MODULE_ID } from "../../constants.mjs";
-import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor } from "../../adapter/movement/space.mjs";
-import { usageTokenOf, committedPosition } from "../../adapter/turn/turn.mjs";
+import { checkSpaceApi, setSpaceAvailable, isSpaceAvailable, elevationSliceFor, aimAt } from "../../adapter/movement/space.mjs";
+import { usageTokenOf } from "../../adapter/turn/turn.mjs";
+import { originPointOfShapes } from "../../core/movement/space.mjs";
+import { warnOtherLevel } from "../areas/other-level.mjs";
 import { areaBandFor, spreadAcrossLevels } from "../../adapter/areas/area-preview.mjs";
 import { registerAllySpace } from "./ally-space.mjs";
 import { route } from "../router.mjs";
@@ -49,7 +51,9 @@ function onTemplateData(activity, regionData) {
     data.elevation = slice;
     log(`area of ${activity.item?.name ?? activity.name}: elevation slice ${slice.bottom} -> ${slice.top} ${canvas.scene.grid.units}${aimed ? ` (aimed, level ${aimed.level})` : ""}`);
   }
-  if ( activity.range?.units === "self" ) warnOtherLevel(activity, originToken);
+  // AOE-V10, for an area dnd5e places itself; the one the engine aims says so with the token of its aim (runtime/areas/self-area.mjs).
+  const point = (holdable && (activity.range?.units === "self")) ? originPointOfShapes(regionData.flatMap(d => d?.shapes ?? [])) : null;
+  if ( point ) warnOtherLevel(activity, originToken, aimAt(canvas.scene, point, shown).token);
   if ( !elsewhere ) return void spreadAll(activity, regionData);
   holdPlacement(activity);   // #532: placed before the use is paid — the wait goes on while the view switches
   createOnLevel(activity, foundry.utils.deepClone(regionData), elsewhere, originToken).catch(err => { dropPlacement(activity); log("area on the aimed level not created", err); });
@@ -87,16 +91,6 @@ function spreadAll(activity, regionData) {
       log(`area of ${activity.item?.name ?? activity.name}: across levels ${data.levels.join(", ")}`);
     }
   }
-}
-
-/** AOE-V10: an area that starts from its caster stays on the caster's level; aimed at a token of another level, the user is told. */
-function warnOtherLevel(activity, caster) {
-  const aimed = canvas.tokens?.hover?.document ?? null;
-  const from = caster ? committedPosition(caster).level : null;
-  if ( !aimed || !from || (aimed === caster) || (committedPosition(aimed).level ?? from) === from ) return;
-  const text = loc("Zone.AutreNiveau", { item: activity.item?.name ?? activity.name, name: aimed.name });
-  ui.notifications.warn(text);
-  log(`area of ${activity.item?.name ?? activity.name}: aimed at ${aimed.name} on another level, stays on the caster's`);
 }
 
 export function registerSpace() {

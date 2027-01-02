@@ -66,7 +66,8 @@ export function leavesArea(activity) {
  * §462 / §463: where the area of a declared self-teleportation hits — `"left"` (the space left), `"arrival"` (the arrival space),
  * or null.
  * @param {Activity} activity
- * @returns {"left"|"arrival"|null}
+ * §884: `{ near, units }`, placed with the mouse once arrived, near the new space (ui/teleport-arrival.mjs).
+ * @returns {"left"|"arrival"|{near: number, units: string}|null}
  */
 export function teleportAreaOf(activity) {
   const rule = activity?.item ? contentOf(activity.item).entry?.teleport : null;
@@ -209,6 +210,8 @@ export function rangedAreaOf(activity) {
   const template = activity?.target?.template;
   const kind = CONFIG.DND5E?.areaTargetTypes?.[template?.type]?.template;
   if ( !["circle", "rect", "rectangle"].includes(kind) ) return null;
+  // §884: the range of the activity is its jump's; its area is judged from the new space (ui/teleport-arrival.mjs).
+  if ( teleportAreaOf(activity)?.near ) return null;
   // §286: several templates (Meteor Swarm, Fire Storm) — each within range; `contiguous`: Cubes that touch each other.
   const count = Math.max(1, Number(template.count) || 1);
   const value = Number(activity.range?.value);

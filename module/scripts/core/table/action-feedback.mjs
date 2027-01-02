@@ -54,6 +54,8 @@ const DEFAULTS = Object.freeze({
   hitInstead: { success: CORE_SOUNDS.rattle, failure: null },
   // Turns in a row (Time Stop): another turn starts for the same creature.
   extraTurn: { success: CORE_SOUNDS.chime, failure: null },
+  // Fly, Gaseous Form: the creature takes off; the spell over, it no longer flies.
+  flight: { success: CORE_SOUNDS.chime, failure: CORE_SOUNDS.fade },
   // §461: a self-teleport done (Misty Step, a demon's Teleportation).
   teleport: { success: CORE_SOUNDS.chime, failure: null },
   // Issue #463: a creature takes the form chosen by the caster (Polymorph).

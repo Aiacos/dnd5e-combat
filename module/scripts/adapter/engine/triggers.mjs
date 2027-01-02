@@ -10,7 +10,7 @@ import { contentOf, identifierOf, summonRuleOf } from "../content/content.mjs";
 import { summonAnswers } from "../../core/summons/summon-source.mjs";
 import { unpreparedSpell } from "../turn/resources.mjs";
 import { turnKeyOf } from "../turn/turn.mjs";
-import { originItemOf, factsFor, comesFromItemEffect, weaponKind, swornEnemyOf, tokenOf } from "./facts.mjs";
+import { originItemOf, originRulesOf, factsFor, comesFromItemEffect, weaponKind, swornEnemyOf, tokenOf } from "./facts.mjs";
 import { hasReactionAdvantage, takeReactionAdvantage, hasReactionDisadvantage, takeReactionDisadvantage } from "./marks.mjs";
 import { markModifiers } from "../attack/mastery.mjs";
 import { exclusiveWeaponHindrances } from "../../core/attack/attack.mjs";
@@ -166,17 +166,26 @@ export function declarationsOfEffects(actor) {
     // 2026-09-24: the Wizard "replayed" the Hold Person save at the end of its turn, succeeded, and its Concentration dropped —
     // along with the Zombie's Paralyzed.
     if ( effect.statuses?.has?.("concentrating") || (effect.getFlag?.("dnd5e", "type") === "concentration") ) continue;
-    const item = originItemOf(effect);
-    if ( !item ) continue;
-    for ( const d of declarationsOfItem(item, { all: true }) ) {
+    const origin = originRulesOf(effect);
+    if ( !origin ) continue;
+    for ( const d of origin.item ? declarationsOfItem(origin.item, { all: true }) : declarationsWithoutItem(origin, effect) ) {
       if ( d.via !== "effect" ) continue;
       if ( d.fromEffect && !comesFromItemEffect(effect, d.fromEffect) ) continue;
       // §594: carried only by the engine's mark of that name (the item's data may have no effect of its own).
       if ( d.fromMark && (effect.getFlag?.(MODULE_ID, "mark") !== d.fromMark) ) continue;
-      out.push({ ...d, effect: effect.uuid, activity: effect.system?.origin?.activity ?? d.activity, source: item.actor?.uuid ?? null });
+      out.push({ ...d, effect: effect.uuid, activity: effect.system?.origin?.activity ?? d.activity, source: origin.actor?.uuid ?? null });
     }
   }
   return out;
+}
+
+/**
+ * §888: the declarations of an effect whose item is gone (deleted, used up without its card), from the identifier it kept. `item` and
+ * `activity` are null: a step that needs them (a repeated save, dice read in an activity) is not played, one that only needs the effect
+ * (`remove`, `consume`, Advantage) is.
+ */
+function declarationsWithoutItem({ id, entry }, effect) {
+  return (entry?.triggers ?? []).map(d => normalize(d, { item: null, name: effect.name, img: effect.img, identifier: id, activity: null }));
 }
 
 /**

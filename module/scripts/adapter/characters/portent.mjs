@@ -16,8 +16,8 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { readPortent, canForetell, portentChoices, spendPortent } from "../../core/characters/portent.mjs";
 import { contentOf } from "../content/content.mjs";
-import { timedWait } from "../table/dialogs.mjs";
-import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
+import { answerWaitMs, timedWait } from "../table/dialogs.mjs";
+import { lateAnswer, queryPlayer, waitLabel } from "../table/player-wait.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
 import { canSee } from "../vision/vision.mjs";
 import { currentTurnKey } from "../turn/turn.mjs";
@@ -29,7 +29,6 @@ export const PORTENT_QUERY = `${MODULE_ID}.portent`;
 /** §38.4: world setting "Portent" — does the engine offer it? (on by default) */
 export const PORTENT_SETTING = "portent";
 const portentOffered = () => settingOr(PORTENT_SETTING, true) !== false;
-const PORTENT_TIMEOUT = 20000;   // beyond the window's delay (adapter/table/dialogs.mjs)
 
 /** How many d20 the diviner notes at each Long Rest (0: no Portent). Greater Portent overrides Portent. */
 export function portentDice(actor) {
@@ -98,11 +97,12 @@ export function seersOf(subject, { skip=null }={}) {
 
 /**
  * On the diviner's side (their player, or the GM): a window, one button per noted roll, and "do not use it" — the default answer, a
- * roll is never spent without consent. The chosen roll is spent here (actor owner), and the card says so.
+ * roll is never spent without consent. The chosen roll is spent here (actor owner), and the card says so; not when the asking side gave up.
  * @param {{actor: string, subject: string, kind: "attack"|"save", item: string}} payload
  * @returns {Promise<{value: number}|null>}
  */
-export async function handlePortentQuery({ actor: actorUuid, subject, kind, item }) {
+export async function handlePortentQuery({ actor: actorUuid, subject, kind, item }, { timeout=null }={}) {
+  const late = lateAnswer(timeout);
   const actor = await fromUuid(actorUuid);
   if ( !actor ) return null;
   const choices = portentChoices(actor.getFlag(MODULE_ID, "portent"));
@@ -117,7 +117,7 @@ export async function handlePortentQuery({ actor: actorUuid, subject, kind, item
     buttons
   }, { fallback: "none", awaiting: { actor, kind: "choice" } });
   const value = Number(String(picked ?? "").replace(/^v/, ""));
-  if ( !String(picked ?? "").startsWith("v") || !choices.includes(value) ) return null;
+  if ( !String(picked ?? "").startsWith("v") || !choices.includes(value) || late(waitLabel("Presage")) ) return null;
   return (await useForetold(actor, value, { subject, kind })) ? { value } : null;
 }
 
@@ -130,7 +130,7 @@ export async function askPortent(actor, payload) {
   const userId = rollerFor(actor) ?? game.users.activeGM?.id ?? null;
   try {
     const answer = (!userId || (userId === game.user.id)) ? await handlePortentQuery(payload)
-      : await queryPlayer(game.users.get(userId), PORTENT_QUERY, payload, { timeout: PORTENT_TIMEOUT, actor, label: waitLabel("Presage") });
+      : await queryPlayer(game.users.get(userId), PORTENT_QUERY, payload, { timeout: answerWaitMs(), actor, label: waitLabel("Presage") });
     return Number.isInteger(answer?.value) ? answer.value : null;
   } catch(err) {
     console.warn(`${MODULE_ID} | Portent for ${actor.name}: no answer`, err);

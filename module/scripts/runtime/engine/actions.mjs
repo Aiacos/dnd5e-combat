@@ -35,6 +35,7 @@ import { loc, notice, log, rolledAndShown } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { onTeleport } from "../movement/teleport.mjs";
+import { onPreTeleport } from "../movement/teleport-landing.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { attackForTurn, attackOfClick } from "../turn/second-attack.mjs";
 import { onDashTemplate, onDashUsed } from "../movement/dash.mjs";
@@ -45,7 +46,7 @@ import { samePlane } from "../../adapter/vision/plane.mjs";
 import { enclosureBetween } from "../../adapter/engine/facts.mjs";
 import { useDespiteAntimagic } from "../spells/antimagic.mjs";
 import { openReached } from "../movement/door-reach.mjs";
-export { afterTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportSelf, teleportTo } from "../movement/teleport.mjs";
+export { afterTeleport, beyondTeleport, currentTeleport, selfTeleportOf, teleportClick, teleportRange, teleportSelf, teleportTo } from "../movement/teleport.mjs";
 export { dashLimit, dashPreview, dashProblem, dashRefusal, dashStrike, dashTargets, lineDashOf, transpose } from "../movement/dash.mjs";
 
 /* -------------------------------------------- */
@@ -236,7 +237,7 @@ async function walkSafely(token, plan, flags={}) {
       const start = { x: token._source.x, y: token._source.y };
       if ( !(await resolveOpportunity(token, split.before)) ) return false;
       if ( split.first.length && !(await walk(token, { ...plan, waypoints: split.first }, { cleared: true, ...flags })) ) return false;
-      if ( !(await resolveOpportunity(token, [split.ready])) ) return false;
+      if ( !(await resolveOpportunity(token, split.ready)) ) return false;
       if ( movedByReaction(token, split, start) ) return false;   // Arcana family 2: pushed away by the reaction (Repel)
       return split.rest.length ? walkSafely(token, { ...plan, waypoints: split.rest }, flags) : true;
     }
@@ -907,6 +908,7 @@ export async function castOnTargets(activity, [config, dialog, message], picks) 
 /* -------------------------------------------- */
 
 export function registerActions() {
+  route("dnd5e.preTeleport", onPreTeleport, { label: "teleportation: planning held back at walls" });
   route("dnd5e.teleport", onTeleport, { cancellable: true, label: "teleport: destination" });
   route("dnd5e.postUseActivity", onDashUsed, { label: "straight-line dash: movement" });
   route("dnd5e.preCreateMeasuredTemplate", onDashTemplate, { cancellable: true, label: "straight-line dash: no area" });

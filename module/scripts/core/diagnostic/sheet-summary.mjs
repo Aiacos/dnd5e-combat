@@ -2,10 +2,15 @@
  * §729: the before/after guard of the world diagnostic. A summary of what a sheet (or a world item) must never lose unannounced,
  * and the losses between two summaries. Pure: the runtime reads the document and its derived values (runtime/diagnostic/guard.mjs).
  *
- * Only losses count: what goes down, disappears or is unset. What a repair adds (basic actions, effects, a higher HP max) is never a
- * loss. Derived values that effects move (HP max, ability scores, spell slots max) are held only for a task that does not touch
+ * What goes down, disappears or is unset is a loss. What a repair adds (basic actions, a higher HP max) is not — except a power (§885): an
+ * effect newly at work, a resistance, an immunity, a vulnerability, a language or a light the sheet did not have. Those are listed apart
+ * (`gainsOf`): the runtime asks the item's own original whether it gives them (runtime/diagnostic/reference.mjs), and refuses the rest.
+ * Derived values that effects move (HP max, ability scores, spell slots max) are held only for a task that does not touch
  * effects (`effects: false`); their stored values always are.
  */
+import { hasFreeCasts } from "./free-casts.mjs";
+import { changeKeys, isAwake, isSensitive, ridersOf } from "./effect-roles.mjs";
+
 const num = v => Number(v) || 0;
 const filled = v => (v !== undefined) && (v !== null) && (v !== "") && !((typeof v === "object") && !Object.keys(v).length);
 
@@ -20,21 +25,35 @@ function advancementsOf(advancement) {
   return out;
 }
 
+/** The effects at work on this document by themselves: `[{ id, name, keys }]`, `keys` the changes ("key|value"). */
+function passivesOf(data) {
+  const asleep = ridersOf(data).effect;
+  return (data.effects ?? []).filter(e => isAwake(e) && !asleep.has(e._id)).map(e => ({ id: e._id, name: e.name, keys: changeKeys(e) }));
+}
+
+const coinsOf = currency => Object.fromEntries(Object.entries(currency ?? {}).map(([k, v]) => [k, num(v)]));
+
 /** What an item must keep. Spells a cast activity caches are left out: dnd5e recreates them under other ids. */
 export function itemSummary(item) {
   const s = item.system ?? {};
   const isClass = item.type === "class";
   return { id: item._id, name: item.name, type: item.type, levels: isClass ? num(s.levels) : null, hdSpent: isClass ? num(s.hd?.spent) : null,
     quantity: (s.quantity === undefined) ? null : num(s.quantity), equipped: !!s.equipped, attuned: !!s.attuned,
-    identified: s.identified !== false, spent: num(s.uses?.spent), advancements: advancementsOf(s.advancement) };
+    identified: s.identified !== false, spent: num(s.uses?.spent), advancements: advancementsOf(s.advancement),
+    currency: coinsOf(s.currency), container: s.container ?? null, prepared: (item.type === "spell") ? num(s.prepared) : 0, freeCasts: hasFreeCasts(item),
+    passives: passivesOf(item) };
 }
+
+/** What a creature never gains from a repair, as stored on its sheet. */
+const GAINED_TRAITS = ["dr", "di", "dv", "ci", "languages"];
 
 const listed = (traits, key) => [...(traits?.[key]?.value ?? [])].map(String);
 
 /**
  * The summary of an actor: its stored data (`toObject()`) and the derived values read after preparation.
  * @param {object} source
- * @param {{ level?: number, hpMax?: number, slots?: object, abilities?: object }} [derived]
+ * @param {{ level?: number, hpMax?: number, slots?: object, abilities?: object, applied?: string[] }} [derived]
+ *   `applied`: the sensitive changes of the effects at work on the creature now, each a JSON text `[item id or "", effect id, key, value]`.
  */
 export function actorSummary(source, derived={}) {
   const sys = source.system ?? {};
@@ -45,7 +64,9 @@ export function actorSummary(source, derived={}) {
     slots: { ...(derived.slots ?? {}) }, abilities: { ...(derived.abilities ?? {}) },
     scores: Object.fromEntries(Object.entries(sys.abilities ?? {}).map(([k, v]) => [k, num(v?.value)])), proficient,
     traits: Object.fromEntries(["languages", "weaponProf", "armorProf"].map(k => [k, listed(sys.traits, k)])),
-    currency: Object.fromEntries(Object.entries(sys.currency ?? {}).map(([k, v]) => [k, num(v)])),
+    gained: Object.fromEntries(GAINED_TRAITS.map(k => [k, listed(sys.traits, k)])), applied: [...(derived.applied ?? [])],
+    passives: (source.effects ?? []).filter(e => e.disabled !== true).map(e => ({ id: e._id, name: e.name, keys: changeKeys(e) })),
+    currency: coinsOf(sys.currency),
     favorites: (sys.favorites ?? []).map(f => f?.id).filter(Boolean),
     items: (source.items ?? []).filter(i => !i.flags?.dnd5e?.cachedFor).map(itemSummary) };
 }
@@ -68,6 +89,10 @@ function itemLosses(old, now, push) {
   if ( (old.quantity !== null) && (num(now.quantity) < old.quantity) ) push("quantity", n, old.quantity, now.quantity);
   for ( const state of ["equipped", "attuned", "identified"] ) if ( old[state] && !now[state] ) push(state, n);
   if ( now.spent > old.spent ) push("spent", n, old.spent, now.spent);
+  if ( now.prepared < old.prepared ) push("prepared", n);
+  if ( old.freeCasts && !now.freeCasts ) push("freeCasts", n);
+  for ( const [k, v] of Object.entries(old.currency ?? {}) ) if ( num(now.currency?.[k]) < v ) push("coins", `${n}|${k}`, v, num(now.currency?.[k]));
+  if ( old.container && (now.container !== old.container) ) push("container", n);
   for ( const [id, adv] of Object.entries(old.advancements) ) {
     if ( adv.keys.some(k => !(now.advancements[id]?.keys ?? []).includes(k)) ) push("advancement", n, adv.title);
   }
@@ -107,5 +132,48 @@ export function lossesOf(before, after, { removes=[], effects=false }={}) {
     for ( const [k, v] of Object.entries(before.abilities) ) down("ability", k, v, after.abilities?.[k]);
     for ( const [k, v] of Object.entries(before.slots) ) down("slots", k, v, after.slots?.[k]);
   }
+  return out;
+}
+
+/**
+ * §885: the powers `after` has that `before` had not: `[{ kind, what, item?, effect?, keys? }]`.
+ *  - `effect`: an effect newly at work by itself, on an item (`item`: its id) or on the creature, or one that changes something more;
+ *  - `applied`: an effect that was there without being at work (item not worn, not attuned…) and now gives something sensitive;
+ *  - `stored`: a resistance, immunity, vulnerability or language written on the sheet itself.
+ * @param {object} before  a summary
+ * @param {object|null} after  a summary
+ */
+export function gainsOf(before, after) {
+  const out = [];
+  if ( !before || !after ) return out;
+  const awake = new Set();
+  const compare = (now, old, item) => {
+    // Each change counts as many times as it was at work: the same power under another id (an item replaced) is not a gain, the same
+    // bonus twice is one. The effects that were there first.
+    const left = new Map();
+    for ( const k of (old ?? []).flatMap(e => e.keys) ) left.set(k, (left.get(k) ?? 0) + 1);
+    const take = k => { const n = left.get(k) ?? 0; if ( n ) left.set(k, n - 1); return n > 0; };
+    const ids = new Set((old ?? []).map(e => e.id));
+    for ( const e of [...(now ?? [])].sort((a, b) => ids.has(b.id) - ids.has(a.id)) ) {
+      const keys = e.keys.filter(k => !take(k));
+      if ( !keys.length && (e.keys.length || ids.has(e.id)) ) continue;
+      if ( !item && !keys.some(k => isSensitive(k.split("|")[0])) ) continue;   // on the creature itself: a spell cast meanwhile is not ours to undo
+      awake.add(`${item?.id ?? ""}|${e.id}`);
+      out.push({ kind: "effect", what: item ? `${item.name} (${e.name})` : e.name, item: item?.id ?? null, effect: e.id, keys });
+    }
+  };
+  const were = new Map((before.items ?? []).map(i => [i.id, i]));
+  for ( const item of after.items ?? [] ) compare(item.passives, were.get(item.id)?.passives, item);
+  if ( before.kind !== "Actor" ) return out;
+  compare(after.passives, before.passives, null);
+  const applied = new Set(before.applied);
+  for ( const line of after.applied ) {
+    const [item, effect, key, value] = JSON.parse(line);
+    if ( applied.has(line) || !isSensitive(key) || awake.has(`${item}|${effect}`) ) continue;
+    // The same change was at work through another effect of the same item (an item replaced): not a gain.
+    if ( before.applied.some(l => { const [i, , k, v] = JSON.parse(l); return (i === item) && (k === key) && (v === value); }) ) continue;
+    out.push({ kind: "applied", what: `${key} ${value}`, item: item || null, effect });
+  }
+  for ( const [k, list] of Object.entries(after.gained) ) for ( const v of list ) if ( !before.gained[k].includes(v) ) out.push({ kind: "stored", what: `${k} ${v}` });
   return out;
 }

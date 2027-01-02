@@ -13,6 +13,7 @@ export const EMBEDDED = Object.freeze({ Actor: ["items", "effects"], Item: ["eff
 
 /** The fields a restoration never puts back (identity, sorting, ownership, history). */
 export const KEPT_FIELDS = Object.freeze(["_id", "_stats", "folder", "sort", "ownership"]);
+const SOURCE_LINKS = ["compendiumSource", "duplicateSource", "exportSource"];
 
 /**
  * What to do with an embedded collection to return to the backup: delete what was not there, recreate what has
@@ -34,7 +35,11 @@ export function restorePlan(current=[], saved=[]) {
 /** The top-level data of a root to put back (without its embedded collections or the kept fields). */
 export function rootFields(type, data) {
   const skip = new Set([...KEPT_FIELDS, ...(EMBEDDED[type] ?? [])]);
-  return Object.fromEntries(Object.entries(data ?? {}).filter(([k]) => !skip.has(k)));
+  const fields = Object.fromEntries(Object.entries(data ?? {}).filter(([k]) => !skip.has(k)));
+  // §885: written without them, a root's source links would be emptied by the restoration (the update replaces each field whole). The
+  // rest of `_stats` is the server's.
+  const links = Object.fromEntries(SOURCE_LINKS.filter(k => data?._stats?.[k]).map(k => [k, data._stats[k]]));
+  return Object.keys(links).length ? { ...fields, _stats: links } : fields;
 }
 
 /** The key of a root (to back it up only once). */

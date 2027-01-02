@@ -58,7 +58,7 @@ export default {
         const h = homes.get(t.id);
         await ctx.call("move-token", { tokenId: t.id, x: h.x, y: h.y, elevation: h.elevation }).catch(() => {});
       }
-      await pause(1500);
+      await ctx.quiet("the aura's copies gone, tokens back").catch(err => ctx.log(err.message));
       for ( const t of all ) await ctx.removeEffectsFrom(t, IDENTIFIER).catch(() => {});
     });
     const resistsAcid = async t => ((await ctx.call("run-script", {
@@ -71,7 +71,10 @@ export default {
     const z = home.elevation ?? 0;
     await ctx.call("move-token", { tokenId: fighter.id, x: home.x + grid, y: home.y, elevation: z });
     await ctx.call("move-token", { tokenId: zombie.id, x: home.x, y: home.y + grid, elevation: z });
-    await pause(1500);
+    await ctx.until("the Guerrier and the Zombi beside the Clerc", async () => {
+      const f = await ctx.position(fighter), e = await ctx.position(zombie);
+      return (f.x === home.x + grid) && (f.y === home.y) && (e.x === home.x) && (e.y === home.y + grid);
+    });
 
     // 1. Explicit includeSelf: false — allies only.
     const made = await script(SETUP, { token: cleric.id, identifier: IDENTIFIER, name: ITEM_NAME, effect: EFFECT, activity: ACTIVITY, includeSelf: false });
@@ -90,7 +93,7 @@ export default {
 
     // 2. No includeSelf — the activity-effect rule, unchanged: the bearer gets the copy.
     await ctx.call("move-token", { tokenId: fighter.id, x: home.x + grid, y: home.y, elevation: z });
-    await pause(1500);
+    await ctx.until("the Guerrier, back beside the Clerc, resists acid", () => resistsAcid(fighter));
     await script(SETUP, { token: cleric.id, identifier: IDENTIFIER, name: ITEM_NAME, effect: EFFECT, activity: ACTIVITY, includeSelf: null });
     await pause(3000);
     ctx.log(`no includeSelf: ${JSON.stringify({ Clerc: await ctx.effectsFrom(cleric, IDENTIFIER), Guerrier: await ctx.effectsFrom(fighter, IDENTIFIER) })}`);

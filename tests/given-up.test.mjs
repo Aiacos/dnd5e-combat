@@ -25,6 +25,11 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(teleportOutcome({ done: true, onScene: true, card: true, type: "utility" })).toBe("applied");
   });
 
+  it("§884: a use that teleports first, the save after (Fey Step, Mirthful): its arrival not chosen, erased", () => {
+    expect(teleportOutcome({ done: false, onScene: true, card: true, type: "save", first: true })).toBe("erase");
+    expect(teleportOutcome({ done: true, onScene: true, card: true, type: "save", first: true })).toBe("applied");
+  });
+
   it("opposite: a teleportation attached to a use that also rolls keeps its use", () => {
     expect(teleportOutcome({ done: false, onScene: true, card: true, type: "attack" })).toBe("applied");
     expect(teleportOutcome({ done: false, onScene: true, card: true, type: "save" })).toBe("applied");
@@ -54,6 +59,17 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(closedRollWindow({ action: true, pending: true, chained: true })).toBe("applied");
   });
 
+  it("a window closed on a use whose cost in Hit Points is already due: nothing is erased, and its user is told", () => {
+    expect(closedRollWindow({ action: true, paid: true })).toBe("paid");
+  });
+
+  it("opposite: nobody gave anything up there — the table's delay, a chained ray, a roll made, an engine window", () => {
+    expect(closedRollWindow({ action: true, paid: true, byDelay: true })).toBe("applied");
+    expect(closedRollWindow({ action: true, paid: true, chained: true })).toBe("applied");
+    expect(closedRollWindow({ action: true, paid: true, rolled: true })).toBe("ignore");
+    expect(closedRollWindow({ action: true, paid: true, engine: true })).toBe("ignore");
+  });
+
   it("opposite: a use made without DAS is dnd5e's alone", () => {
     expect(closedRollWindow({ action: true, pending: true, vanilla: true })).toBe("ignore");
   });
@@ -69,6 +85,10 @@ describe("a paid use given up where dnd5e only asks after the payment (issue #53
     expect(nothingRolledYet({ resolution: { attack: { total: 12 } } })).toBe(false);
     expect(nothingRolledYet({ resolution: { damageRoll: {} } })).toBe(false);
     expect(nothingRolledYet({ resolution: { targets: [{ save: { total: 9 } }] } })).toBe(false);
+  });
+
+  it("opposite: a cost in Hit Points due or paid — the use stands", () => {
+    expect(nothingRolledYet({ costPaid: true })).toBe(false);
   });
 
   it("a use whose area is on the scene is applied as soon as it has its card", () => {

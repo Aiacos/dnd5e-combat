@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateEntry, mergeEntries, ENTRY_KEYS } from "../module/scripts/core/content/content.mjs";
-import { hpCostFor, hpCostDamage } from "../module/scripts/core/health/hp-cost.mjs";
+import { hpCostFor, hpCostDamage, costWaits, costDue } from "../module/scripts/core/health/hp-cost.mjs";
 import { resolveEntry } from "../module/scripts/core/content/selectors.mjs";
 
 const A = "aaaaaaaaaaaaaaaa";
@@ -45,5 +45,25 @@ describe("hpCost: an item whose use costs hit points (issue #276)", () => {
       .toEqual({ damages: [{ value: 3, type: "necrotic" }], options: { ignore: { resistance: true, immunity: true, modification: true } } });
     expect(hpCostDamage({ formula: "0" }, 0)).toBe(null);
     expect(hpCostDamage({ formula: "-2" }, -2)).toBe(null);
+  });
+});
+
+describe("when the cost is paid (#532: a use given up before it is applied costs nothing)", () => {
+  it("a use that may still be given up holds its cost: a roll to come, a creature to place, an arrival to choose", () => {
+    for ( const type of ["attack", "damage", "heal"] ) expect(costWaits({ type }), type).toBe(true);
+    expect(costWaits({ type: "summon", places: true })).toBe(true);
+    expect(costWaits({ type: "utility", teleports: true })).toBe(true);
+  });
+
+  it("opposite: a use that asks nothing after its payment holds nothing", () => {
+    for ( const type of ["save", "utility", "check", "enchant", "summon", ""] ) expect(costWaits({ type }), type).toBe(false);
+    expect(costWaits()).toBe(false);
+  });
+
+  it("the cost is due at once, once released, or at the first die", () => {
+    expect(costDue()).toBe(true);
+    expect(costDue({ held: false })).toBe(true);
+    expect(costDue({ held: true, rolled: true })).toBe(true);
+    expect(costDue({ held: true })).toBe(false);
   });
 });

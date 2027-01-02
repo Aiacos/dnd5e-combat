@@ -24,6 +24,7 @@ import { enqueue } from "../queue.mjs";
 import { route } from "../router.mjs";
 import { levelAtLeast } from "../engine/levels.mjs";
 import { log, loc, notice, say, waitForDice } from "../shared.mjs";
+import { applyDamageInOrder } from "../../adapter/health/hp-order.mjs";
 
 export const FIRE_SPREAD_SETTING = "fireSpread";
 
@@ -50,7 +51,8 @@ function onTurnStart(combat, prior, now) {
       flavor: loc("EnFeu.Brule", { name: token?.name ?? actor.name, amount: roll.total })
     });
     await waitForDice(message);
-    await actor.applyDamage([{ value: roll.total, type: BURN_DAMAGE.type }]);
+    // In the creature's turn (§892): Regeneration or an area may be writing its Hit Points at this same turn start.
+    await applyDamageInOrder(actor, [{ value: roll.total, type: BURN_DAMAGE.type }]);
     log(`${actor.name}: burning, ${roll.total} fire at the start of their turn`);
   }).catch(err => console.error(`${MODULE_ID} | burning`, err));
 }

@@ -8,6 +8,7 @@
 import { MODULE_ID } from "../../constants.mjs";
 import { handleChoiceQuery } from "../engine/choices.mjs";
 import { rollerFor } from "../spells/concentration.mjs";
+import { answerWaitMs } from "../table/dialogs.mjs";
 import { queryPlayer, waitLabel } from "../table/player-wait.mjs";
 
 export const AT_COST_QUERY = `${MODULE_ID}.successAtCost`;
@@ -55,7 +56,7 @@ export async function askCost({ name, what, total, needed, by }) {
 }
 
 /** On the player's side: the question, in the foreground. Returns `{ id: "yes" | "no" }`, or null (closed, timeout). */
-export function handleAtCostQuery({ actor, name, what, cost }) {
+export function handleAtCostQuery({ actor, name, what, cost }, { timeout=null }={}) {
   const heading = `<p class="das-at-cost__rule">${esc(t("Regle"))}</p>`;
   return handleChoiceQuery({
     actor, item: t("Nom"), front: true, heading, icon: "fa-solid fa-scale-balanced", classes: ["das-at-cost", "das-themed"],
@@ -65,7 +66,7 @@ export function handleAtCostQuery({ actor, name, what, cost }) {
       : esc(t("QuestionJoueurSansPrix", { name, what })),
     // "Refuse" first: without an answer within the timeout, the window picks the first option — the failure stays.
     options: [{ id: "no", label: t("Refuser"), icon: "fa-solid fa-xmark" }, { id: "yes", label: t("Accepter"), icon: "fa-solid fa-check" }]
-  });
+  }, { timeout });
 }
 
 /**
@@ -79,7 +80,7 @@ export async function askPlayerAtCost(actor, payload) {
   if ( !userId || (userId === game.user.id) ) return { accepted: true, by: "gm" };
   try {
     const answer = await queryPlayer(game.users.get(userId), AT_COST_QUERY, { actor: actor.uuid, ...payload },
-      { timeout: (AT_COST_ANSWER_SECONDS + 15) * 1000, actor, label: waitLabel("APrix") });
+      { timeout: answerWaitMs(AT_COST_ANSWER_SECONDS), actor, label: waitLabel("APrix") });
     return { accepted: answer?.id === "yes", by: "player" };
   } catch(err) {
     console.warn(`${MODULE_ID} | success at a cost for ${actor.name}: no answer from the player`, err);

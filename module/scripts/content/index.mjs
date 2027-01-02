@@ -24,7 +24,7 @@ import { LIGHTS, REVEALS_INVISIBLE } from "./lights.mjs";
 import { TETHERS } from "./tethers.mjs";
 import { BANISHES, ENDS_WHEN, WARDS_CONDITIONS } from "./endings.mjs";
 import { DAMAGE_SHIELDS, HIT_DICE_HEALS } from "./defenses.mjs";
-import { BREAKS_ON, NO_REACTIONS, ACTION_OR_BONUS, SINGLE_ATTACK, SPELL_FAILURES, NO_ATTACKS_OR_SPELLS, NO_SPELLS, KNOWN_TO_ORIGIN, CONTROL, CURES, FIGHTING_ADVANTAGE, SAVED_EFFECTS, SIZE_CHANGES, ORDER_LISTS, FLEE_ON_FAILED_SAVE } from "./spells.mjs";
+import { BREAKS_ON, NO_REACTIONS, ACTION_OR_BONUS, SINGLE_ATTACK, SPELL_FAILURES, NO_ATTACKS_OR_SPELLS, NO_OBJECTS, NO_SPELLS, KNOWN_TO_ORIGIN, CONTROL, CURES, FIGHTING_ADVANTAGE, SAVED_EFFECTS, SIZE_CHANGES, ORDER_LISTS, FLEE_ON_FAILED_SAVE } from "./spells.mjs";
 import { PHANDELVER } from "./phandelver.mjs";
 import { ADVENTURES_IN_FAERUN } from "./adventures-in-faerun.mjs";
 import { HEROES_OF_FAERUN } from "./heroes-of-faerun.mjs";
@@ -67,6 +67,7 @@ import { SPELL_RULES } from "./spell-rules.mjs";
 import { GEAR } from "./gear.mjs";
 import { ITEM_FIXES } from "./item-fixes.mjs";
 import { GM_ALERTS } from "./gm-alerts.mjs";
+import { FEY_STEP } from "./fey-step.mjs";
 import { mergeEntries, hasSelectors } from "../core/content/content.mjs";
 import { SOURCE_IDENTIFIERS } from "./sources.mjs";
 import { ROLES } from "./roles.mjs";
@@ -88,7 +89,7 @@ export const BRICKS = Object.freeze([
   [WEAPON_MATERIALS, "weaponMaterial"], [WEAPON_FOCI, "weaponFocus"],
   [PROJECTILES, "projectiles"], [LEAPS, "leap"], [BONUS_ATTACKS, "bonusAttack"], [TURN_STARTS, "atTurnStart"],
   [TETHERS, null], [DAMAGE_SHIELDS, "damageShield"], [HIT_DICE_HEALS, "hitDiceHeal"], [BREAKS_ON, "breaksOn"],
-  [NO_REACTIONS, "noReactions"], [ACTION_OR_BONUS, "actionOrBonus"], [SINGLE_ATTACK, "singleAttack"], [SPELL_FAILURES, "spellFailure"], [NO_ATTACKS_OR_SPELLS, "noAttacksOrSpells"], [NO_SPELLS, "noSpells"], [KNOWN_TO_ORIGIN, "knownToOrigin"], [CURES, "cures"],
+  [NO_REACTIONS, "noReactions"], [ACTION_OR_BONUS, "actionOrBonus"], [SINGLE_ATTACK, "singleAttack"], [SPELL_FAILURES, "spellFailure"], [NO_ATTACKS_OR_SPELLS, "noAttacksOrSpells"], [NO_OBJECTS, "noObjects"], [NO_SPELLS, "noSpells"], [KNOWN_TO_ORIGIN, "knownToOrigin"], [CURES, "cures"],
   [FIGHTING_ADVANTAGE, "advantageIfFighting"], [SAVED_EFFECTS, "savedEffects"], [SIZE_CHANGES, "resize"],
   [ORDER_LISTS, "orders"], [ENDS_WHEN, "endsWhen"], [BANISHES, "banishes"], [WARDS_CONDITIONS, "wardsConditions"],
   [GM_ALERTS, "gmAlert"], [MAGICAL, "magical"], [ANTIMAGIC_ZONES, "antimagicZone"], [ANTIMAGIC_ZONE_LASTS, "zoneLasts"]
@@ -107,6 +108,7 @@ export const ENTRY_TABLES = Object.freeze([
   PLAYERS_HANDBOOK_SECOND_LOT,
   RAVENLOFT_FEATURES,
   MONSTER_MANUAL_FEATURES,
+  FEY_STEP,
   ADVENTURES_IN_FAERUN_SECOND_LOT
 ]);
 
