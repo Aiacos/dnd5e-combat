@@ -35,6 +35,7 @@ import { loc, notice, log, rolledAndShown } from "../shared.mjs";
 import { shownName } from "../table/shown-name.mjs";
 import { areEnemies } from "../../adapter/table/factions.mjs";
 import { onTeleport } from "../movement/teleport.mjs";
+import { onPreTeleport } from "../movement/teleport-landing.mjs";
 import { askAnyway } from "../turn/turn.mjs";
 import { attackForTurn, attackOfClick } from "../turn/second-attack.mjs";
 import { onDashTemplate, onDashUsed } from "../movement/dash.mjs";
@@ -907,6 +908,7 @@ export async function castOnTargets(activity, [config, dialog, message], picks) 
 /* -------------------------------------------- */
 
 export function registerActions() {
+  route("dnd5e.preTeleport", onPreTeleport, { label: "teleportation: planning held back at walls" });
   route("dnd5e.teleport", onTeleport, { cancellable: true, label: "teleport: destination" });
   route("dnd5e.postUseActivity", onDashUsed, { label: "straight-line dash: movement" });
   route("dnd5e.preCreateMeasuredTemplate", onDashTemplate, { cancellable: true, label: "straight-line dash: no area" });

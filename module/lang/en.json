@@ -1107,6 +1107,7 @@
   "DND5ECOMBAT.Retour.TropLoin": "Too far",
   "DND5ECOMBAT.Retour.Force": "Forced",
   "DND5ECOMBAT.Retour.CaseOccupee": "Space occupied",
+  "DND5ECOMBAT.Retour.HorsScene": "Off the scene",
   "DND5ECOMBAT.Retour.Antimagie": "Antimagic",
   "DND5ECOMBAT.Retour.NonVue": "Out of sight",
   "DND5ECOMBAT.Retour.Mur": "Wall in the way",

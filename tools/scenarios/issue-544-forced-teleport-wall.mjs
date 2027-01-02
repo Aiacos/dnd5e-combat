@@ -7,34 +7,10 @@
  *    lands beside it.
  * The third move, the ally Reaction's, is played in faerun-f4-eventides-joueur.mjs (4f). Test arena; the creatures and the wall are removed.
  */
-import { creatureStage } from "../lib/creature-teleport.mjs";
+import { NEAR, creatureStage } from "../lib/creature-teleport.mjs";
 
 const ANYWAY = "anyway|quand m[eê]me", RENOUNCE = "give up|renoncer|cancel|annuler";
 const aim = { on: "teleport aim", ms: 6000 };
-
-/** Page side: the near-space choice, a click on a space, then the button of the window that refuses it (`press`: null, no window expected). */
-const NEAR = `
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const until = async (read, ms) => { for ( const stop = Date.now() + ms; Date.now() < stop; await wait(100) ) { const v = read(); if ( v ) return v; } return null; };
-  const { handleNearSpace, teleportClick } = await import("/modules/dnd5e-combat/scripts/runtime/movement/teleport.mjs");
-  const doc = canvas.tokens.get(args.token).document, from = { x: doc._source.x, y: doc._source.y };
-  const out = { asked: false };
-  const going = handleNearSpace({ token: doc.uuid, distance: 30, units: "ft", mustMove: true, item: "Near space" }).then(r => { out.answer = r; out.ended = true; }, err => { out.error = err.message; out.ended = true; });
-  out.taken = !!(await until(() => canvas.tokens._movementPlanningContext && teleportClick(args.at), 3000));
-  const open = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList?.contains("dnd5e-combat-legality"));
-  const app = await until(() => open() ?? (out.ended ? "ended" : null), 2500);
-  if ( app && (app !== "ended") ) {
-    out.asked = true;
-    await wait(300);
-    app.element.querySelector('button[data-action="' + args.press + '"]')?.click();
-  }
-  if ( args.press === "cancel" ) {   // given up: the aim opens again, left by Escape's own way
-    await until(() => !open() && canvas.tokens._movementPlanningContext, 1500);
-    canvas.tokens._cancelMovementPlanning?.();
-  }
-  await Promise.race([going, wait(2000)]);
-  await wait(600);
-  return { ...out, cols: (doc._source.x - from.x) / canvas.grid.size, rows: (doc._source.y - from.y) / canvas.grid.size };`;
 
 export default {
   name: "#544 — a teleport forced behind a wall lands on the chosen space, GM and player",

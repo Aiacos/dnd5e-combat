@@ -21,6 +21,30 @@ return { actor: actor.id, token: token.id, name: token.name, width: token.width,
   identifier: item ? identifierOf(item).id : null, original: !!item?.flags?.babele?.originalPayload?.description,
   activities: (item?.system.activities?.contents ?? []).map(a => ({ id: a.id, type: a.type, rule: selfTeleportOf(a) })) };`;
 
+/** Page side: the near-space choice, a click on a space, then the button of the window that refuses it (`press`: null, no window expected). */
+export const NEAR = `
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (read, ms) => { for ( const stop = Date.now() + ms; Date.now() < stop; await wait(100) ) { const v = read(); if ( v ) return v; } return null; };
+  const { handleNearSpace, teleportClick } = await import("/modules/dnd5e-combat/scripts/runtime/movement/teleport.mjs");
+  const doc = canvas.tokens.get(args.token).document, from = { x: doc._source.x, y: doc._source.y };
+  const out = { asked: false };
+  const going = handleNearSpace({ token: doc.uuid, distance: 30, units: "ft", mustMove: true, item: "Near space" }).then(r => { out.answer = r; out.ended = true; }, err => { out.error = err.message; out.ended = true; });
+  out.taken = !!(await until(() => canvas.tokens._movementPlanningContext && teleportClick(args.at), 3000));
+  const open = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList?.contains("dnd5e-combat-legality"));
+  const app = await until(() => open() ?? (out.ended ? "ended" : null), 2500);
+  if ( app && (app !== "ended") ) {
+    out.asked = true;
+    await wait(300);
+    app.element.querySelector('button[data-action="' + args.press + '"]')?.click();
+  }
+  if ( args.press === "cancel" ) {   // given up: the aim opens again, left by Escape's own way
+    await until(() => !open() && canvas.tokens._movementPlanningContext, 1500);
+    canvas.tokens._cancelMovementPlanning?.();
+  }
+  await Promise.race([going, wait(2000)]);
+  await wait(600);
+  return { ...out, cols: (doc._source.x - from.x) / canvas.grid.size, rows: (doc._source.y - from.y) / canvas.grid.size };`;
+
 /**
  * The stage: the arena, the import of a creature, its turn, and the use of its feature by either side.
  * @returns {Promise<object|null>}  null when the arena is missing.
@@ -115,13 +139,13 @@ export async function creatureStage(ctx, { settings={} }={}) {
     return k.gm(`const m = game.messages.contents.slice(-12).reverse().find(m => (m.type === "attack") && (m.speaker.token === args.id));
       const roll = m?.rolls?.[0]; return { made: !!roll, advantage: roll?.hasAdvantage ?? null, formula: roll?.formula ?? null, error: args.error };`, { id: c.token, error: u.error ?? null });
   };
-  /** A sight-blocking wall just west of the creature, over three rows; removed with `false`. */
+  /** A wall just west of the creature, over three rows; removed with `false`. `glass`: it stops a move, not the sight. */
   let walls = [];
-  const wall = async (c, up) => {
+  const wall = async (c, up, { glass=false }={}) => {
     if ( walls.length ) await k.gm(`await canvas.scene.deleteEmbeddedDocuments("Wall", args.ids.filter(id => canvas.scene.walls.has(id))); return true;`, { ids: walls });
     walls = [];
     if ( up ) walls = await k.gm(`const t = canvas.scene.tokens.get(args.id), g = args.g;
-      const x = t.x - g; return (await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [x, t.y - (3 * g), x, t.y + (4 * g)] }])).map(w => w.id);`, { id: c.token, g });
+      const x = t.x - g; return (await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [x, t.y - (3 * g), x, t.y + (4 * g)], ...(args.glass ? { sight: 0, light: 0 } : {}) }])).map(w => w.id);`, { id: c.token, g, glass });
     await pause(800);
   };
   ctx.restore(() => walls.length ? wall(null, false) : null);

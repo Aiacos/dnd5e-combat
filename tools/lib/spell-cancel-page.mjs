@@ -12,7 +12,7 @@ export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
  * Page side, either client. `args`: `scene`, `token`, `item`, `activityType`, `how` ("bar" | "sheet"), `slot`, `steps`, `watch`
  * (token ids whose effects are read), `settings` (client settings of the engine for this cast), `settle` (ms waited before the
  * second reading). A step: `{ do, on, token, at, label }` — `do` is `submit` (dnd5e's use window), `close` (the window in front),
- * `escape`, `rightclick`, `pick` (left click on `token`), `click` (left click at `at`), `button` (the button of an engine window
+ * `escape`, `rightclick`, `pick` (left click on `token`), `click` (left click at `at`), `drag` (the caster's own token dragged to `at`, the core's way to end a planned movement), `button` (the button of an engine window
  * whose text matches `label`), `enter`; `on` is a pattern the open state must match before the step is played.
  */
 export const PROBE = String.raw`
@@ -238,6 +238,18 @@ for ( const step of args.steps ?? [] ) {
         + cells(p.x, tok.document._source.x) + ", " + cells(p.y, tok.document._source.y) + ")");
     }
     await clickAt(p, 0);
+  } else if ( step.do === "drag" ) {
+    const from = client(tok.center), to = client(step.at);
+    await hoverAt(tok.center);
+    view.dispatchEvent(mk("pointerdown", from, { button: 0, buttons: 1 }));
+    await pause(250);
+    for ( let i = 1; i <= 8; i++ ) {
+      view.dispatchEvent(mk("pointermove", { x: from.x + ((to.x - from.x) * i / 8), y: from.y + ((to.y - from.y) * i / 8) }, { buttons: 1 }));
+      await pause(80);
+    }
+    await pause(400);
+    view.dispatchEvent(mk("pointerup", to, { button: 0, buttons: 0 }));
+    await pause(500);
   } else if ( step.do === "rest" ) {
     // The pointer rests on a spot: does the dynamic stack unfold a pile there (ui/stack-unfold.mjs)?
     await hoverAt(step.token ? canvas.tokens.get(step.token).center : step.at);

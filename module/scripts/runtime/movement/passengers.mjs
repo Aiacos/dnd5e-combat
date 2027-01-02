@@ -17,6 +17,7 @@ import { dragDestination } from "../../adapter/movement/movement.mjs";
 import { distanceBetween } from "../../adapter/turn/turn.mjs";
 import { lengthIn } from "../../adapter/movement/units.mjs";
 import { loc, log, notice, viaActiveGM, logQuiet } from "../shared.mjs";
+import { route } from "../router.mjs";
 import { actsFor, needsCheck } from "../../core/engine/requests.mjs";
 import { victimsOf } from "../../adapter/attack/grapple.mjs";
 import { riderOf } from "../../adapter/summons/mount.mjs";
@@ -26,6 +27,23 @@ import { ridersAmong, sharesSpaceWith } from "../../core/movement/teleport-with.
 export const PASSENGERS_QUERY = `${MODULE_ID}.teleportPassengers`;
 /** §472: at most as many passengers as requested by a player (Dimension Door takes one along). */
 const MAX_PASSENGERS = 8;
+
+/** Where each creature stood before its last teleportation (token uuid → corner), on the GM's client: what a player's request is checked against. */
+const departures = new Map();
+
+function onMoveToken(token, movement) {
+  const { origin, passed } = movement ?? {};
+  const to = passed?.waypoints?.at(-1);
+  if ( !origin || !to || !CONFIG.Token.movement.actions[to.action]?.teleport ) return;
+  // In place (an elevation put right after the jump): still the same teleportation.
+  if ( (origin.x !== to.x) || (origin.y !== to.y) ) departures.set(token.uuid, { x: origin.x, y: origin.y });
+}
+
+/** Is a passenger where the request says it was, `dx`, `dy` from the place its caster left? It has not moved since. */
+function leftFromThere(caster, doc, { dx, dy }) {
+  const from = departures.get(caster.uuid);
+  return !!from && (Math.abs(doc._source.x - from.x - dx) <= 1) && (Math.abs(doc._source.y - from.y - dy) <= 1);
+}
 
 /** The creatures a teleportation can take along: non-hostile, alive, in range of the caster. */
 function candidates(token, rule) {
@@ -90,7 +108,7 @@ async function handleCarry({ caster, passengers }, { user=null }={}) {
     if ( !doc || (doc.parent !== casterDoc.parent) ) continue;
     if ( !Number.isFinite(p.dx) || !Number.isFinite(p.dy) ) continue;
     if ( untrusted && ((doc === casterDoc) || !doc.actor || isObjectToken(doc) || (areEnemies(casterDoc, doc) && !victimsOf(casterDoc).includes(doc))
-      || ((doc.actor.system?.attributes?.hp?.value ?? 1) <= 0) || (Math.abs(p.dx) > near) || (Math.abs(p.dy) > near)) ) {
+      || ((doc.actor.system?.attributes?.hp?.value ?? 1) <= 0) || (Math.abs(p.dx) > near) || (Math.abs(p.dy) > near) || !leftFromThere(casterDoc, doc, p)) ) {
       console.warn(`${MODULE_ID} | teleportPassengers query from ${user.name}: ${doc.name} cannot be carried, stays`);
       continue;
     }
@@ -122,5 +140,6 @@ export async function carryPassengers(token, chosen) {
 
 export function registerPassengers() {
   CONFIG.queries[PASSENGERS_QUERY] = handleCarry;
+  route("moveToken", onMoveToken, { executor: true, label: "teleport passengers: the place left not kept" });
 }
 
